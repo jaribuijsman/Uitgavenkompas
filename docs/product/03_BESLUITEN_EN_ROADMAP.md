@@ -181,3 +181,6 @@ Goedgekeurd: hoofdstuk, persoonlijke richting, maximaal drie nieuwe actieve ontw
 
 ### Snelmenu Leven (14 december 2026)
 Op verzoek: Levenskwaliteit vervangt Checklisten als vierde vaste knop. Checklisten blijft bereikbaar via Meer > Dagelijks. Financiën ongewijzigd.
+
+### Dagboek onder Levenskwaliteit (14 december 2026)
+Bestaande editor rechtstreeks gemount bij Levenskwaliteit, Schrijven en Historie, optionele reflectievragen en extra opties, dezelfde bewaakte opslag, bestaande collectie technisch behouden. Oude openJournal-routes en Mijn dag verwijzen naar Levenskwaliteit. Geen gegevensmigratie. Verdere audit van oude collectie-ingangen, bijlage- en versieflows en mobiele acceptatie vereist.

@@ -222,6 +222,7 @@ function sourceLink(t){const u=safeLink(t.sourceUrl||'');return u?'<a class="lif
 // Re-selecting a pending editor must keep its current DOM and draft.
 function setArea(next){
  if(!['life','finance'].includes(next))return false;
+ if(next!==area&&view==='quality'&&window.MementoKnowledge?.detachQualityJournal?.()===false)return false;
  const fitnessPending=window.MementoFitness?.hasPending?.(),notePending=window.MementoKnowledge?.hasPending?.();
  if(next===area&&(fitnessPending||notePending))return true;
  if(fitnessPending){status('Je fitnessinvoer is nog niet opgeslagen. Open Fitness en probeer opnieuw.',false,true);return false}
@@ -231,6 +232,7 @@ function setArea(next){
 function setView(next){
  const old=next;if(next==='library'||next==='household')next='tasks';
  if(!views.some(v=>v[0]===next))return false;
+ if(view==='quality'&&window.MementoKnowledge?.detachQualityJournal?.()===false)return false;
  const fitnessPending=window.MementoFitness?.hasPending?.(),notePending=window.MementoKnowledge?.hasPending?.();
  if(fitnessPending&&next!=='fitness'){status('Sla eerst je fitnessinvoer opnieuw op.',false,true);return false}
  if(notePending&&next!=='notes'){status('Sla eerst je conceptnotitie op.',false,true);return false}
@@ -599,6 +601,7 @@ function paintTodayAppointments(){
 
 window.MementoFitnessBridge={read:()=>state.fitness||window.MementoFitnessCore.empty(),replace:fitness=>{if(blocked)return false;const before=state.fitness;state.fitness=fitness;if(!save()){state.fitness=before;return false}return true},open:()=>openLifeView('fitness'),bookingsForDay:d=>state.fitness?.bookings.filter(b=>b.status==='planned'&&b.date===d)||[],dayHTML:(d,carry=false)=>window.MementoFitness?.dayHTML(state.fitness,d,carry)||''};
 window.MementoKnowledgeBridge={
+ openJournalInQuality:date=>{if(!openLifeView('quality'))return false;return window.MementoQuality?.openJournal?.(date);},
  read:()=>state,
  addRecipeIngredients:(rows)=>{if(!Array.isArray(rows)||!rows.length)return false;return mutate(()=>{for(const row of rows){if(!row.name?.trim())continue;const title=row.name.trim().slice(0,180),quantity=[row.amount,row.unit].filter(Boolean).join(' ').slice(0,180);const existing=state.groceries.find(g=>!oneOff(g)&&!g.deletedAt&&g.list==='groceries'&&g.title.toLowerCase()===title.toLowerCase()&&String(g.quantity||'')===quantity);if(existing){existing.needed=true;existing.bought=false}else state.groceries.push({id:uid(),title,quantity,category:'Overig',notes:'',list:'groceries',needed:true,bought:false,favorite:false,deletedAt:''});}},'Ingrediënten op je boodschappenlijst gezet.',true);},
  write:(fn,token)=>{
@@ -1568,7 +1571,7 @@ function render(){
  const descriptions={};
  $('lifeSubtitle').textContent=descriptions[view]||'';$('lifeSubtitle').hidden=!descriptions[view];root.dataset.lifeView=view;const add=$('lifeAdd');add.hidden=['agenda','backup','today','groceries','fitness','notes','checklists','quality'].includes(view);add.textContent=view==='groceries'?'＋ Product':view==='wishes'?'＋ Aankoopwens':view==='notes'?'＋ Notitie':'＋ Nieuwe taak';
  if(view==='fitness'){if(window.MementoFitness){window.MementoFitness.mount(content,window.MementoFitnessBridge)}else{content.innerHTML='<div class="life-panel"><p>Fitness kon niet worden geladen. Vernieuw de app zodra je internet hebt.</p></div>'}return}
- if(view==='quality'){window.MementoQuality.mount(content,{read:()=>state,write:fn=>window.MementoKnowledgeBridge.write(s=>{fn(s);if(s.quality!==undefined)window.MementoQuality.validate(s.quality);window.MementoKnowledgeCore.validate(s);}),open:openLifeView,journal:date=>{if(openLifeView('notes'))window.MementoKnowledge?.showJournal?.(date||window.MementoKnowledgeCore.journalDate());}});return}
+ if(view==='quality'){window.MementoQuality.mount(content,{read:()=>state,write:fn=>window.MementoKnowledgeBridge.write(s=>{fn(s);if(s.quality!==undefined)window.MementoQuality.validate(s.quality);window.MementoKnowledgeCore.validate(s);}),open:openLifeView,journal:(date,onExit)=>window.MementoKnowledge?.mountQualityJournal?.(content,window.MementoKnowledgeBridge,date,onExit)});return}
  if(view==='today'){renderToday();window.MementoGlobalSearch?.mount();return}
  if(view==='checklists'){renderChecklists();return}
  if(view==='tasks'){
@@ -1797,7 +1800,7 @@ root.addEventListener('click',e=>{
  if(d.lifeQuickDate!==undefined||d.lifeQuickOptions!==undefined){openQuickOptions();return}
  if(d.lifeQuickKind){if(['note','appointment','task'].includes(d.lifeQuickKind)){quickKind=d.lifeQuickKind;if(quickKind==='appointment'&&quickDate==='')quickDate=null;}syncQuickForm();return}
  if(d.gcalDay&&$('mementoDutyDetail'))$('mementoDutyDetail').textContent=dutyDetail(d.gcalDay);
- if(d.lifeJournal!==undefined){if(!setView('notes'))return;window.MementoKnowledge?.showJournal?.(window.MementoKnowledgeCore?.journalDate?.()||today());requestAnimationFrame(()=>document.getElementById('kc-body')?.focus({preventScroll:true}));return}
+ if(d.lifeJournal!==undefined){if(!window.MementoKnowledgeBridge.openJournalInQuality(window.MementoKnowledgeCore?.journalDate?.()||today()))return;requestAnimationFrame(()=>document.getElementById('kc-body')?.focus({preventScroll:true}));return}
  if(d.mementoCompleteEvent){toggleAppointmentCompletion(d.mementoEventSource,d.mementoCompleteEvent);return}
  if(d.mementoNewEvent!==undefined){const chosen=document.querySelector('#lifeApp[data-life-view="agenda"] .memento-cal-day.selected')?.dataset.gcalDay;editAppointment(null,d.mementoNewEvent||chosen||today());return}
  if(d.mementoEditEvent){editAppointment(d.mementoEditEvent);return}

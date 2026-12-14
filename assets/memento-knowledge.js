@@ -57,7 +57,7 @@ function markdown(value){
 }
 const btn=(text,action,id="",primary=false)=>'<button type="button" class="kc-btn'+(primary?" kc-primary":"")+'" data-kc="'+action+'" data-id="'+esc(id)+'">'+text+"</button>";
 let centralQuery="",centralType="",centralCollection="",centralStatus="active",searchReturn=null;
-let focusWriting=false,journalSearch="",recipeFactor=1;
+let focusWriting=false,journalSearch="",recipeFactor=1,journalHome=null;
 const recipeChecks=new Map();
 let collectionReturnHome=false;
 let colDraft=null,sortState=null,journalFilter="",migrationBusy=false,filtersExpanded=false;
@@ -308,6 +308,7 @@ function diaryAI(){
  '<a class="kc-btn kc-primary" href="'+(android?"intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;end":"https://chatgpt.com/")+'" rel="noopener noreferrer">2. Open ChatGPT'+(android?"-app":"")+'</a></div><small id="kc-ai-status" role="status">Niets wordt automatisch verzonden of vervangen.</small></section>';
 }
 function renderJournal(c){
+ if(journalHome)return qualityJournalHistory();
  const today=C.journalDate(),day=journalFilter||today,days=read().notes.filter(n=>!n.deletedAt&&!n.archived&&n.journal?.version===1&&C.collectionOf(read(),n)===c.id&&n.journal.date<today&&(!journalSearch||[n.title,n.body,(n.tags||[]).join(' '),n.journal.date].join(' ').toLocaleLowerCase('nl-NL').includes(journalSearch.toLocaleLowerCase('nl-NL')))).sort((a,b)=>b.journal.date.localeCompare(a.journal.date)),note=C.findJournal(read(),day);
  return header("Mijn dagboek",true,btn("Vandaag","journal-today",c.id))+
  diaryHero(day)+diaryWeek(day)+
@@ -317,12 +318,15 @@ function renderJournal(c){
  (days.length?'<div class="kc-diary-history">'+days.slice(0,20).map(n=>'<button type="button" data-kc="journal-open" data-id="'+esc(n.id)+'"><span style="background-image:url(./assets/pin-forests/'+diaryScene(n.journal.date)+')"></span><span><strong>'+esc(journalLabel(n.journal.date))+'</strong><small>'+esc(diarySummary(n.journal))+'</small><small>'+esc((n.body||'').slice(0,90))+'</small></span><b>›</b></button>').join("")+'</div>':'<p class="kc-diary-empty">Je eerdere dagboekdagen verschijnen hier.</p>');
 }
 function openJournal(day){
+  if(!journalHome&&bridge?.openJournalInQuality)return bridge.openJournalInQuality(day);
+  aiEditMode=false;
  stopDiaryDictation();const existing=C.findJournal(read(),day);if(existing){collectionId=C.collectionOf(read(),existing);startEdit(existing.id);return;}
  const target=allCollections().find(c=>c.id===collectionId&&c.special==="journal")||collections().find(c=>c.special==="journal");
  if(!target){notify("Open eerst je dagboekverzameling.");return;}
  beginNew(target.id);editing.journal={version:1,date:day,mood:""};editing.title="";dirty=false;render();
 }
 function renderJournalEditor(){
+ if(journalHome)return renderQualityJournalEditor();
  const e=editing,j=e.journal;
  return '<div class="kc-editor-head">'+header("Mijn dagboek",true,btn(focusWriting?"Normaal":"Schrijfstand","writing-mode")+btn("Sluiten","save","",true))+'</div>'+
  '<p id="kc-save-state" class="kc-save-state" role="status">'+(dirty?"Niet opgeslagen":selectedId?"Opgeslagen":"Concept · nog niet opgeslagen")+'</p>'+
@@ -541,7 +545,7 @@ function render(){
  else if(screen==="file")output=renderFile();
  root.MementoSortableUI?.clear(host);
  const prototypeEditorVisible=output.includes('class="kc-v3-prototype-editor"');
- host.innerHTML='<div class="kc-app"><div id="kc-notice" role="status"'+(notice?"":" hidden")+">"+esc(notice)+"</div>"+(prototypeEditorVisible?"":breadcrumbs())+output+(workspaceUndo&&JSON.stringify(read())===workspaceUndoAfter?btn("Ongedaan maken","ws-undo"):"")+"</div>";
+ host.innerHTML='<div class="kc-app"><div id="kc-notice" role="status"'+(notice?"":" hidden")+">"+esc(notice)+"</div>"+(prototypeEditorVisible||journalHome?"":breadcrumbs())+output+(workspaceUndo&&JSON.stringify(read())===workspaceUndoAfter?btn("Ongedaan maken","ws-undo"):"")+"</div>";
  // Handle list search on the current field, before any parent-level listeners
  // can replace the input during bubbling. Native search clear also fires
  // a non-bubbling "search" event in some browsers.
@@ -572,7 +576,7 @@ function render(){
  host.classList.toggle("kc-focus-writing",focusWriting&&Boolean(editing?.journal));
  if(diaryDictating&&!diarySpeechEditor())stopDiaryDictation();
  paintDiarySpeech();growText();updateDiaryKeyboard();
- syncNotesHistory();
+ if(!journalHome)syncNotesHistory();
  const route=routeKey();
  if(route!==lastRenderedRoute){
   lastRenderedRoute=route;
@@ -812,6 +816,7 @@ function cancelAIEdit(){
  clearTimeout(timer);forgetDraft();dirty=false;editing=null;aiEditMode=false;screen='detail';render();
 }
 function back(){
+ if(journalHome){if(screen==="edit"){exitQualityJournal();return;}if(!flush())return;openJournal(editing?.journal?.date||journalFilter||C.journalDate());return;}
  if(screen==="edit"&&aiEditMode){cancelAIEdit();return;}
  if(screen==="detail"&&searchReturn){const y=searchReturn.y;searchReturn=null;screen="search";render();requestAnimationFrame(()=>window.scrollTo(0,y));return;}
  if(screen==='sort'){screen=sortState.parentId?'collection':'home';if(sortState.parentId)collectionId=sortState.parentId;sortState=null;render();return;}
@@ -873,6 +878,9 @@ function copyDiaryAI(){
 function click(event){
  const el=event.target.closest("[data-kc]");if(!el||!host?.contains(el))return;
  const op=el.dataset.kc,id=el.dataset.id||"";
+ if(op==="quality-journal-exit"){exitQualityJournal();return;}
+ if(op==="quality-journal-history"){stopDiaryDictation();if(!flush())return;journalFilter=editing?.journal?.date||journalFilter;editing=null;screen="collection";render();return;}
+ if(op==="quality-journal-write"){if(!flush())return;openJournal(journalFilter||C.journalDate());return;}
  const editorMenu=host.querySelector("#kc-editor-menu");
  const editorSheet=id=>host.querySelector('#'+id);
  const showEditorSheet=id=>{const dialog=editorSheet(id);if(dialog&&!dialog.open)dialog.showModal();};
@@ -950,7 +958,7 @@ function click(event){
   if(!flush())return;bridge.convert?.(selectedId,"task",passage);return;
  }
  if(op==="recover-draft"){recoverDraft();return;}
- if(op==="discard-draft"){if(!confirm("Niet opgeslagen concept verwerpen? Opgeslagen tekst blijft behouden."))return;clearTimeout(timer);forgetDraft();dirty=false;aiEditMode=false;editing=null;screen=selectedId?"detail":"home";render();return;}
+ if(op==="discard-draft"){if(!confirm("Niet opgeslagen concept verwerpen? Opgeslagen tekst blijft behouden."))return;clearTimeout(timer);forgetDraft();dirty=false;aiEditMode=false;editing=null;if(journalHome){openJournal(journalFilter||C.journalDate());return;}screen=selectedId?"detail":"home";render();return;}
  if(op==="writing-mode"){focusWriting=!focusWriting;host.classList.toggle("kc-focus-writing",focusWriting);el.textContent=focusWriting?"Normaal":"Schrijfstand";return;}
  if(screen==="detail"&&dirty&&!flush())return;
  if(workspaceAction(op,id,el))return;
@@ -1191,7 +1199,29 @@ function prefillShared({title="",text="",url=""}={}){
  screen="edit";dirty=true;notice="Gedeeld item staat als concept klaar. Controleer en sla op.";render();
  setSaveIndicator("Nog niet opgeslagen");
 }
+
+function renderQualityJournalEditor(){
+ const e=editing,j=e.journal;
+ return '<button class="kc-btn" type="button" data-kc="quality-journal-exit">← Levenskwaliteit</button><div class="mq-journal-tabs">'+btn('Schrijven','quality-journal-write','',true)+btn('Historie','quality-journal-history')+'</div>'+diaryWeek(j.date)+'<div class="kc-diary-selected"><div><small>MIJN DAGBOEK</small><h3>'+esc(journalLabel(j.date))+'</h3></div>'+btn(focusWriting?'Normaal':'Schrijfstand','writing-mode')+'</div><section class="kc-diary-write"><div class="kc-diary-heading"><strong>Mijn verhaal</strong><small>Vrij schrijven</small></div><label for="kc-body" class="kc-sr">Dagboektekst</label><textarea id="kc-body" data-kc-edit="body" maxlength="20000" rows="9" placeholder="Wat houdt mij vandaag bezig?">'+esc(e.body)+'</textarea>'+diaryDictationUI()+'<p id="kc-save-state" class="kc-save-state" role="status">'+(dirty?'Niet opgeslagen':selectedId?'Opgeslagen':'Klaar om te schrijven')+'</p></section><details class="kc-diary-optional"><summary>Even geen inspiratie? · Reflectievragen</summary>'+diaryPrompts(j.date)+'</details>'+diaryHealth(j)+'<details class="kc-diary-optional"><summary>Extra opties</summary><label>Titel · optioneel<input id="kc-title" data-kc-edit="title" maxlength="180" value="'+esc(e.title===j.date?'':e.title)+'" placeholder="Titel van deze dag"></label><label>Tags · optioneel<input data-kc-edit="tags" maxlength="1000" value="'+esc((e.tags||[]).join(', '))+'"></label>'+attachmentsHTML(e)+btn('Versiegeschiedenis','versions')+diaryAI()+btn('Concept verwerpen','discard-draft')+'</details>';
+}
+function qualityJournalHistory(){
+ const days=read().notes.filter(n=>!n.deletedAt&&!n.archived&&n.journal&&(!journalSearch||[n.title,n.body,(n.tags||[]).join(' '),n.journal.date].join(' ').toLocaleLowerCase('nl-NL').includes(journalSearch.toLocaleLowerCase('nl-NL')))).sort((a,b)=>b.journal.date.localeCompare(a.journal.date));
+ return '<button class="kc-btn" type="button" data-kc="quality-journal-exit">← Levenskwaliteit</button><div class="mq-journal-tabs">'+btn('Schrijven','quality-journal-write')+btn('Historie','quality-journal-history','',true)+'</div><label class="kc-journal-search">Zoek in mijn dagboek<input type="search" data-kc-input="journal-search" value="'+esc(journalSearch)+'" placeholder="Tekst, tag of datum…"></label><div class="kc-diary-history">'+(days.map(n=>'<button type="button" data-kc="journal-open" data-id="'+esc(n.id)+'"><span><strong>'+esc(journalLabel(n.journal.date))+'</strong><small>'+esc(n.title===n.journal.date?'':n.title)+'</small><small>'+esc(n.body.slice(0,120)||diarySummary(n.journal))+'</small></span><b>›</b></button>').join('')||'<p class="kc-diary-empty">Hier ontstaat jouw verhaal. Je bewaarde dagen verschijnen hier.</p>')+'</div>';
+}
+function detachQualityJournal(){
+ if(!journalHome)return true;
+ stopDiaryDictation();clearTimeout(timer);if(!flush())return false;
+ journalHome=null;editing=null;dirty=false;screen='home';focusWriting=false;host?.classList.remove('kc-focus-writing');return true;
+}
+function exitQualityJournal(){const cb=journalHome;if(!detachQualityJournal())return false;cb?.();return true;}
+function mountQualityJournal(container,b,day,onExit){
+ if(!flush())return false;host=container;bridge=b;journalHome=onExit;focusWriting=false;screen='collection';tryMigration();journalFilter=day||C.journalDate();
+ const c=collections().find(x=>x.special==='journal');if(!c){host.textContent='Dagboekverzameling ontbreekt.';journalHome=null;return false;}
+ collectionId=c.id;openJournal(journalFilter);return true;
+}
+
 function mount(container,b){
+ if(journalHome&&!detachQualityJournal())return;
  if(root.MementoKnowledgePortal?.hasPending?.()&&container.querySelector('#mm-screen'))return;
  host=container;bridge=b;
  if(!bridge?.read||!bridge?.write){host.innerHTML='<p>Notities kan niet met Leven verbinden.</p>';return;}
@@ -1225,6 +1255,6 @@ document.addEventListener("click",e=>{
 
 document.addEventListener("input",e=>{if(host?.contains(e.target)&&e.target.dataset.kcInput!=="search")onInput(e);});
 document.addEventListener("change",e=>{if(host?.contains(e.target))onChange(e);});
-root.MementoKnowledge={mount,hasPending,editNote:id=>{if(!flush())return false;startEdit(id,true);return true;},prefillShared,open:()=>{if(hasPending()){notify("Sla eerst je concept op of annuleer het.");return;}screen="home";editing=null;notice="";render();},newNote:()=>{if(!flush())return;beginNew("inbox");},showJournal:day=>{if(!flush())return;tryMigration();openJournal(day);},showNote:id=>{if(!flush())return;if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}};
+root.MementoKnowledge={mount,mountQualityJournal,detachQualityJournal,hasPending,editNote:id=>{if(!flush())return false;const n=read().notes.find(x=>x.id===id);if(n?.journal&&!n.deletedAt&&!n.archived&&!journalHome&&bridge?.openJournalInQuality)return bridge.openJournalInQuality(n.journal.date);startEdit(id,true);return true;},prefillShared,open:()=>{if(hasPending()){notify("Sla eerst je concept op of annuleer het.");return;}screen="home";editing=null;notice="";render();},newNote:()=>{if(!flush())return;beginNew("inbox");},showJournal:day=>{if(!flush())return;tryMigration();openJournal(day);},showNote:id=>{if(!flush())return;const n=read().notes.find(x=>x.id===id);if(n?.journal&&!n.deletedAt&&!n.archived&&!journalHome&&bridge?.openJournalInQuality)return bridge.openJournalInQuality(n.journal.date);if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}};
 })(window);
 
