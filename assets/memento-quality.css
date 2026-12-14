@@ -12,3 +12,37 @@
 .mq-growth{display:grid;gap:12px}.mq-growth h3,.mq-growth-head h3{margin:0}.mq-chapter{background:var(--m-surface,#121f19);border-radius:16px;padding:18px;display:grid;gap:10px}.mq-chapter>small{color:var(--mg-gold,#e8cf94);letter-spacing:.06em}.mq-chapter h3{font-size:23px}.mq-chapter p,.mq-growth-head p{margin:0;font-size:13px;color:var(--m-muted,#bacbbf);line-height:1.5}.mq-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.mq-phases span{font-size:11px;border-top:4px solid var(--m-line,#384e41);padding-top:5px}.mq-phases .current{border-color:var(--mg-gold,#e8cf94);color:var(--mg-gold,#e8cf94)}.mq-growth-link,.mq-growth-row{border:0;background:transparent;color:var(--m-ink,#eff5ef);display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:8px 0}.mq-growth-link{justify-content:space-between;color:var(--m-sage,#c7e3bc)}.mq-growth-row{min-height:60px!important;border-bottom:1px solid var(--m-line,#384e41)}.mq-growth-row>span{flex:1;min-width:0;overflow-wrap:anywhere}.mq-growth-row strong,.mq-growth-row small{display:block}.mq-growth-row strong{font-size:14px}.mq-growth-row>.mq-icon:first-child{box-sizing:content-box;padding:10px;border-radius:12px;background:var(--m-surface,#121f19);color:var(--mg-gold,#e8cf94)}.mq-growth-head{display:grid;gap:8px;padding:8px 0}.mq-growth-head>.mq-icon{width:32px;height:32px;color:var(--mg-gold,#e8cf94)}.mq-growth-head h3{font-size:22px}.mq-wheel{width:100%;color:var(--m-sage,#c7e3bc)}.mq-growth-choice{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px}.mq-growth-choice input[type=checkbox]{width:22px!important;min-height:22px!important;accent-color:var(--m-sage,#c7e3bc)}.mq-growth .mq-tile{text-align:left}
 
 #lifeApp[data-life-view=quality] .mq-journal-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#lifeApp[data-life-view=quality] .kc-diary-write{border:0;border-radius:16px}#lifeApp[data-life-view=quality] .kc-diary-history button{display:flex;align-items:center;text-align:left;gap:12px;padding:12px}#lifeApp[data-life-view=quality] .kc-diary-history button>span{display:grid;flex:1;gap:5px;min-width:0}#lifeApp[data-life-view=quality] .kc-diary-optional>summary{min-height:48px;align-content:center}#lifeApp[data-life-view=quality] .kc-diary-optional>label{display:grid;gap:6px;margin:12px 0}
+
+/* Journal in Levenskwaliteit — deliberately compact, calm and independent of Kennis layout. */
+#lifeApp[data-life-view="quality"] .kc-app{--kc-text:#edf5ed;--kc-muted:#a8bbae;--kc-panel:#14241b;--kc-border:#344b3b;max-width:680px;padding:0 0 24px;color:var(--kc-text)}
+#lifeApp[data-life-view="quality"] .mq-journal-head{display:grid;gap:3px;margin:0 0 12px}
+#lifeApp[data-life-view="quality"] .mq-journal-head h2{margin:0;font-size:23px;line-height:1.3}
+#lifeApp[data-life-view="quality"] .kc-btn.mq-journal-back{justify-self:start;background:none;border:0;box-shadow:none;padding:0 4px;color:#b9d8bd;font-size:13px;font-weight:500;min-height:44px}
+#lifeApp[data-life-view="quality"] .mq-journal-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#111e17;border:1px solid #344b3b;border-radius:13px;margin:0 0 14px}
+#lifeApp[data-life-view="quality"] .mq-journal-tabs .kc-btn{min-height:44px;border:0;background:transparent;box-shadow:none;border-radius:10px;font-size:13px;color:#b9cbbd}
+#lifeApp[data-life-view="quality"] .mq-journal-tabs .kc-primary{background:#c7e3bc;color:#13261a}
+#lifeApp[data-life-view="quality"] .kc-diary-week{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:3px;align-items:center;margin:0 0 14px}
+#lifeApp[data-life-view="quality"] .kc-diary-week>button{width:26px;min-width:0;height:44px;border:0;background:transparent;color:#bad2bf;box-shadow:none;font-size:23px}
+#lifeApp[data-life-view="quality"] .kc-diary-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;overflow:visible}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button{min-width:0;width:100%;min-height:58px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;background:#14241b;border:1px solid #2e4436;border-radius:9px;box-shadow:none;padding:4px 0;color:#e5eee6}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button small{font-size:10px;color:#a9bdae}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button strong{font-size:14px}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button.selected{background:#c7e3bc;color:#13261a;border-color:#c7e3bc}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button.selected small{color:#254831}
+#lifeApp[data-life-view="quality"] .kc-diary-days>button.selected i:not(.written){background:transparent}
+#lifeApp[data-life-view="quality"] .kc-diary-selected{margin:8px 0 12px}
+#lifeApp[data-life-view="quality"] .kc-diary-selected h3{margin:0;font-size:17px}
+#lifeApp[data-life-view="quality"] .kc-diary-selected small{font-size:12px;letter-spacing:0;text-transform:none;color:#a8bbae}
+#lifeApp[data-life-view="quality"] .kc-diary-write{display:grid;gap:8px;padding:13px;background:#14241b;border:1px solid #344b3b;border-radius:15px;margin:0 0 12px}
+#lifeApp[data-life-view="quality"] .kc-diary-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lifeApp[data-life-view="quality"] .kc-diary-heading .kc-btn{min-height:44px;font-size:12px;background:transparent;border:0;box-shadow:none;color:#bad2bf;padding:6px}
+#lifeApp[data-life-view="quality"] .kc-diary-write textarea#kc-body{min-height:180px;background:#0d1912!important;border:1px solid #344b3b!important;line-height:1.65;font-size:16px;box-shadow:none}
+#lifeApp[data-life-view="quality"] .kc-sr{position:absolute!important;width:1px!important;height:1px!important;clip:rect(0,0,0,0);overflow:hidden;white-space:nowrap}
+#lifeApp[data-life-view="quality"] .kc-diary-dictation{display:flex;align-items:center;gap:8px}
+#lifeApp[data-life-view="quality"] .kc-diary-dictation .kc-btn{border:0;background:transparent;color:#c7e3bc;box-shadow:none;padding:6px 2px}
+#lifeApp[data-life-view="quality"] .kc-save-state{margin:0;color:#a8bbae;font-size:11px;text-align:right}
+#lifeApp[data-life-view="quality"] :is(.kc-diary-optional,.kc-diary-health){background:#14241b;border:1px solid #344b3b;border-radius:12px;margin:8px 0;padding:0 12px}
+#lifeApp[data-life-view="quality"] :is(.kc-diary-optional,.kc-diary-health)>summary{min-height:48px;color:#e3eee3;font-size:13px;cursor:pointer}
+#lifeApp[data-life-view="quality"] .kc-focus-writing :is(.mq-journal-head,.mq-journal-tabs,.kc-diary-week,.kc-diary-selected,.kc-diary-optional,.kc-diary-health){display:none!important}
+#lifeApp[data-life-view="quality"] .kc-diary-history button{background:#14241b;border:1px solid #344b3b;border-radius:12px;margin:5px 0;color:#e3eee3;box-shadow:none}
+@media(max-width:350px){#lifeApp[data-life-view="quality"] .kc-diary-week{grid-template-columns:20px minmax(0,1fr) 20px;gap:2px}#lifeApp[data-life-view="quality"] .kc-diary-week>button{width:20px}#lifeApp[data-life-view="quality"] .kc-diary-days{gap:2px}}
