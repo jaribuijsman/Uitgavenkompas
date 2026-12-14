@@ -172,3 +172,6 @@ Nieuwe module onder Leven → Meer, bestaande favorieten en Mijn dag ongewijzigd
 
 ### Levenskwaliteit — Personal Compass (14 december 2026)
 Goedgekeurd herontwerp van overzicht: compacte datum/dagcontext, rustige dagbediening, welzijnskaart zonder lege statistiekrij, compacte indicatoren na registratie, drie ankertegels, uitsluitend relevante periodieke aandacht, vier ingangen naar voeding, dagboek, verlangens en ontwikkeling. Vervangt de vier bovenste tabs door detailroutes met terug naar overzicht. Onderste Memento-navigatie blijft. Geen wijziging van opslagcontract of gegevensmigratie. Visuele en runtimeacceptatie afzonderlijk verifiëren.
+
+### Mijn basis — losse activiteiten (14 december 2026)
+Goedgekeurd: afzonderlijk afvinken per anker en datum, rustige dag beperkt tot basis, werkvoorbereiding alleen op werkdagen, periodieke verzorging bij passend anker. Geen begeleide modus, geen achterstanden of verplichte registratie. Optionele additieve dagvelden; oude ankervelden behouden. Standaardactiviteiten voorlopig vast; beheer van periodieke activiteiten blijft beschikbaar.
