@@ -20,7 +20,7 @@ test('navigation modules stay ordered, synchronous and offline-cacheable',()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  const modules=[
-  ['mementoUnifiedNavScript','assets/memento-unified-nav.js','20261214-quality-v2'],
+  ['mementoUnifiedNavScript','assets/memento-unified-nav.js','20261214-quality-nav-v1'],
   ['mementoTabLayout','assets/memento-tab-layout.js','20261031-extract-v1']
  ];
  const offsets=[];
@@ -94,3 +94,5 @@ test('Finance presentation loads once before its entrypoint and is precached',()
  assert(html.indexOf(tags[0][0])<html.indexOf('<script src="./assets/memento-finance-app.js?'));
 });
 console.log(n+' app review core checks passed.');
+
+test('Life quick navigation prioritizes quality and retains checklists in the full menu',()=>{const nav=require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/memento-unified-nav.js'),'utf8');assert(nav.includes("life:['today','tasks','agenda','quality']"));assert(nav.includes("['Dagelijks',['today','tasks','agenda','checklists','groceries','wishes']]"));});

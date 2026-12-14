@@ -5,6 +5,7 @@
  const grid=document.getElementById('mementoMenuGrid');
  const closeButton=document.getElementById('mementoMenuClose');
  const icons={
+  heart:'<path d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/>',
   fitness:'<path d="m6 4-2 2m4 0-4 4m6-2 6 6m0 2 4-4m-2 6 2-2M3 7l4-4m10 18 4-4"/>',
   day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
   tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 6-7"/>',
@@ -28,10 +29,10 @@
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
  };
- const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','wishes'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen','backup']];
+ const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen','backup']];
  const finance=[['dashboard','Overzicht','dashboard'],['transactions','Transacties','transactions'],['analysis','Analyse','analysis'],['budgets','Budgetten','budgets'],['accounts','Rekeningen','accounts'],['planning','Planning','planning'],['smartbuy','Slim Kopen','smartbuy'],['moneycoach','Geldcoach','moneycoach'],['receipts','Bonnetjes','receipts'],['settings','Instellingen','settings']];
  const sets={life,finance};
- const fav={life:['today','tasks','agenda','checklists'],finance:['dashboard','transactions','analysis','budgets']};
+ const fav={life:['today','tasks','agenda','quality'],finance:['dashboard','transactions','analysis','budgets']};
  let lastFocus=null;
  const area=()=>document.body.dataset.compassArea==='finance'?'finance':'life';
  const active=a=>{

@@ -178,3 +178,6 @@ Goedgekeurd: afzonderlijk afvinken per anker en datum, rustige dag beperkt tot b
 
 ### Ontwikkeling — groeikompas (14 december 2026)
 Goedgekeurd: hoofdstuk, persoonlijke richting, maximaal drie nieuwe actieve ontwikkelpunten met motivatie en volgende stap, stapgeschiedenis, afzonderlijke levensgebieden met historische momentopnames, welzijnstrends zonder lege grafiek, weekreflectie, kleine overwinningen en expliciet geselecteerde AI-evaluatie. Oude doelen en reflecties blijven leesbaar, geen automatische verzending. Taken-koppeling nog afzonderlijk te realiseren; bestaande extra doelen niet verwijderen.
+
+### Snelmenu Leven (14 december 2026)
+Op verzoek: Levenskwaliteit vervangt Checklisten als vierde vaste knop. Checklisten blijft bereikbaar via Meer > Dagelijks. Financiën ongewijzigd.
