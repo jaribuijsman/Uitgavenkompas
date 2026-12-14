@@ -56,6 +56,7 @@ const reports=[];
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
+   if(count===3){const card=page.locator('[data-order-id="v3-task-1"]');const v=await card.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),a=e.querySelector('.d5-time-action').getBoundingClientRect();return {height:r.height,radius:s.borderRadius,bg:s.backgroundColor,action:[a.width,a.height],controls:e.querySelectorAll('.d5-time-action').length}});assert(v.height<=88,'Short task card must remain compact: '+JSON.stringify(v));assert.equal(v.radius,'13px');assert.notEqual(v.bg,'rgba(0, 0, 0, 0)');assert(v.action.every(x=>x>=44));assert.equal(v.controls,1);}
    if(count===3){const late=page.locator('[data-order-id="v3-overdue"]');await late.locator('.d4-plan').click();await page.locator('#drPlanTime').fill('16:00');await page.locator('[form="drPlanForm"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});const planned=await stored();assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').date,'2026-10-30');assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').daySlot.date,'2026-10-31');assert.equal(await page.locator('[data-order-id="v3-overdue"]').count(),1);await page.locator('.dr-timeline [data-order-id="v3-overdue"] .d4-plan').click();await page.locator('[data-dr-unplan="v3-overdue"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});assert.deepEqual((await stored()).life.tasks,original.life.tasks);}
    const quick=page.locator('#lifeQuickForm');
    assert.equal(await quick.isVisible(),false,'Quick capture is on demand');await page.locator('[data-d4-capture]').click();assert(await quick.isVisible());
@@ -182,6 +183,7 @@ const reports=[];
    if(width===393&&count===3){
     // Full quick-capture journey with fictional data only.
     const capture=page.locator('#lifeQuickForm'),baseline=await stored();
+    if(!await capture.isVisible())await page.locator('[data-d4-capture]').click();
     await capture.locator('[data-life-quick-kind="note"]').click();
     await capture.locator('[data-life-quick-options]').click();
     await page.locator('#lifeQuickCollection').selectOption('projects');

@@ -21,6 +21,7 @@ const server=http.createServer((req,res)=>{
   // from the quick-entry card in the approved Notitie / Afspraak / Taak design.
   assert.equal(await page.locator(".memento-diary-shortcut").count(),0);
   assert.deepEqual(await page.locator("[data-life-quick-kind]").allTextContents(),["Notitie","Afspraak","Taak"]);
+  if(!await page.locator('#lifeQuickForm').isVisible())await page.locator('[data-d4-capture]').click();
   const rects=await page.evaluate(()=>({
    widths:[...document.querySelectorAll(".memento-capture-kinds button")].map(b=>b.getBoundingClientRect().width),
    scroll:document.documentElement.scrollWidth,inner:innerWidth

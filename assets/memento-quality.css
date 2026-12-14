@@ -155,3 +155,60 @@ html body #lifeApp[data-life-view="today"] .life-day-column .ft-day{background:t
 @media(max-width:350px){html body #lifeApp[data-life-view="today"] .d4-head h1{font-size:25px}html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card{column-gap:1px!important}}
 
 html body #lifeApp[data-life-view="today"] .life-day-column .d4-time{display:inline-flex!important;align-items:center;min-height:44px!important;min-width:44px!important;border:0!important;background:none!important;box-shadow:none!important;padding:0 2px!important;color:#c7e3bc!important;font:inherit;font-weight:650!important;cursor:pointer}
+
+/* Daily cards V5. The track ID intentionally outranks legacy glass and theme card rules.
+   Independent surfaces, one time control, atomic metadata, 44px action targets. */
+html body #lifeApp[data-life-view="today"] #lifeDayTrack :is(.dr-timeline,.dr-other-events,.life-list,[data-d4-carried],[data-memento-completed-appointments]){
+ display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack :is(.dr-timeline,.dr-other-events,.life-list,[data-d4-carried]):empty{display:none!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card{
+ box-sizing:border-box;display:grid!important;grid-template-columns:44px minmax(0,1fr) auto!important;align-items:center!important;column-gap:3px!important;row-gap:0!important;
+ min-height:65px!important;height:auto!important;padding:6px 5px 6px 3px!important;margin:0!important;
+ background:#18251e!important;border:1px solid #2e4336!important;border-radius:13px!important;box-shadow:none!important;overflow:visible!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card:is(.life-task-late,.memento-event-carried){border-color:#3e4031!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card::before{display:none!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(.life-complete,.memento-event-complete){
+ grid-column:1!important;grid-row:1!important;align-self:center!important;min-width:44px!important;width:44px!important;height:44px!important;min-height:44px!important;position:relative;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-unified-info{
+ grid-column:2!important;grid-row:1!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;align-content:center!important;min-width:0!important;padding:0!important;margin:0!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(.life-task-title,.memento-v3-title,.memento-unified-info>strong){
+ display:block!important;max-height:none!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ color:#edf3ec!important;font-size:14px!important;font-weight:600!important;line-height:1.32!important;letter-spacing:-.08px;text-align:left!important;
+ padding:0!important;margin:0!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-v3-bottom{
+ display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:0!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-meta{
+ display:block!important;min-width:0!important;color:#aabdaf!important;font-size:11.5px!important;font-weight:400!important;line-height:1.45!important;overflow-wrap:anywhere!important;margin:0!important;padding:0!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-meta>span{display:inline!important;margin:0!important;padding:0!important;background:none!important;border:0!important;font-size:inherit!important;line-height:inherit!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-meta>span+span::before{content:" · ";white-space:pre;color:#789181;font-weight:400}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-meta>span:is(.life-late-text,.life-priority-label,.d5-deadline,.memento-event-original){color:#e0c58d!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-meta>span.d5-date-label{color:#c7e3bc!important;font-weight:650!important;white-space:nowrap!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-event-actions{display:flex!important;grid-column:3!important;grid-row:1!important;align-items:center!important;justify-content:flex-end!important;gap:0!important;min-width:44px!important;padding:0!important;margin:0!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .d5-time-action{display:grid!important;place-items:center!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;font-size:12px!important;font-weight:650!important;letter-spacing:-.15px;color:#c7e3bc!important;box-shadow:none!important;border:0!important;background:#223629!important;border-radius:10px!important;padding:0!important;margin:0!important;font-variant-numeric:tabular-nums}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card.d5-timed .d5-time-action{min-width:49px!important;width:49px!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(.memento-v3-menu,.memento-day-note){margin:0!important;padding:0!important;flex:none!important;min-width:0!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(.memento-v3-menu,.memento-day-note)>summary{
+ display:grid!important;place-items:center!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:#aac0af!important;border-radius:9px!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-day-note>summary{color:#d8bf87!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-day-note>summary svg{width:17px!important;height:17px!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(.memento-v3-menu,.memento-day-note)[open]>summary{background:#30483a!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card .memento-sort-handle{grid-column:3!important;grid-row:2!important;justify-self:end}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card:is(.life-completed,.memento-event-done) .memento-unified-info{opacity:.72}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card :is(button,summary):focus-visible{outline:2px solid #c7e3bc!important;outline-offset:1px}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .memento-day-caption{margin:8px 0 5px!important;min-height:32px!important;letter-spacing:0!important;text-transform:none!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .memento-day-caption strong{font-size:14px!important;text-transform:none!important;letter-spacing:0!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d4-past{margin-top:8px!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d4-past>summary{min-height:38px!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-disclosure{margin-left:auto;color:#a6b8aa;transition:transform .15s}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d4-past[open] .d5-disclosure{transform:rotate(180deg)}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack [data-d4-carried]:not(:empty)+.life-overdue:not(:empty){margin-top:6px!important}
+@media(max-width:350px){html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card{column-gap:1px!important;padding-left:1px!important;padding-right:2px!important}}

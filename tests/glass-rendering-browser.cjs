@@ -37,14 +37,14 @@ async function inspect(page,screen,width,report){
  if(width===393){
   assert.equal(metrics.theme,'superdark',screen+' retains the selected night theme');
   assert.equal(metrics.bodyColor,'rgb(7, 11, 9)',screen+' uses the night shell');
-  assert.match(metrics.appArt,/maanmeer\.webp/,screen+' uses existing moonlit pixel-art in Super Dark');
-  assert.match(metrics.scenePosition,/145px/,screen+' positions moonlit scenery independently of document height');
+  if(screen==='day')assert.equal(metrics.appArt,'none','Planner uses its intentionally calm canvas');
+  else{assert.match(metrics.appArt,/maanmeer\.webp/,screen+' uses existing moonlit pixel-art in Super Dark');assert.match(metrics.scenePosition,/145px/,screen+' positions moonlit scenery independently of document height');}
   assert(!/cover/.test(metrics.sceneSize),screen+' portrait artwork must not scale to the full document');
   assert.equal(metrics.nightCard,'#121f19',screen+' uses consistent dark card token');
   assert.equal(metrics.checklistToken,'#17291f',screen+' uses a subdued checklist material');
   if(screen==='fitness')assert.equal(metrics.fitnessSurface,'#14231c','Fitness shares night surfaces');
  }else{
-  assert.match(metrics.appArt,/bosruines\.webp/,screen+' retains original daylight forest outside Super Dark');
+  if(screen==='day')assert.equal(metrics.appArt,'none','Planner uses its intentionally calm canvas');else assert.match(metrics.appArt,/bosruines\.webp/,screen+' retains original daylight forest outside Super Dark');
  }
 }
 (async()=>{let browser;const report=[],errors=[];try{

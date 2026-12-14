@@ -96,7 +96,7 @@ async function checkbox(page,selector){
    await targets(page,'.memento-unified-task .life-complete,.memento-unified-task .memento-v3-menu>summary');
    await taskCard.locator('.memento-v3-menu>summary').click();
    const menuActions=taskCard.locator('.life-task-menu[open] .life-task-actions');await menuActions.waitFor({state:'visible'});
-   assert.deepEqual(await menuActions.locator('button').allTextContents(),['Bewerken','Slim opvolgen','Verwijderen'],'Overdue menu keeps the relevant actions');
+   assert.deepEqual(await menuActions.locator('button').allTextContents(),['Bewerken','Plan in','Slim opvolgen','Verwijderen'],'Overdue menu retains editing and adds direct planning');
    await menuActions.locator('[data-life-edit-task]').click();await page.locator('#lifeDialog').waitFor({state:'visible'});
    assert((await page.locator('#lifeDialogTitle').textContent()).includes('Taak bewerken'));
    await page.keyboard.press('Escape');assert.equal(await page.locator('#lifeDialog').isVisible(),false);

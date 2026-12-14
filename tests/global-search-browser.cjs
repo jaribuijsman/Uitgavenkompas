@@ -138,7 +138,7 @@ async function navigationDrafts(page){
       await page.locator('#lifeDialog').waitFor({state:'visible'});
       await page.locator('[data-life-close]').first().click();
       await page.evaluate(()=>document.querySelector('#lifeNavigation [data-life-view="today"]').click());
-      await field.fill('Bandenspanning');
+      if(!await field.isVisible())await page.locator('[data-d4-search]').click();await field.fill('Bandenspanning');
       await page.locator('#mgsDropdown [data-mgs-result]').filter({hasText:'Garage onderdelen'}).waitFor();
       await field.fill('dynamo');
       await page.locator('#mgsDropdown [data-mgs-result]').filter({hasText:'Garage De Hout – dynamo'}).click();

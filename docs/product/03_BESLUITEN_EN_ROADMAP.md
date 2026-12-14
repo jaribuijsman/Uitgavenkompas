@@ -190,3 +190,6 @@ Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond
 
 ### Mijn dag V4 — Compact Planner (14 december 2026)
 Goedgekeurd: geen Focus-kaart, alle open taken zichtbaar op hun relevante dag, zoek- en invoerpanelen op afroep, compacte rijen met klokactie en sorteren op verzoek. Tijdkiezer gebruikt bestaande overlapcontrole en bewaart de originele deadline; achterstallig kan ingepland worden zonder dubbele kaart. Oude afspraken onder Nog open, Google lokaal afvinken, bestaande taakdetails, notities, vervolgacties, herhalingen, undo en fitness behouden. Bekende trainingstijden in tijdlijn; geen geschatte trainingsduur verzonnen. Visuele acceptatie vereist op Android en desktop. Geen nieuwe opslagvelden.
+
+### Mijn dag — kaarten V5 (14 december 2026)
+Gebruikersfeedback: V4 te vlak, te hoge kaarten en gefragmenteerde metadata. Herzien: afgeronde afzonderlijke kaarten met rustige rand, uniforme drie zones (afvinken, inhoud, acties), tijd zelf als enige planningsknop bij geplande taken, klok bij ongeplande taken, leesbare doorlopende metadata en bestaande notitie-preview. Volledige titels zichtbaar, geen vaste hoogte die inhoud afsnijdt. Huidige zoek/invoer-disclosure en alle veiligheidscontroles behouden. Tests aangepast aan daadwerkelijke gebruikershandelingen en aangevuld met kaartgeometrie. Geen opslagwijziging.
