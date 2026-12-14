@@ -175,3 +175,6 @@ Goedgekeurd herontwerp van overzicht: compacte datum/dagcontext, rustige dagbedi
 
 ### Mijn basis — losse activiteiten (14 december 2026)
 Goedgekeurd: afzonderlijk afvinken per anker en datum, rustige dag beperkt tot basis, werkvoorbereiding alleen op werkdagen, periodieke verzorging bij passend anker. Geen begeleide modus, geen achterstanden of verplichte registratie. Optionele additieve dagvelden; oude ankervelden behouden. Standaardactiviteiten voorlopig vast; beheer van periodieke activiteiten blijft beschikbaar.
+
+### Ontwikkeling — groeikompas (14 december 2026)
+Goedgekeurd: hoofdstuk, persoonlijke richting, maximaal drie nieuwe actieve ontwikkelpunten met motivatie en volgende stap, stapgeschiedenis, afzonderlijke levensgebieden met historische momentopnames, welzijnstrends zonder lege grafiek, weekreflectie, kleine overwinningen en expliciet geselecteerde AI-evaluatie. Oude doelen en reflecties blijven leesbaar, geen automatische verzending. Taken-koppeling nog afzonderlijk te realiseren; bestaande extra doelen niet verwijderen.
