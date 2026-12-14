@@ -196,3 +196,6 @@ Gebruikersfeedback: V4 te vlak, te hoge kaarten en gefragmenteerde metadata. Her
 
 ### Mijn dag — Quiet task cards V6 (14 december 2026)
 Alleen taakpresentatie gewijzigd: categorie, ruimte, herhalingslabel en stapstatistiek blijven in taakdetails; titel, afvinken, tijdactie, bestaande notitie-preview en menu blijven bereikbaar. Achterstalligheid en originele datum blijven waar relevant. Tijdactie visueel licht, vaste aanraakgebieden. Bestaande sorteermodus blijft ongewijzigd; geen nieuwe cross-sectie sleepfunctionaliteit. Geen wijzigingen in planning, herhaling, deadlines, taakplaatsing of opslag. Bestaande wekelijkse regressietest behouden en vierdaagse routine met tijd toegevoegd.
+
+### Mijn dag — Quiet Task Design V7 (14 december 2026)
+Vaste rasterkolommen 44 / flexibel / 56+44 px, gecentreerde inhoud, natuurlijke titelafbreking, 4px tussen titel en status, notitie-indicator op menu en aparte leesdialoog. Afspraakkaarten delen raster en oppervlak; bestaande afspraaknotitie-preview behouden. Geen wijziging in tijdsplanning, deadlines, terugkeerintervallen, sorteergedrag of opslag. Testcontract uitgebreid met notitie-onafhankelijke titelbreedte, centrering en preview.
