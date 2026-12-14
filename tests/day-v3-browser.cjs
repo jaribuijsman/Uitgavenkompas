@@ -56,7 +56,7 @@ const reports=[];
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
-   if(count===3){const card=page.locator('[data-order-id="v3-task-1"]');const v=await card.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),a=e.querySelector('.d5-time-action').getBoundingClientRect();return {height:r.height,radius:s.borderRadius,bg:s.backgroundColor,action:[a.width,a.height],controls:e.querySelectorAll('.d5-time-action').length}});assert(v.height<=88,'Short task card must remain compact: '+JSON.stringify(v));assert.equal(v.radius,'13px');assert.notEqual(v.bg,'rgba(0, 0, 0, 0)');assert(v.action.every(x=>x>=44));assert.equal(v.controls,1);}
+   if(count===3){const card=page.locator('[data-order-id="v3-task-1"]');const v=await card.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),a=e.querySelector('.d5-time-action').getBoundingClientRect();return {height:r.height,radius:s.borderRadius,bg:s.backgroundColor,action:[a.width,a.height],controls:e.querySelectorAll('.d5-time-action').length}});assert(v.height<=88,'Short task card must remain compact: '+JSON.stringify(v));assert.equal(v.radius,'13px');assert.notEqual(v.bg,'rgba(0, 0, 0, 0)');assert(v.action.every(x=>x>=44));assert.equal(v.controls,1);assert.equal(await card.locator('.life-task-meta').count(),0,'Ordinary day task has no organizational metadata');assert.equal(await card.locator('.life-task-title').count(),1);assert.deepEqual(await stored(),original,'Rendering quiet cards must not change task storage');}
    if(count===3){const late=page.locator('[data-order-id="v3-overdue"]');await late.locator('.d4-plan').click();await page.locator('#drPlanTime').fill('16:00');await page.locator('[form="drPlanForm"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});const planned=await stored();assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').date,'2026-10-30');assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').daySlot.date,'2026-10-31');assert.equal(await page.locator('[data-order-id="v3-overdue"]').count(),1);await page.locator('.dr-timeline [data-order-id="v3-overdue"] .d4-plan').click();await page.locator('[data-dr-unplan="v3-overdue"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});assert.deepEqual((await stored()).life.tasks,original.life.tasks);}
    const quick=page.locator('#lifeQuickForm');
    assert.equal(await quick.isVisible(),false,'Quick capture is on demand');await page.locator('[data-d4-capture]').click();assert(await quick.isVisible());
@@ -318,6 +318,18 @@ const reports=[];
     assert.equal(await page.locator(selector).count(),0,'Completed weekly task leaves the old timeline');
     await page.reload();await require('./helpers/enter-app.cjs')(page);await goToday();
     assert.equal(await page.locator(selector).count(),0,'Completed task stays gone after restart');
+    // A custom four-day recurrence retains its configured interval and its planned time.
+    const fourDay={...weekly,id:'v6-four-day-timed',title:'Fictieve vierdaagse routine',repeat:'custom',repeatDays:4,daySlot:{date:'2026-10-31',time:'11:00',minutes:25}};
+    await page.evaluate(t=>{const s=JSON.parse(localStorage.getItem('compass_life_preview_v1'));s.tasks.push(t);localStorage.setItem('compass_life_preview_v1',JSON.stringify(s))},fourDay);
+    await page.reload();await require('./helpers/enter-app.cjs')(page);await goToday();
+    const fourSelector='[data-life-day="2026-10-31"] [data-order-id="v6-four-day-timed"]';
+    assert.equal(await page.locator(fourSelector).count(),1);
+    assert.equal(await page.locator(fourSelector+' .d5-time-action').innerText(),'11:00');
+    await page.locator(fourSelector+' [data-life-complete]').click();
+    const nextFour=(await stored()).life.tasks.find(t=>t.id===fourDay.id);
+    assert.equal(nextFour.date,'2026-11-04');assert.equal(nextFour.repeat,'custom');assert.equal(nextFour.repeatDays,4);
+    assert.deepEqual(nextFour.daySlot,{date:'2026-11-04',time:'11:00',minutes:25});
+    assert.equal(nextFour.done,false);assert.equal(await page.locator(fourSelector).count(),0);
     // Previous release: completion was saved but the stale daySlot still points to today.
     await page.evaluate(id=>{const s=JSON.parse(localStorage.getItem('compass_life_preview_v1'));s.tasks.find(t=>t.id===id).daySlot.date='2026-10-31';localStorage.setItem('compass_life_preview_v1',JSON.stringify(s))},weekly.id);
     await page.reload();await require('./helpers/enter-app.cjs')(page);await goToday();

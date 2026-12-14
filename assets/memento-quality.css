@@ -212,3 +212,37 @@ html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-disclosure{margin-l
 html body #lifeApp[data-life-view="today"] #lifeDayTrack .d4-past[open] .d5-disclosure{transform:rotate(180deg)}
 html body #lifeApp[data-life-view="today"] #lifeDayTrack [data-d4-carried]:not(:empty)+.life-overdue:not(:empty){margin-top:6px!important}
 @media(max-width:350px){html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card{column-gap:1px!important;padding-left:1px!important;padding-right:2px!important}}
+
+/* Mijn dag V6 — quiet execution cards. Presentation only: scheduling remains V5. */
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d5-card.d6-task{
+ min-height:56px!important;padding-top:5px!important;padding-bottom:5px!important;
+ grid-template-columns:44px minmax(0,1fr) auto!important;align-items:center!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .life-task-body{
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto;gap:0!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task.d6-has-note .life-task-body{
+ grid-template-columns:minmax(0,1fr) 44px!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .life-task-title{
+ grid-column:1;grid-row:1;align-self:center;min-height:44px!important;display:flex!important;align-items:center;
+ font-size:14px!important;font-weight:600!important;line-height:1.35!important;letter-spacing:0;
+ overflow-wrap:anywhere!important;word-break:normal!important;text-align:left!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .memento-v3-bottom{display:contents!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .d5-meta{
+ grid-column:1;grid-row:2;margin:-5px 0 3px!important;font-size:11px!important;line-height:1.4!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .memento-day-note{
+ grid-column:2;grid-row:1 / span 2;align-self:center;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .memento-day-note>summary{color:#9eae9f!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .d5-time-action,
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task.d5-timed .d5-time-action{
+ width:49px!important;min-width:49px!important;height:44px!important;min-height:44px!important;
+ background:transparent!important;color:#c7e3bc!important;font-size:13px!important;font-weight:600!important;
+}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .d5-time-action svg{width:18px;height:18px}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .memento-v3-menu>summary{color:#91a698!important;font-size:19px!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .d5-time-action:active{background:#26382c!important}
+html body #lifeApp[data-life-view="today"] #lifeDayTrack .d6-task .memento-sort-handle{color:#9fb4a5}

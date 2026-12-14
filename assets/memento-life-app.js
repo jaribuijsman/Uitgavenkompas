@@ -781,17 +781,17 @@ function taskRow(t){
  if(inDay){
   const placement=dayTaskPlacement(t),slot=taskTimelineSlot(t),timed=!finished&&placement.kind==='time';
   const dateLabel=!timed&&late&&t.date?new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(t.date)):finished?slot?.time:'';
-  const dayMeta=[t.category||'Persoonlijk',t.room&&t.room!=='Hele huis'?t.room:'',t.kind==='routine'&&t.repeat!=='none'?'↻ '+repeatLabel(t):'',t.steps?.length?t.steps.filter(x=>x.done).length+'/'+t.steps.length+' stappen':''].filter(Boolean);
-  const dayMetaHTML=(dateLabel?'<span class="memento-unified-time d5-date-label">'+esc(dateLabel)+'</span>':'')+dayMeta.map(v=>'<span class="d5-meta-part">'+esc(v)+'</span>').join('')+(timed&&late&&t.date?'<span class="d5-meta-part d5-deadline">Deadline '+esc(fmt(t.date))+'</span>':'')+(late?'<span class="life-late-text d5-meta-part">'+esc(late)+'</span>':'')+(t.priority?'<span class="life-priority-label d5-meta-part">★ Belangrijk</span>':'');
+  // Mijn dag is an execution view: organizational metadata stays in task details.
+  const dayMetaHTML=(dateLabel?'<span class="memento-unified-time d5-date-label">'+esc(dateLabel)+'</span>':'')+(timed&&late&&t.date?'<span class="d5-meta-part d5-deadline">Deadline '+esc(fmt(t.date))+'</span>':'')+(late?'<span class="life-late-text d5-meta-part">'+esc(late)+'</span>':'');
   const note=dayNoteControl(t,t.title);
   const menu='<details class="life-task-menu memento-v3-menu"><summary title="Opties" aria-label="'+esc('Opties voor '+t.title)+'">⋮</summary><div class="life-task-actions">'+
    '<button type="button" data-life-edit-task="'+esc(t.id)+'">Bewerken</button>'+
    (!finished?'<button type="button" data-dr-plan="'+esc(t.id)+'">'+(t.daySlot?'Verplaats':'Plan in')+'</button>':'')+
    '<button type="button" data-followup-start="task" data-followup-id="'+esc(t.id)+'">Slim opvolgen</button>'+
    '<button type="button" class="life-task-delete" data-life-task-delete="'+esc(t.id)+'">Verwijderen</button></div></details>';
-  return '<article data-order-id="'+esc(t.id)+'" class="life-task memento-unified-event memento-unified-task memento-v3-card d5-card'+(timed?' d5-timed':'')+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
+  return '<article data-order-id="'+esc(t.id)+'" class="life-task memento-unified-event memento-unified-task memento-v3-card d5-card d6-task'+(note?' d6-has-note':'')+(timed?' d5-timed':'')+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
    '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
-   '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><div class="memento-v3-bottom"><div class="life-task-meta d5-meta">'+dayMetaHTML+'</div>'+note+'</div></div>'+
+   '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'">'+esc(t.title)+'</button>'+((dayMetaHTML||note)?'<div class="memento-v3-bottom">'+(dayMetaHTML?'<div class="life-task-meta d5-meta">'+dayMetaHTML+'</div>':'')+note+'</div>':'')+'</div>'+
    '<div class="memento-event-actions">'+(!finished?'<button type="button" class="d4-plan d5-time-action'+(timed?' memento-unified-time':'')+'" data-dr-plan="'+esc(t.id)+'" aria-label="'+esc((timed?'Tijd wijzigen: ':'Inplannen: ')+t.title+(timed?', '+slot.time:''))+'" title="'+(timed?'Tijd wijzigen':'Tijd inplannen')+'">'+(timed?esc(slot.time):dayIcon('clock'))+'</button>':'')+menu+'</div></article>';
  }
  return '<article data-order-id="'+esc(t.id)+'" class="life-task'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+

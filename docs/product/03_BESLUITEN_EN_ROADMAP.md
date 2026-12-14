@@ -193,3 +193,6 @@ Goedgekeurd: geen Focus-kaart, alle open taken zichtbaar op hun relevante dag, z
 
 ### Mijn dag — kaarten V5 (14 december 2026)
 Gebruikersfeedback: V4 te vlak, te hoge kaarten en gefragmenteerde metadata. Herzien: afgeronde afzonderlijke kaarten met rustige rand, uniforme drie zones (afvinken, inhoud, acties), tijd zelf als enige planningsknop bij geplande taken, klok bij ongeplande taken, leesbare doorlopende metadata en bestaande notitie-preview. Volledige titels zichtbaar, geen vaste hoogte die inhoud afsnijdt. Huidige zoek/invoer-disclosure en alle veiligheidscontroles behouden. Tests aangepast aan daadwerkelijke gebruikershandelingen en aangevuld met kaartgeometrie. Geen opslagwijziging.
+
+### Mijn dag — Quiet task cards V6 (14 december 2026)
+Alleen taakpresentatie gewijzigd: categorie, ruimte, herhalingslabel en stapstatistiek blijven in taakdetails; titel, afvinken, tijdactie, bestaande notitie-preview en menu blijven bereikbaar. Achterstalligheid en originele datum blijven waar relevant. Tijdactie visueel licht, vaste aanraakgebieden. Bestaande sorteermodus blijft ongewijzigd; geen nieuwe cross-sectie sleepfunctionaliteit. Geen wijzigingen in planning, herhaling, deadlines, taakplaatsing of opslag. Bestaande wekelijkse regressietest behouden en vierdaagse routine met tijd toegevoegd.
