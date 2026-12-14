@@ -787,7 +787,7 @@ function taskRow(t){
    '<button type="button" class="life-task-delete" data-life-task-delete="'+esc(t.id)+'">Verwijderen</button></div></details>';
   return '<article data-order-id="'+esc(t.id)+'" class="life-task memento-unified-event memento-unified-task memento-v3-card'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
    '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
-   '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><div class="memento-v3-bottom"><div class="life-task-meta">'+(dateLabel?'<span class="memento-unified-time">'+esc(dateLabel)+'</span>· ':'')+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>'+dayNoteControl(t,t.title)+'</div></div>'+
+   '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><div class="memento-v3-bottom"><div class="life-task-meta">'+(dateLabel?(placement.kind==='time'&&!finished?'<button type="button" class="memento-unified-time d4-time" data-d4-plan-time="'+esc(t.id)+'" aria-label="'+esc('Tijd wijzigen: '+t.title)+'">'+esc(dateLabel)+'</button>':'<span class="memento-unified-time">'+esc(dateLabel)+'</span>')+' · ':'')+(placement.kind==='time'&&late&&t.date?'<span>Deadline '+esc(fmt(t.date))+'</span>':'')+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>'+dayNoteControl(t,t.title)+'</div></div>'+
    '<div class="memento-event-actions">'+(!finished?'<button type="button" class="d4-plan" data-dr-plan="'+esc(t.id)+'" aria-label="'+esc((placement.kind==='time'?'Tijd wijzigen: ':'Inplannen: ')+t.title)+'" title="Tijd inplannen">'+dayIcon('clock')+'</button>':'')+menu+'</div></article>';
  }
  return '<article data-order-id="'+esc(t.id)+'" class="life-task'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
@@ -968,8 +968,10 @@ function taskSlotOverlaps(id,date,time,minutes){
 }
 function taskSlotFromForm(old,date,time,estimatedMinutes=30){
  if(!time)return null;
- if(old?.daySlot&&old.date===date&&old.daySlot.time===time)return {...taskTimelineSlot(old)};
- return {date,time,minutes:old?.daySlot?.minutes||estimatedMinutes||30};
+ const previous=old&&taskTimelineSlot(old);
+ const independent=previous&&previous.date!==(old.date||'');
+ const slotDate=previous&&(independent||date===(old.date||'')||!date)?previous.date:date;
+ return {date:slotDate,time,minutes:previous?.minutes||estimatedMinutes||30};
 }
 function taskSlotChanged(old,slot){return JSON.stringify(old?.daySlot||null)!==JSON.stringify(slot||null)}
 function paintDayTimeline(){
@@ -1003,6 +1005,7 @@ function refreshDayPlanSuggestions(){
  const t=state.tasks.find(x=>x.id===$('drPlanTask')?.value),date=$('drPlanDate')?.value,minutes=Number($('drPlanMinutes')?.value),target=$('d4PlanSuggestions');if(!target)return;
  if(!t||!validDate(date)||!date||!Number.isInteger(minutes)||minutes<1||minutes>1440){target.innerHTML='';return;}
  const options=dayPlanSuggestions(t,date,minutes);
+ const hint=target.previousElementSibling?.querySelector('small');if(hint)hint.textContent='Op basis van bekende afspraken en taken · '+minutes+' min';
  target.innerHTML=options.length?options.map(time=>'<button type="button" class="d4-slot" data-d4-slot="'+time+'">'+time+'</button>').join(''):'<p class="life-footnote">Geen suggesties meer voor deze dag. Kies zelf een tijd of een andere dag.</p>';
 }
 function planTask(id,day=dayKeysForPlan(),suggested='',end=''){
@@ -1784,6 +1787,7 @@ root.addEventListener('click',e=>{
  if(d.d4Search!==undefined){daySearchOpen=!daySearchOpen;$('d4SearchPanel').hidden=!daySearchOpen;b.setAttribute('aria-expanded',String(daySearchOpen));if(daySearchOpen)$('mgsInput')?.focus();return;}
  if(d.d4Capture!==undefined){dayCaptureOpen=!dayCaptureOpen;$('d4CapturePanel').hidden=!dayCaptureOpen;b.setAttribute('aria-expanded',String(dayCaptureOpen));if(dayCaptureOpen){if(quickDate===null&&daySlide!==0){quickDate=dayKeysForPlan();syncQuickForm();}$('lifeQuickTitle')?.focus();}return;}
  if(d.d4Sort!==undefined){daySortOpen=!daySortOpen;b.setAttribute('aria-pressed',String(daySortOpen));activateLifeSortables();if(!daySortOpen)root.querySelectorAll('.life-day-column .memento-sort-handle').forEach(x=>x.remove());syncDayHeight();return;}
+ if(d.d4PlanTime){planTask(d.d4PlanTime);return;}
  if(d.drOpen){checklistOpenId=d.drOpen;checklistTrash=false;renderChecklists();window.scrollTo(0,0);return}
  if(d.drBack!==undefined){checklistOpenId='';renderChecklists();return}
  if(d.drComplete){completeChecklist(d.drComplete);return}
@@ -1885,7 +1889,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[dat
   return;
  }
  if(b.dataset.d4Slot){$('drPlanTime').value=b.dataset.d4Slot;saveTaskSlot();return}
- if(b.dataset.drUnplan){const t=state.tasks.find(x=>x.id===b.dataset.drUnplan);if(t&&mutate(()=>{delete t.daySlot},'Taak weer zonder tijd.'))closeDialog();return}
+ if(b.dataset.drUnplan){const t=state.tasks.find(x=>x.id===b.dataset.drUnplan);if(t&&mutate(()=>{delete t.daySlot},'Taak weer zonder tijd.',true))closeDialog();return}
  if(b.hasAttribute('data-recipe-import-back')&&recipeImportDraft){recipeImportDraft.stage='input';renderRecipeImport();return}
  if(b.dataset.followupStart&&b.dataset.followupId){startFollowup(b.dataset.followupStart,b.dataset.followupId);return;}
   if(b.dataset.followupOpen&&b.dataset.followupId){closeDialog();followupOpen(b.dataset.followupOpen,b.dataset.followupId);return;}
@@ -1912,7 +1916,7 @@ dialog.addEventListener('submit',e=>{
  if(e.target.id==='drPlanForm'){saveTaskSlot();return}
  if(e.target.id==='mementoFollowupForm'){saveFollowup();return;}
  if(e.target.id==='mgSavedTaskFilterForm'){e.preventDefault();const name=$('mgTaskFilterName').value.trim();if(!name)return;if((state.uiPreferences?.taskFilters||[]).length>=12){status('Je kunt maximaal 12 selecties bewaren.',false,true);return;}const filters=taskFilterSnapshot();if(mutate(()=>{state.uiPreferences||={};state.uiPreferences.taskFilters||=[];state.uiPreferences.taskFilters.push({id:uid(),name,filters});},'Selectie bewaard.'))closeDialog();return;}
- if(mode==='detail'&&e.target.id==='lifeTaskDetailForm'){const t=state.tasks.find(x=>x.id===id),date=$('lifeDetailDate').value,time=$('lifeDetailTime').value,text=$('lifeDetailStep').value.trim();if(!t||t.deletedAt||!validDate(date)||time&&!date){status('Controleer de datum en het tijdstip.',false,true);return}const slot=taskSlotFromForm(t,date,time,t.planning?.estimateMinutes);if(slot&&taskSlotChanged(t,slot)&&taskSlotOverlaps(t.id,slot.date,slot.time,slot.minutes)){status('Dit tijdstip overlapt een afspraak of geplande taak.',false,true);return}if(mutate(()=>{t.date=date;if(slot)t.daySlot=slot;else delete t.daySlot;if(text&&!t.steps.some(s=>s.text===text))t.steps.push({text,done:false})},'Taak bijgewerkt.',true))detail(id);return}
+ if(mode==='detail'&&e.target.id==='lifeTaskDetailForm'){const t=state.tasks.find(x=>x.id===id),date=$('lifeDetailDate').value,time=$('lifeDetailTime').value,text=$('lifeDetailStep').value.trim();if(!t||t.deletedAt||!validDate(date)||time&&!date&&!taskTimelineSlot(t)?.date){status('Controleer de datum en het tijdstip.',false,true);return}const slot=taskSlotFromForm(t,date,time,t.planning?.estimateMinutes);if(slot&&taskSlotChanged(t,slot)&&taskSlotOverlaps(t.id,slot.date,slot.time,slot.minutes)){status('Dit tijdstip overlapt een afspraak of geplande taak.',false,true);return}if(mutate(()=>{t.date=date;if(slot)t.daySlot=slot;else delete t.daySlot;if(text&&!t.steps.some(s=>s.text===text))t.steps.push({text,done:false})},'Taak bijgewerkt.',true))detail(id);return}
  if(mode==='permanent-purge'){performPermanentTrashPurge();return}
  if(mode==='memento-appointment'){saveAppointment(id);return}
  if(mode==='task'||mode==='template'){
@@ -1920,7 +1924,7 @@ dialog.addEventListener('submit',e=>{
   const estimateRaw=$('lifeTaskEstimate').value,estimate=estimateRaw===''?null:Number(estimateRaw);
   if(estimate!==null&&(!Number.isInteger(estimate)||estimate<1||estimate>1440)){status('Kies een geheel aantal minuten tussen 1 en 1440, of laat de duur leeg.',false,true);return}
   syncTaskSteps();
-  const title=$('lifeTaskTitle').value.trim(),date=mode==='template'?'':$('lifeTaskDate').value,time=mode==='template'?'':$('lifeTaskTime').value,repeat=$('lifeTaskRepeat').value,repeatDays=Number($('lifeTaskRepeatDays').value);if(repeat==='custom'&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>3650)){status('Kies een heel aantal dagen tussen 1 en 3650.',false,true);return}if(!title||!validDate(date)||time&&!date){status('Controleer de omschrijving, datum en tijd.',false,true);return}
+  const title=$('lifeTaskTitle').value.trim(),date=mode==='template'?'':$('lifeTaskDate').value,time=mode==='template'?'':$('lifeTaskTime').value,repeat=$('lifeTaskRepeat').value,repeatDays=Number($('lifeTaskRepeatDays').value);if(repeat==='custom'&&(!Number.isInteger(repeatDays)||repeatDays<1||repeatDays>3650)){status('Kies een heel aantal dagen tussen 1 en 3650.',false,true);return}if(!title||!validDate(date)||time&&!date&&!state.tasks.find(x=>x.id===id)?.daySlot?.date){status('Controleer de omschrijving, datum en tijd.',false,true);return}
   const old=(mode==='template'?state.templates:state.tasks).find(x=>x.id===id),template=state.templates.find(x=>x.id===fromTemplate),steps=clone(modal.steps);
   const updated={...(old||{id:uid(),done:false,archived:false,deletedAt:'',lastDone:'',history:[],focusDate:'',sourceUrl:'',sourceLabel:'Zelf toegevoegd'}),title,kind:repeat!=='none'?'routine':$('lifeTaskKind').value,category:$('lifeTaskCategory').value,room:$('lifeTaskRoom').value,repeat,repeatDays:Number.isInteger(repeatDays)&&repeatDays>0&&repeatDays<=3650?repeatDays:4,date,priority:$('lifeTaskPriority').value==='high',notes:$('lifeTaskNotes').value.trim(),steps};
   if(mode==='task'){

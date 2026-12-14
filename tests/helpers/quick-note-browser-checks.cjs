@@ -7,7 +7,7 @@ module.exports=async function checkQuickNote(page){
   else{await page.locator('[data-memento-menu="open"]').click();await page.locator('#mementoMenuGrid [data-memento-dest="life:'+view+'"]').click();}
  };
  const life=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')));
- await go('today');
+ await go('today');if(!await page.locator('#lifeQuickForm').isVisible())await page.locator('[data-d4-capture]').click();
  const finance=await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'));
  await page.locator('[data-life-quick-kind="note"]').click();
  await page.locator('[data-life-quick-options]').click();await page.locator('#lifeQuickCollection').selectOption('inbox');await page.locator('#lifeDialog [data-life-close]').last().click();

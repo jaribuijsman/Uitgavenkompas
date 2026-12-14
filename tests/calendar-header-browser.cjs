@@ -58,7 +58,7 @@ const reports=[];
    const completed=page.locator('[data-life-day="2026-10-30"] .memento-day-completed>summary');
    await completed.click();assert.equal(await page.getByText('Afgeronde fictieve afspraak',{exact:true}).isVisible(),true);
    await completed.click();
-   await page.locator('#lifeQuickForm [data-life-quick-kind="appointment"]').click();
+   if(!await page.locator('#lifeQuickForm').isVisible())await page.locator('[data-d4-capture]').click();await page.locator('#lifeQuickForm [data-life-quick-kind="appointment"]').click();
    await page.locator('#lifeQuickTitle').fill('Fictieve nieuwe afspraak');
    await page.locator('#lifeQuickForm .memento-capture-submit').click();
    assert.equal(await page.locator('#lifeDialog').isVisible(),true);

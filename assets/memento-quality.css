@@ -153,3 +153,5 @@ html body #lifeApp[data-life-view="today"] .life-day-column .ft-day{background:t
 #lifeDialog .d4-plan-options>summary{min-height:44px;align-content:center;cursor:pointer;color:#c7e3bc}
 #lifeDialog .d4-plan-options[open]{margin-bottom:10px}
 @media(max-width:350px){html body #lifeApp[data-life-view="today"] .d4-head h1{font-size:25px}html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card{column-gap:1px!important}}
+
+html body #lifeApp[data-life-view="today"] .life-day-column .d4-time{display:inline-flex!important;align-items:center;min-height:44px!important;min-width:44px!important;border:0!important;background:none!important;box-shadow:none!important;padding:0 2px!important;color:#c7e3bc!important;font:inherit;font-weight:650!important;cursor:pointer}
