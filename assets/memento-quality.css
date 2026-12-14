@@ -106,3 +106,50 @@ html body #lifeApp[data-life-view="quality"] .j4-history button>span{display:gri
 html body #lifeApp[data-life-view="quality"] .j4-history button small,html body #lifeApp[data-life-view="quality"] .j4-history button>span>span{font-size:12px;color:var(--j4-dim);overflow-wrap:anywhere}
 html body #lifeApp[data-life-view="quality"] .kc-focus-writing .mq-journal-v4 :is(.j4-header,.j4-date,.kc-diary-week,.j4-today,.j4-extra,.j4-tool){display:none!important}
 @media(max-width:350px){html body #lifeApp[data-life-view="quality"] .j4-titleline h1{font-size:25px}html body #lifeApp[data-life-view="quality"] .j4-switch button{padding:0 8px}}
+
+/* Mijn dag V4 — compact planner, all open rows, controls on demand. */
+html[data-memento-theme] body #lifeApp[data-life-view="today"]:has(.d4-head),html body #lifeApp[data-life-view="today"]:has(.d4-head){background:#0d1511!important;background-image:none!important}
+html body #lifeApp[data-life-view="today"]:has(.d4-head) .life-page-head{display:none!important}
+html body #lifeApp[data-life-view="today"] .d4-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+html body #lifeApp[data-life-view="today"] .d4-head .memento-day-v3-bar{display:grid;gap:4px;padding:0!important;margin:0!important;min-width:0}
+html body #lifeApp[data-life-view="today"] .d4-head h1{font-size:28px;line-height:1.15;letter-spacing:-.7px;margin:0;color:#e7eee6}
+html body #lifeApp[data-life-view="today"] #mementoDaySelectedDate{font-size:12px!important;font-weight:500!important;color:#d4be89!important;line-height:1.4}
+html body #lifeApp[data-life-view="today"] .d4-head-actions{display:flex;gap:4px;flex-shrink:0}
+html body #lifeApp[data-life-view="today"] :is(.d4-search,.d4-add,.d4-sort,.d4-plan){display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;background:transparent!important;color:#c7e3bc!important;border:0!important;box-shadow:none!important;border-radius:10px!important;cursor:pointer}
+html body #lifeApp[data-life-view="today"] .d4-add{background:#c7e3bc!important;color:#14251a!important;border-radius:50%!important}
+html body #lifeApp[data-life-view="today"] :is(.d4-search,.d4-add,.d4-sort,.d4-plan) svg{width:20px;height:20px;pointer-events:none}
+html body #lifeApp[data-life-view="today"] :is(#d4SearchPanel,#d4CapturePanel)[hidden]{display:none!important}
+html body #lifeApp[data-life-view="today"] :is(#d4SearchPanel,#d4CapturePanel){margin:0 0 10px}
+html body #lifeApp[data-life-view="today"] .d4-day-controls{display:flex;align-items:center;gap:3px;margin:0 0 14px}
+html body #lifeApp[data-life-view="today"] .d4-day-controls .life-day-tabs{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0!important;padding:3px!important;background:#19271f!important;border:0!important;border-radius:12px!important}
+html body #lifeApp[data-life-view="today"] .d4-day-controls .life-day-tab{min-width:0;min-height:44px!important;padding:3px!important;font-size:12px!important;border:0!important;box-shadow:none!important;border-radius:9px!important}
+html body #lifeApp[data-life-view="today"] .d4-day-controls .life-day-tab[aria-pressed=true]{background:#c7e3bc!important;color:#14251a!important}
+html body #lifeApp[data-life-view="today"] .d4-sort[aria-pressed=true]{background:#26382c!important}
+html body #lifeApp[data-life-view="today"] .life-day-column{padding:0!important;gap:0!important}
+html body #lifeApp[data-life-view="today"] .life-day-column :is(.life-list,.dr-timeline,.dr-other-events,.memento-day-appointments){gap:0!important;margin:0!important;padding:0!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-day-caption{display:flex;align-items:center;gap:8px;margin:12px 0 2px!important;padding:0!important;min-height:35px;font-size:14px;color:#e7eee6}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-day-caption span,html body #lifeApp[data-life-view="today"] .memento-overdue-count{background:transparent!important;border:0!important;color:#a6b8aa!important;font-size:12px!important;min-width:0!important;padding:0!important}
+html body #lifeApp[data-life-view="today"] .memento-calendar-connect{margin-left:auto;min-width:44px;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;color:#a6b8aa!important}
+html[data-memento-theme] body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card,html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto!important;align-items:center;column-gap:4px!important;min-height:58px!important;padding:4px 0!important;margin:0!important;background:transparent!important;border:0!important;border-bottom:1px solid #293a30!important;border-radius:0!important;box-shadow:none!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card::before,html body #lifeApp[data-life-view="today"] .dr-timeline::before{display:none!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card :is(.life-complete,.memento-event-complete){width:44px!important;height:44px!important;min-height:44px!important;background:transparent!important;box-shadow:none!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card :is(.life-task-title,.memento-v3-title,.memento-unified-info>strong){font-size:14px!important;font-weight:600!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;color:#e7eee6!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card :is(.life-task-meta,.memento-v3-bottom small){font-size:11px!important;line-height:1.45!important;color:#a6b8aa!important;gap:3px!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .life-late-text{background:none!important;color:#d4be89!important;padding:0!important;border:0!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-event-actions{display:flex!important;align-items:center;gap:0!important;min-width:44px}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-menu>summary{min-width:44px!important;min-height:44px!important;box-shadow:none!important;background:transparent!important;border:0!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-bottom{gap:3px!important;flex-wrap:wrap}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-day-note>summary{min-width:44px;min-height:44px}
+html body #lifeApp[data-life-view="today"] .d4-past{margin:12px 0 0!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+html body #lifeApp[data-life-view="today"] .d4-past>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:#d4be89;cursor:pointer;padding:0!important}
+html body #lifeApp[data-life-view="today"] .d4-past[hidden]{display:none!important}
+html body #lifeApp[data-life-view="today"] .life-day-column .life-day-empty{font-size:12px;color:#a6b8aa;margin:6px 0 12px}
+html body #lifeApp[data-life-view="today"] .life-day-column .memento-sort-handle{grid-column:3!important;grid-row:auto!important;justify-self:end;min-height:44px}
+html body #lifeApp[data-life-view="today"] .life-day-column .ft-day{background:transparent!important;border:0!important;box-shadow:none!important;margin:0!important;padding:6px 0!important;border-bottom:1px solid #293a30!important}
+#lifeDialog .d4-plan-caption{display:grid;gap:4px;margin:4px 0 10px}
+#lifeDialog .d4-plan-caption small{font-size:12px;color:#a6b8aa}
+#lifeDialog .d4-slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:14px}
+#lifeDialog .d4-slot{min-height:46px;background:#23392b!important;color:#dceadd!important;border:1px solid #405b48!important;border-radius:10px!important;font:inherit;font-weight:600;cursor:pointer}
+#lifeDialog .d4-plan-options>summary{min-height:44px;align-content:center;cursor:pointer;color:#c7e3bc}
+#lifeDialog .d4-plan-options[open]{margin-bottom:10px}
+@media(max-width:350px){html body #lifeApp[data-life-view="today"] .d4-head h1{font-size:25px}html body #lifeApp[data-life-view="today"] .life-day-column .memento-v3-card{column-gap:1px!important}}

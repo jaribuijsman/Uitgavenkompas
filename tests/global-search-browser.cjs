@@ -53,7 +53,7 @@ async function navigationDrafts(page){
  await page.screenshot({path:out+'/note-after.png',animations:'disabled'});
  await page.locator('#kc-quick-text').fill('');
  await menu(page,'life','today');
- await page.locator('#mgsInput').fill('Garage remblokken');
+ if(!await page.locator('#mgsInput').isVisible())await page.locator('[data-d4-search]').click();await page.locator('#mgsInput').fill('Garage remblokken');
  await page.locator('#mgsDropdown [data-mgs-result]').filter({hasText:'Garage remblokken checken'}).click();
  await page.locator('#lifeDialog').waitFor({state:'visible'});await page.locator('[data-life-close]').first().click();
  await menu(page,'life','fitness');
@@ -113,7 +113,7 @@ async function navigationDrafts(page){
     await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
     await enterApp(page);
     await page.waitForFunction(()=>window.MementoStorageGuard?.writable && window.MementoGlobalSearch?.mount);
-    const field=page.locator('#mgsInput');
+    const field=page.locator('#mgsInput');if(!await field.isVisible())await page.locator('[data-d4-search]').click();
     await field.waitFor({state:'visible'});
     assert((await field.boundingBox()).height>=44,'Search input touch area');
     await field.fill('Garage');

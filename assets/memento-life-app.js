@@ -26,6 +26,7 @@ const categories=['Huishouden','Huis & klussen','Administratie','Persoonlijk','S
 const rooms=['Keuken','Badkamer & toilet','Slaapkamer','Wasruimte','Hele huis'];
 const views=[['today','☀','Mijn dag'],['tasks','☑','Taken'],['checklists','✓','Checklisten'],['groceries','🛒','Boodschappen'],['wishes','✦','Aankoopwensen'],['notes','▤','Kennis'],['agenda','◷','Agenda'],['fitness','↗','Fitness'],['quality','✦','Levenskwaliteit'],['backup','⚙','Back-up & instellingen']];
 let quickKind='note',quickDate=null,quickCollectionId='inbox',quickCategory='Persoonlijk',quickRoom='Hele huis',quickPriority=false,quickTime='',daySlide=0;
+let dayCaptureOpen=false,daySearchOpen=false,daySortOpen=false;
 const viewContexts={};
 const taskFilterSnapshot=()=>({search,taskScope,categoryFilter,roomFilter,repeatFilter,taskSort,taskTab});
 function restoreTaskFilter(f){search=String(f.search||'');taskScope=['all','household','recurring','oneoff'].includes(f.taskScope)?f.taskScope:'all';categoryFilter=['all',...categories].includes(f.categoryFilter)?f.categoryFilter:'all';roomFilter=['all',...rooms].includes(f.roomFilter)?f.roomFilter:'all';repeatFilter=['all',...Object.keys(repeats)].includes(f.repeatFilter)?f.repeatFilter:'all';taskSort=['priority','date','title','manual'].includes(f.taskSort)?f.taskSort:'priority';taskTab=['open','done','archived','saved','trash'].includes(f.taskTab)?f.taskTab:'open';}
@@ -237,6 +238,7 @@ function setView(next){
  if(fitnessPending&&next!=='fitness'){status('Sla eerst je fitnessinvoer opnieuw op.',false,true);return false}
  if(notePending&&next!=='notes'){status('Sla eerst je conceptnotitie op.',false,true);return false}
  if(next===view&&(fitnessPending||notePending))return true;
+ if(view==='today'&&next!=='today'){dayCaptureOpen=false;daySearchOpen=false;daySortOpen=false;}
  if(view==='tasks')viewContexts.tasks={filters:taskFilterSnapshot(),scroll:window.scrollY};
  if(next==='tasks')expandedTaskCategories.clear();
  view=next;search='';roomFilter='all';repeatFilter='all';categoryFilter='all';
@@ -756,6 +758,13 @@ function submitQuickCapture(){
  if(saved&&quickKind==='task'){quickTime='';if($('lifeQuickTime'))$('lifeQuickTime').value='';}
  $('lifeQuickTitle')?.focus();return saved;
 }
+function dayTaskPlacement(t,now=today()){
+ const slot=taskTimelineSlot(t);
+ if(slot&&slot.date>=now)return {day:slot.date,kind:'time'};
+ if(t.date&&t.date<now||slot&&slot.date<now&&(!t.date||t.date<=now))return {day:now,kind:'late'};
+ return {day:t.focusDate===now?now:t.date,kind:'free'};
+}
+function dayIcon(name){const paths={search:'M21 21l-5-5M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15',plus:'M12 5v14M5 12h14',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',sort:'M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';}
 function taskRow(t){
  const late=lateLabel(t),finished=t.done,focus=t.focusDate===today(),inDay=view==='today';
  const meta=[esc(t.category||'Persoonlijk')];
@@ -770,16 +779,16 @@ function taskRow(t){
  const actions=t.deletedAt?'<button type="button" class="life-focus" data-life-task-restore="'+esc(t.id)+'">Terugzetten</button>':t.archived?'<button type="button" class="life-focus" data-life-restore="'+esc(t.id)+'">Terugzetten</button>':!finished?'<button type="button" data-life-focus="'+esc(t.id)+'">'+(focus?'Uit Vandaag halen':'＋ Vandaag')+'</button><button type="button" data-life-star="'+esc(t.id)+'">'+(t.priority?'Minder belangrijk':'★ Belangrijk')+'</button>':'';
 
  if(inDay){
-  const dateLabel=late?new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(t.date)):t.daySlot?.time;
+  const placement=dayTaskPlacement(t),slot=taskTimelineSlot(t),dateLabel=!finished&&placement.kind==='time'?slot.time:late?new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(t.date)):finished?slot?.time:'';
   const menu='<details class="life-task-menu memento-v3-menu"><summary title="Opties" aria-label="'+esc('Opties voor '+t.title)+'">⋮</summary><div class="life-task-actions">'+
    '<button type="button" data-life-edit-task="'+esc(t.id)+'">Bewerken</button>'+
-   (!finished&&!late?'<button type="button" data-dr-plan="'+esc(t.id)+'">'+(t.daySlot?'Verplaats':'Plan in')+'</button>':'')+
+   (!finished?'<button type="button" data-dr-plan="'+esc(t.id)+'">'+(t.daySlot?'Verplaats':'Plan in')+'</button>':'')+
    '<button type="button" data-followup-start="task" data-followup-id="'+esc(t.id)+'">Slim opvolgen</button>'+
    '<button type="button" class="life-task-delete" data-life-task-delete="'+esc(t.id)+'">Verwijderen</button></div></details>';
   return '<article data-order-id="'+esc(t.id)+'" class="life-task memento-unified-event memento-unified-task memento-v3-card'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
    '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
    '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><div class="memento-v3-bottom"><div class="life-task-meta">'+(dateLabel?'<span class="memento-unified-time">'+esc(dateLabel)+'</span>· ':'')+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>'+dayNoteControl(t,t.title)+'</div></div>'+
-   '<div class="memento-event-actions">'+menu+'</div></article>';
+   '<div class="memento-event-actions">'+(!finished?'<button type="button" class="d4-plan" data-dr-plan="'+esc(t.id)+'" aria-label="'+esc((placement.kind==='time'?'Tijd wijzigen: ':'Inplannen: ')+t.title)+'" title="Tijd inplannen">'+dayIcon('clock')+'</button>':'')+menu+'</div></article>';
  }
  return '<article data-order-id="'+esc(t.id)+'" class="life-task'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
  '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
@@ -810,7 +819,7 @@ function activateLifeSortables(){
  const api=window.MementoSortableUI;if(!api)return;
  const specs=[],add=(element,itemSelector,onOrder)=>{if(element)specs.push({element,itemSelector,onOrder});};
  const rank=(records,ids)=>mutate(()=>api.rankByIds(records,ids),'Volgorde opgeslagen.',true);
- if(view==='today')root.querySelectorAll('.life-day-column .life-list').forEach(list=>{
+ if(view==='today'&&daySortOpen)root.querySelectorAll('.life-day-column .life-list').forEach(list=>{
   if(list.closest('.memento-day-completed'))return;
   const ids=[...list.children].filter(el=>el.matches('.life-task[data-order-id]')).map(el=>el.dataset.orderId);
   const records=state.tasks.filter(t=>ids.includes(t.id));
@@ -967,34 +976,52 @@ function paintDayTimeline(){
  for(const host of root.querySelectorAll('[data-memento-date]')){
   const day=host.dataset.mementoDate,remote=window.MementoGoogleCalendar?.getUpcomingForDay?.(day)||[];
   const events=appointmentItemsForDay(day,remote).filter(x=>!x.done);
-  const tasks=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&taskTimelineSlot(t)?.date===day&&!(t.date&&t.date<today()));
-  const entries=[...events.map(e=>({interval:appointmentInterval(e),html:renderUnifiedAppointmentItem(e.x,e.source,{dayCard:true,carried:e.carried})})),
-   ...tasks.map(t=>({interval:{begin:slotMinutes(t.daySlot.time),end:slotMinutes(t.daySlot.time)+t.daySlot.minutes},html:taskRow(t)}))];
+  const tasks=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&dayTaskPlacement(t).kind==='time'&&dayTaskPlacement(t).day===day);
+  const entries=[...events.filter(e=>!e.carried).map(e=>({interval:appointmentInterval(e),html:renderUnifiedAppointmentItem(e.x,e.source,{dayCard:true})})),
+   ...tasks.map(t=>{const s=taskTimelineSlot(t);return {interval:{begin:slotMinutes(s.time),end:slotMinutes(s.time)+s.minutes},html:taskRow(t)};})];
+  const fitness=state.fitness;
+  if(fitness&&window.MementoFitness?.dayHTML){
+   for(const booking of fitness.bookings||[]){if(booking.status!=='planned'||booking.date!==day||!isTime(booking.time))continue;entries.push({interval:{begin:slotMinutes(booking.time)},html:window.MementoFitness.dayHTML({...fitness,active:null,bookings:[booking]},day,false)});}
+  }
   const timed=entries.filter(x=>x.interval).sort((a,b)=>a.interval.begin-b.interval.begin),other=entries.filter(x=>!x.interval);
   const calendarStatus=window.MementoGoogleCalendar?.todayState?.()||{},connectLabel=calendarStatus.connected||calendarStatus.previous?'Google-agenda opnieuw verbinden':'Google-agenda verbinden';
-  const markup='<div class="memento-day-caption"><strong>Tijdlijn</strong><span>'+entries.length+'</span>'+(day===today()?'<button class="memento-calendar-connect" type="button" data-memento-gcal-connect="true" aria-label="'+connectLabel+'" title="'+connectLabel+'">G</button>':'')+'</div>'+
-   '<div class="dr-timeline">'+timed.map(x=>x.html).join('')+'</div>'+(other.length?'<div class="dr-other-events">'+other.map(x=>x.html).join('')+'</div>':'');
-  host.innerHTML=markup+(window.MementoFitnessBridge?.dayHTML(day,day===today())||'');
+  host.innerHTML='<div class="memento-day-caption"><strong>Tijdlijn</strong><span>'+entries.length+'</span>'+(day===today()?'<button class="memento-calendar-connect" type="button" data-memento-gcal-connect="true" aria-label="'+connectLabel+'" title="'+connectLabel+'">G</button>':'')+'</div>'+
+   (other.length?'<div class="dr-other-events">'+other.map(x=>x.html).join('')+'</div>':'')+'<div class="dr-timeline">'+timed.map(x=>x.html).join('')+'</div>'+
+   (!entries.length?'<p class="life-day-empty">Geen geplande items</p>':'')+(calendarStatus.loading?'<small role="status">Google-agenda laden…</small>':'');
+  const pending=root.querySelector('[data-d4-carried="'+day+'"]');if(pending){const carried=events.filter(x=>x.carried);pending.innerHTML=carried.map(e=>renderUnifiedAppointmentItem(e.x,e.source,{dayCard:true,carried:true})).join('');const group=pending.closest('.d4-past');if(group){const count=Number(group.dataset.tasks||0)+carried.length;group.hidden=!count;group.querySelector('.memento-overdue-count').textContent=count;}}
+  const fitHost=root.querySelector('[data-d4-fitness="'+day+'"]');if(fitHost&&fitness&&window.MementoFitness?.dayHTML){fitHost.innerHTML=window.MementoFitness.dayHTML({...fitness,bookings:(fitness.bookings||[]).filter(b=>!(b.date===day&&isTime(b.time)))},day,day===today());}
  }
  syncDayHeight();
 }
+function dayPlanSuggestions(t,date,minutes){
+ const now=today(),clock=new Date(),earliest=date===now?Math.ceil((clock.getHours()*60+clock.getMinutes())/30)*30:7*60;
+ const result=[];for(let m=Math.max(7*60,earliest);m+minutes<=22*60&&result.length<6;m+=30){const time=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');if(!taskSlotOverlaps(t.id,date,time,minutes))result.push(time);}
+ return result;
+}
+function refreshDayPlanSuggestions(){
+ if(modal?.mode!=='day-plan')return;
+ const t=state.tasks.find(x=>x.id===$('drPlanTask')?.value),date=$('drPlanDate')?.value,minutes=Number($('drPlanMinutes')?.value),target=$('d4PlanSuggestions');if(!target)return;
+ if(!t||!validDate(date)||!date||!Number.isInteger(minutes)||minutes<1||minutes>1440){target.innerHTML='';return;}
+ const options=dayPlanSuggestions(t,date,minutes);
+ target.innerHTML=options.length?options.map(time=>'<button type="button" class="d4-slot" data-d4-slot="'+time+'">'+time+'</button>').join(''):'<p class="life-footnote">Geen suggesties meer voor deze dag. Kies zelf een tijd of een andere dag.</p>';
+}
 function planTask(id,day=dayKeysForPlan(),suggested='',end=''){
- const choices=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&!(t.date&&t.date<today()));
- const selected=choices.find(t=>t.id===id)||choices[0];
- if(!selected){status('Er zijn geen open taken om in te plannen.',false,true);return}
+ const choices=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done);
+ const selected=id?choices.find(t=>t.id===id):choices[0];
+ if(!selected){status('Deze taak kan niet worden ingepland.',false,true);return}
+ const defaults=taskTimelineSlot(selected),minutes=defaults?.minutes||selected.planning?.estimateMinutes||30,date=defaults?.date>=today()?defaults.date:day;
  modal={mode:'day-plan',id:selected.id,day};
- const defaults=taskTimelineSlot(selected),minutes=defaults?.minutes||selected.planning?.estimateMinutes||30;
- showDialog('Taak inplannen','De bestaande plandatum en deadline blijven staan.',
- '<form id="drPlanForm"><label class="life-form-field">Taak<select id="drPlanTask">'+option(choices.map(t=>[t.id,t.title]),selected.id)+'</select></label><label class="life-form-field">Dag<input id="drPlanDate" type="date" required value="'+esc(defaults?.date||day)+'"></label><label class="life-form-field">Begintijd<input id="drPlanTime" type="time" required value="'+esc(suggested||defaults?.time||'09:00')+'"></label><label class="life-form-field">Duur in minuten<input id="drPlanMinutes" type="number" min="1" max="1440" required value="'+esc(minutes)+'"></label><p id="drPlanError" role="alert"></p></form>',
+ showDialog('Tijd inplannen',selected.title,
+ '<form id="drPlanForm" class="d4-plan-form"><input id="drPlanTask" type="hidden" value="'+esc(selected.id)+'"><div class="d4-plan-caption"><strong>Beschikbare suggesties</strong><small>Op basis van bekende afspraken en taken · '+minutes+' min</small></div><div id="d4PlanSuggestions" class="d4-slot-grid"></div><label class="life-form-field">Andere begintijd<input id="drPlanTime" type="time" required value="'+esc(suggested||defaults?.time||'')+'"></label><details class="d4-plan-options"><summary>Dag en duur aanpassen</summary><label class="life-form-field">Dag<input id="drPlanDate" type="date" required value="'+esc(date)+'"></label><label class="life-form-field">Duur in minuten<input id="drPlanMinutes" type="number" min="1" max="1440" required value="'+esc(minutes)+'"></label></details><p class="life-footnote">De oorspronkelijke plandatum blijft behouden.</p><p id="drPlanError" role="alert"></p></form>',
  '<button type="button" class="life-btn" data-life-close>Annuleren</button>'+(defaults?'<button type="button" class="life-btn" data-dr-unplan="'+esc(selected.id)+'">Tijd weghalen</button>':'')+'<button type="submit" form="drPlanForm" class="life-btn life-btn-primary">Inplannen</button>');
+ refreshDayPlanSuggestions();
 }
 function dayKeysForPlan(){const column=root.querySelectorAll('.life-day-column')[daySlide];return column?.dataset.lifeDay||today()}
 function saveTaskSlot(){
  const t=state.tasks.find(x=>x.id===$('drPlanTask').value),date=$('drPlanDate').value,time=$('drPlanTime').value,minutes=Number($('drPlanMinutes').value),error=$('drPlanError');
- if(!t||!validDate(date)||!date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(minutes)||minutes<1||minutes>1440){error.textContent='Controleer dag, tijd en duur.';return}
- if(t.date&&t.date<today()){error.textContent='Deze taak is te laat. Behandel haar eerst vanuit de sectie Te laat.';return}
- if(taskSlotOverlaps(t.id,date,time,minutes)){error.textContent='Dit tijdvak overlapt een afspraak of geplande taak. Kies een ander tijdstip.';return}
- if(mutate(()=>{t.daySlot={date,time,minutes}},'Taak ingepland.'))closeDialog();
+ if(!t||t.deletedAt||t.archived||t.done||!validDate(date)||!date||date<today()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(minutes)||minutes<1||minutes>1440){error.textContent='Controleer dag, tijd en duur.';return}
+ if(taskSlotOverlaps(t.id,date,time,minutes)){error.textContent='Dit tijdvak overlapt een afspraak of geplande taak. Kies een ander tijdstip.';refreshDayPlanSuggestions();return}
+ if(mutate(()=>{t.daySlot={date,time,minutes}},'Taak ingepland.',true))closeDialog();
 }
 function renderChecklists(){
  const deleted=(state.checklists||[]).filter(c=>c.deletedAt),active=activeChecklists();
@@ -1061,31 +1088,28 @@ window.MementoDayRhythm={
 };
 function dayContext(iso){const d=window.MementoFitnessCore?.duty?.(iso);return new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}).format(parseDate(iso))+(d?' · '+d.label+(d.code==='V'?'':' · '+d.time):'')}
 function renderToday(){
- const now=today(),open=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done),overdue=open.filter(t=>t.date&&t.date<now).sort((a,b)=>compareManual(a,b,(x,y)=>x.date.localeCompare(y.date)));
+ const now=today(),open=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done);
  const dayKeys=[0,1,2].map(n=>{const d=parseDate(now);d.setDate(d.getDate()+n);return formatISO(d)}),labels=['Vandaag','Morgen','Overmorgen'];
- const overdueMarkup=overdue.length?'<details open class="memento-future-day life-overdue-group"><summary><span class="memento-overdue-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="memento-overdue-title">Te laat — nog te doen</span><span class="memento-overdue-count" aria-label="'+overdue.length+' '+(overdue.length===1?'taak':'taken')+'">'+overdue.length+'</span></summary><div class="life-list life-overdue">'+overdue.map(taskRow).join('')+'</div></details>':'';
+ const overdue=open.filter(t=>dayTaskPlacement(t,now).kind==='late').sort((a,b)=>compareManual(a,b,(x,y)=>(x.date||x.daySlot?.date||'').localeCompare(y.date||y.daySlot?.date||'')));
+ const sortButton='<button type="button" class="d4-sort" data-d4-sort aria-pressed="'+daySortOpen+'" title="Volgorde wijzigen" aria-label="Volgorde wijzigen">'+dayIcon('sort')+'</button>';
  const days=dayKeys.map((key,i)=>{
-  const list=open.filter(t=>!(t.date&&t.date<now)&&(t.focusDate===now?now:t.date)===key).sort((a,b)=>compareManual(a,b,(x,y)=>Number(y.priority)-Number(x.priority)||x.title.localeCompare(y.title,'nl')));
-  const unscheduled=list.filter(t=>!t.daySlot);
+  const unscheduled=open.filter(t=>{const p=dayTaskPlacement(t,now);return p.day===key&&p.kind==='free';}).sort((a,b)=>compareManual(a,b,(x,y)=>Number(y.priority)-Number(x.priority)||x.title.localeCompare(y.title,'nl')));
   const completedTasks=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&t.done&&(t.lastDone===key||(!t.lastDone&&t.date===key)));
   return '<section class="life-day-column" data-life-day="'+key+'" role="group" aria-label="'+labels[i]+' '+fmt(key)+'">'+
    '<div class="memento-day-appointments" data-memento-date="'+key+'"></div>'+
-   (i===0?overdueMarkup:'')+
-   '<div class="memento-day-caption memento-day-task-label"><strong>Taken zonder tijd</strong><span>'+unscheduled.length+'</span></div>'+
+   '<div class="memento-day-caption memento-day-task-label"><strong>Zonder tijd</strong><span>'+unscheduled.length+'</span></div>'+
    (unscheduled.length?'<div class="life-list">'+unscheduled.map(taskRow).join('')+'</div>':'<p class="life-day-empty">Geen taken zonder tijd</p>')+
-   '<details class="memento-day-completed" data-completed-tasks="'+completedTasks.length+'"'+(completedTasks.length?'':' hidden')+'><summary>Afgerond <span data-memento-done-count>'+completedTasks.length+'</span></summary><div data-memento-completed-appointments="'+key+'"></div>'+(completedTasks.length?'<div class="life-list">'+completedTasks.map(taskRow).join('')+'</div>':'')+'</details>'+ 
-   '</section>';
+   '<div data-d4-fitness="'+key+'"></div>'+
+   (i===0?'<details open class="memento-future-day life-overdue-group d4-past" data-tasks="'+overdue.length+'"'+(overdue.length?'':' hidden')+'><summary><span class="memento-overdue-title">Nog open</span><span class="memento-overdue-count">'+overdue.length+'</span></summary><div data-d4-carried="'+key+'"></div><div class="life-list life-overdue">'+overdue.map(taskRow).join('')+'</div></details>':'')+
+   '<details class="memento-day-completed" data-completed-tasks="'+completedTasks.length+'"'+(completedTasks.length?'':' hidden')+'><summary>Afgerond <span data-memento-done-count>'+completedTasks.length+'</span></summary><div data-memento-completed-appointments="'+key+'"></div>'+(completedTasks.length?'<div class="life-list">'+completedTasks.map(taskRow).join('')+'</div>':'')+'</details></section>';
  }).join('');
  const tabs=labels.map((label,i)=>'<button type="button" class="life-day-tab" data-life-day-slide="'+i+'" aria-pressed="'+(daySlide===i)+'" aria-controls="lifeDayTrack">'+label+'</button>').join('');
- content.innerHTML='<div id="mementoUniversalSearchHost"></div>'+quickForm()+
-  '<div class="memento-day-v3-bar"><span id="mementoDaySelectedDate">'+esc(dayContext(dayKeys[daySlide]))+'</span></div>'+
-  '<div class="life-day-carousel"><nav class="life-day-tabs" aria-label="Kies dag">'+tabs+'</nav>'+
-  '<div class="life-day-track" id="lifeDayTrack" role="region" aria-roledescription="carrousel" aria-label="Planning voor vandaag, morgen en overmorgen" tabindex="0">'+days+'</div>'+
-  '</div>';
- window.CompassFlow.mount();paintTodayAppointments();window.MementoGoogleCalendar?.ensureUpcoming?.();syncDayCarousel(true);
-  activateLifeSortables();
- // Panel height changes with completion disclosures, font loading and viewport width.
- // Observe only these three panels; disconnect whenever the view is rendered again.
+ content.innerHTML='<div class="d4-head"><div class="memento-day-v3-bar"><h1>Mijn dag</h1><span id="mementoDaySelectedDate">'+esc(dayContext(dayKeys[daySlide]))+'</span></div><div class="d4-head-actions"><button type="button" class="d4-search" data-d4-search aria-controls="d4SearchPanel" aria-expanded="'+daySearchOpen+'" aria-label="Zoeken in Memento">'+dayIcon('search')+'</button><button type="button" class="d4-add" data-d4-capture aria-controls="d4CapturePanel" aria-expanded="'+dayCaptureOpen+'" aria-label="Snel toevoegen">'+dayIcon('plus')+'</button></div></div>'+
+ '<div id="d4SearchPanel" class="ml-panel"'+(daySearchOpen?'':' hidden')+'><div id="mementoUniversalSearchHost"></div></div>'+
+ '<div id="d4CapturePanel" class="ml-panel"'+(dayCaptureOpen?'':' hidden')+'>'+quickForm()+'</div>'+
+ '<div class="d4-day-controls"><nav class="life-day-tabs" aria-label="Kies dag">'+tabs+'</nav>'+sortButton+'</div>'+
+ '<div class="life-day-carousel"><div class="life-day-track" id="lifeDayTrack" role="region" aria-roledescription="carrousel" aria-label="Planning voor vandaag, morgen en overmorgen" tabindex="0">'+days+'</div></div>';
+ window.CompassFlow.mount();paintTodayAppointments();window.MementoGoogleCalendar?.ensureUpcoming?.();syncDayCarousel(true);activateLifeSortables();
  if(typeof ResizeObserver==='function'){dayTrackObserver=new ResizeObserver(syncDayHeight);root.querySelectorAll('.life-day-column').forEach(p=>dayTrackObserver.observe(p));}
 }
 
@@ -1757,6 +1781,9 @@ root.addEventListener('click',e=>{
  const section=summary?.parentElement;
  if(section?.matches?.('.memento-task-category')){const id=section.dataset.taskGroup;if(section.open)expandedTaskCategories.delete(id);else expandedTaskCategories.add(id);}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.d4Search!==undefined){daySearchOpen=!daySearchOpen;$('d4SearchPanel').hidden=!daySearchOpen;b.setAttribute('aria-expanded',String(daySearchOpen));if(daySearchOpen)$('mgsInput')?.focus();return;}
+ if(d.d4Capture!==undefined){dayCaptureOpen=!dayCaptureOpen;$('d4CapturePanel').hidden=!dayCaptureOpen;b.setAttribute('aria-expanded',String(dayCaptureOpen));if(dayCaptureOpen){if(quickDate===null&&daySlide!==0){quickDate=dayKeysForPlan();syncQuickForm();}$('lifeQuickTitle')?.focus();}return;}
+ if(d.d4Sort!==undefined){daySortOpen=!daySortOpen;b.setAttribute('aria-pressed',String(daySortOpen));activateLifeSortables();if(!daySortOpen)root.querySelectorAll('.life-day-column .memento-sort-handle').forEach(x=>x.remove());syncDayHeight();return;}
  if(d.drOpen){checklistOpenId=d.drOpen;checklistTrash=false;renderChecklists();window.scrollTo(0,0);return}
  if(d.drBack!==undefined){checklistOpenId='';renderChecklists();return}
  if(d.drComplete){completeChecklist(d.drComplete);return}
@@ -1857,6 +1884,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[dat
   if(b.dataset.drStepAdd!==undefined){const list=$('drStepEditor').querySelectorAll('[data-dr-step-text]');list[list.length-1]?.focus();}
   return;
  }
+ if(b.dataset.d4Slot){$('drPlanTime').value=b.dataset.d4Slot;saveTaskSlot();return}
  if(b.dataset.drUnplan){const t=state.tasks.find(x=>x.id===b.dataset.drUnplan);if(t&&mutate(()=>{delete t.daySlot},'Taak weer zonder tijd.'))closeDialog();return}
  if(b.hasAttribute('data-recipe-import-back')&&recipeImportDraft){recipeImportDraft.stage='input';renderRecipeImport();return}
  if(b.dataset.followupStart&&b.dataset.followupId){startFollowup(b.dataset.followupStart,b.dataset.followupId);return;}
@@ -1867,7 +1895,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[dat
  if(b.dataset.mementoDeleteEvent){deleteAppointment(b.dataset.mementoDeleteEvent,$('mementoEventScope')?.value||'series');return;
  }if(b.dataset.lifeSourceNote){if(setView("notes"))window.MementoKnowledge?.showNote?.(b.dataset.lifeSourceNote);return}if(b.dataset.lifeDetailComplete){if(completeTask(b.dataset.lifeDetailComplete))detail(b.dataset.lifeDetailComplete);return}if(b.dataset.lifeDuplicate){if(duplicateTask(b.dataset.lifeDuplicate))closeDialog();return}if(b.dataset.lifeTaskDelete){if(removeTask(b.dataset.lifeTaskDelete))closeDialog();return}if(b.dataset.lifeTaskRestore){if(restoreTask(b.dataset.lifeTaskRestore))closeDialog();return}if(b.dataset.lifeNoteDelete){if(removeNote(b.dataset.lifeNoteDelete))closeDialog();return}if(b.dataset.lifeSaveTemplate){const t=state.tasks.find(x=>x.id===b.dataset.lifeSaveTemplate);if(mutate(()=>storeTemplate(t),'Taak bewaard in je bibliotheek.'))b.textContent='✓ Bewaard in bibliotheek';return}if(b.dataset.lifeEdit){editTask(b.dataset.lifeEdit);return}if(b.dataset.lifeArchive){const t=state.tasks.find(x=>x.id===b.dataset.lifeArchive);if(t?.timing?.session){status('Bevestig of verwerp eerst de tijdmeting.',false,true);return}if(mutate(()=>{t.archived=!t.archived},t.archived?'Taak teruggezet.':'Taak naar het archief verplaatst.',true))closeDialog()}});
 dialog.addEventListener('input',e=>{if(e.target.id==='lifeTaskSteps')syncTaskSteps();if(e.target.id==='lifeTaskEstimate'&&modal){modal.estimateSource='manual';$('lifeEstimateSource').textContent='Zelf ingesteld'}});
-dialog.addEventListener('change',e=>{if(e.target.id==='mementoEventScope'){editAppointment(modal.id,today(),'','',e.target.value);return}if(modal?.mode==='quick-options'){
+dialog.addEventListener('change',e=>{if(modal?.mode==='day-plan'&&['drPlanDate','drPlanMinutes'].includes(e.target.id)){refreshDayPlanSuggestions();return;}if(e.target.id==='mementoEventScope'){editAppointment(modal.id,today(),'','',e.target.value);return}if(modal?.mode==='quick-options'){
   const el=e.target;
   if(el.id==='lifeQuickCollection')quickCollectionId=el.value;
   else if(el.id==='lifeQuickCategory')quickCategory=el.value;

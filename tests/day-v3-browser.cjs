@@ -39,7 +39,7 @@ const reports=[];
    if(count===3){
     const overdue=page.locator('[data-life-day="2026-10-31"] .life-overdue-group');
     assert(await overdue.isVisible(),'Overdue tasks retain a visible place on Mijn dag');
-    assert.match(await overdue.innerText(),/Te laat — nog te doen/);
+    assert.match(await overdue.innerText(),/Nog open/);
     assert(await overdue.locator('[data-life-edit-task="v3-overdue"]').count(),'Overdue task remains actionable');
    }
    const stored=()=>page.evaluate(()=>({life:JSON.parse(localStorage.getItem('compass_life_preview_v1')),finance:localStorage.getItem('uitgavenkompas_v1')}));
@@ -56,13 +56,14 @@ const reports=[];
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
+   if(count===3){const late=page.locator('[data-order-id="v3-overdue"]');await late.locator('.d4-plan').click();await page.locator('#drPlanTime').fill('16:00');await page.locator('[form="drPlanForm"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});const planned=await stored();assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').date,'2026-10-30');assert.equal(planned.life.tasks.find(t=>t.id==='v3-overdue').daySlot.date,'2026-10-31');assert.equal(await page.locator('[data-order-id="v3-overdue"]').count(),1);await page.locator('.dr-timeline [data-order-id="v3-overdue"] .d4-plan').click();await page.locator('[data-dr-unplan="v3-overdue"]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});assert.deepEqual((await stored()).life.tasks,original.life.tasks);}
    const quick=page.locator('#lifeQuickForm');
-   assert(await quick.isVisible(),'Quick capture must be visible without expansion');
+   assert.equal(await quick.isVisible(),false,'Quick capture is on demand');await page.locator('[data-d4-capture]').click();assert(await quick.isVisible());
    assert.equal(await page.locator('.memento-day-quick').count(),0,'Obsolete quick-capture disclosure should be removed');
    assert.equal(await page.locator('.mg-day-head [data-life-journal]').count(),0,'Duplicate header diary shortcut');
    assert.equal(await page.locator('.memento-duty-badge').count(),0,'Duplicate shift hours in appointment caption');
    const quickOrder=await page.evaluate(()=>{const q=document.querySelector('#lifeQuickForm'),s=document.querySelector('#mementoUniversalSearchHost'),d=document.querySelector('.memento-day-v3-bar');return Boolean(q&&s&&d&&(s.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING)&&(q.compareDocumentPosition(d)&Node.DOCUMENT_POSITION_FOLLOWING))});
-   assert(quickOrder,'Quick capture must be between universal search and day selector');
+   assert.equal(quickOrder,false,'Day heading precedes secondary controls');
    assert.deepEqual(await quick.locator('[data-life-quick-kind]').allTextContents(),['Notitie','Afspraak','Taak']);
     assert.equal(await page.locator('.memento-day-add-menu,[data-dr-free],.dr-move').count(),0,'No duplicate add or inline timeline planning buttons');
    assert.equal(await quick.locator('[data-life-journal]').count(),0,'Dagboek was removed from quick capture');

@@ -103,7 +103,7 @@
  document.addEventListener('pointerdown',e=>{if(opened&&host&&!host.contains(e.target))close();});
  document.addEventListener('keydown',e=>{
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&canShow()){
-     e.preventDefault();document.querySelector('#mgsInput')?.focus();
+     e.preventDefault();const p=document.getElementById('d4SearchPanel');if(p?.hidden)document.querySelector('[data-d4-search]')?.click();document.querySelector('#mgsInput')?.focus();
    }
    if(e.key==='Escape'&&opened&&document.activeElement?.id!=='mgsInput')close();
  });
