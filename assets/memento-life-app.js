@@ -155,6 +155,7 @@ function validateStock(g){
  }
 }
 function validate(s){
+ if(s?.quality!==undefined){if(!window.MementoQuality)throw Error('Levenskwaliteitcontrole ontbreekt');window.MementoQuality.validate(s.quality);}
  if(s.checklists!==undefined&&!Array.isArray(s.checklists))throw Error('Ongeldige checklists.');
  const checklistIds=new Set();
  for(const c of s.checklists||[]){
@@ -1567,7 +1568,7 @@ function render(){
  const descriptions={};
  $('lifeSubtitle').textContent=descriptions[view]||'';$('lifeSubtitle').hidden=!descriptions[view];root.dataset.lifeView=view;const add=$('lifeAdd');add.hidden=['agenda','backup','today','groceries','fitness','notes','checklists','quality'].includes(view);add.textContent=view==='groceries'?'＋ Product':view==='wishes'?'＋ Aankoopwens':view==='notes'?'＋ Notitie':'＋ Nieuwe taak';
  if(view==='fitness'){if(window.MementoFitness){window.MementoFitness.mount(content,window.MementoFitnessBridge)}else{content.innerHTML='<div class="life-panel"><p>Fitness kon niet worden geladen. Vernieuw de app zodra je internet hebt.</p></div>'}return}
- if(view==='quality'){window.MementoQuality.mount(content,{read:()=>state,open:openLifeView,journal:()=>{if(openLifeView('notes'))window.MementoKnowledge?.showJournal?.(window.MementoKnowledgeCore.journalDate());}});return}
+ if(view==='quality'){window.MementoQuality.mount(content,{read:()=>state,write:fn=>window.MementoKnowledgeBridge.write(s=>{fn(s);if(s.quality!==undefined)window.MementoQuality.validate(s.quality);window.MementoKnowledgeCore.validate(s);}),open:openLifeView,journal:date=>{if(openLifeView('notes'))window.MementoKnowledge?.showJournal?.(date||window.MementoKnowledgeCore.journalDate());}});return}
  if(view==='today'){renderToday();window.MementoGlobalSearch?.mount();return}
  if(view==='checklists'){renderChecklists();return}
  if(view==='tasks'){

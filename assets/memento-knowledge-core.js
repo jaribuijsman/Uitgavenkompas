@@ -354,9 +354,15 @@ function journalHealthValid(h,date){
  for(const [k,[min,max]] of Object.entries(limits))if(h[k]!==undefined&&(!Number.isInteger(h[k])||h[k]<min||h[k]>max))throw Error("Ongeldige gezondheidswaarde: "+k);
  return true;
 }
+function qualityCheckinValid(q){
+ if(q===undefined)return true;
+ if(!q||q.version!==1||Array.isArray(q))throw Error('Ongeldige welzijnsregistratie');
+ const scores=['energy','sleepQuality','vitality','pain','mood','stress','curiosity'];
+ for(const [k,v] of Object.entries(q)){if(k==='version')continue;if(scores.includes(k)){if(!Number.isInteger(v)||v<0||v>10)throw Error('Ongeldige welzijnsscore');}else if(['medication','note'].includes(k)){if(typeof v!=='string'||v.length>2000)throw Error('Ongeldige welzijnsnotitie');}else if(k==='care'){if(!['yes','partial','no'].includes(v))throw Error('Ongeldige zelfzorgbeoordeling');}else throw Error('Onbekend welzijnsveld');}return true;
+}
 function journalHasContent(body,j){
  const c=j?.checkin||{},s=j?.selfCare,h=j?.health,m=j?.manualHealth;
- return Boolean(String(body||"").trim()||j?.mood||j?.audioOnly||c.energy||c.stress||c.sleepStart||c.sleepEnd||c.nap||c.latency||c.awake||
+ return Boolean((j?.quality&&Object.keys(j.quality).length>1)||String(body||"").trim()||j?.mood||j?.audioOnly||c.energy||c.stress||c.sleepStart||c.sleepEnd||c.nap||c.latency||c.awake||
   (s&&(s.completed||s.note?.trim()||Object.values(s.checks||{}).some(Boolean)))||
   (h&&["steps","sleepMinutes","restingHeartRateBpm","exerciseMinutes"].some(k=>h[k]!==undefined))||
   (m&&["steps","sleepMinutes","sleepScore","restingHeartRateBpm","exerciseMinutes"].some(k=>m[k]!==undefined)));
@@ -365,6 +371,7 @@ function validateJournal(life,n,checkDuplicates=true){
  const j=n.journal;
  if(!j||j.version!==1||!validDate(j.date)||(j.mood!==undefined&&typeof j.mood!=="string")||!["","Goed","Prima","Neutraal","Minder","Moeilijk"].includes(j.mood||""))throw Error("Ongeldige dagboekmetadata");
  if(j.audioOnly!==undefined&&typeof j.audioOnly!=="boolean")throw Error("Ongeldige opnamegegevens");
+ qualityCheckinValid(j.quality);
  journalCheckinValid(j.checkin);
  journalSelfCareValid(j.selfCare);
  journalHealthValid(j.health,j.date);
@@ -378,12 +385,13 @@ function saveJournal(life,{id,date,title='',body='',mood='',tags=[],collectionId
  const existing=findJournal(life,date);
  if(existing&&existing.id!==id)throw Error('Open de bestaande dagboeknotitie voor deze datum');
  const previous=id?life.notes.find(n=>n.id===id)?.journal:null;
+ const quality=previous?.quality;
  if(selfCare===undefined)selfCare=previous?.selfCare;
  if(health===undefined)health=previous?.health;
  if(manualHealth===undefined)manualHealth=previous?.manualHealth;
- if(!journalHasContent(body,{mood,checkin,audioOnly,selfCare,health,manualHealth}))throw Error('Schrijf iets of vul je dagelijkse check-in in');
+ if(!journalHasContent(body,{mood,checkin,audioOnly,selfCare,health,manualHealth,quality}))throw Error('Schrijf iets of vul je dagelijkse check-in in');
  if(String(body).length>20000||String(title).length>180)throw Error('Dagboektekst is te lang');
- const journal={version:1,date,mood};if(checkin!==undefined)journal.checkin=clone(checkin);if(audioOnly!==undefined)journal.audioOnly=Boolean(audioOnly);if(selfCare!==undefined)journal.selfCare=clone(selfCare);if(health!==undefined)journal.health=clone(health);if(manualHealth!==undefined&&manualHealth!==null)journal.manualHealth=clone(manualHealth);
+ const journal={version:1,date,mood};if(quality!==undefined)journal.quality=clone(quality);if(checkin!==undefined)journal.checkin=clone(checkin);if(audioOnly!==undefined)journal.audioOnly=Boolean(audioOnly);if(selfCare!==undefined)journal.selfCare=clone(selfCare);if(health!==undefined)journal.health=clone(health);if(manualHealth!==undefined&&manualHealth!==null)journal.manualHealth=clone(manualHealth);
  if(id){const old=life.notes.find(n=>n.id===id);if(old?.journal){if(checkin===undefined&&old.journal.checkin!==undefined)journal.checkin=clone(old.journal.checkin);if(audioOnly===undefined&&old.journal.audioOnly!==undefined)journal.audioOnly=old.journal.audioOnly;}}
  if(id){const old=life.notes.find(n=>n.id===id);if(!old?.journal)throw Error('Geen bestaande dagboeknotitie');return updateNote(life,id,{title:title.trim()||date,body,tags,journal});}
  const n=makeNote({title:title.trim()||date,body,collectionId},life);n.journal=journal;n.tags=clone(tags);validateNote(life,n);life.notes.push(n);return n;
