@@ -545,7 +545,7 @@ function render(){
  else if(screen==="file")output=renderFile();
  root.MementoSortableUI?.clear(host);
  const prototypeEditorVisible=output.includes('class="kc-v3-prototype-editor"');
- host.innerHTML='<div class="kc-app"><div id="kc-notice" role="status"'+(notice?"":" hidden")+">"+esc(notice)+"</div>"+(prototypeEditorVisible||journalHome?"":breadcrumbs())+output+(workspaceUndo&&JSON.stringify(read())===workspaceUndoAfter?btn("Ongedaan maken","ws-undo"):"")+"</div>";
+ host.innerHTML='<div class="kc-app'+(journalHome?' mq-journal-v4':'')+'"><div id="kc-notice" role="status"'+(notice?"":" hidden")+">"+esc(notice)+"</div>"+(prototypeEditorVisible||journalHome?"":breadcrumbs())+output+(workspaceUndo&&JSON.stringify(read())===workspaceUndoAfter?btn("Ongedaan maken","ws-undo"):"")+"</div>";
  // Handle list search on the current field, before any parent-level listeners
  // can replace the input during bubbling. Native search clear also fires
  // a non-bubbling "search" event in some browsers.
@@ -878,6 +878,7 @@ function copyDiaryAI(){
 function click(event){
  const el=event.target.closest("[data-kc]");if(!el||!host?.contains(el))return;
  const op=el.dataset.kc,id=el.dataset.id||"";
+ if(op==="quality-journal-tool"){const key=id;if(!['prompts','health','options'].includes(key))return;const panel=host.querySelector('#j4-'+key);if(!panel)return;const open=panel.hidden;panel.hidden=!open;el.setAttribute('aria-expanded',String(open));if(open&&key==='health'){const d=panel.querySelector('details');if(d)d.open=true;}return;}
  if(op==="quality-journal-exit"){exitQualityJournal();return;}
  if(op==="quality-journal-history"){stopDiaryDictation();if(!flush())return;journalFilter=editing?.journal?.date||journalFilter;editing=null;screen="collection";render();return;}
  if(op==="quality-journal-write"){if(!flush())return;openJournal(journalFilter||C.journalDate());return;}
@@ -1112,7 +1113,9 @@ function growText(){
   field.style.height="auto";
   const keyboard=field.id==="kc-body"&&editing?.journal&&document.activeElement===field&&document.body.classList.contains("memento-diary-keyboard");
   const limit=keyboard?Math.max(165,Math.floor((root.visualViewport?.height||root.innerHeight)*.48)):Infinity;
-  field.style.height=Math.min(Math.max(220,field.scrollHeight+2),limit)+"px";
+  const isJournalV4=!!field.closest('.mq-journal-v4');
+  field.style.height=Math.min(Math.max(isJournalV4?176:220,field.scrollHeight+2),limit)+"px";
+  if(isJournalV4){const count=host.querySelector('#j4-wordcount');if(count)count.textContent=String(field.value||'').trim().split(/\s+/).filter(Boolean).length+' woorden';}
   field.style.overflowY=keyboard?"auto":"hidden";
  }
 }
@@ -1200,13 +1203,30 @@ function prefillShared({title="",text="",url=""}={}){
  setSaveIndicator("Nog niet opgeslagen");
 }
 
+
+function journalV4Icon(name){
+ const paths={back:'M19 12H5m7-7-7 7 7 7',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zm-3 6v1a6 6 0 0 0 12 0v-1m-6 7v4m-3 0h6',spark:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',heart:'M20 5c-3-3-6 0-8 2-2-2-5-5-8-2-5 5 2 10 8 15 6-5 13-10 8-15',more:'M5 12h.01M12 12h.01M19 12h.01',book:'M12 5v16M3 4c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1z'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+}
+function journalV4Header(history){
+ return '<header class="j4-header"><button type="button" class="j4-back" data-kc="quality-journal-exit">'+journalV4Icon('back')+'<span>Levenskwaliteit</span></button><div class="j4-titleline"><h1>Dagboek</h1><div class="j4-switch" role="group" aria-label="Dagboekweergave"><button type="button" data-kc="quality-journal-write" aria-pressed="'+!history+'">Schrijven</button><button type="button" data-kc="quality-journal-history" aria-pressed="'+history+'">Historie</button></div></div></header>';
+}
+function journalV4Tool(key,label,symbol){return '<button class="j4-tool" type="button" data-kc="quality-journal-tool" data-id="'+key+'" aria-controls="j4-'+key+'" aria-expanded="false">'+journalV4Icon(symbol)+'<span>'+label+'</span></button>';}
 function renderQualityJournalEditor(){
- const e=editing,j=e.journal;
- return '<div class="mq-journal-head"><button class="kc-btn mq-journal-back" type="button" data-kc="quality-journal-exit">← Overzicht</button><h2>Mijn dagboek</h2></div><div class="mq-journal-tabs">'+btn('Schrijven','quality-journal-write','',true)+btn('Historie','quality-journal-history')+'</div>'+diaryWeek(j.date)+'<div class="kc-diary-selected"><div><h3>'+esc(journalLabel(j.date))+'</h3><small>Een moment voor jezelf</small></div></div><section class="kc-diary-write"><div class="kc-diary-heading"><strong>Mijn verhaal</strong>'+btn(focusWriting?'Normaal':'Schrijfstand','writing-mode')+'</div><label for="kc-body" class="kc-sr">Dagboektekst</label><textarea id="kc-body" data-kc-edit="body" maxlength="20000" rows="9" placeholder="Wat houdt mij vandaag bezig?">'+esc(e.body)+'</textarea>'+diaryDictationUI()+'<p id="kc-save-state" class="kc-save-state" role="status">'+(dirty?'Niet opgeslagen':selectedId?'Opgeslagen':'Klaar om te schrijven')+'</p></section><details class="kc-diary-optional"><summary>Even geen inspiratie? · Reflectievragen</summary>'+diaryPrompts(j.date)+'</details>'+diaryHealth(j)+'<details class="kc-diary-optional"><summary>Extra opties</summary><label>Titel · optioneel<input id="kc-title" data-kc-edit="title" maxlength="180" value="'+esc(e.title===j.date?'':e.title)+'" placeholder="Titel van deze dag"></label><label>Tags · optioneel<input data-kc-edit="tags" maxlength="1000" value="'+esc((e.tags||[]).join(', '))+'"></label>'+attachmentsHTML(e)+btn('Versiegeschiedenis','versions')+diaryAI()+btn('Concept verwerpen','discard-draft')+'</details>';
+ const e=editing,j=e.journal,words=String(e.body||'').trim().split(/\s+/).filter(Boolean).length;
+ return journalV4Header(false)+
+ '<div class="j4-date"><div><p>'+(j.date===C.journalDate()?'VANDAAG':'GEKOZEN DAG')+'</p><h2>'+esc(journalLabel(j.date))+'</h2></div><div class="j4-date-actions"><button type="button" data-kc="journal-move" data-id="-7" aria-label="Vorige week">'+journalV4Icon('left')+'</button><button type="button" data-kc="journal-move" data-id="7" aria-label="Volgende week">'+journalV4Icon('right')+'</button></div></div>'+
+ diaryWeek(j.date)+(j.date!==C.journalDate()?'<button type="button" class="j4-today" data-kc="journal-jump" data-id="'+C.journalDate()+'">Terug naar vandaag</button>':'')+
+ '<section class="kc-diary-write j4-canvas"><div class="j4-canvas-head"><span>Mijn verhaal</span><button type="button" class="j4-focus" data-kc="writing-mode">'+(focusWriting?'Normaal':'Schrijfstand')+'</button></div>'+
+ '<label for="kc-body" class="kc-sr">Dagboektekst</label><textarea id="kc-body" data-kc-edit="body" maxlength="20000" rows="6" placeholder="Schrijf wat je bezighoudt. Het hoeft niet perfect te zijn.">'+esc(e.body)+'</textarea>'+
+ '<div class="j4-editor-status"><span id="j4-wordcount">'+words+' woorden</span><p id="kc-save-state" class="kc-save-state" role="status">'+(dirty?'Niet opgeslagen':selectedId?'Opgeslagen':'Klaar om te schrijven')+'</p></div>'+
+ '<div class="j4-tools" role="group" aria-label="Schrijfhulpmiddelen">'+diaryDictationUI()+journalV4Tool('prompts','Reflectie','spark')+journalV4Tool('health','Welzijn','heart')+journalV4Tool('options','Meer','more')+'</div></section>'+
+ '<div id="j4-prompts" class="j4-extra" hidden>'+diaryPrompts(j.date)+'</div><div id="j4-health" class="j4-extra" hidden>'+diaryHealth(j)+'</div>'+
+ '<div id="j4-options" class="j4-extra" hidden><h3>Extra opties</h3><label>Titel · optioneel<input id="kc-title" data-kc-edit="title" maxlength="180" value="'+esc(e.title===j.date?'':e.title)+'" placeholder="Titel van deze dag"></label><label>Tags · optioneel<input data-kc-edit="tags" maxlength="1000" value="'+esc((e.tags||[]).join(', '))+'"></label><label>PDF of afbeelding toevoegen<input id="kc-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple></label><small>Schrijf eerst iets voordat je een bijlage toevoegt.</small>'+attachmentsHTML(e)+btn('Versiegeschiedenis','versions')+diaryAI()+btn('Concept verwerpen','discard-draft')+'</div>';
 }
 function qualityJournalHistory(){
  const days=read().notes.filter(n=>!n.deletedAt&&!n.archived&&n.journal&&(!journalSearch||[n.title,n.body,(n.tags||[]).join(' '),n.journal.date].join(' ').toLocaleLowerCase('nl-NL').includes(journalSearch.toLocaleLowerCase('nl-NL')))).sort((a,b)=>b.journal.date.localeCompare(a.journal.date));
- return '<div class="mq-journal-head"><button class="kc-btn mq-journal-back" type="button" data-kc="quality-journal-exit">← Overzicht</button><h2>Mijn dagboek</h2></div><div class="mq-journal-tabs">'+btn('Schrijven','quality-journal-write')+btn('Historie','quality-journal-history','',true)+'</div><label class="kc-journal-search">Zoek in mijn dagboek<input type="search" data-kc-input="journal-search" value="'+esc(journalSearch)+'" placeholder="Tekst, tag of datum…"></label><div class="kc-diary-history">'+(days.map(n=>'<button type="button" data-kc="journal-open" data-id="'+esc(n.id)+'"><span><strong>'+esc(journalLabel(n.journal.date))+'</strong><small>'+esc(n.title===n.journal.date?'':n.title)+'</small><small>'+esc(n.body.slice(0,120)||diarySummary(n.journal))+'</small></span><b>›</b></button>').join('')||'<p class="kc-diary-empty">Hier ontstaat jouw verhaal. Je bewaarde dagen verschijnen hier.</p>')+'</div>';
+ return journalV4Header(true)+'<div class="j4-history-intro"><h2>Jouw verhaal, dag voor dag.</h2><p>'+days.length+' '+(days.length===1?'dag':'dagen')+' gevonden</p></div><label class="kc-journal-search"><span class="kc-sr">Zoek in mijn dagboek</span><input type="search" data-kc-input="journal-search" value="'+esc(journalSearch)+'" placeholder="Zoek in mijn dagboek…"></label><div class="kc-diary-history j4-history">'+(days.map(n=>'<button type="button" data-kc="journal-open" data-id="'+esc(n.id)+'"><span><small>'+esc(journalLabel(n.journal.date))+'</small><strong>'+esc(n.title===n.journal.date?'Mijn verhaal':n.title)+'</strong><span>'+esc(n.body.slice(0,120)||diarySummary(n.journal))+'</span></span>'+journalV4Icon('right')+'</button>').join('')||'<p class="kc-diary-empty">'+(journalSearch?'Geen passende dagen gevonden.':'Je bewaarde dagboekdagen verschijnen hier.')+'</p>')+'</div>';
 }
 function detachQualityJournal(){
  if(!journalHome)return true;

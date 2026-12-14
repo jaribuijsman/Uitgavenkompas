@@ -44,6 +44,12 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator(".kc-diary-health-body>p").count(),0);
   assert.equal(await page.locator(".kc-diary-health").count(),1);
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")));
+  assert.equal(await page.locator('.mq-journal-v4').count(),1);
+  assert.equal(await page.locator('.j4-switch [aria-pressed="true"]').innerText(),'Schrijven');
+  assert.equal(await page.locator('.j4-tools .j4-tool').count(),3);
+  assert.equal(await page.locator('#j4-health').isVisible(),false);
+  const layout=await page.evaluate(()=>({header:document.querySelector('.life-page-head').getBoundingClientRect().height,background:getComputedStyle(document.getElementById('lifeApp')).backgroundImage,active:getComputedStyle(document.querySelector('.j4-switch [aria-pressed="true"]')).backgroundColor}));
+  assert.equal(layout.header,0,'No duplicate Life heading in the editor');assert.equal(layout.background,'none');assert.equal(layout.active,'rgb(199, 227, 188)');
   await page.locator("#kc-body").fill("Dagboek zonder persoonlijke verzorging");
   await page.waitForFunction(()=>{const life=JSON.parse(localStorage.getItem("compass_life_preview_v1")||"{}");return life.notes?.some(n=>n.body==="Dagboek zonder persoonlijke verzorging"&&!n.journal?.selfCare);});
   await page.reload({waitUntil:"domcontentloaded"});
@@ -55,7 +61,8 @@ const server=http.createServer((req,res)=>{
   // Het dagboek van 28 oktober krijgt de slaap van 27 op 28 oktober.
   await page.evaluate(()=>window.MementoKnowledge.showJournal("2026-10-28"));
   await page.locator("#kc-body").waitFor();
-  await page.locator(".kc-diary-health > summary").click();
+  await page.locator('[data-kc="quality-journal-tool"][data-id="health"]').click();
+  assert.equal(await page.locator(".kc-diary-health").getAttribute("open"),"");
   const healthLink=page.locator(".kc-diary-health-link");
   assert.match(await healthLink.innerText(),/Open Samsung Health/);
   const launchURL=await healthLink.getAttribute("href");
@@ -86,7 +93,8 @@ const server=http.createServer((req,res)=>{
   await page.locator("#lifeQuickForm").waitFor({state:"visible"});
   await openDiary();
   await page.evaluate(()=>window.MementoKnowledge.showJournal("2026-10-28"));
-  await page.locator(".kc-diary-health > summary").click();
+  await page.locator('[data-kc="quality-journal-tool"][data-id="health"]').click();
+  assert.equal(await page.locator(".kc-diary-health").getAttribute("open"),"");
   assert.equal(await page.locator('[data-kc-manual-health="sleepHours"]').inputValue(),"5");
   assert.equal(await page.locator('[data-kc-manual-health="steps"]').inputValue(),"12000");
   await page.locator('[data-kc-manual-health="steps"]').fill("");

@@ -184,3 +184,6 @@ Op verzoek: Levenskwaliteit vervangt Checklisten als vierde vaste knop. Checklis
 
 ### Dagboek onder Levenskwaliteit (14 december 2026)
 Bestaande editor rechtstreeks gemount bij Levenskwaliteit, Schrijven en Historie, optionele reflectievragen en extra opties, dezelfde bewaakte opslag, bestaande collectie technisch behouden. Oude openJournal-routes en Mijn dag verwijzen naar Levenskwaliteit. Geen gegevensmigratie. Verdere audit van oude collectie-ingangen, bijlage- en versieflows en mobiele acceptatie vereist.
+
+### Dagboek V4 — rustige schrijfomgeving (14 december 2026)
+Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond, geen dubbele paginakop, compacte weergavekeuze, 7 dagen met 44px minimum en volwaardige weekpijlen, datum en vandaag-link, gereedschapsbalk (transcriptie, reflectie, welzijn, meer). Secundaire panelen uitsluitend na bewuste actie. Bestaande opslag, gezondheidsvelden, versiegeschiedenis en bijlagehandler behouden; geen datamigratie. Visuele acceptatie: actieve tab zichtbaar, geen achtergrondillustratie, geen overloop van de pagina, behoud van automatische opslag en validatie. Mobiele acceptatie blijft vereist.
