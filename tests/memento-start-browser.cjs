@@ -115,12 +115,13 @@ const server=http.createServer((req,res)=>{
     await page.locator('#mementoStart .ms-shell').evaluate(shell=>{shell.scrollTop=shell.scrollHeight;});
     await page.screenshot({path:'/tmp/memento-start/after/start-bottom-393.png',animations:'disabled'});
     await page.locator('#ms-continue').click();
-    assert.equal(await page.locator('#mementoQuickNav [data-memento-dest="life:checklists"]').count(),1,'Checklists takes the fourth fixed tab');
+    assert.equal(await page.locator('#mementoQuickNav button').nth(3).getAttribute('data-memento-dest'),'life:quality','Levenskwaliteit takes the fourth fixed tab');
+    assert.equal(await page.locator('#mementoQuickNav [data-memento-dest="life:checklists"]').count(),0);
     assert.equal(await page.locator('#mementoQuickNav [data-memento-dest="life:notes"]').count(),0,'Knowledge is no longer fixed');
     await page.locator('[data-memento-menu="open"]').click();
     assert.equal(await page.locator('#mementoMenuGrid [data-memento-dest="life:notes"]').count(),1,'Knowledge remains in More');
-    await page.locator('#mementoMenuClose').click();
-    await page.locator('#mementoQuickNav [data-memento-dest="life:checklists"]').click();
+    assert.equal(await page.locator('#mementoMenuGrid [data-memento-dest="life:checklists"]').count(),1,'Checklists remains in More');
+    await page.locator('#mementoMenuGrid [data-memento-dest="life:checklists"]').click();
     assert.equal(await page.locator('#lifeApp').getAttribute('data-life-view'),'checklists');
     await page.screenshot({path:'/tmp/memento-start/after/checklist-overview-393.png',animations:'disabled'});
     await page.locator('[data-dr-open="portal-check"]').click();

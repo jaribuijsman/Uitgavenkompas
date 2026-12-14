@@ -97,13 +97,25 @@ const server=http.createServer((req,res)=>{
   });
   // Invalid invoer mag het formulier niet sluiten of de getypte tekst weggooien.
   await page.locator('[data-kc-manual-health="steps"]').fill("-1");
-  await page.locator('[data-kc="save"]').first().click();
+  await page.locator('[data-kc="quality-journal-exit"]').click();
   assert.equal(await page.locator('[data-kc-manual-health="steps"]').inputValue(),"-1");
   await page.locator('[data-kc-manual-health="steps"]').fill("13456");
   await page.waitForFunction(()=>{
    const life=JSON.parse(localStorage.getItem("compass_life_preview_v1")||"{}");
    return life.notes?.find(n=>n.journal?.date==="2026-10-28")?.journal?.manualHealth?.steps===13456;
   });
+  // Exit must flush a just-edited body without waiting for the debounce timer.
+  await page.locator('#kc-body').fill('Direct afsluiten bewaart mijn tekst');
+  await page.locator('[data-kc="quality-journal-exit"]').click();
+  assert.equal(await page.locator('#lifeApp').getAttribute('data-life-view'),'quality');
+  assert.equal(await page.locator('.mq-home').count(),1);
+  assert.equal((await stored()).notes.find(n=>n.journal?.date==='2026-10-28').body,'Direct afsluiten bewaart mijn tekst');
+  await page.locator('[data-mq="sub:diary"]').click();
+  await page.locator('[data-kc="quality-journal-history"]').click();
+  await page.locator('[data-kc-input="journal-search"]').fill('Direct afsluiten bewaart mijn tekst');
+  assert.equal(await page.locator('[data-kc="journal-open"]').count(),1);
+  await page.locator('[data-kc="journal-open"]').click();
+  assert.equal(await page.locator('#kc-body').inputValue(),'Direct afsluiten bewaart mijn tekst');
   assert.deepEqual(errors,[]);
 
   const dir=process.env.JOURNAL_SHOT_DIR;
