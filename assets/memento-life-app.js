@@ -24,7 +24,7 @@ const safeLink=s=>{try{const u=new URL(s);return ['https:','http:'].includes(u.p
 const repeats={none:'Niet herhalen',daily:'Dagelijks',weekly:'Wekelijks',monthly:'Maandelijks',quarterly:'Iedere 3 maanden',yearly:'Jaarlijks',custom:'Zelf aantal dagen kiezen'};
 const categories=['Huishouden','Huis & klussen','Administratie','Persoonlijk','Samen','Gezondheid','Werk'];
 const rooms=['Keuken','Badkamer & toilet','Slaapkamer','Wasruimte','Hele huis'];
-const views=[['today','☀','Mijn dag'],['tasks','☑','Taken'],['checklists','✓','Checklisten'],['groceries','🛒','Boodschappen'],['wishes','✦','Aankoopwensen'],['notes','▤','Kennis'],['agenda','◷','Agenda'],['fitness','↗','Fitness'],['backup','⚙','Back-up & instellingen']];
+const views=[['today','☀','Mijn dag'],['tasks','☑','Taken'],['checklists','✓','Checklisten'],['groceries','🛒','Boodschappen'],['wishes','✦','Aankoopwensen'],['notes','▤','Kennis'],['agenda','◷','Agenda'],['fitness','↗','Fitness'],['quality','✦','Levenskwaliteit'],['backup','⚙','Back-up & instellingen']];
 let quickKind='note',quickDate=null,quickCollectionId='inbox',quickCategory='Persoonlijk',quickRoom='Hele huis',quickPriority=false,quickTime='',daySlide=0;
 const viewContexts={};
 const taskFilterSnapshot=()=>({search,taskScope,categoryFilter,roomFilter,repeatFilter,taskSort,taskTab});
@@ -1565,8 +1565,9 @@ function render(){
  dayTrackObserver?.disconnect();dayTrackObserver=null;
  renderNav();const label=views.find(x=>x[0]===view)[2];$('lifeTitle').textContent=label;$('lifeCrumb').textContent='Leven / '+label;
  const descriptions={};
- $('lifeSubtitle').textContent=descriptions[view]||'';$('lifeSubtitle').hidden=!descriptions[view];root.dataset.lifeView=view;const add=$('lifeAdd');add.hidden=['agenda','backup','today','groceries','fitness','notes','checklists'].includes(view);add.textContent=view==='groceries'?'＋ Product':view==='wishes'?'＋ Aankoopwens':view==='notes'?'＋ Notitie':'＋ Nieuwe taak';
+ $('lifeSubtitle').textContent=descriptions[view]||'';$('lifeSubtitle').hidden=!descriptions[view];root.dataset.lifeView=view;const add=$('lifeAdd');add.hidden=['agenda','backup','today','groceries','fitness','notes','checklists','quality'].includes(view);add.textContent=view==='groceries'?'＋ Product':view==='wishes'?'＋ Aankoopwens':view==='notes'?'＋ Notitie':'＋ Nieuwe taak';
  if(view==='fitness'){if(window.MementoFitness){window.MementoFitness.mount(content,window.MementoFitnessBridge)}else{content.innerHTML='<div class="life-panel"><p>Fitness kon niet worden geladen. Vernieuw de app zodra je internet hebt.</p></div>'}return}
+ if(view==='quality'){window.MementoQuality.mount(content,{read:()=>state,open:openLifeView,journal:()=>{if(openLifeView('notes'))window.MementoKnowledge?.showJournal?.(window.MementoKnowledgeCore.journalDate());}});return}
  if(view==='today'){renderToday();window.MementoGlobalSearch?.mount();return}
  if(view==='checklists'){renderChecklists();return}
  if(view==='tasks'){
