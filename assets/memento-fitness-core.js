@@ -690,6 +690,30 @@
     ["Legs & Core", [["legpress",10,12,150],["legcurl",10,15,120],["legextension",10,15,90],["rdl",8,12,150],["dbcalf",12,20,90],["pallof",8,12,90]]],
     ["Shoulders & Arms", [["machineshoulder",8,12,150],["lateral",12,20,90],["rearraise",12,15,90],["curl",10,15,90],["triceps",10,15,90]]]
   ];
+  const equipmentRequirements = {
+    chest:["Chest press machine"], inclinechest:["Chest press machine","Verstelbare bankjes"],
+    dbchest:["Dumbbells","Vlakke bankjes"], dbincline:["Dumbbells","Verstelbare bankjes"],
+    bench:["Halterstangen","Vlakke bankjes","Squatrek"], inclinebench:["Halterstangen","Verstelbare bankjes","Squatrek"],
+    row:["Seated row"], machinerow:["Seated row"], pulldown:["Lat pulldown"], machinepulldown:["Lat pulldown"],
+    dbrow:["Dumbbells","Vlakke bankjes"], smithincline:["Smith machine","Verstelbare bankjes"],
+    pecdeck:["Pec deck"], reversefly:["Pec deck"], legpress:["Leg press"], hack:["Hack squat"],
+    legextension:["Leg extension"], legcurl:["Leg curl"], seatedlegcurl:["Leg curl"], lyingcurl:["Leg curl"],
+    machineshoulder:["Shoulder press machine"], pullup:["Optrekstang"], dips:["Dipstation"],
+    smithsquat:["Smith machine"], smithcalf:["Smith machine"], barbellrow:["Halterstangen"], barbellcurl:["Halterstangen"],
+    barbellsquat:["Halterstangen","Squatrek"], calfraise:[], seatedcalf:[], assistedpullup:[], chestrow:[], preacher:[],
+    barbellohp:["Halterstangen"], skullcrusher:["Halterstangen","Vlakke bankjes"], closegrip:["Halterstangen","Vlakke bankjes","Squatrek"]
+  };
+  function equipmentAvailable(f,e) {
+    if(!f.performance)return true;
+    const known=knownExercise(e)||e,eq=f.performance.equipment;
+    const req=equipmentRequirements[known.id];
+    if(req)return req.length>0&&req.every(x=>eq.includes(x));
+    if(/Dumbbell/i.test(known.equipment))return eq.includes("Dumbbells");
+    if(/Kabel/i.test(known.equipment))return eq.includes("Kabelstation");
+    if(/Halter/i.test(known.equipment))return eq.includes("Halterstangen");
+    if(/Machine|Crosstrainer|Fiets/i.test(known.equipment))return false;
+    return /Mat|Lichaamsgewicht|Buiten/i.test(known.equipment);
+  }
   function installPerformance(f) {
     if(f.performance) return f.performance;
     if(f.active) throw Error("Rond je actieve training eerst af.");
@@ -722,7 +746,7 @@
     return null;
   }
   return {
-    gymEquipment, performanceTemplates, installPerformance, performanceRoutines, performanceNext, performanceWeek, performanceSlots, nextWorkSet,
+    gymEquipment, equipmentAvailable, performanceTemplates, installPerformance, performanceRoutines, performanceNext, performanceWeek, performanceSlots, nextWorkSet,
     clone,
     uid,
     date,
