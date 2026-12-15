@@ -1,0 +1,19 @@
+name: Performance checks
+on:
+  pull_request:
+    paths:
+      - 'assets/memento-fitness*'
+      - 'assets/memento-life-app.js'
+      - 'tests/performance.test.cjs'
+      - '.github/workflows/performance-checks.yml'
+  push:
+    branches: [performance-redesign]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check assets/memento-fitness-core.js && node --check assets/memento-fitness.js && node --check assets/memento-life-app.js && node --check sw.js
+      - run: node --test tests/performance.test.cjs
