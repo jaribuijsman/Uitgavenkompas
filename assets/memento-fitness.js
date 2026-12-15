@@ -259,7 +259,7 @@
     const e = data().active?.exercises.find((e) => e.id === id);
     if (!e) return error("Geen actieve oefening gevonden.");
     if (e.logs.some((l) => l.done)) return error("Maak eerst de afgevinkte sets ongedaan voordat je vervangt.");
-    const candidates = C.alternativeOptions(e);
+    const candidates = C.alternativeOptions(e).filter(x=>C.equipmentAvailable(data(),x));
     dialog("Oefening vervangen",
       '<p>Alleen voor deze training. Je vaste schema en eerdere resultaten veranderen niet.</p>' +
       (candidates.length ? candidates.map((x) =>
@@ -297,14 +297,14 @@
       '<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw ritme</h2>'+button("Programma","tab","plan")+'</div><div class="ft-perf-roster">'+C.performanceSlots().map((d,i)=>'<div class="'+(d.suggested?'is-train':d.recovery?'is-recovery':'')+(i===0?' is-today':'')+'"><small>'+d.date.slice(8)+'</small><strong>'+d.code+'</strong><span>'+ (d.suggested?'●':d.recovery?'↺':'·')+'</span></div>').join('')+'</div><p class="ft-perf-caption">Voorbeeldmomenten rond je dienst · O ochtend · M middag · N nacht · V vrij. Geen verplichte volgorde.</p></section>'+
       (f.performance&&r?'<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw volgende sessie</h2>'+button("Andere training","tab","plan")+'</div>'+r.exercises.slice(0,selectedMinutes===25?3:r.exercises.length).map((e,i)=>'<div class="ft-perf-ex"><span>'+String(i+1).padStart(2,"0")+'</span><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.equipment)+'</small></div><b>'+(selectedMinutes===25?1:e.sets)+' × '+e.min+'–'+e.max+'</b></div>').join('')+'</section>':'')+
       (booking.length?panel("Gepland",bookingRows(f,booking.slice(0,4)),button("＋ Plan","plan-new")):panel("Plan je moment",'<p>Plan zelf je training rond je diensten.</p>'+button("Training plannen","plan-new")))+
-      (!f.performance?'<details class="ft-details"><summary>Bestaande fitnessomgeving</summary>'+legacyToday()+'</details>':'');
+      (!f.performance&&!f.active?'<details class="ft-details"><summary>Bestaande fitnessomgeving</summary>'+legacyToday()+'</details>':'');
   }
   function plan() {
     const f=data(),routines=C.performanceRoutines(f),next=C.performanceNext(f);
     return '<header class="ft-perf-header"><span class="ft-kicker">PERSONAL PROGRAM / 01</span><h1>Iron Series.</h1><p>Oldschool gym. Intelligent training.</p></header>'+
       (!f.performance?panel("Begin je nieuwe programma",'<p>Vier persoonlijke trainingen. Je huidige schema’s blijven bewaard.</p>'+button("Activeer Performance","perf-install","",true)):'')+
       '<div class="ft-perf-program-grid">'+routines.map((r,i)=>'<section class="ft-perf-program '+(r.id===next?.id?'is-next':'')+'"><div class="ft-kicker">'+["CHEST","BACK","LEGS","DELTS"][i]+'</div><h2>'+perfLabel(r)+'</h2><p>'+r.exercises.length+' oefeningen · '+r.exercises.reduce((n,e)=>n+e.sets,0)+' werksets</p>'+(r.id===next?.id?'<small class="ft-perf-tag">Voorgesteld</small>':'')+'<details><summary>Oefeningen bekijken</summary>'+r.exercises.map(e=>'<div class="ft-row"><span>'+esc(e.name)+'</span><b>'+e.sets+' × '+e.min+'–'+e.max+'</b></div>').join('')+'</details><div class="ft-actions">'+button("Minimum","perf-start-min",r.id)+button("Standard","perf-start-standard",r.id,true)+button("Bewerken","routine-edit",r.id)+'</div></section>').join('')+'</div>'+
-      (f.performance?panel("My Gym",'<p>'+f.performance.equipment.length+' beschikbare soorten apparatuur · oldschool</p><div class="ft-perf-equipment">'+f.performance.equipment.map(e=>'<span>'+esc(e)+'</span>').join('')+'</div>'):'')+
+      (f.performance?panel("My Gym",'<p>'+f.performance.equipment.length+' beschikbare soorten apparatuur · oldschool</p><div class="ft-perf-equipment">'+f.performance.equipment.map(e=>'<span>'+esc(e)+'</span>').join('')+'</div>',button("Apparatuur aanpassen","perf-gym")):'')+
       '<div class="ft-actions">'+button("＋ Schema","routine-new")+button("Training plannen","plan-new")+button("Voorkeuren","profile")+'</div>'+
       '<details class="ft-details"><summary>Alle schema’s, planning en archief</summary>'+legacyPlan()+'</details>';
   }
@@ -321,7 +321,7 @@
     if(f.active)return session();
     const r=C.performanceNext(f);
     return '<header class="ft-perf-header"><span class="ft-kicker">FOCUS MODE</span><h1>Ready to train.</h1><p>Je training staat klaar zodra jij dat bent.</p></header>'+
-      (r?panel(perfLabel(r),'<p>'+r.exercises.length+' oefeningen · '+r.exercises.reduce((n,e)=>n+e.sets,0)+' werksets</p><div class="ft-actions">'+button("Minimum","perf-start-min",r.id)+button("Standard","perf-start-standard",r.id,true)+'</div>'):panel("Geen training",button("Programma bekijken","tab","plan","true")));
+      (r&&f.performance?panel(perfLabel(r),'<p>'+r.exercises.length+' oefeningen · '+r.exercises.reduce((n,e)=>n+e.sets,0)+' werksets</p><div class="ft-actions">'+button("Minimum","perf-start-min",r.id)+button("Standard","perf-start-standard",r.id,true)+'</div>'):panel("Geen training",button("Programma bekijken","tab","plan",true)));
   }
   function session() {
     const f = data(), s = f.active,
@@ -334,8 +334,6 @@
       esc(s.location) + ' · ' + done + ' / ' + total + ' werksets afgerond</p></div>' +
       button("Afronden", "finish", "", true) + '</div>' +
       '<div class="ft-session-progress"><span>'+done+' van '+total+' geplande werksets afgerond</span><div class="ft-session-track" role="progressbar" aria-label="Afgeronde werksets" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><span style="width:'+(total?done*100/total:0).toFixed(1)+'%"></span></div></div>' +
-      '<div class="ft-timer" role="timer" aria-label="Rusttimer"><span id="ft-clock">Rusttimer</span>' +
-      button("Rust beëindigen", "stop-rest")+button("−15 sec", "adjust-rest", "-15")+button("+15 sec", "adjust-rest", "15") + '</div>' +
       (s.checkin.pain ? '<p class="ft-warning">Je hebt pijn gemeld. Er worden geen verhogingen voorgesteld. Stop een pijnlijke oefening.</p>' : '') +
       '<div class="ft-session-controls">' +
         '<button type="button" class="life-btn" data-fit="next-open-set">Volgende set</button>' +
@@ -371,6 +369,8 @@
             '<label class="ft-field">Notitie<textarea data-note="' + esc(e.id) +
             '" maxlength="4000">' + esc(e.note) + '</textarea></label></details></section>';
       }).join("") +
+      '<div class="ft-timer" role="timer" aria-label="Rusttimer"><span id="ft-clock">Rusttimer</span>' +
+      button("Rust beëindigen", "stop-rest")+button("−15 sec", "adjust-rest", "-15")+button("+15 sec", "adjust-rest", "15") + '</div>' +
       panel("Training afronden",
         '<label class="ft-field">Trainingnotitie<textarea id="ft-session-note" data-session-note maxlength="4000">' +
           esc(s.notes) + '</textarea></label>' + (window.MementoDictation?.button?.('ft-session-note')||"") + '<div class="ft-actions">' +
@@ -679,10 +679,13 @@
       focusExercise="";render();restorePosition();
       return;
     }
+    const candidate=data().routines.find(r=>r.id===id);
+    const selected=data().performance?.routineIds.includes(id)&&selectedMinutes===25?candidate?.exercises.slice(0,3):candidate?.exercises;
+    const unavailable=data().performance?.routineIds.includes(id)?(selected||[]).filter(e=>!C.equipmentAvailable(data(),e)):[];
     startBooking = booking;
     dialog(
       "Voor je begint",
-      `<input type="hidden" name="routineId" value="${esc(id)}"><div class="ft-form-grid">${select(
+      `<input type="hidden" name="routineId" value="${esc(id)}">${unavailable.length?'<p class="ft-warning">Controleer apparatuur: '+unavailable.map(e=>esc(e.name)).join(", ")+'. Pas je schema zo nodig aan.</p>':""}<div class="ft-form-grid">${select(
         "Energie",
         "energy",
         [
@@ -821,6 +824,8 @@
     }
     if(a==="perf-install"){
       if(confirm("Iron Series toevoegen? Je eerdere schema’s en trainingshistorie blijven bewaard. Je doel wordt vier trainingen per zeven dagen."))change(C.installPerformance);
+    } else if(a==="perf-gym"){
+      dialog("My Gym",'<p>Suggesties voor alternatieven volgen dit profiel. Je bestaande schema’s worden niet automatisch overschreven.</p>'+C.gymEquipment.map((e,i)=>'<label class="ft-checkbox"><input type="checkbox" name="gym-'+i+'" '+(f.performance.equipment.includes(e)?'checked':'')+'> '+esc(e)+'</label>').join(""),"Bewaren","perf-gym");
     } else if(a==="perf-start-min"||a==="perf-start-standard"){
       selectedMinutes=a==="perf-start-min"?25:45;startForm(id);
     } else if(a==="perf-resume"){
@@ -920,7 +925,7 @@
         }));
         if(keepOriginal)draft.active.exercises.splice(index+1,0,replacement);else draft.active.exercises[index] = replacement;
       })) return;
-      close();
+      focusExercise="";close();render();restorePosition();
     } else if (a === "exercise-up") {
       if (
         change((f) => {
@@ -1045,7 +1050,7 @@
       if(change(C.finish,false)){tab="progress";focusExercise="";render();}
     } else if (a === "later") {
       if(!change(f=>{f.active.resumeExerciseId=lastExerciseId||f.active.resumeExerciseId||f.active.exercises[0]?.id||"";},false))return;
-      tab = "plan";
+      tab = "today";
       render();
     } else if (a === "cancel") {
       if (confirm("Deze actieve training annuleren?"))
@@ -1134,6 +1139,7 @@
     let ok = false,
       after = null;
     try {
+      if(kind==="perf-gym")ok=commit(f=>{f.performance.equipment=C.gymEquipment.filter((_,i)=>v["gym-"+i]==="on");});
       if(kind==='hypertrophy-review'){ok=commit(f=>C.applyHypertrophyPlan(f));if(ok)tab='plan';}
       if (kind === "profile")
         ok = commit((f) => {
@@ -1273,7 +1279,7 @@
               sessionId: "",
             });
         });
-      if(kind==="equipment"){ok=commit(f=>C.switchEquipment(f,v.exerciseId,v.equipment));if(ok){lastExerciseId=data().active.resumeExerciseId||v.exerciseId;after=restorePosition;}}
+      if(kind==="equipment"){ok=commit(f=>C.switchEquipment(f,v.exerciseId,v.equipment));if(ok){lastExerciseId=data().active.resumeExerciseId||v.exerciseId;focusExercise=lastExerciseId;after=restorePosition;}}
       if (kind === "measurement")
         ok = commit((f) => {
           if (v.weight === "" && v.waist === "")
