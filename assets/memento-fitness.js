@@ -278,8 +278,19 @@
   function ironArt() {
     return '<svg class="ft-iron-art" viewBox="0 0 160 190" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="80" cy="23" r="13"/><path d="M66 39L39 49 24 74 9 111 22 117 43 84 48 69 44 108 57 125 48 177 63 182 80 136 97 182 112 177 103 125 116 108 112 69 117 84 138 117 151 111 136 74 121 49 94 39Z"/><path d="M80 40v84M48 53l32 12 32-12M47 78l33 12 33-12M51 104h58M57 125l23-12 23 12M80 136l-19 35m19-35 19 35"/></g><g fill="currentColor" opacity=".17"><path d="M48 54L78 66V87L46 77ZM112 54L82 66V87L114 77Z M38 50L48 54 41 74 27 86 23 78Z M122 50L112 54 119 74 133 86 137 78Z"/></g></svg>';
   }
+  function readiness(){
+    const q=bridge.checkin?.(C.date())||{};
+    const present=v=>typeof v==="number"&&Number.isFinite(v);
+    const energy=present(q.energy)?q.energy<=4?"low":q.energy>=8?"high":"normal":"normal";
+    const sleep=present(q.sleepQuality)?q.sleepQuality<=4?"poor":q.sleepQuality>=7?"good":"unknown":present(q.sleepMinutes)?q.sleepMinutes<360?"poor":"unknown":"unknown";
+    const pain=present(q.pain)&&q.pain>=4;
+    const known=[q.energy,q.sleepQuality,q.sleepMinutes,q.pain].some(present);
+    const caution=pain||energy==="low"||sleep==="poor";
+    return {q,energy,sleep,pain,known,caution};
+  }
   function today() {
     const f=data(),week=C.performanceWeek(f),shift=C.duty(C.date()),r=C.performanceNext(f),night=shift.code==="N"||shift.index===7;
+    const ready=readiness();
     const pendingWork=C.nextWorkSet(f.active);
     const activeExercise=f.active?.exercises.find(e=>e.id===pendingWork?.exerciseId);
     const activeDone=f.active?.exercises.reduce((n,e)=>n+e.logs.filter(l=>l.done&&!l.warmup).length,0)||0;
@@ -291,8 +302,10 @@
       : r&&f.performance?'<div class="ft-kicker">'+(night?"HERSTEL HEEFT PRIORITEIT":"VOLGENDE TRAINING")+'</div><h2>'+perfLabel(r)+'.</h2><p>'+esc(r.location)+' · '+count+' oefeningen · '+sets+' werksets</p><div class="ft-choices"><button data-fit="duration" data-id="25" aria-pressed="'+(selectedMinutes===25)+'">Minimum<br><small>15–25 min · 3 sets max.</small></button><button data-fit="duration" data-id="45" aria-pressed="'+(selectedMinutes===45)+'">Standard<br><small>35–50 min indicatie</small></button></div>'+button("Start training →","start",r.id,true)+'<p class="ft-perf-caption">Jij kiest de belasting. Bij onverklaarde uitputting: stop en overleg met een arts.</p>'
       : '<div class="ft-kicker">NIEUW PROGRAMMA</div><h2>Iron Series.</h2><p>Vier trainingen per week. Klassieke krachttraining, flexibel rond je rooster.</p>'+button("Activeer Performance","perf-install","",true)+'<p class="ft-perf-caption">Voegt vier nieuwe schema’s toe. Eerdere gegevens blijven intact.</p>';
     const booking=plannedRows(f);
+    const dayAdvice=ready.known?(ready.caution?"Overweeg rust of een kortere sessie. Stem de belasting af op je klachten.":"Geen opvallend lage geregistreerde dagvorm; kies zelf wat passend voelt."):"Vul je dagelijkse check-in in bij Levenskwaliteit voor persoonlijker advies.";
+    const checkinCard=panel("Adaptive Coach",'<div class="ft-perf-checkin">' + [["Energie",ready.q.energy],["Slaap",ready.q.sleepQuality],["Pijn",ready.q.pain]].map(([label,val])=>'<div><small>'+label+'</small><strong>'+(val==null?"—":esc(val)+"/10")+'</strong></div>').join("")+'</div><p>'+esc(dayAdvice)+'</p><p class="ft-perf-caption">Advies op basis van je eigen check-in, geen medische beoordeling.</p>');
     return '<header class="ft-perf-header"><span class="ft-kicker">JOUW PERSOONLIJKE COACH</span><h1>Performance.</h1><p>'+esc(shift.label)+' · '+esc(shift.time)+'</p></header>'+
-      '<section class="ft-perf-hero">'+ironArt()+'<div class="ft-perf-hero-content">'+hero+'</div></section>'+
+      '<section class="ft-perf-hero">'+ironArt()+'<div class="ft-perf-hero-content">'+hero+'</div></section>'+checkinCard+
       '<div class="ft-perf-week"><div><span class="ft-kicker">AFGELOPEN 7 DAGEN</span><strong>'+week.count+' <small>/ '+week.target+'</small></strong><span>trainingen</span></div><div class="ft-perf-week-track" aria-label="'+week.count+' van '+week.target+' trainingen">'+Array.from({length:4},(_,i)=>'<i class="'+(i<week.count?'is-done':'')+'"></i>').join('')+'<small>'+week.sets+' geregistreerde werksets</small></div></div>'+
       '<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw ritme</h2>'+button("Programma","tab","plan")+'</div><div class="ft-perf-roster">'+C.performanceSlots().map((d,i)=>'<div class="'+(d.suggested?'is-train':d.recovery?'is-recovery':'')+(i===0?' is-today':'')+'"><small>'+d.date.slice(8)+'</small><strong>'+d.code+'</strong><span>'+ (d.suggested?'●':d.recovery?'↺':'·')+'</span></div>').join('')+'</div><p class="ft-perf-caption">Voorbeeldmomenten rond je dienst · O ochtend · M middag · N nacht · V vrij. Geen verplichte volgorde.</p></section>'+
       (f.performance&&r?'<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw volgende sessie</h2>'+button("Andere training","tab","plan")+'</div>'+r.exercises.slice(0,selectedMinutes===25?3:r.exercises.length).map((e,i)=>'<div class="ft-perf-ex"><span>'+String(i+1).padStart(2,"0")+'</span><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.equipment)+'</small></div><b>'+(selectedMinutes===25?1:e.sets)+' × '+e.min+'–'+e.max+'</b></div>').join('')+'</section>':'')+
@@ -682,6 +695,7 @@
     const candidate=data().routines.find(r=>r.id===id);
     const selected=data().performance?.routineIds.includes(id)&&selectedMinutes===25?candidate?.exercises.slice(0,3):candidate?.exercises;
     const unavailable=data().performance?.routineIds.includes(id)?(selected||[]).filter(e=>!C.equipmentAvailable(data(),e)):[];
+    const ready=readiness();
     startBooking = booking;
     dialog(
       "Voor je begint",
@@ -693,7 +707,7 @@
           ["low", "Weinig energie"],
           ["high", "Veel energie"],
         ],
-        "normal",
+        ready.energy,
       )}${select(
         "Slaap",
         "sleep",
@@ -702,8 +716,8 @@
           ["good", "Goed geslapen"],
           ["poor", "Minder goed geslapen"],
         ],
-        "unknown",
-      )}</div><label class="ft-checkbox"><input type="checkbox" name="pain"> Ik heb pijnklachten</label><p>Gewichten vul je zelf in. Eerdere prestaties zijn een referentie, geen verplichting. Bij weinig energie of matige slaap: pas je training aan je gevoel aan.</p><p class="ft-hint">“Over” bij een set is optioneel: hoeveel herhalingen had je nog kunnen doen? 0 betekent geen, 2 betekent ongeveer twee.</p>`,
+        ready.sleep,
+      )}</div><label class="ft-checkbox"><input type="checkbox" name="pain" ${ready.pain?"checked":""}> Ik heb pijnklachten</label><p>Gewichten vul je zelf in. Eerdere prestaties zijn een referentie, geen verplichting. Bij weinig energie of matige slaap: pas je training aan je gevoel aan.</p><p class="ft-hint">“Over” bij een set is optioneel: hoeveel herhalingen had je nog kunnen doen? 0 betekent geen, 2 betekent ongeveer twee.</p>`,
       "Start training",
       "start",
     );
