@@ -885,3 +885,5 @@
 @media(max-width:350px){#lifeApp #mementoFitness.ft-performance{padding:10px 8px}#lifeApp #mementoFitness.ft-performance .ft-perf-program-grid{grid-template-columns:1fr}#lifeApp #mementoFitness.ft-performance .ft-perf-roster{gap:2px}}
 
 #lifeApp #mementoFitness.ft-performance .ft-timer{top:auto;bottom:8px;box-shadow:0 6px 24px #0008}
+
+#lifeApp #mementoFitness.ft-performance .ft-perf-checkin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin div{background:#202526;border-radius:9px;padding:10px 8px}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin small{display:block;color:var(--ft-muted);font-size:11px}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin strong{font-size:21px;color:var(--ft-accent)}
