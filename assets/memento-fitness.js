@@ -108,7 +108,7 @@
       '<p>Borst & triceps · Rug & biceps · Benen, schouders & buik. Eerdere schema’s en resultaten blijven bewaard.</p><div class="ft-actions">' +
       button(installed ? "Als vaste A/B/C-cyclus instellen" : "Mijn 3-daagse split toevoegen", "starter", "", true) + "</div>");
   }
-  function today() {
+  function legacyToday() {
     const f = data(),
       r = C.next(f),
       recent = f.sessions.filter(
@@ -163,7 +163,7 @@
       )
     );
   }
-  function plan() {
+  function legacyPlan() {
     const f = data(), active = C.rotation(f),
       ids = new Set(active.map((r) => r.id)),
       remaining = f.routines.filter((r) => !r.archived && !ids.has(r.id));
@@ -271,12 +271,66 @@
       '<div class="ft-actions">' + button("Zelf een oefening kiezen", "replace", e.id) + '</div>',
       "", "alternatives");
   }
+  let focusExercise = "";
+  const ironName=r=>r.name.replace(/^IRON · /,"");
+  const perfLabel=r=>esc(ironName(r));
+  const plannedRows=f=>f.bookings.filter(b=>b.status==="planned").sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  function ironArt() {
+    return '<svg class="ft-iron-art" viewBox="0 0 160 190" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="80" cy="23" r="13"/><path d="M66 39L39 49 24 74 9 111 22 117 43 84 48 69 44 108 57 125 48 177 63 182 80 136 97 182 112 177 103 125 116 108 112 69 117 84 138 117 151 111 136 74 121 49 94 39Z"/><path d="M80 40v84M48 53l32 12 32-12M47 78l33 12 33-12M51 104h58M57 125l23-12 23 12M80 136l-19 35m19-35 19 35"/></g><g fill="currentColor" opacity=".17"><path d="M48 54L78 66V87L46 77ZM112 54L82 66V87L114 77Z M38 50L48 54 41 74 27 86 23 78Z M122 50L112 54 119 74 133 86 137 78Z"/></g></svg>';
+  }
+  function today() {
+    const f=data(),week=C.performanceWeek(f),shift=C.duty(C.date()),r=C.performanceNext(f),night=shift.code==="N"||shift.index===7;
+    const pendingWork=C.nextWorkSet(f.active);
+    const activeExercise=f.active?.exercises.find(e=>e.id===pendingWork?.exerciseId);
+    const activeDone=f.active?.exercises.reduce((n,e)=>n+e.logs.filter(l=>l.done&&!l.warmup).length,0)||0;
+    const activeTotal=f.active?.exercises.reduce((n,e)=>n+e.logs.filter(l=>!l.warmup).length,0)||0;
+    const count=r?(selectedMinutes===25?Math.min(3,r.exercises.length):r.exercises.length):0;
+    const sets=r?(selectedMinutes===25?count:r.exercises.reduce((n,e)=>n+e.sets,0)):0;
+    const hero=f.active
+      ? '<div class="ft-kicker">TRAINING BEZIG</div><h2>'+esc(f.active.name.replace(/^IRON · /,""))+'</h2><p>'+activeDone+' / '+activeTotal+' werksets · '+(activeExercise?esc(activeExercise.name):"Klaar om af te ronden")+'</p>'+button("Hervat training →","perf-resume","",true)
+      : r&&f.performance?'<div class="ft-kicker">'+(night?"HERSTEL HEEFT PRIORITEIT":"VOLGENDE TRAINING")+'</div><h2>'+perfLabel(r)+'.</h2><p>'+esc(r.location)+' · '+count+' oefeningen · '+sets+' werksets</p><div class="ft-choices"><button data-fit="duration" data-id="25" aria-pressed="'+(selectedMinutes===25)+'">Minimum<br><small>15–25 min · 3 sets max.</small></button><button data-fit="duration" data-id="45" aria-pressed="'+(selectedMinutes===45)+'">Standard<br><small>35–50 min indicatie</small></button></div>'+button("Start training →","start",r.id,true)+'<p class="ft-perf-caption">Jij kiest de belasting. Bij onverklaarde uitputting: stop en overleg met een arts.</p>'
+      : '<div class="ft-kicker">NIEUW PROGRAMMA</div><h2>Iron Series.</h2><p>Vier trainingen per week. Klassieke krachttraining, flexibel rond je rooster.</p>'+button("Activeer Performance","perf-install","",true)+'<p class="ft-perf-caption">Voegt vier nieuwe schema’s toe. Eerdere gegevens blijven intact.</p>';
+    const booking=plannedRows(f);
+    return '<header class="ft-perf-header"><span class="ft-kicker">JOUW PERSOONLIJKE COACH</span><h1>Performance.</h1><p>'+esc(shift.label)+' · '+esc(shift.time)+'</p></header>'+
+      '<section class="ft-perf-hero">'+ironArt()+'<div class="ft-perf-hero-content">'+hero+'</div></section>'+
+      '<div class="ft-perf-week"><div><span class="ft-kicker">AFGELOPEN 7 DAGEN</span><strong>'+week.count+' <small>/ '+week.target+'</small></strong><span>trainingen</span></div><div class="ft-perf-week-track" aria-label="'+week.count+' van '+week.target+' trainingen">'+Array.from({length:4},(_,i)=>'<i class="'+(i<week.count?'is-done':'')+'"></i>').join('')+'<small>'+week.sets+' geregistreerde werksets</small></div></div>'+
+      '<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw ritme</h2>'+button("Programma","tab","plan")+'</div><div class="ft-perf-roster">'+C.performanceSlots().map((d,i)=>'<div class="'+(d.suggested?'is-train':d.recovery?'is-recovery':'')+(i===0?' is-today':'')+'"><small>'+d.date.slice(8)+'</small><strong>'+d.code+'</strong><span>'+ (d.suggested?'●':d.recovery?'↺':'·')+'</span></div>').join('')+'</div><p class="ft-perf-caption">Voorbeeldmomenten rond je dienst · O ochtend · M middag · N nacht · V vrij. Geen verplichte volgorde.</p></section>'+
+      (f.performance&&r?'<section class="ft-perf-section"><div class="ft-heading"><h2>Jouw volgende sessie</h2>'+button("Andere training","tab","plan")+'</div>'+r.exercises.slice(0,selectedMinutes===25?3:r.exercises.length).map((e,i)=>'<div class="ft-perf-ex"><span>'+String(i+1).padStart(2,"0")+'</span><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.equipment)+'</small></div><b>'+(selectedMinutes===25?1:e.sets)+' × '+e.min+'–'+e.max+'</b></div>').join('')+'</section>':'')+
+      (booking.length?panel("Gepland",bookingRows(f,booking.slice(0,4)),button("＋ Plan","plan-new")):panel("Plan je moment",'<p>Plan zelf je training rond je diensten.</p>'+button("Training plannen","plan-new")))+
+      (!f.performance?'<details class="ft-details"><summary>Bestaande fitnessomgeving</summary>'+legacyToday()+'</details>':'');
+  }
+  function plan() {
+    const f=data(),routines=C.performanceRoutines(f),next=C.performanceNext(f);
+    return '<header class="ft-perf-header"><span class="ft-kicker">PERSONAL PROGRAM / 01</span><h1>Iron Series.</h1><p>Oldschool gym. Intelligent training.</p></header>'+
+      (!f.performance?panel("Begin je nieuwe programma",'<p>Vier persoonlijke trainingen. Je huidige schema’s blijven bewaard.</p>'+button("Activeer Performance","perf-install","",true)):'')+
+      '<div class="ft-perf-program-grid">'+routines.map((r,i)=>'<section class="ft-perf-program '+(r.id===next?.id?'is-next':'')+'"><div class="ft-kicker">'+["CHEST","BACK","LEGS","DELTS"][i]+'</div><h2>'+perfLabel(r)+'</h2><p>'+r.exercises.length+' oefeningen · '+r.exercises.reduce((n,e)=>n+e.sets,0)+' werksets</p>'+(r.id===next?.id?'<small class="ft-perf-tag">Voorgesteld</small>':'')+'<details><summary>Oefeningen bekijken</summary>'+r.exercises.map(e=>'<div class="ft-row"><span>'+esc(e.name)+'</span><b>'+e.sets+' × '+e.min+'–'+e.max+'</b></div>').join('')+'</details><div class="ft-actions">'+button("Minimum","perf-start-min",r.id)+button("Standard","perf-start-standard",r.id,true)+button("Bewerken","routine-edit",r.id)+'</div></section>').join('')+'</div>'+
+      (f.performance?panel("My Gym",'<p>'+f.performance.equipment.length+' beschikbare soorten apparatuur · oldschool</p><div class="ft-perf-equipment">'+f.performance.equipment.map(e=>'<span>'+esc(e)+'</span>').join('')+'</div>'):'')+
+      '<div class="ft-actions">'+button("＋ Schema","routine-new")+button("Training plannen","plan-new")+button("Voorkeuren","profile")+'</div>'+
+      '<details class="ft-details"><summary>Alle schema’s, planning en archief</summary>'+legacyPlan()+'</details>';
+  }
+  function body() {
+    const f=data(),measurements=f.measurements.filter(m=>m.weight!==null).slice().sort((a,b)=>a.date.localeCompare(b.date)),last=measurements.at(-1),counts={};
+    for(const s of f.sessions.filter(s=>!s.deletedAt&&C.days(s.date,C.date())>=0&&C.days(s.date,C.date())<7))for(const e of s.exercises)if(e.type==="strength")counts[e.muscle]=(counts[e.muscle]||0)+e.logs.filter(l=>l.done&&!l.warmup).length;
+    return '<header class="ft-perf-header"><span class="ft-kicker">PHYSICAL DEVELOPMENT</span><h1>Body.</h1><p>Meet ontwikkeling, geen fictieve herstelscores.</p></header>'+
+      panel("Lichaamsgewicht",'<div class="ft-perf-weight"><strong>'+(last?esc(last.weight)+' <small>kg</small>':"—")+'</strong><span>'+(last?fmt(last.date):"Nog geen meting")+'</span></div>'+(measurements.length>1?smallChart(measurements.map(m=>({date:fmt(m.date),value:m.weight})),"kg","Gewicht"):'')+button("＋ Meting","measurement","",true))+
+      panel("Spiergroepen · 7 dagen",'<div class="ft-perf-muscles">'+["Borst","Rug","Benen","Schouders","Biceps","Triceps","Kuiten","Buik"].map(m=>{const n=counts[m]||0;return '<div><span>'+m+'</span><i><b style="width:'+Math.min(100,n*10)+'%"></b></i><strong>'+n+'</strong></div>'}).join('')+'</div><p class="ft-perf-caption">Direct geregistreerde hoofdspiergroep; indirecte belasting telt niet mee.</p>')+
+      panel("Lichaamsmetingen",f.measurements.length?f.measurements.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(m=>'<div class="ft-row"><span>'+fmt(m.date)+'<small>'+(m.weight!==null?m.weight+' kg':'')+(m.waist!==null?' · '+m.waist+' cm':'')+'</small></span>'+button("Verwijderen","delete-measurement",m.id)+'</div>').join(''):'<p>Voeg je eerste meting toe.</p>');
+  }
+  function train() {
+    const f=data();
+    if(f.active)return session();
+    const r=C.performanceNext(f);
+    return '<header class="ft-perf-header"><span class="ft-kicker">FOCUS MODE</span><h1>Ready to train.</h1><p>Je training staat klaar zodra jij dat bent.</p></header>'+
+      (r?panel(perfLabel(r),'<p>'+r.exercises.length+' oefeningen · '+r.exercises.reduce((n,e)=>n+e.sets,0)+' werksets</p><div class="ft-actions">'+button("Minimum","perf-start-min",r.id)+button("Standard","perf-start-standard",r.id,true)+'</div>'):panel("Geen training",button("Programma bekijken","tab","plan","true")));
+  }
   function session() {
     const f = data(), s = f.active,
       done = s.exercises.reduce((n, e) => n + e.logs.filter((l) => l.done && !l.warmup).length, 0),
       total = s.exercises.reduce((n, e) => n + e.logs.filter((l) => !l.warmup).length, 0);
+    const target=C.nextWorkSet(s);
+    const current=s.exercises.find(e=>e.id===focusExercise)||s.exercises.find(e=>e.id===target?.exerciseId)||s.exercises[0];
     return (
-      '<div class="ft-session-head"><div><h2>' + esc(s.name) + '</h2><p>' +
+      '<div class="ft-kicker ft-focus-label">FOCUS MODE · ACTIEVE TRAINING</div><div class="ft-session-head"><div><h2>' + esc(s.name) + '</h2><p>' +
       esc(s.location) + ' · ' + done + ' / ' + total + ' werksets afgerond</p></div>' +
       button("Afronden", "finish", "", true) + '</div>' +
       '<div class="ft-session-progress"><span>'+done+' van '+total+' geplande werksets afgerond</span><div class="ft-session-track" role="progressbar" aria-label="Afgeronde werksets" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><span style="width:'+(total?done*100/total:0).toFixed(1)+'%"></span></div></div>' +
@@ -287,6 +341,7 @@
         '<button type="button" class="life-btn" data-fit="next-open-set">Volgende set</button>' +
         button(showRir ? "Over verbergen" : "Herhalingen over tonen", "toggle-rir") +
         '<span class="ft-hint">Gewichten en herhalingen worden direct bewaard.</span></div>' +
+      '<div class="ft-perf-ex-nav" aria-label="Kies oefening">'+s.exercises.map((e,i)=>'<button data-fit="focus-exercise" data-id="'+esc(e.id)+'" aria-pressed="'+(e.id===current?.id)+'" aria-label="'+esc(e.name)+'">'+(i+1)+'</button>').join('')+'</div>'+
       s.exercises.map((e, i) => {
         const rec = C.recommendation(f, e, s.location);
         const prior = C.history(f, e, s.location, e.equipment)[0];
@@ -296,7 +351,7 @@
           .join(" · ") || "";
         if (rec.increase && (s.checkin.pain || s.checkin.energy === "low" || s.checkin.sleep === "poor"))
           rec.text = "Vandaag geen verhoging voorgesteld. Stem de belasting af op je herstel.";
-        return '<section class="life-panel ft-panel ft-exercise-panel" id="ft-exercise-' + esc(e.id) + '">' +
+        return '<section class="life-panel ft-panel ft-exercise-panel" id="ft-exercise-' + esc(e.id) + '"'+(e.id===current?.id?'':' hidden')+'>' +
           '<div class="ft-exercise-head">' + muscleMark(e) +
             '<div class="ft-exercise-title"><span class="ft-kicker">OEFENING ' + (i + 1) + ' VAN ' +
               s.exercises.length + '</span><h2>' + esc(e.name) + '</h2>' +
@@ -327,7 +382,8 @@
   function logRow(e, l, j, previous=null) {
     const input = (k, label, value, step, max) =>
       `<label class="${k === "rir" ? "ft-rir-field" : ""}">${label}<input aria-label="${esc(e.name)} set ${j + 1} ${label}" type="number" inputmode="${k==='reps'||k==='rir'?'numeric':'decimal'}" min="0" max="${max}" step="${step}" data-ex="${esc(e.id)}" data-log="${esc(l.id)}" data-field="${k}" value="${value ?? ""}"${l.done ? " disabled" : ""}></label>`;
-    return `<div class="ft-set${l.done ? " is-done" : ""}" data-set-row="${esc(l.id)}"><div class="ft-set-label">${l.warmup ? "W" : "Set " + (j + 1)}</div><div class="ft-set-fields">${e.type === "strength" ? input("weight", "kg", l.weight, 0.25, 100000) + input("reps", "reps", l.reps, 1, 1000) + input("rir", "over", l.rir, 1, 10) : input("minutes", "min", l.minutes, 0.1, 600) + (e.type === "cardio" ? input("distance", "km", l.distance, 0.01, 10000) : "")}</div><button type="button" class="ft-check" data-fit="toggle-set" data-ex="${esc(e.id)}" data-id="${esc(l.id)}" aria-label="${esc(e.name)} set ${j + 1} ${l.done ? "weer openen" : "afvinken"}" aria-pressed="${l.done}">${l.done ? "✓" : "○"}</button>${previous?`<span class="ft-set-reference">Vorige set: ${esc(e.type==="strength"?(previous.weight??"—")+" kg × "+(previous.reps??"—"):(previous.minutes??"—")+" min")}</span>`:""}</div>`;
+    const next=C.nextWorkSet(data().active);
+    return `<div class="ft-set${l.done ? " is-done" : ""}${next?.logId===l.id ? " ft-next-set" : ""}" data-set-row="${esc(l.id)}"><div class="ft-set-label">${l.warmup ? "W" : "Set " + (j + 1)}</div><div class="ft-set-fields">${e.type === "strength" ? input("weight", "kg", l.weight, 0.25, 100000) + input("reps", "reps", l.reps, 1, 1000) + input("rir", "over", l.rir, 1, 10) : input("minutes", "min", l.minutes, 0.1, 600) + (e.type === "cardio" ? input("distance", "km", l.distance, 0.01, 10000) : "")}</div><button type="button" class="ft-check" data-fit="toggle-set" data-ex="${esc(e.id)}" data-id="${esc(l.id)}" aria-label="${esc(e.name)} set ${j + 1} ${l.done ? "weer openen" : "afvinken"}" aria-pressed="${l.done}">${l.done ? "✓" : "○"}</button>${previous?`<span class="ft-set-reference">Vorige set: ${esc(e.type==="strength"?(previous.weight??"—")+" kg × "+(previous.reps??"—"):(previous.minutes??"—")+" min")}</span>`:""}</div>`;
   }
   function smallChart(points, unit, label) {
     if (!points.length) return '<p>Er zijn nog geen metingen.</p>';
@@ -393,7 +449,7 @@
         '<span>' + n + '</span><small>' + (i === 5 ? "Nu" : "-" + (5 - i) + "w") +
         '</small></div>').join("") + '</div>';
     return (
-      '<div class="ft-stats"><div><strong>' + sessions.length +
+      '<header class="ft-perf-header"><span class="ft-kicker">TRAINING INTELLIGENCE</span><h1>Insights.</h1><p>Jouw echte prestaties, stap voor stap.</p></header><div class="ft-stats"><div><strong>' + sessions.length +
       '</strong><span>Trainingen totaal</span></div><div><strong>' +
       sessions.filter((s) => {const n=C.days(s.date,C.date());return n>=0&&n<7}).length +
       '</strong><span>Laatste 7 dagen</span></div></div>' +
@@ -416,7 +472,7 @@
           '<p class="ft-hint">Beste uitgevoerde set per sessie; dit is geen voorspelling van je maximale kracht.</p>' + (delta===null ? '' : '<p class="ft-change">Verschil met vorige training: <strong>'+(delta>0?'+':'')+delta.toLocaleString('nl-NL')+(bodyOnly?' herhalingen':' kg')+'</strong> · zelfde oefening, apparaat en locatie. Eén meting is geen trend.</p>')
         : '<p>Na je eerste afgeronde training verschijnt hier een grafiek. Er worden geen voorbeeldmetingen toegevoegd.</p>')) +
       panel("Spieropbouw · voeding en gewicht",
-        '<p>Bij 64 kg en stabiel gewicht: probeer als start ongeveer 250 kcal per dag extra en 110–130 g eiwit. Vergelijk je gemiddelde ochtendgewicht per week. Als het na 2–3 weken niet stijgt, overweeg circa 100–150 kcal extra.</p>' +
+        '<p>Bij een stabiel gewicht kan een klein calorieoverschot een startpunt voor spieropbouw zijn. Pas eiwitten aan je actuele lichaamsgewicht aan. Vergelijk je gemiddelde ochtendgewicht per week. Als het na 2–3 weken niet stijgt, overweeg circa 100–150 kcal extra.</p>' +
         '<p class="ft-hint">Dit zijn richtwaarden, geen berekende caloriebehoefte. Er wordt niets automatisch bijgehouden of naar een externe dienst verstuurd.</p>') +
       panel("Werksets per hoofdspiergroep · 7 dagen",
         Object.keys(muscleSets).length ? Object.entries(muscleSets)
@@ -452,18 +508,20 @@
     if (!host || !host.isConnected) return;
     const f = data();
     window.MementoSortableUI?.clear(host);
-    host.innerHTML = `<div id="mementoFitness" class="${showRir ? "ft-show-rir" : ""}"><nav class="ft-tabs" aria-label="Fitness">${[
-      ["today", "Vandaag"],
-      ["plan", "Schema"],
-      ["progress", "Voortgang"],
+    host.innerHTML = `<div id="mementoFitness" class="ft-performance ${showRir ? "ft-show-rir" : ""}"><div class="ft-perf-brand">MEMENTO <b>/</b> PERFORMANCE</div><nav class="ft-tabs" aria-label="Performance">${[
+      ["today", "Today"],
+      ["train", "Train"],
+      ["plan", "Program"],
+      ["body", "Body"],
+      ["progress", "Insights"],
     ]
       .map(
         ([id, label]) =>
-          `<button type="button" data-fit="tab" data-id="${id}" aria-pressed="${tab === id}">${window.MementoIllustratedIcons?.svg(id==="today"?"sun":id==="plan"?"tasks":"analysis")||""}<span>${label}</span></button>`,
+          `<button type="button" data-fit="tab" data-id="${id}" aria-pressed="${tab === id}">${window.MementoIllustratedIcons?.svg(id==="today"?"sun":id==="plan"?"tasks":id==="train"?"fitness":id==="body"?"health":"analysis")||""}<span>${label}</span></button>`,
       )
       .join(
         "",
-      )}</nav><div id="ft-notice" hidden role="status"></div><button id="ft-retry" class="life-btn" data-fit="retry" hidden>Opnieuw opslaan</button>${f.active && tab !== "today" ? '<div class="ft-strip"><span>Training bezig: ' + esc(f.active.name) + "</span>" + button("Hervatten", "tab", "today") + "</div>" : ""}${tab === "today" ? today() : tab === "plan" ? plan() : progress()}<div class="ft-footer">Alleen op dit apparaat · opgenomen in je volledige Memento-back-up</div></div>`;
+      )}</nav><div id="ft-notice" hidden role="status"></div><button id="ft-retry" class="life-btn" data-fit="retry" hidden>Opnieuw opslaan</button>${f.active && tab !== "today" && tab !== "train" ? '<div class="ft-strip"><span>Training bezig: ' + esc(f.active.name) + "</span>" + button("Hervatten", "perf-resume") + "</div>" : ""}${tab === "today" ? today() : tab === "train" ? train() : tab === "plan" ? plan() : tab === "body" ? body() : progress()}<div class="ft-footer">Alleen op dit apparaat · opgenomen in je volledige Memento-back-up</div></div>`;
     if(tab==="plan"&&window.MementoSortableUI){
       const ui=window.MementoSortableUI;
       ui.mountAll(host,[{element:host.querySelector(".ft-cycle-sort"),itemSelector:'.ft-panel[data-order-id]',onOrder:ids=>{
@@ -617,8 +675,8 @@
   let startBooking = "";
   function startForm(id, booking = "") {
     if (data().active) {
-      tab = "today";
-      render();
+      tab = "train";
+      focusExercise="";render();restorePosition();
       return;
     }
     startBooking = booking;
@@ -732,7 +790,7 @@
       return;
     }
     const f = data();
-    if(["later","tab","finish","machine","alternatives","replace","replace-with"].includes(a)&&host.querySelector('input[data-field]:invalid')){error("Controleer de ongeldige setinvoer voordat je verdergaat. Je invoer blijft staan.");host.querySelector('input[data-field]:invalid').reportValidity();return;}
+    if(["later","tab","finish","machine","alternatives","replace","replace-with","perf-resume","focus-exercise","next-open-set","perf-start-min","perf-start-standard"].includes(a)&&host.querySelector('input[data-field]:invalid')){error("Controleer de ongeldige setinvoer voordat je verdergaat. Je invoer blijft staan.");host.querySelector('input[data-field]:invalid').reportValidity();return;}
     if (
       a === "toggle-set" &&
       [...host.querySelectorAll("input[data-field]")].some(
@@ -761,12 +819,21 @@
           return;
       }
     }
-    if (a === "tab") {
+    if(a==="perf-install"){
+      if(confirm("Iron Series toevoegen? Je eerdere schema’s en trainingshistorie blijven bewaard. Je doel wordt vier trainingen per zeven dagen."))change(C.installPerformance);
+    } else if(a==="perf-start-min"||a==="perf-start-standard"){
+      selectedMinutes=a==="perf-start-min"?25:45;startForm(id);
+    } else if(a==="perf-resume"){
+      tab="train";focusExercise="";render();restorePosition();
+    } else if(a==="focus-exercise"){
+      focusExercise=id;render();
+    } else if (a === "tab") {
       tab = id;
-      render();if(id==="today")restorePosition();
+      if(id==="train")focusExercise="";
+      render();if(id==="train")restorePosition();
     } else if(a==="next-open-set") {
-      const target=host?.querySelector('.ft-check[aria-pressed="false"]');
-      if(target){const fold=target.closest("details.mg-exercise-fold");if(fold)fold.open=true;target.closest(".ft-set")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});target.focus({preventScroll:true});}else error("Alle werksets zijn afgevinkt. Je kunt de training afronden.");
+      if(!C.nextWorkSet(f.active))error("Alle werksets zijn afgevinkt. Je kunt de training afronden.");
+      else {focusExercise="";render();restorePosition();}
     } else if (a === "duration") {
       selectedMinutes = Number(id);
       render();
@@ -938,12 +1005,12 @@
         );
         return;
       }
-      change((f) => {
+      if(change((f) => {
         const e = f.active.exercises.find((e) => e.id === ex.id),
           x = e.logs.find((l) => l.id === id);
         x.done = !x.done;
         f.active.restUntil = x.done ? Date.now() + e.rest * 1000 : 0;
-      });
+      },false)){focusExercise=l.done?ex.id:"";render();restorePosition();}
     } else if (a === "add-set" || a === "warmup")
       change((f) => {
         const e = f.active.exercises.find((e) => e.id === id);
@@ -975,7 +1042,7 @@
         )
       )
         return;
-      change(C.finish);
+      if(change(C.finish,false)){tab="progress";focusExercise="";render();}
     } else if (a === "later") {
       if(!change(f=>{f.active.resumeExerciseId=lastExerciseId||f.active.resumeExerciseId||f.active.exercises[0]?.id||"";},false))return;
       tab = "plan";
@@ -1184,7 +1251,8 @@
             startBooking,
           ),
         );
-        tab = "today";
+        tab = "train";focusExercise="";
+        if(ok)after=restorePosition;
       }
       if (kind === "booking")
         ok = commit((f) => {
@@ -1242,7 +1310,7 @@
         ? "Rust voorbij · klaar voor je volgende set"
         : "Rust begint na het afvinken";
   }
-  function restorePosition(){const id=data().active?.resumeExerciseId;if(id)requestAnimationFrame(()=>{const el=document.getElementById('ft-exercise-'+id);const fold=el?.closest('details.mg-exercise-fold');if(fold)fold.open=true;el?.scrollIntoView({block:'start'});});}
+  function restorePosition(){const s=data().active,target=C.nextWorkSet(s);if(!s||tab!=="train")return;const id=focusExercise||target?.exerciseId||s.resumeExerciseId;if(id)requestAnimationFrame(()=>{const el=document.getElementById("ft-exercise-"+id);if(!el||el.hidden)return;const row=target&&id===target.exerciseId?Array.from(el.querySelectorAll("[data-set-row]")).find(x=>x.dataset.setRow===target.logId):null;(row||el).scrollIntoView({block:"center"});});}
   function dayHTML(f, date, carry = false) {
     if (!f) return "";
     const resume =
@@ -1277,7 +1345,7 @@
       planForm(id);
     },
     resume() {
-      tab = "today";
+      tab = "train";focusExercise="";
       render();restorePosition();
     },
     hasPending: () => Boolean(pending||host?.querySelector('input[data-field]:invalid')),
