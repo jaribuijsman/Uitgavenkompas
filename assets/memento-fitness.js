@@ -321,12 +321,40 @@
       '<div class="ft-actions">'+button("＋ Schema","routine-new")+button("Training plannen","plan-new")+button("Voorkeuren","profile")+'</div>'+
       '<details class="ft-details"><summary>Alle schema’s, planning en archief</summary>'+legacyPlan()+'</details>';
   }
+  let bodyGroup="Borst";
+  let bodySide="front";
+  const muscleGroup=e=>{
+    const id=e.catalogId||"";
+    if(["curl","hammercurl","barbellcurl","cablecurl","preacher","inclinecurl"].includes(id))return "Biceps";
+    if(["triceps","dbtriceps","overheadtriceps","ropetriceps","skullcrusher","closegrip","dips"].includes(id))return "Triceps";
+    if(["rdl","legcurl","seatedlegcurl","lyingcurl","backextension"].includes(id))return "Hamstrings";
+    if(["hipthrust","glutebridge"].includes(id))return "Billen";
+    if(["plank","deadbug","pallof","crunch","cablecrunch","hangingknee"].includes(id))return "Buik";
+    if(["Armen","Achterzijde benen","Romp"].includes(e.muscle))return e.muscle==="Achterzijde benen"?"Hamstrings":e.muscle==="Romp"?"Buik":"Armen";
+    return e.muscle;
+  };
+  function bodyDiagram(counts) {
+    const front=bodySide==="front";
+    const region=(group,path)=>'<path d="'+path+'" fill="'+(group===bodyGroup?"#d3fb75":counts[group]?"#74974b":"#353d3c")+'" stroke="'+(group===bodyGroup?"#e8ffbf":"#56615e")+'" stroke-width="1"/>';
+    const outline='<g fill="#242a2b" stroke="#525d59" stroke-width="1.1"><ellipse cx="70" cy="16" rx="10" ry="12"/><path d="M60 28L42 34 29 38 20 57 8 87 18 92 33 67 39 56 39 87 48 108 41 140 43 171 55 171 61 139 70 115 79 139 85 171 97 171 99 140 92 108 101 87 101 56 107 67 122 92 132 87 120 57 111 38 98 34 80 28 70 32Z"/></g>';
+    const torso=front?region("Borst","M43 40L68 35V55L46 52Z M97 40L72 35V55L94 52Z")+region("Buik","M48 58L68 59V87L53 92Z M92 58L72 59V87L87 92Z"):region("Rug","M43 40L68 35V88L51 75Z M97 40L72 35V88L89 75Z")+region("Billen","M48 91L68 87V108L49 112Z M92 91L72 87V108L91 112Z");
+    return '<svg viewBox="0 0 140 176" class="ft-body-art" role="img" aria-label="'+(front?"Vooraanzicht":"Achteraanzicht")+' met geselecteerde spiergroep '+esc(bodyGroup)+'">'+outline+torso+
+      region("Schouders","M42 35L30 40 25 52 38 55Z M98 35L110 40 115 52 102 55Z")+
+      region(front?"Biceps":"Triceps","M26 54L37 58 30 72 19 73Z M114 54L103 58 110 72 121 73Z")+
+      region(front?"Benen":"Hamstrings","M48 111L67 111 59 137 44 138Z M92 111L73 111 81 137 96 138Z")+
+      region("Kuiten","M44 142L57 142 54 168 45 169Z M96 142L83 142 86 168 95 169Z")+
+      '</svg>';
+  }
   function body() {
     const f=data(),measurements=f.measurements.filter(m=>m.weight!==null).slice().sort((a,b)=>a.date.localeCompare(b.date)),last=measurements.at(-1),counts={};
-    for(const s of f.sessions.filter(s=>!s.deletedAt&&C.days(s.date,C.date())>=0&&C.days(s.date,C.date())<7))for(const e of s.exercises)if(e.type==="strength")counts[e.muscle]=(counts[e.muscle]||0)+e.logs.filter(l=>l.done&&!l.warmup).length;
+    for(const s of f.sessions.filter(s=>!s.deletedAt&&C.days(s.date,C.date())>=0&&C.days(s.date,C.date())<7))for(const e of s.exercises)if(e.type==="strength")counts[muscleGroup(e)]=(counts[muscleGroup(e)]||0)+e.logs.filter(l=>l.done&&!l.warmup).length;
+    const groups=["Borst","Rug","Schouders","Biceps","Triceps","Benen","Hamstrings","Billen","Kuiten","Buik"];
+    const matches=f.sessions.filter(s=>!s.deletedAt&&s.exercises.some(e=>muscleGroup(e)===bodyGroup&&e.logs.some(l=>l.done&&!l.warmup))).slice().sort((a,b)=>b.finishedAt.localeCompare(a.finishedAt));
+    const detail=matches[0];
     return '<header class="ft-perf-header"><span class="ft-kicker">PHYSICAL DEVELOPMENT</span><h1>Body.</h1><p>Meet ontwikkeling, geen fictieve herstelscores.</p></header>'+
       panel("Lichaamsgewicht",'<div class="ft-perf-weight"><strong>'+(last?esc(last.weight)+' <small>kg</small>':"—")+'</strong><span>'+(last?fmt(last.date):"Nog geen meting")+'</span></div>'+(measurements.length>1?smallChart(measurements.map(m=>({date:fmt(m.date),value:m.weight})),"kg","Gewicht"):'')+button("＋ Meting","measurement","",true))+
-      panel("Spiergroepen · 7 dagen",'<div class="ft-perf-muscles">'+["Borst","Rug","Benen","Schouders","Biceps","Triceps","Kuiten","Buik"].map(m=>{const n=counts[m]||0;return '<div><span>'+m+'</span><i><b style="width:'+Math.min(100,n*10)+'%"></b></i><strong>'+n+'</strong></div>'}).join('')+'</div><p class="ft-perf-caption">Direct geregistreerde hoofdspiergroep; indirecte belasting telt niet mee.</p>')+
+      panel("Muscle map",'<div class="ft-body-toggle"><button data-fit="body-side" data-id="front" aria-pressed="'+(bodySide==="front")+'">Voor</button><button data-fit="body-side" data-id="back" aria-pressed="'+(bodySide==="back")+'">Achter</button></div><div class="ft-body-layout">'+bodyDiagram(counts)+'<div class="ft-body-info"><span class="ft-kicker">GESELECTEERDE SPIERGROEP</span><h2>'+esc(bodyGroup)+'</h2><strong>'+(counts[bodyGroup]||0)+'</strong><span>werksets · 7 dagen</span><p>'+(detail?"Laatst getraind: "+fmt(detail.date):"Nog geen geregistreerde training")+'</p></div></div><div class="ft-body-chips">'+groups.map(m=>'<button data-fit="body-group" data-id="'+esc(m)+'" aria-pressed="'+(m===bodyGroup)+'">'+m+'</button>').join("")+'</div><p class="ft-perf-caption">Schematische spierkaart. Alleen geregistreerde hoofdspiergroepen, geen herstelmeting.</p>')+
+      panel("Spiergroepen · 7 dagen",'<div class="ft-perf-muscles">'+groups.map(m=>{const n=counts[m]||0;return '<div><span>'+m+'</span><i><b style="width:'+Math.min(100,n*10)+'%"></b></i><strong>'+n+'</strong></div>'}).join('')+'</div><p class="ft-perf-caption">Indirecte belasting telt niet mee.</p>')+
       panel("Lichaamsmetingen",f.measurements.length?f.measurements.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(m=>'<div class="ft-row"><span>'+fmt(m.date)+'<small>'+(m.weight!==null?m.weight+' kg':'')+(m.waist!==null?' · '+m.waist+' cm':'')+'</small></span>'+button("Verwijderen","delete-measurement",m.id)+'</div>').join(''):'<p>Voeg je eerste meting toe.</p>');
   }
   function train() {
@@ -836,7 +864,9 @@
           return;
       }
     }
-    if(a==="perf-install"){
+    if(a==="body-side"){bodySide=id;render();}
+    else if(a==="body-group"){bodyGroup=id;bodySide=["Rug","Triceps","Hamstrings","Billen"].includes(id)?"back":"front";render();}
+    else if(a==="perf-install"){
       if(confirm("Iron Series toevoegen? Je eerdere schema’s en trainingshistorie blijven bewaard. Je doel wordt vier trainingen per zeven dagen."))change(C.installPerformance);
     } else if(a==="perf-gym"){
       dialog("My Gym",'<p>Suggesties voor alternatieven volgen dit profiel. Je bestaande schema’s worden niet automatisch overschreven.</p>'+C.gymEquipment.map((e,i)=>'<label class="ft-checkbox"><input type="checkbox" name="gym-'+i+'" '+(f.performance.equipment.includes(e)?'checked':'')+'> '+esc(e)+'</label>').join(""),"Bewaren","perf-gym");
