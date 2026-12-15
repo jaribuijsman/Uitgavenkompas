@@ -883,3 +883,5 @@
 #lifeApp #mementoFitness.ft-performance .ft-row small,#lifeApp #mementoFitness.ft-performance .ft-footer,#lifeApp #mementoFitness.ft-performance .ft-hint{color:var(--ft-muted)}
 #lifeApp #mementoFitness.ft-performance button:focus-visible,#lifeApp #mementoFitness.ft-performance input:focus-visible,#lifeApp #mementoFitness.ft-performance summary:focus-visible{outline:2px solid var(--ft-accent);outline-offset:3px}
 @media(max-width:350px){#lifeApp #mementoFitness.ft-performance{padding:10px 8px}#lifeApp #mementoFitness.ft-performance .ft-perf-program-grid{grid-template-columns:1fr}#lifeApp #mementoFitness.ft-performance .ft-perf-roster{gap:2px}}
+
+#lifeApp #mementoFitness.ft-performance .ft-timer{top:auto;bottom:8px;box-shadow:0 6px 24px #0008}
