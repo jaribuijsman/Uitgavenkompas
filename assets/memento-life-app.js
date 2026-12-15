@@ -601,7 +601,7 @@ function paintTodayAppointments(){
  if(view==='today')paintDayTimeline();
 }
 
-window.MementoFitnessBridge={read:()=>state.fitness||window.MementoFitnessCore.empty(),replace:fitness=>{if(blocked)return false;const before=state.fitness;state.fitness=fitness;if(!save()){state.fitness=before;return false}return true},open:()=>openLifeView('fitness'),bookingsForDay:d=>state.fitness?.bookings.filter(b=>b.status==='planned'&&b.date===d)||[],dayHTML:(d,carry=false)=>window.MementoFitness?.dayHTML(state.fitness,d,carry)||''};
+window.MementoFitnessBridge={read:()=>state.fitness||window.MementoFitnessCore.empty(),checkin:date=>{const j=window.MementoKnowledgeCore?.findJournal?.(state,date)?.journal||{};return {energy:j.quality?.energy??null,sleepQuality:j.quality?.sleepQuality??null,pain:j.quality?.pain??null,sleepMinutes:j.manualHealth?.sleepMinutes??j.health?.sleepMinutes??null};},replace:fitness=>{if(blocked)return false;const before=state.fitness;state.fitness=fitness;if(!save()){state.fitness=before;return false}return true},open:()=>openLifeView('fitness'),bookingsForDay:d=>state.fitness?.bookings.filter(b=>b.status==='planned'&&b.date===d)||[],dayHTML:(d,carry=false)=>window.MementoFitness?.dayHTML(state.fitness,d,carry)||''};
 window.MementoKnowledgeBridge={
  openJournalInQuality:date=>{if(!openLifeView('quality'))return false;return window.MementoQuality?.openJournal?.(date);},
  read:()=>state,
