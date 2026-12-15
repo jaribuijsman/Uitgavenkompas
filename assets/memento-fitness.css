@@ -887,3 +887,11 @@
 #lifeApp #mementoFitness.ft-performance .ft-timer{top:auto;bottom:8px;box-shadow:0 6px 24px #0008}
 
 #lifeApp #mementoFitness.ft-performance .ft-perf-checkin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin div{background:#202526;border-radius:9px;padding:10px 8px}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin small{display:block;color:var(--ft-muted);font-size:11px}#lifeApp #mementoFitness.ft-performance .ft-perf-checkin strong{font-size:21px;color:var(--ft-accent)}
+
+#lifeApp #mementoFitness.ft-performance .ft-body-layout{display:grid;grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:12px;padding:14px 0}
+#lifeApp #mementoFitness.ft-performance .ft-body-art{width:100%;height:auto;max-height:230px;display:block}
+#lifeApp #mementoFitness.ft-performance .ft-body-info strong{display:block;color:var(--ft-accent);font-size:38px;line-height:1.15;margin:7px 0}
+#lifeApp #mementoFitness.ft-performance .ft-body-info>span{display:block;color:var(--ft-muted);font-size:11px}
+#lifeApp #mementoFitness.ft-performance .ft-body-toggle,#lifeApp #mementoFitness.ft-performance .ft-body-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#lifeApp #mementoFitness.ft-performance .ft-body-toggle button,#lifeApp #mementoFitness.ft-performance .ft-body-chips button{border:1px solid var(--ft-line);background:#222829;color:var(--ft-muted);border-radius:8px;padding:8px 11px;font-size:12px;min-height:44px}
+#lifeApp #mementoFitness.ft-performance .ft-body-toggle button[aria-pressed=true],#lifeApp #mementoFitness.ft-performance .ft-body-chips button[aria-pressed=true]{color:var(--ft-accent);border-color:#86a957;background:#27331f}
