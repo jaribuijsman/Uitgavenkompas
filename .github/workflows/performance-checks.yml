@@ -7,7 +7,7 @@ on:
       - 'tests/performance.test.cjs'
       - '.github/workflows/performance-checks.yml'
   push:
-    branches: [performance-redesign]
+    branches: [performance-redesign, performance-clean-slate]
 permissions:
   contents: read
 jobs:
