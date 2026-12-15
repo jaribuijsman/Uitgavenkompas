@@ -641,7 +641,7 @@
     const a = rotation(f),
       i = a.findIndex((r) => r.id === s.routineId);
     // A manually started extra workout must not reset the saved A/B/C position.
-    f.nextRoutineId = i >= 0
+    f.nextRoutineId = f.performance?.cleanSlate ? "" : i >= 0
       ? a[(i + 1) % a.length].id
       : (a.some((r) => r.id === f.nextRoutineId) ? f.nextRoutineId : a[0]?.id || "");
     f.active = null;
@@ -726,10 +726,37 @@
     f.profile.goal="muscle";f.profile.target=4;f.profile.cycleDays=7;f.profile.avoidNight=true;f.setup=true;
     return f.performance;
   }
+  // One-time clean-slate migration, preserving session snapshots and measurements.
+  // Never overwrite Iron routines already edited by the user, and never repeat
+  // the deletion after the migration (new custom routines are allowed).
+  function replaceLegacyPerformance(f) {
+    if(f.performance?.cleanSlate===true)return false;
+    const previous=f.performance;
+    const existingIds=new Set(previous?.routineIds||[]);
+    const existing=f.routines.filter(r=>existingIds.has(r.id));
+    const retainedEquipment=previous?.equipment;
+    const active=f.active;
+    if(!previous||existing.length!==4){
+      // Installation is safe even if an old session is active: keep its snapshot.
+      f.active=null;delete f.performance;
+      try{installPerformance(f);}finally{f.active=active;}
+      if(retainedEquipment)f.performance.equipment=retainedEquipment;
+    }else{
+      f.performance=previous;
+    }
+    const ids=new Set(f.performance.routineIds);
+    f.routines=f.routines.filter(r=>ids.has(r.id)).map(r=>({...r,archived:false}));
+    f.routineCycle=[];
+    f.nextRoutineId="";
+    f.bookings=f.bookings.filter(b=>ids.has(b.routineId)||b.status==="completed"||b.id===active?.bookingId);
+    f.profile.goal="muscle";f.profile.target=4;f.profile.cycleDays=7;f.profile.avoidNight=true;f.setup=true;
+    f.performance.cleanSlate=true;
+    return true;
+  }
   const performanceRoutines=f=>(f.performance?.routineIds||[]).map(id=>available(f).find(r=>r.id===id)).filter(Boolean);
   function performanceNext(f) {
     const candidates=performanceRoutines(f);
-    if(!candidates.length)return next(f);
+    if(!candidates.length)return f.performance?.cleanSlate ? undefined : next(f);
     const last=r=>f.sessions.filter(s=>!s.deletedAt&&s.routineId===r.id).reduce((a,s)=>s.finishedAt>a?s.finishedAt:a,"");
     return candidates.slice().sort((a,b)=>last(a).localeCompare(last(b)))[0];
   }
@@ -746,7 +773,7 @@
     return null;
   }
   return {
-    gymEquipment, equipmentAvailable, performanceTemplates, installPerformance, performanceRoutines, performanceNext, performanceWeek, performanceSlots, nextWorkSet,
+    gymEquipment, equipmentAvailable, performanceTemplates, installPerformance, replaceLegacyPerformance, performanceRoutines, performanceNext, performanceWeek, performanceSlots, nextWorkSet,
     clone,
     uid,
     date,
