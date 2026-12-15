@@ -236,6 +236,14 @@
     equipment,
     cue,
   }));
+  catalog.push(
+    {id:"barbellrow",name:"Barbell row",type:"strength",muscle:"Rug",equipment:"Halterstang",cue:"Beweeg beheerst met een stabiele romp."},
+    {id:"smithincline",name:"Incline Smith press",type:"strength",muscle:"Borst",equipment:"Smith-machine",cue:"Stel de veiligheidsstops passend af."},
+    {id:"dips",name:"Dips",type:"strength",muscle:"Triceps",equipment:"Dipstation",cue:"Kies een comfortabele diepte."},
+    {id:"barbellcurl",name:"Barbell curl",type:"strength",muscle:"Biceps",equipment:"Halterstang",cue:"Houd je bovenarmen rustig."},
+    {id:"dbcalf",name:"Standing dumbbell calf raise",type:"strength",muscle:"Kuiten",equipment:"Dumbbells",cue:"Beweeg beheerst binnen een comfortabele bewegingsuitslag."},
+    {id:"smithcalf",name:"Smith calf raise",type:"strength",muscle:"Kuiten",equipment:"Smith-machine",cue:"Beweeg beheerst en gebruik de veiligheidsstops."}
+  );
   const exerciseDirectory = "https://www.strengthlog.com/exercise-directory/";
   // Only links checked against the exercise publisher are direct; other movements use the directory.
   const demoPaths = {
@@ -245,6 +253,11 @@
     lateral: "dumbbell-lateral-raise",
   };
   const alternatives = {
+    smithincline:["dbincline","inclinechest"], pecdeck:["cablefly","dbchest"], cablefly:["pecdeck"],
+    dips:["triceps","dbtriceps"], barbellrow:["dbrow","row"], barbellcurl:["curl","cablecurl"],
+    dbcalf:["smithcalf"], smithcalf:["dbcalf"], chestrow:["row","dbrow"],
+    pullup:["pulldown"], facepull:["reversefly","rearraise"], rearraise:["facepull","reversefly"],
+    rdl:["hipthrust","legcurl"], pallof:["deadbug"], deadbug:["pallof"],
     chest: ["dbchest", "pushup", "bench"], inclinechest: ["dbincline", "chest"],
     dbchest: ["chest", "pushup"], dbincline: ["inclinechest", "dbchest"],
     triceps: ["dbtriceps", "overheadtriceps"], overheadtriceps: ["dbtriceps", "triceps"],
@@ -348,6 +361,7 @@
       (!arr(f.routineCycle, 30) || f.routineCycle.some((id) => !str(id, 200) || !id) ||
        new Set(f.routineCycle).size !== f.routineCycle.length)) fail();
     const p = f.profile;
+    if (f.performance !== undefined && (!f.performance || f.performance.version !== 1 || !arr(f.performance.routineIds,4) || f.performance.routineIds.some(id=>!str(id,200)) || new Set(f.performance.routineIds).size !== f.performance.routineIds.length || !arr(f.performance.equipment,100) || f.performance.equipment.some(x=>!str(x,120)))) fail();
     if (
       !p ||
       !["fit", "strength", "muscle", "endurance"].includes(p.goal) ||
@@ -573,8 +587,10 @@
       );
     const r = available(f).find((x) => x.id === rid);
     if (!r) throw Error("Voeg eerst een oefening aan dit schema toe.");
-    const selected =
-      minutes === 25 ? shortExercises(r) : r.exercises;
+    const isPerformance = f.performance?.routineIds.includes(r.id);
+    const selected = minutes === 25
+      ? (isPerformance ? r.exercises.slice(0,3).map(e=>({...e,sets:1})) : shortExercises(r))
+      : r.exercises;
     if (!selected.length)
       throw Error(
         "Markeer minstens één oefening als basis voor de korte training.",
@@ -666,7 +682,47 @@
     }
     return result;
   }
+  // Performance is an opt-in, additive upgrade. Legacy routines and IDs remain untouched.
+  const gymEquipment = ["Dumbbells","Vlakke bankjes","Halterstangen","Verstelbare bankjes","Squatrek","Leg press","Lat pulldown","Leg extension","Smith machine","Dipstation","Optrekstang","Pec deck","Leg curl","Seated row","Kabelstation","Chest press machine","Shoulder press machine","Hack squat"];
+  const performanceTemplates = [
+    ["Chest & Triceps", [["dbchest",8,12,150],["dbincline",8,12,150],["pecdeck",12,15,90],["triceps",10,15,90],["overheadtriceps",10,15,90]]],
+    ["Back & Biceps", [["pulldown",8,12,150],["row",8,12,150],["dbrow",8,12,120],["facepull",12,15,90],["curl",10,12,90],["hammercurl",10,15,90]]],
+    ["Legs & Core", [["legpress",10,12,150],["legcurl",10,15,120],["legextension",10,15,90],["rdl",8,12,150],["dbcalf",12,20,90],["pallof",8,12,90]]],
+    ["Shoulders & Arms", [["machineshoulder",8,12,150],["lateral",12,20,90],["rearraise",12,15,90],["curl",10,15,90],["triceps",10,15,90]]]
+  ];
+  function installPerformance(f) {
+    if(f.performance) return f.performance;
+    if(f.active) throw Error("Rond je actieve training eerst af.");
+    const routines=performanceTemplates.map(([name,items])=>({
+      id:uid(),name:"IRON · "+name,location:f.profile.location||"Sportschool",notes:"Performance · Standard: 2 werksets. Minimum: 3 oefeningen, 1 werkset.",archived:false,
+      exercises:items.map(([id,min,max,rest],i)=>({...exercise(catalog.find(c=>c.id===id)),sets:2,min,max,rest,optional:i>=3}))
+    }));
+    f.routines.push(...routines);
+    f.performance={version:1,routineIds:routines.map(r=>r.id),equipment:[...gymEquipment]};
+    f.profile.goal="muscle";f.profile.target=4;f.profile.cycleDays=7;f.profile.avoidNight=true;f.setup=true;
+    return f.performance;
+  }
+  const performanceRoutines=f=>(f.performance?.routineIds||[]).map(id=>available(f).find(r=>r.id===id)).filter(Boolean);
+  function performanceNext(f) {
+    const candidates=performanceRoutines(f);
+    if(!candidates.length)return next(f);
+    const last=r=>f.sessions.filter(s=>!s.deletedAt&&s.routineId===r.id).reduce((a,s)=>s.finishedAt>a?s.finishedAt:a,"");
+    return candidates.slice().sort((a,b)=>last(a).localeCompare(last(b)))[0];
+  }
+  function performanceWeek(f,today=date()) {
+    const recent=f.sessions.filter(s=>!s.deletedAt&&days(s.date,today)>=0&&days(s.date,today)<7);
+    return {count:recent.length,target:4,sets:recent.reduce((n,s)=>n+s.exercises.reduce((m,e)=>m+e.logs.filter(l=>l.done&&!l.warmup).length,0),0)};
+  }
+  function performanceSlots(from=date()) {
+    return Array.from({length:10},(_,i)=>{const d=new Date(from+"T12:00:00");d.setDate(d.getDate()+i);const iso=date(d),shift=duty(iso);return {...shift,suggested:[0,2,3,4,8,9].includes(shift.index),recovery:shift.index===7};});
+  }
+  function nextWorkSet(s) {
+    if(!s)return null;
+    for(const e of s.exercises) {const l=e.logs.find(l=>!l.done&&!l.warmup);if(l)return {exerciseId:e.id,logId:l.id};}
+    return null;
+  }
   return {
+    gymEquipment, performanceTemplates, installPerformance, performanceRoutines, performanceNext, performanceWeek, performanceSlots, nextWorkSet,
     clone,
     uid,
     date,
