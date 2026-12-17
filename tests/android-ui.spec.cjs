@@ -83,3 +83,65 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  expect(state.transactions.filter(t=>t.description==='QA fictieve uitgave')).toHaveLength(1);
  expect(Number(state.transactions.find(t=>t.description==='QA fictieve uitgave').amount)).toBe(12.34);
 });
+
+test('all themes and critical control geometry',async({page},info)=>{
+ await boot(page);
+ await page.waitForFunction(()=>!!window.MementoTheme);
+ const report=[];
+ for(const theme of ['forest','glass','superdark']){
+  await page.evaluate(t=>window.MementoTheme.set(t),theme);
+  await expect(page.locator('html')).toHaveAttribute('data-memento-theme',theme);
+  for(const [area,views] of [['life',life],['finance',finance]]){
+   for(const view of views){
+    await go(page,area,view);
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:info.outputPath(theme+'-'+area+'-'+view+'.png'),animations:'disabled'});
+    const metrics=await page.evaluate(()=>{
+     const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&r.bottom>0&&r.top<innerHeight};
+     const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+     const nav=[...document.querySelectorAll('#mementoQuickNav button')].filter(visible);
+     const overlap=(a,b)=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2};
+     const collisions=[];for(let i=0;i<nav.length;i++)for(let j=i+1;j<nav.length;j++)if(overlap(nav[i],nav[j]))collisions.push([nav[i].textContent,nav[j].textContent]);
+     const clipped=[...document.querySelectorAll('h1,h2,.tx-card-title,.tx-card-amount,.memento-unified-info strong,.life-task-title')].filter(visible).filter(e=>e.scrollWidth>e.clientWidth+3&&e.clientWidth>0).map(e=>({text:e.textContent.trim().slice(0,100),rect:rect(e),overflow:getComputedStyle(e).overflowX}));
+     const small=nav.filter(e=>e.getBoundingClientRect().width<48||e.getBoundingClientRect().height<48).map(e=>({text:e.textContent,rect:rect(e)}));
+     return {overflow:document.documentElement.scrollWidth>innerWidth+2,collisions,clipped,small};
+    });
+    report.push({theme,area,view,...metrics});
+    expect.soft(metrics.overflow,theme+':'+area+':'+view+' document overflow').toBe(false);
+    expect.soft(metrics.collisions,theme+':'+area+':'+view+' navigation overlap').toEqual([]);
+   }
+  }
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-memento-theme',theme);
+  if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();
+ }
+ require('node:fs').writeFileSync(info.outputPath('visual-geometry.json'),JSON.stringify(report,null,2));
+});
+test('populated appointment and transaction card geometry',async({page},info)=>{
+ await boot(page);await go(page,'life','agenda');
+ await page.locator('[data-memento-new-event]').click();
+ await page.locator('#mementoEventTitle').fill('QA lange afspraakomschrijving voor controle van tekstbreedte');
+ await page.locator('#mementoEventTime').fill('10:15');
+ await save(page,'mementoAppointmentForm');
+ const card=page.locator('#memento-gcal-events .memento-unified-event').filter({hasText:'QA lange afspraakomschrijving'});
+ await expect(card).toBeVisible();
+ const bounds=await card.evaluate(e=>{
+  const b=s=>{const r=e.querySelector(s).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}};
+  return {check:b('.memento-event-complete'),title:b('.memento-unified-info'),time:b('.memento-unified-time'),actions:b('.memento-event-actions')};
+ });
+ expect(bounds.check.right).toBeLessThanOrEqual(bounds.title.left+2);
+ expect(bounds.title.right).toBeLessThanOrEqual(bounds.actions.left+2);
+ expect(bounds.time.bottom).toBeLessThanOrEqual(bounds.title.top+2);
+ await page.screenshot({path:info.outputPath('populated-agenda.png')});
+ await go(page,'finance','transactions');
+ await page.locator('#addTransaction').click();
+ await page.locator('#txDescription').fill('QA lange transactieomschrijving voor tekstbreedte');
+ await page.locator('#txAmount').fill('1234.56');
+ await save(page,'txForm');
+ await page.locator('#txSearch').fill('QA lange transactieomschrijving');
+ const tx=page.locator('.tx-card').filter({hasText:'QA lange transactieomschrijving'});
+ await expect(tx).toBeVisible();
+ const overlap=await tx.evaluate(e=>{const a=e.querySelector('.tx-card-title').getBoundingClientRect(),b=e.querySelector('.tx-card-amount').getBoundingClientRect();return Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2});
+ expect(overlap).toBe(false);
+ await page.screenshot({path:info.outputPath('populated-transaction.png')});
+});
