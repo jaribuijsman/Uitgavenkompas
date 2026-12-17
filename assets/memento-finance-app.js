@@ -805,6 +805,7 @@ if(!config){description.textContent='Stel een persoonlijke pincode van 6 cijfers
 setupPinSecurityControls();
 if(PIN_MANUAL_ONLY){
  if(localStorage.getItem(PIN_MANUAL_KEY)==='1'){pinUnlocked=false;pinLockVisible();}
+ else if(androidPin()&&androidLockSetting()!=='off'&&androidHasPin()){pinLockNow();}
  else {pinUnlocked=true;if(!document.getElementById('pinLock').classList.contains('memento-welcome-mode'))pinHideLock();}
  updatePinSecurityControls();return;
 }
