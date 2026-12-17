@@ -21,6 +21,9 @@ nativeHtml=nativeHtml.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=["'])(\.\
 nativeHtml=nativeHtml.replace('</body>',"<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});if(window.caches)caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('memento-')).map(k=>caches.delete(k)))).catch(()=>{})}</script></body>");
 nativeHtml=nativeHtml.replace('</body>','<style id="native-insets-fix">#mementoQuickNav{padding-bottom:7px!important}#lifeApp .life-main{padding-bottom:95px!important}body[data-compass-area=finance]>.app .main{padding-bottom:90px!important}#mementoStart .ms-footer{padding-bottom:14px!important}</style></body>');
 nativeHtml=nativeHtml.replace('</body>','<link rel="stylesheet" href="./assets/memento-android-experience.css?native='+version+'"></body>');
+const oldCalendarStatus="if(!valid()&&!rows.length&&!message)result+=";
+if(!nativeHtml.includes(oldCalendarStatus))throw Error('Missing calendar status anchor');
+nativeHtml=nativeHtml.replace("else if(!available)result+='<p class=\"gcal-message\">Google-afspraken ophalen…</p>';","else if(!valid()&&!message)result+='<p class=\"gcal-message\">Google Agenda is niet verbonden.</p>';\n  else if(valid()&&!available&&!message)result+='<p class=\"gcal-message\">Google-afspraken ophalen…</p>';");
 fs.writeFileSync(html,nativeHtml);
 const nav=path.join(out,'assets','memento-unified-nav.js');
 let navSource=fs.readFileSync(nav,'utf8');
