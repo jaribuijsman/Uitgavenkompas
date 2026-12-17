@@ -658,6 +658,7 @@ function pinForgetSession(){try{sessionStorage.removeItem(PIN_SESSION_KEY)}catch
 function pinLockVisible(){
  if(!PIN_LOCK_ENABLED)return;
  window.MementoStart?.showPin?.();
+ document.getElementById('pinLock').classList.remove('memento-welcome-mode');
  document.getElementById('pinLock').classList.add('visible');document.body.classList.add('pin-locked');
  document.getElementById('pinInput').value='';document.getElementById('pinError').textContent='';
  if(!document.hidden)setTimeout(()=>{if(!document.hidden&&!pinUnlocked)document.getElementById('pinInput').focus()},60)
@@ -702,7 +703,7 @@ function androidBackground(hidden){
  const elapsed=androidBackgroundAt?Date.now()-androidBackgroundAt:0;androidBackgroundAt=0;
  if(setting!=='off'&&pinUnlocked&&androidHasPin()&&(setting==='0'||elapsed>=Number(setting)*60000)&&elapsed>0)pinLockNow();
 }
-window.MementoAndroidPin={configured:androidHasPin,get:androidLockSetting,set(value){if(!androidPin()||!['off','0','1','5','15','30'].includes(value))return false;if(value!=='off'&&!androidHasPin())return false;localStorage.setItem(ANDROID_LOCK_KEY,value);return true},locked:()=>!pinUnlocked||document.getElementById('pinLock')?.classList.contains('visible')};
+window.MementoAndroidPin={configured:androidHasPin,lock:()=>{if(androidPin())pinLockNow()},async change(oldPin,newPin){if(!androidPin()||!/^\d{6}$/.test(newPin))throw Error('Kies zes cijfers.');const current=JSON.parse(localStorage.getItem(PIN_CONFIG_KEY)||'null');if(current&&(!/^\d{6}$/.test(oldPin)||await pinDigest(oldPin,current.salt)!==current.hash))throw Error('Huidige pincode is onjuist.');const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(PIN_CONFIG_KEY,JSON.stringify({salt,hash:await pinDigest(newPin,salt),version:1}));updatePinSecurityControls();},get:androidLockSetting,set(value){if(!androidPin()||!['off','0','1','5','15','30'].includes(value))return false;if(value!=='off'&&!androidHasPin())return false;localStorage.setItem(ANDROID_LOCK_KEY,value);return true},locked:()=>!pinUnlocked||document.getElementById('pinLock')?.classList.contains('visible')};
 document.addEventListener('visibilitychange',()=>androidBackground(document.hidden));
 window.addEventListener('memento-native-background',()=>androidBackground(true));
 window.addEventListener('memento-native-foreground',()=>androidBackground(false));
@@ -746,6 +747,7 @@ function pinRestoreRecentSession(config){
  }catch(_){return false}
 }
 function updatePinSecurityControls(){
+ window.dispatchEvent(new Event('memento-pin-status'));
  if(PIN_MANUAL_ONLY){document.querySelectorAll('[data-memento-pin-status]').forEach(el=>{el.textContent=pinUnlocked?(localStorage.getItem(PIN_CONFIG_KEY)?'Ontgrendeld · handmatig vergrendelen':'Ontgrendeld · pincode nog instellen'):'Handmatig vergrendeld'});return;}
  if(!PIN_LOCK_ENABLED){
   document.querySelectorAll('[data-memento-pin-status]').forEach(status=>{status.textContent='Pincodescherm uitgeschakeld'});
