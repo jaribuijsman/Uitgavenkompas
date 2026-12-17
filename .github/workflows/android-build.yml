@@ -51,7 +51,7 @@ jobs:
         run: node --test tests/android-bundle.test.cjs
       - name: Install browser QA runner
         run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Mobile browser regression audit
         run: npx playwright test
