@@ -94,10 +94,40 @@ async function prepareArchive(file,store){
  for(const [id] of fileReferences(life))if(!ids.has(id))throw Error('Een onderdeel verwijst naar een ontbrekende afbeelding');
  return {life,finance,extras,files,manifest};
 }
+// Full-backup encryption envelope, independent of knowledge-only archives.
+const ENCRYPT_MAGIC=encode("MFCENC01"),ITERATIONS=600000;
+async function deriveKey(password,salt){
+ const base=await globalThis.crypto.subtle.importKey("raw",encode(password),"PBKDF2",false,["deriveKey"]);
+ return globalThis.crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:ITERATIONS,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function isEncrypted(file){
+ const prefix=new Uint8Array(await file.slice(0,8).arrayBuffer());
+ return prefix.length===8&&ENCRYPT_MAGIC.every((b,i)=>prefix[i]===b);
+}
+async function seal(blob,password){
+ if(typeof password!=="string"||password.length<12)throw Error("Gebruik minimaal twaalf tekens voor het back-upwachtwoord.");
+ if(blob.size>LIMIT+1048576)throw Error("Back-up te groot.");
+ const header=new Uint8Array(40);header.set(ENCRYPT_MAGIC);
+ const salt=globalThis.crypto.getRandomValues(new Uint8Array(16)),iv=globalThis.crypto.getRandomValues(new Uint8Array(12));
+ header.set(salt,8);header.set(iv,24);new DataView(header.buffer).setUint32(36,ITERATIONS);
+ const ciphertext=await globalThis.crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:header,tagLength:128},await deriveKey(password,salt),await blob.arrayBuffer());
+ return new Blob([header,ciphertext],{type:"application/octet-stream"});
+}
+async function unseal(file,password){
+ if(file.size>LIMIT+1048576+56)throw Error("Back-up te groot.");
+ if(!await isEncrypted(file))return file;
+ if(file.size<56)throw Error("Versleutelde back-up onvolledig.");
+ const header=new Uint8Array(await file.slice(0,40).arrayBuffer());
+ if(new DataView(header.buffer).getUint32(36)!==ITERATIONS)throw Error("Onbekend versleuteld back-upformaat.");
+ try{
+  const plain=await globalThis.crypto.subtle.decrypt({name:"AES-GCM",iv:header.slice(24,36),additionalData:header,tagLength:128},await deriveKey(String(password||""),header.slice(8,24)),await file.slice(40).arrayBuffer());
+  return new Blob([plain],{type:"application/zip"});
+ }catch{throw Error("Verkeerd wachtwoord of beschadigde back-up. Er is niets hersteld.");}
+}
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-return {zip,unzip,crc32,createArchive,prepareArchive,download,LIMIT};
+return {zip,unzip,crc32,createArchive,prepareArchive,download,LIMIT,seal,unseal,isEncrypted};
 });
