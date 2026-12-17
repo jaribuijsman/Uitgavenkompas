@@ -689,6 +689,23 @@ function pinLockNow(){
  pinLockVisible();
  updatePinSecurityControls();
 }
+// Android-only background timeout; manual PIN semantics and existing hash stay intact.
+const androidPin=()=>window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform()==='android';
+const ANDROID_LOCK_KEY='memento_android_background_lock_v1';
+let androidBackgroundAt=0;
+function androidLockSetting(){try{const v=localStorage.getItem(ANDROID_LOCK_KEY);return ['off','0','1','5','15','30'].includes(v)?v:'off'}catch{return 'off'}}
+function androidHasPin(){try{return !!JSON.parse(localStorage.getItem(PIN_CONFIG_KEY)||'null')?.hash}catch{return false}}
+function androidBackground(hidden){
+ if(!androidPin()||!PIN_MANUAL_ONLY)return;
+ const setting=androidLockSetting();
+ if(hidden){if(!androidBackgroundAt)androidBackgroundAt=Date.now();if(setting==='0'&&pinUnlocked&&androidHasPin())pinLockNow();return}
+ const elapsed=androidBackgroundAt?Date.now()-androidBackgroundAt:0;androidBackgroundAt=0;
+ if(setting!=='off'&&pinUnlocked&&androidHasPin()&&(setting==='0'||elapsed>=Number(setting)*60000)&&elapsed>0)pinLockNow();
+}
+window.MementoAndroidPin={configured:androidHasPin,get:androidLockSetting,set(value){if(!androidPin()||!['off','0','1','5','15','30'].includes(value))return false;if(value!=='off'&&!androidHasPin())return false;localStorage.setItem(ANDROID_LOCK_KEY,value);return true},locked:()=>!pinUnlocked||document.getElementById('pinLock')?.classList.contains('visible')};
+document.addEventListener('visibilitychange',()=>androidBackground(document.hidden));
+window.addEventListener('memento-native-background',()=>androidBackground(true));
+window.addEventListener('memento-native-foreground',()=>androidBackground(false));
 function pinDeadline(){return pinLastActivity+getPinTimeoutMinutes()*60000}
 function pinCheckExpiry(){
  if(PIN_MANUAL_ONLY)return pinUnlocked;
