@@ -27,6 +27,7 @@ let navSource=fs.readFileSync(nav,'utf8');
 const oldGroups="['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]";
 if(!navSource.includes(oldGroups))throw Error('Missing native menu groups');
 navSource=navSource.replace(oldGroups,"['Persoonlijk',['notes','fitness','quality']]");
+navSource=navSource.replace("a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen'","a==='life'?'Meer · Leven':'Meer · Financiën'").replace("['backup','Instellingen','backup']","['backup','Instellingen','settings']");
 fs.writeFileSync(nav,navSource);
 // Retire any previously registered native PWA worker without touching user storage.
 fs.writeFileSync(path.join(out,'sw.js'),"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('memento-'))await caches.delete(key);await self.registration.unregister();await self.clients.claim()})()));");
