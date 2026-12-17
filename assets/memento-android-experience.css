@@ -122,13 +122,6 @@ html body #mementoStart .ms-weather-slider>.ms-weather{height:auto!important;min
 html body #mementoStart .ms-forecast-days{flex:0 1 auto!important}
 html body #mementoStart .ms-content{flex:0 0 auto!important}
 html body #lifeApp[data-life-view=agenda] .memento-cal-grid{gap:0!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card){display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;position:relative;padding:6px!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card)::before{position:absolute;left:0;top:8px;bottom:8px;width:2px!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card) .memento-unified-time{grid-column:2;grid-row:1;min-width:0!important;font-size:12px!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card) .memento-unified-info{grid-column:2;grid-row:2;gap:2px!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card) .memento-unified-info strong{font-size:14px!important;line-height:1.35!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card) .memento-event-complete{grid-column:1;grid-row:1/3;min-height:48px!important;min-width:48px!important}
-html body #lifeApp[data-life-view=agenda] .memento-unified-event:not(.d5-card) > :is(a,button):not(.memento-event-complete){grid-column:3;grid-row:1/3;min-height:48px!important}
 html body #lifeApp .shopping-primary-nav{gap:2px!important;padding:3px!important}
 html body #lifeApp .shopping-primary-nav button{font-size:12px!important;min-height:48px!important;padding:4px 5px!important}
 html body #lifeApp .shopping-modebar{margin-block:5px!important;gap:6px!important}
