@@ -1,0 +1,8 @@
+{
+  "appId": "nl.memento.personal",
+  "appName": "Memento",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
