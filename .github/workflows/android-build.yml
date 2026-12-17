@@ -49,6 +49,22 @@ jobs:
         run: npm run build:web
       - name: Validate bundled Android assets
         run: node --test tests/android-bundle.test.cjs
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Mobile browser regression audit
+        run: npx playwright test
+      - name: Upload visual QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memento-mobile-qa
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Generate Android project
         run: |
           if [ ! -d android ]; then npx cap add android; fi
