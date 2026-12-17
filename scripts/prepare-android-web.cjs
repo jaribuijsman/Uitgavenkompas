@@ -11,3 +11,13 @@ console.log('Android web assets prepared in www/');
 
 fs.writeFileSync(path.join(out,'assets','memento-android-version.js'),'window.MementoAndroidVersion='+JSON.stringify(require('../package.json').version)+';\n');
 const html=path.join(out,'index.html');fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace('</body>','<script src="./assets/memento-android-version.js"></script><script src="./assets/memento-android-updates.js"></script><script src="./assets/memento-android-security.js"></script></body>'));
+
+// Native assets are bundled locally; never reuse an old PWA cache across APK upgrades.
+const version=require('../package.json').version;
+const finance=path.join(out,'assets','memento-finance-app.js');
+fs.writeFileSync(finance,fs.readFileSync(finance,'utf8').replace("if('serviceWorker'in navigator&&location.protocol.startsWith('http'))","if(false&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))"));
+let nativeHtml=fs.readFileSync(html,'utf8');
+nativeHtml=nativeHtml.replace(/(\.\/assets\/[^"'\s<>]+?)(\?v=[^"'\s<>]+)?(?=["'])/g,(_match,url)=>url+'?native='+version);
+fs.writeFileSync(html,nativeHtml);
+// Retire any previously registered native PWA worker without touching user storage.
+fs.writeFileSync(path.join(out,'sw.js'),"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('memento-'))await caches.delete(key);await self.registration.unregister();await self.clients.claim()})()));");
