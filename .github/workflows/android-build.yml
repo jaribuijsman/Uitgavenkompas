@@ -47,6 +47,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Prepare local web bundle
         run: npm run build:web
+      - name: Validate bundled Android assets
+        run: node --test tests/android-bundle.test.cjs
       - name: Generate Android project
         run: |
           if [ ! -d android ]; then npx cap add android; fi
