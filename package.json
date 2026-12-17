@@ -1,6 +1,6 @@
 {
   "name": "memento-android",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "scripts": {
     "test:migration": "node --test tests/android-backup-encryption.test.cjs",
