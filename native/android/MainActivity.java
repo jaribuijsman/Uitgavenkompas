@@ -1,11 +1,11 @@
 package nl.memento.personal;
 import android.os.Bundle;
-import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        MementoPrivacy.apply(this);
+        registerPlugin(MementoPrivacy.class);
         registerPlugin(MementoUpdates.class);
         super.onCreate(savedInstanceState);
     }
