@@ -18,7 +18,7 @@ const latest=candidates[0];if(!latest){status.textContent='Nog geen gepubliceerd
 const v=latest.tag_name.slice(9);if(!newer(v,installed)){status.textContent='Je gebruikt de nieuwste versie.';return}
 tag=latest.tag_name;status.textContent='Versie '+v+' beschikbaar. Maak zo nodig eerst een back-up. Verwijder Memento niet.';download.hidden=false;download.style.display='';
 }catch(e){status.textContent='Controleren mislukt. Controleer je internetverbinding en probeer opnieuw.'}finally{check.disabled=false}};
-download.onclick=async()=>{if(!tag||!pattern.test(tag))return;try{await window.Capacitor.Plugins.MementoUpdates.openRelease({tag});status.textContent='Open het gedownloade APK-bestand en kies Updaten. Verwijder de app niet.'}catch(e){status.textContent='Download openen mislukt. Probeer opnieuw.'}};
+download.onclick=async()=>{if(!tag||!pattern.test(tag))return;download.disabled=true;check.disabled=true;status.textContent='Update downloaden en verifiëren…';try{const result=await window.Capacitor.Plugins.MementoUpdates.openRelease({tag});status.textContent=result.permissionRequired?'Sta installatie vanuit Memento toe, keer terug en tik opnieuw op Update downloaden.':'Bevestig de update in het Android-installatiescherm.'}catch(e){status.textContent=e.message||'Download mislukt. Probeer opnieuw.'}finally{download.disabled=false;check.disabled=false}};
 home.insertBefore(group,home.querySelector('.ms-footnote'));
 });
 }
