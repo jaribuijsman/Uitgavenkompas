@@ -23,6 +23,9 @@ jobs:
       - name: Validate migration code
         run: |
           node --check assets/memento-android-updates.js
+          node --check assets/memento-android-security.js
+          node --check assets/memento-finance-app.js
+          node --check scripts/configure-android-native.cjs
           node --check scripts/prepare-android-web.cjs
           node --check assets/memento-life-app.js
           node --check assets/memento-backup.js
@@ -49,6 +52,7 @@ jobs:
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
           cp native/android/*.java android/app/src/main/java/nl/memento/personal/
+          node scripts/configure-android-native.cjs
       - name: Set Android version
         run: |
           node -e 'const fs=require("fs"),p="android/app/build.gradle",s=fs.readFileSync(p,"utf8"),v=require("./package.json").version,c=Number(process.env.GITHUB_RUN_NUMBER)+1;if(!/versionCode\s+\d+/.test(s)||!/versionName\s+"[^"]+"/.test(s))throw Error("Missing Gradle version fields");fs.writeFileSync(p,s.replace(/versionCode\s+\d+/,"versionCode "+c).replace(/versionName\s+"[^"]+"/,"versionName "+JSON.stringify(v)))'
