@@ -1,0 +1,45 @@
+name: Memento Android preview
+on:
+  push:
+    branches: [feature/android-apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Validate migration code
+        run: |
+          node --check assets/memento-life-app.js
+          node --check assets/memento-backup.js
+          node --check assets/memento-storage-guard.js
+          npm run test:migration
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - name: Generate Android project
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: bash gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: memento-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
