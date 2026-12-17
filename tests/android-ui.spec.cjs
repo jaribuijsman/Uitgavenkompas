@@ -145,3 +145,30 @@ test('populated appointment and transaction card geometry',async({page},info)=>{
  expect(overlap).toBe(false);
  await page.screenshot({path:info.outputPath('populated-transaction.png')});
 });
+
+test('accessibility and performance diagnostics on all main views',async({page},info)=>{
+ await boot(page);
+ await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+ const report=[];
+ for(const theme of ['forest','glass','superdark']){
+  await page.evaluate(t=>window.MementoTheme.set(t),theme);
+  for(const [area,views] of [['life',life],['finance',finance]]){
+   for(const view of views){
+    const start=Date.now();
+    await go(page,area,view);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const navigationMs=Date.now()-start;
+    const result=await page.evaluate(async()=>{
+     const a=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});
+     const clean=items=>items.map(v=>({id:v.id,impact:v.impact,description:v.description,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+     return {violations:clean(a.violations),incomplete:clean(a.incomplete),passes:a.passes.length,domNodes:document.querySelectorAll('*').length};
+    });
+    report.push({theme,area,view,navigationMs,...result});
+   }
+  }
+ }
+ const fs=require('node:fs');fs.writeFileSync(info.outputPath('accessibility-performance.json'),JSON.stringify(report,null,2));
+ const counts={};for(const row of report)for(const v of row.violations)counts[v.id]=(counts[v.id]||0)+v.nodes.length;
+ console.log('QA accessibility diagnostic '+JSON.stringify({views:report.length,violations:counts,maxNavigationMs:Math.max(...report.map(r=>r.navigationMs))}));
+ expect(report).toHaveLength(60);
+});
