@@ -1,0 +1,21 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const backup=require('../assets/memento-backup.js');
+const password='test-only-long-password';
+test('encrypted backup roundtrip, legacy compatibility, authentication',async()=>{
+ const original=backup.zip([{name:'data/test.json',bytes:new TextEncoder().encode('{"test":true}')}]);
+ const encrypted=await backup.seal(original,password);
+ assert.equal(await backup.isEncrypted(encrypted),true);
+ assert.equal(await backup.isEncrypted(original),false);
+ const restored=await backup.unseal(encrypted,password);
+ assert.deepEqual(new Uint8Array(await restored.arrayBuffer()),new Uint8Array(await original.arrayBuffer()));
+ assert.equal(await backup.unseal(original,''),original);
+ await assert.rejects(backup.unseal(encrypted,'wrong-password'));
+ const bytes=new Uint8Array(await encrypted.arrayBuffer());bytes[bytes.length-1]^=1;
+ await assert.rejects(backup.unseal(new Blob([bytes]),password));
+ await assert.rejects(backup.seal(original,'short'));
+ const second=await backup.seal(original,password);
+ assert.notDeepEqual(new Uint8Array(await second.arrayBuffer()),new Uint8Array(await encrypted.arrayBuffer()));
+});
