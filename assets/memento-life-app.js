@@ -1720,6 +1720,7 @@ async function exportBackup(){
   if(!finance||!Array.isArray(finance.transactions)||!Array.isArray(finance.categories))throw Error('Financiën zijn niet leesbaar. Er is geen onvolledige back-up gemaakt.');
   const extras={};
   for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE']){const val=localStorage.getItem(key);if(val!==null)extras[key]=val;}
+  const theme=localStorage.getItem('memento_card_theme_v1');if(['forest','glass','superdark'].includes(theme))extras.memento_card_theme_v1=theme;
   status('Volledige back-up met bestanden voorbereiden…');
   const prepared=await window.MementoCompleteBackup.createArchive({life:clone(state),finance,extras},window.MementoKnowledgeStore);
   storageGuard.assertCurrent(token);
@@ -1747,6 +1748,7 @@ async function importCompleteBackup(file){
   storageGuard.assertCurrent(token);
   if(incoming.length)await window.MementoKnowledgeStore.putMany(incoming,token);
   const extra={};for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE'])if(typeof parsed.extras?.[key]==='string')extra[key]=parsed.extras[key];
+  if(['forest','glass','superdark'].includes(parsed.extras?.memento_card_theme_v1))extra.memento_card_theme_v1=parsed.extras.memento_card_theme_v1;
   storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra});
   committed=true;state=life;blocked=false;undo=null;
   window.MementoFinanceTrashBridge?.acceptCommitted(token);
