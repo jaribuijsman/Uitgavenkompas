@@ -19,6 +19,7 @@ fs.writeFileSync(finance,fs.readFileSync(finance,'utf8').replace("if('serviceWor
 let nativeHtml=fs.readFileSync(html,'utf8');
 nativeHtml=nativeHtml.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=["'])(\.\/assets\/[^"'?\s<>]+)(?:\?[^"'\s<>]*)?(["'])/gi,(_match,prefix,url,suffix)=>prefix+url+'?native='+version+suffix);
 nativeHtml=nativeHtml.replace('</body>',"<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});if(window.caches)caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('memento-')).map(k=>caches.delete(k)))).catch(()=>{})}</script></body>");
+nativeHtml=nativeHtml.replace('</body>','<style id="native-insets-fix">#mementoQuickNav{padding-bottom:7px!important}#lifeApp .life-main{padding-bottom:95px!important}body[data-compass-area=finance]>.app .main{padding-bottom:90px!important}#mementoStart .ms-footer{padding-bottom:14px!important}</style></body>');
 fs.writeFileSync(html,nativeHtml);
 // Retire any previously registered native PWA worker without touching user storage.
 fs.writeFileSync(path.join(out,'sw.js'),"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('memento-'))await caches.delete(key);await self.registration.unregister();await self.clients.claim()})()));");
