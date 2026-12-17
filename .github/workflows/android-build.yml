@@ -22,6 +22,8 @@ jobs:
           java-version: '21'
       - name: Validate migration code
         run: |
+          node --check assets/memento-android-updates.js
+          node --check scripts/prepare-android-web.cjs
           node --check assets/memento-life-app.js
           node --check assets/memento-backup.js
           node --check assets/memento-storage-guard.js
@@ -46,6 +48,7 @@ jobs:
         run: |
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
+          cp native/android/*.java android/app/src/main/java/nl/memento/personal/
       - name: Set Android version
         run: |
           node -e 'const fs=require("fs"),p="android/app/build.gradle",s=fs.readFileSync(p,"utf8"),v=require("./package.json").version,c=Number(process.env.GITHUB_RUN_NUMBER)+1;if(!/versionCode\s+\d+/.test(s)||!/versionName\s+"[^"]+"/.test(s))throw Error("Missing Gradle version fields");fs.writeFileSync(p,s.replace(/versionCode\s+\d+/,"versionCode "+c).replace(/versionName\s+"[^"]+"/,"versionName "+JSON.stringify(v)))'
@@ -101,3 +104,30 @@ jobs:
           path: Memento-release.apk
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: preview
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-android-release
+      - name: Publish signed Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          TAG="android-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace published APK"
+            exit 0
+          fi
+          sha256sum Memento-release.apk > Memento-release.apk.sha256
+          gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "$GITHUB_SHA" --title "Memento Android $VERSION" --notes "Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
