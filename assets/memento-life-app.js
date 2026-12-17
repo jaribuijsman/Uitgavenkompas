@@ -1740,6 +1740,7 @@ async function exportBackup(encrypted=false){
   const extras={};
   for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE']){const val=localStorage.getItem(key);if(val!==null)extras[key]=val;}
   const theme=localStorage.getItem('memento_card_theme_v1');if(['forest','glass','superdark'].includes(theme))extras.memento_card_theme_v1=theme;
+  const forest=localStorage.getItem('memento_forest_choice_v1');if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(forest))extras.memento_forest_choice_v1=forest;
   status('Volledige back-up met bestanden voorbereiden…');
   const prepared=await window.MementoCompleteBackup.createArchive({life:clone(state),finance,extras},window.MementoKnowledgeStore);
   storageGuard.assertCurrent(token);
@@ -1762,7 +1763,7 @@ async function importCompleteBackup(file){
   const plain=await window.MementoCompleteBackup.unseal(file,password);
   const parsed=await window.MementoCompleteBackup.prepareArchive(plain,window.MementoKnowledgeStore);
   const life=validate(clone(parsed.life));window.MementoKnowledgeCore?.validate(life);window.MementoKnowledgeWorkspace?.validate(life);
-  if(!confirm('Volledige Memento-back-up herstellen van '+new Date(parsed.manifest.exportedAt).toLocaleString('nl-NL')+'? Dit vervangt Leven EN Financiën. '+life.notes.length+' notities en '+parsed.files.length+' bijlagen worden hersteld.'))return false;
+  if(!confirm('Volledige Memento-back-up herstellen van '+new Date(parsed.manifest.exportedAt).toLocaleString('nl-NL')+'? Dit vervangt Leven EN Financiën. '+life.notes.length+' notities, '+life.tasks.length+' taken, '+parsed.finance.transactions.length+' transacties, '+(life.fitness?.sessions?.length||0)+' trainingssessies en '+parsed.files.length+' bijlagen worden hersteld. Bewaar eerst een back-up van de doelapp indien die gegevens bevat.'))return false;
   if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
   token=storageGuard.beginOperation();
   const existing=new Map((await window.MementoKnowledgeStore.all()).map(x=>[x.id,x]));
@@ -1775,6 +1776,7 @@ async function importCompleteBackup(file){
   if(incoming.length)await window.MementoKnowledgeStore.putMany(incoming,token);
   const extra={};for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE'])if(typeof parsed.extras?.[key]==='string')extra[key]=parsed.extras[key];
   if(['forest','glass','superdark'].includes(parsed.extras?.memento_card_theme_v1))extra.memento_card_theme_v1=parsed.extras.memento_card_theme_v1;
+  if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(parsed.extras?.memento_forest_choice_v1))extra.memento_forest_choice_v1=parsed.extras.memento_forest_choice_v1;
   storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra});
   committed=true;state=life;blocked=false;undo=null;
   window.MementoFinanceTrashBridge?.acceptCommitted(token);
