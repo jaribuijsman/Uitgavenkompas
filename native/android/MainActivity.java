@@ -8,6 +8,16 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MementoPrivacy.class);
         registerPlugin(MementoUpdates.class);
         super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            android.view.View content = findViewById(android.R.id.content);
+            content.setBackgroundColor(0xff0e1711);
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return insets;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(content);
+        }
     }
     private void signal(String name) {
         if (getBridge() != null && getBridge().getWebView() != null)
