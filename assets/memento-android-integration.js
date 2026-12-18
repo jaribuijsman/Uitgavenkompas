@@ -6,7 +6,7 @@ if(!plugin||!core||!planner||!guard)return;
 const DAY=86400000,MIN=60000;
 const locked=()=>document.body.classList.contains('pin-locked')||!!window.MementoAndroidPin?.locked?.();
 const dayAdd=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
-let busy=false,dirty=false,timer=null,last=null,error='',lastPublished=0;
+let busy=false,dirty=false,timer=null,last=null,error='',lastPublished=0,lastGeneration=null;
 const emit=()=>window.dispatchEvent(new CustomEvent('memento-native-notifications-state',{detail:{state:last,error,lastPublished}}));
 function schedule(){dirty=true;clearTimeout(timer);timer=setTimeout(refresh,100);}
 function score(life,date){
@@ -47,7 +47,11 @@ function makeSnapshot(meta,settings){
  }
  const raw=localStorage.getItem('memento_last_backup_v1'),lastExportAt=raw?Date.parse(raw):NaN;
  const backup={lastExportAt,enabledAt:prefs.enabledAt};
- const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:prefs.categories||{},backup}):[];
+ const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:prefs.categories||{},backup}).map(r=>{
+  if(r.category!=='daily')return r;
+  const n=projection.tasks.filter(t=>!t.done&&(t.slotDate||t.date)===r.day).length,a=projection.appointments.filter(t=>!t.done&&t.occurrence===r.day).length,c=routines.filter(t=>!t.done&&t.day===r.day).length;
+  return {...r,summary:n+' taken · '+a+' afspraken · '+c+' routines'};
+ }):[];
  return {...projection,reminders,checkins,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
 }
 async function refresh(){
@@ -69,7 +73,7 @@ async function refresh(){
   const meta=bridge.meta(),snapshot=makeSnapshot(meta,last);
   const accepted=await plugin.publishSnapshot({snapshot});
   if(accepted.acceptedRevision!==snapshot.revision)throw Error('Native projectie niet bevestigd');
-  lastPublished=Date.now();error='';
+  lastPublished=Date.now();lastGeneration=meta.generation;error='';
   last=await plugin.getNotificationState();emit();
  }catch(e){error=e.message||'Native synchronisatie niet beschikbaar';emit();}
  finally{busy=false;if(dirty&&!document.hidden&&!locked())schedule();}
@@ -92,7 +96,11 @@ async function route(){
  await plugin.acknowledgeRoute();
 }
 window.MementoAndroidIntegration={plugin,schedule,refresh,state:()=>({state:last,error,lastPublished}),locked};
-for(const name of ['memento-storage-committed','memento-native-foreground','memento-native-integration','memento-pin-status','memento-backup-exported'])window.addEventListener(name,schedule);
+window.addEventListener('memento-storage-committed',()=>{
+ try{const meta=JSON.parse(localStorage.getItem('memento_android_action_state_v1')||'null');if(meta?.generation&&lastGeneration!==meta.generation)plugin.invalidateProjection({generation:meta.generation}).catch(()=>{});}catch{}
+ schedule();
+});
+for(const name of ['memento-native-foreground','memento-native-integration','memento-pin-status','memento-backup-exported'])window.addEventListener(name,schedule);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 guard.ready.then(ok=>{if(ok)schedule()});
 })();

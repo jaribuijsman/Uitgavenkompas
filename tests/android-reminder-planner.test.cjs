@@ -64,3 +64,5 @@ test('task overlap with sleeping is explicit; optional quiet policy moves to nex
  assert.equal(plan(input({tasks:[t]})).find(x=>x.key==='task:a:1').at,at);
  assert.equal(plan(input({tasks:[{...t,respectSleep:true}]})).find(x=>x.key==='task:a:1').at,ms(day+'T09:00:00+01:00'));
 });
+
+test('a notified but unfinished task still counts in the single missed-task digest',()=>{const t={id:'a',occurrence:'1',title:'Open',at:ms(day+'T07:00:00+01:00')};const rows=plan(input({tasks:[t],delivered:['task:a:1']}));assert.equal(rows.find(r=>r.category==='missed').count,1);});

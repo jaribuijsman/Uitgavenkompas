@@ -39,7 +39,7 @@ final class MementoNotificationScheduler {
     private static JSONObject categoryPrefs(JSONObject prefs,String category){
         JSONObject all=prefs.optJSONObject("categories");JSONObject v=all==null?null:all.optJSONObject(category(category));return v==null?new JSONObject():v;
     }
-    private static boolean enabled(JSONObject prefs,String cat){return prefs.optBoolean("enabled")&&categoryPrefs(prefs,cat).optBoolean("enabled",true);}
+    static boolean enabled(JSONObject prefs,String cat){return prefs.optBoolean("enabled")&&categoryPrefs(prefs,cat).optBoolean("enabled",true);}
     static boolean permitted(Context c){
         NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         return n!=null&&(Build.VERSION.SDK_INT<24||n.areNotificationsEnabled())&&(Build.VERSION.SDK_INT<33||c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED);
@@ -60,6 +60,29 @@ final class MementoNotificationScheduler {
         for(int i=0;i<actions.length();i++){JSONObject a=actions.optJSONObject(i);if(a!=null&&"taskDone".equals(a.optString("kind"))&&item.optString("targetId").equals(a.optString("target"))&&item.optString("occurrence").equals(a.optString("occurrence")))return true;}
         return false;
     }
+    private static boolean targetCurrent(JSONObject snapshot,JSONObject item){
+        String cat=item.optString("category"),target=item.optString("targetId"),occ=item.optString("occurrence");
+        if(item.has("generation")&&!snapshot.optString("generation").equals(item.optString("generation")))return false;
+        String list="tasks".equals(cat)?"tasks":"appointments".equals(cat)?"appointments":"routines".equals(cat)?"routines":null;
+        if(list!=null){
+            JSONArray rows=snapshot.optJSONArray(list);if(rows==null)return false;
+            for(int i=0;i<rows.length();i++){
+                JSONObject row=rows.optJSONObject(i);if(row==null||!target.equals(row.optString("id"))||row.optBoolean("done"))continue;
+                if("routines".equals(cat)){
+                    if(!item.optString("day").equals(row.optString("day")))continue;
+                    JSONArray steps=row.optJSONArray("steps");if(steps==null)return false;
+                    for(int j=0;j<steps.length();j++)if(!steps.optJSONObject(j).optBoolean("done"))return true;
+                    return false;
+                }
+                if(occ.equals(row.optString("occurrence")))return true;
+            }return false;
+        }
+        if("checkin".equals(cat)){JSONArray days=snapshot.optJSONArray("checkins");if(days!=null)for(int j=0;j<days.length();j++)if(item.optString("day").equals(days.optString(j)))return false;}
+        if("missed".equals(cat)){
+            JSONArray tasks=snapshot.optJSONArray("tasks");if(tasks!=null)for(int j=0;j<tasks.length();j++){JSONObject t=tasks.optJSONObject(j);if(t!=null&&!t.optBoolean("done")&&!t.isNull("time"))return true;}return false;
+        }
+        return true;
+    }
     static List<JSONObject> eligible(Context c,boolean includeDue) throws Exception{
         List<JSONObject> out=new ArrayList<>();long now=System.currentTimeMillis();
         MementoIntegrationStore integration=MementoIntegrationStore.get(c);JSONObject snapshot=integration.snapshot();
@@ -67,8 +90,11 @@ final class MementoNotificationScheduler {
         MementoNotificationStore store=new MementoNotificationStore(c);JSONObject prefs=store.preferences();
         JSONArray rows=snapshot.optJSONArray("reminders");if(rows==null)return out;
         JSONObject snoozes=store.snoozes();JSONArray actions=integration.actions(true);
-        for(int i=0;i<rows.length();i++){
-            JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+        java.util.LinkedHashMap<String,JSONObject> byKey=new java.util.LinkedHashMap<>();
+        for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row!=null)byKey.put(row.optString("key"),row);}
+        java.util.Iterator<String> keys=snoozes.keys();
+        while(keys.hasNext()){String k=keys.next();if(!byKey.containsKey(k)){JSONObject last=store.lastItem(k);if(last!=null&&targetCurrent(snapshot,last))byKey.put(k,last);}}
+        for(JSONObject row:byKey.values()){
             String key=row.optString("key"),cat=row.optString("category");long original=row.optLong("at",0),at=snoozes.optLong(key,original);
             if(key.isEmpty()||key.length()>1200||!enabled(prefs,cat)||pending(actions,row)||at<=0||at>snapshot.optLong("validUntil")||at>=row.optLong("expiresAt",Long.MAX_VALUE))continue;
             if(store.reserved(key,at)||store.seenBefore(key)&&!snoozes.has(key))continue;
@@ -98,7 +124,7 @@ final class MementoNotificationScheduler {
                 long at=item.getLong("at");if(at>now+1000)break;
                 String key=item.getString("key"),cat=item.getString("category"),title=item.optString("title","Memento");
                 if(!store.reserve(key,at,cat,title))continue;
-                try{post(c,item,false);store.status(key,at,"posted");}catch(Exception e){store.status(key,at,"failed");}
+                try{store.rememberItem(item);post(c,item,false);store.status(key,at,"posted");}catch(Exception e){store.status(key,at,"failed");}
             }
         }catch(Exception ignored){}finally{reconcile(c);}
     }
@@ -134,13 +160,14 @@ final class MementoNotificationScheduler {
         JSONObject prefs=new MementoNotificationStore(c).preferences();
         String id=channel(c,prefs,cat);NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,id):new Notification.Builder(c);
-        b.setSmallIcon(R.drawable.memento_notification_icon).setColor(0xffa6c5a5).setContentTitle(title).setContentText(test?"Zo ziet je Memento-melding eruit.":label(cat))
-          .setStyle(new Notification.BigTextStyle().bigText(test?"Testnotificatie · "+label(cat):"missed".equals(cat)?item.optInt("count")+" geplande taken staan nog open.":label(cat)))
+        String description=test?"Zo ziet je Memento-melding eruit.":"missed".equals(cat)?item.optInt("count")+" geplande taken staan nog open.":item.optString("summary",label(cat));
+        b.setSmallIcon(R.drawable.memento_notification_icon).setColor(0xffa6c5a5).setContentTitle(title).setContentText(description)
+          .setStyle(new Notification.BigTextStyle().bigText(description))
           .setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(prefs.optBoolean("publicVisibility",true)?Notification.VISIBILITY_PUBLIC:Notification.VISIBILITY_PRIVATE)
           .setContentIntent(open(c,key,test?"notifications":route(cat))).setCategory(Notification.CATEGORY_REMINDER);
         if(Build.VERSION.SDK_INT<26){JSONObject cp=categoryPrefs(prefs,cat);String sound=cp.optString("sound","default");boolean quiet="daily".equals(cat)||"routines".equals(cat)||"checkin".equals(cat)||"backup".equals(cat);if("android".equals(sound)||"default".equals(sound)&&!quiet)b.setSound(Settings.System.DEFAULT_NOTIFICATION_URI);else if("memento".equals(sound))b.setSound(Uri.parse("android.resource://"+c.getPackageName()+"/"+R.raw.memento_notification));if(cp.optBoolean("vibrate",!quiet))b.setVibrate(new long[]{0,100});}
         if(!test){
-            if("tasks".equals(cat)&&item.has("targetId"))b.addAction(new Notification.Action.Builder(0,"Afronden",complete(c,item)).build());
+            if("tasks".equals(cat)&&item.has("targetId")){Notification.Action.Builder done=new Notification.Action.Builder(0,"Afronden",complete(c,item));if(Build.VERSION.SDK_INT>=31)done.setAuthenticationRequired(true);b.addAction(done.build());}
             if(!"updates".equals(cat)&&!"backup".equals(cat))b.addAction(new Notification.Action.Builder(0,"Uitstellen",open(c,key,"snooze")).build());
             b.addAction(new Notification.Action.Builder(0,"Openen",open(c,key,route(cat))).build());
         }
@@ -162,8 +189,10 @@ final class MementoNotificationScheduler {
         JSONObject snapshot=MementoIntegrationStore.get(c).snapshot();if(!current(snapshot,now))throw new IllegalStateException("Projection expired");
         JSONArray reminders=snapshot.optJSONArray("reminders");JSONObject item=null;
         if(reminders!=null)for(int j=0;j<reminders.length();j++){JSONObject r=reminders.getJSONObject(j);if(key.equals(r.optString("key"))){item=r;break;}}
-        if(item==null||at>=item.optLong("expiresAt",Long.MAX_VALUE)||at>snapshot.optLong("validUntil"))throw new IllegalArgumentException("Reminder no longer available");
+        MementoNotificationStore store=new MementoNotificationStore(c);
+        if(item==null)item=store.lastItem(key);
+        if(item==null||!targetCurrent(snapshot,item)||at>=item.optLong("expiresAt",Long.MAX_VALUE)||at>snapshot.optLong("validUntil"))throw new IllegalArgumentException("Reminder no longer available");
         String cat=item.optString("category");if("updates".equals(cat)||"backup".equals(cat))throw new IllegalArgumentException("Reminder cannot be snoozed");
-        new MementoNotificationStore(c).snooze(key,at);((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(key,700);reconcile(c);
+        item.put("generation",snapshot.getString("generation"));store.rememberItem(item);store.snooze(key,at);((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(key,700);reconcile(c);
     }
 }

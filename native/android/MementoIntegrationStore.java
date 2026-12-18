@@ -22,7 +22,7 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
         return instance;
     }
     private MementoIntegrationStore(Context c) {
-        super(c,new File(c.getNoBackupFilesDir(),"memento-integration-v1.db").getAbsolutePath(),null,2);
+        super(c,new File(c.getNoBackupFilesDir(),"memento-integration-v1.db").getAbsolutePath(),null,3);
     }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE projection (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)");
@@ -31,7 +31,7 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
         MementoNotificationStore.createTables(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
-        if(oldVersion==1&&newVersion==2){MementoNotificationStore.createTables(db);return;}
+        if(oldVersion>=1&&oldVersion<3&&newVersion==3){MementoNotificationStore.createTables(db);return;}
         throw new IllegalStateException("Unsupported native integration schema");
     }
     static String token(JSONObject value,String key) throws JSONException {
@@ -55,6 +55,15 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
     }
     synchronized JSONObject snapshot() throws JSONException {
         return readProjection(getReadableDatabase());
+    }
+    synchronized void invalidate(String generation){
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            JSONObject old=readProjection(db);
+            if(old!=null&&!old.optString("generation").equals(generation))db.delete("projection",null,null);
+            ContentValues v=new ContentValues();v.put("status","rejected");db.update("actions",v,"status='pending' AND generation<>?",new String[]{generation});
+            db.setTransactionSuccessful();
+        }catch(JSONException e){throw new IllegalStateException("Invalid projection",e);}finally{db.endTransaction();}
     }
     synchronized String publish(JSONObject value) throws JSONException {
         validate(value);SQLiteDatabase db=getWritableDatabase();db.beginTransaction();

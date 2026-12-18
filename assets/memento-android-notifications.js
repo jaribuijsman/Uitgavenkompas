@@ -9,7 +9,7 @@ const stamp=t=>new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let dialog=null,tab='inbox',state=null,message='',snoozeKey=null,editing=false,loading=false;
 const sync=()=>{const next=integration.state();if(next.state)state=next.state;return next};
-function badge(){sync();const count=state?.history?.filter(r=>!r.read).length||0;document.querySelectorAll('[data-memento-bell]').forEach(b=>{b.dataset.unread=String(count);b.setAttribute('aria-label','Notificaties'+(count?', '+count+' ongelezen':''));});}
+function badge(){if(!state)sync();const count=state?.history?.filter(r=>!r.read).length||0;document.querySelectorAll('[data-memento-bell]').forEach(b=>{b.dataset.unread=String(count);b.setAttribute('aria-label','Notificaties'+(count?', '+count+' ongelezen':''));});}
 function bell(){const b=document.createElement('button');b.type='button';b.className='memento-nc-bell';b.dataset.mementoBell='';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';b.onclick=()=>open();return b}
 function mount(){
  for(const host of document.querySelectorAll('.life-topline,.topbar .top-actions,#mementoStart .ms-brand')){
@@ -76,12 +76,12 @@ function click(e){const b=e.target.closest('button');if(!b)return;const d=b.data
  if(d.ncSystem!==undefined){plugin.openNotificationSettings();return}
  if(d.ncExact!==undefined){plugin.openExactAlarmSettings();return}
  if(d.ncTest){act(()=>plugin.sendTestNotification({category:d.ncTest}));return}
- if(d.ncRead){act(()=>plugin.markRead({key:d.ncRead}));return}
- if(d.ncReadAll!==undefined){act(()=>plugin.markRead({}));return}
- if(d.ncClear!==undefined&&confirm('Zichtbare notificatiegeschiedenis wissen? Je appgegevens blijven intact.'))act(()=>plugin.clearHistory());
+ if(d.ncRead){act(async()=>{const r=await plugin.markRead({key:d.ncRead});integration.schedule();return r});return}
+ if(d.ncReadAll!==undefined){act(async()=>{const r=await plugin.markRead({});integration.schedule();return r});return}
+ if(d.ncClear!==undefined&&confirm('Zichtbare notificatiegeschiedenis wissen? Je appgegevens blijven intact.'))act(async()=>{const r=await plugin.clearHistory();integration.schedule();return r});
 }
 window.MementoNotificationCenter={open};
-window.addEventListener('memento-native-notifications-state',()=>{badge();if(dialog?.open&&!editing&&!loading)render()});
+window.addEventListener('memento-native-notifications-state',()=>{sync();badge();if(dialog?.open&&!editing&&!loading)render()});
 window.addEventListener('memento-pin-status',()=>{if(integration.locked())close()});
 new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});mount();
 })();

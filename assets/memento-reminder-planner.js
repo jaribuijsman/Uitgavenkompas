@@ -67,7 +67,7 @@ function plan(input){
   if(t.done||t.deleted||t.archived||t.pending||!finite(t.at))continue;
   const key='task:'+component(t.id)+':'+component(t.occurrence);
   if(t.at<now&&!(finite(snoozes[key])&&snoozes[key]>=now)){
-   if(!already.has(key))missed.push(key);continue;
+   missed.push(key);continue;
   }
   const at=t.respectSleep?nextAwake(t.at)?.at:t.at;
   if(finite(at))add({key,category:'tasks',targetId:t.id,occurrence:t.occurrence,title:String(t.title||'Geplande taak').slice(0,180),at});

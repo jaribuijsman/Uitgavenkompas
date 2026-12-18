@@ -16,6 +16,7 @@ final class MementoNotificationStore {
         db.execSQL("CREATE TABLE IF NOT EXISTS notification_history (key TEXT NOT NULL, planned INTEGER NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(key,planned))");
         db.execSQL("CREATE INDEX IF NOT EXISTS notification_history_date ON notification_history(at)");
         db.execSQL("CREATE TABLE IF NOT EXISTS notification_snooze (key TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS notification_items (key TEXT PRIMARY KEY, payload TEXT NOT NULL, at INTEGER NOT NULL)");
     }
     private final SQLiteDatabase db;
     MementoNotificationStore(Context c){db=MementoIntegrationStore.get(c).getWritableDatabase();}
@@ -43,6 +44,7 @@ final class MementoNotificationStore {
         long cutoff=System.currentTimeMillis()-30*DAY;
         db.delete("notification_history","at < ?",new String[]{Long.toString(cutoff)});
         db.delete("notification_snooze","at < ?",new String[]{Long.toString(System.currentTimeMillis()-DAY)});
+        db.delete("notification_items","at < ?",new String[]{Long.toString(cutoff)});
     }
     boolean reserved(String key,long at){
         try(Cursor c=db.rawQuery("SELECT 1 FROM notification_history WHERE key=? AND planned=?",new String[]{key,Long.toString(at)})){return c.moveToFirst();}
@@ -60,7 +62,7 @@ final class MementoNotificationStore {
     }
     void read(String key){
         ContentValues v=new ContentValues();v.put("seen",1);
-        db.update("notification_history",v,key==null?null:"key=?",key==null?null:new String[]{key});
+        db.update("notification_history",v,key==null?"seen<>2":"key=? AND seen<>2",key==null?null:new String[]{key});
     }
     void clearHistory(){
         // Preserve delivery identities until expiry so clearing the visible inbox
@@ -83,6 +85,13 @@ final class MementoNotificationStore {
     JSONObject snoozes() throws JSONException{
         JSONObject o=new JSONObject();
         try(Cursor c=db.rawQuery("SELECT key,at FROM notification_snooze",null)){while(c.moveToNext())o.put(c.getString(0),c.getLong(1));}return o;
+    }
+    void rememberItem(JSONObject item){
+        ContentValues v=new ContentValues();v.put("key",item.optString("key"));v.put("payload",item.toString());v.put("at",System.currentTimeMillis());
+        db.insertWithOnConflict("notification_items",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+    }
+    JSONObject lastItem(String key) throws JSONException{
+        try(Cursor c=db.rawQuery("SELECT payload FROM notification_items WHERE key=?",new String[]{key})){return c.moveToFirst()?new JSONObject(c.getString(0)):null;}
     }
     void snooze(String key,long at){
         ContentValues v=new ContentValues();v.put("key",key);v.put("at",at);db.insertWithOnConflict("notification_snooze",null,v,SQLiteDatabase.CONFLICT_REPLACE);

@@ -26,6 +26,10 @@ public class MementoIntegration extends Plugin {
             JSObject result=new JSObject();result.put("acceptedRevision",revision);call.resolve(result);
         }catch(Exception e){call.reject("Native gegevensprojectie niet opgeslagen");}
     }
+    @PluginMethod public void invalidateProjection(PluginCall call){
+        try{String generation=call.getString("generation");if(generation==null||generation.isEmpty())throw new IllegalArgumentException();MementoIntegrationStore.get(getContext()).invalidate(generation);MementoNotificationScheduler.reconcile(getContext());call.resolve();}
+        catch(Exception e){call.reject("Native gegevens niet ongeldig gemaakt");}
+    }
     @PluginMethod public void listPendingActions(PluginCall call) {
         try{JSObject result=new JSObject();result.put("actions",MementoIntegrationStore.get(getContext()).actions(true));call.resolve(result);}
         catch(Exception e){call.reject("Native actiewachtrij niet leesbaar");}
