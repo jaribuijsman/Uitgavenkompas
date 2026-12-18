@@ -5,3 +5,6 @@ Base: released 0.6.7, 67769a7e. User verified installed update.
 - Pure reminder planner and explicit time-zone wake windows implemented; 14 cases pass in isolated JS harness, Node suite pending CI.
 - Ruling: pure planner may be developed independently of native bridge to verify time semantics before enabling any notifications. No automatic notifications are active yet.
 - Native projection, durable actions/atomic receipts, native scheduling, notification UI and widgets still require implementation and device verification. Do not publish 0.7.0 from this intermediate branch.
+
+- Quick CI for planner passed: run 50269047627 (Node migration/planner tests and bundle checks).
+- Native projection/command policy and receipts implemented as pure code, 10 tests green in isolated harness. Not wired to the live app yet. Atomic receipt write, reset revision, generation changes on restore, native SQLite queue, Android scheduler and all UI are still pending. No changes to existing app records.
