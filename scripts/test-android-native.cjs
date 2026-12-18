@@ -43,9 +43,14 @@ async function main(){
  assert.equal(await evaluate("window.MementoAndroidPin.set('off')"),true);
  assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off','Setting did not change in the running app');
  console.log('Native QA: PIN and immediate background locking passed; testing normal background and process restart');
+ // WebView suspends debugger requests while backgrounded. Allow a normal
+ // storage flush in foreground, then verify after resuming, not while suspended.
+ await delay(6000);
  adb('shell','input','keyevent','KEYCODE_HOME');
  await delay(7000);
- assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off','Setting reverted while backgrounded');
+ launch();await ready();await dismiss();
+ assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off','Setting reverted after resuming');
+ assert.equal(await evaluate("document.body.classList.contains('pin-locked')"),false,'Disabled automatic lock must not lock on resume');
  ws.close();adb('shell','am','force-stop',pkg);launch();await connect();await ready();await dismiss();
  assert.equal(await evaluate("window.MementoTheme.get()"),'superdark');
  assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),true);
