@@ -93,6 +93,7 @@ final class MementoNotificationStore {
     JSONObject lastItem(String key) throws JSONException{
         try(Cursor c=db.rawQuery("SELECT payload FROM notification_items WHERE key=?",new String[]{key})){return c.moveToFirst()?new JSONObject(c.getString(0)):null;}
     }
+    void clearSnooze(String key){db.delete("notification_snooze","key=?",new String[]{key});}
     void snooze(String key,long at){
         ContentValues v=new ContentValues();v.put("key",key);v.put("at",at);db.insertWithOnConflict("notification_snooze",null,v,SQLiteDatabase.CONFLICT_REPLACE);
     }

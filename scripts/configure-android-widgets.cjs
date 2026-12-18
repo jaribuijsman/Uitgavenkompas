@@ -18,6 +18,12 @@ fs.writeFileSync(res+'/layout/memento_widget_quick.xml',root(quickRow(buttons[0]
 fs.writeFileSync(res+'/layout/memento_widget_quick_wide.xml',root('<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center">'+buttons.map(a=>button(a[0],a[1])).join('')+'</LinearLayout>').replace('android:padding="10dp"','android:padding="4dp"'));
 fs.writeFileSync(res+'/drawable/memento_widget_background.xml',xml+'<shape'+ns+'><solid android:color="#141817"/><corners android:radius="20dp"/></shape>');
 fs.writeFileSync(res+'/drawable/memento_widget_action_bg.xml',xml+'<shape'+ns+'><solid android:color="#30252D28"/><corners android:radius="12dp"/></shape>');
+const notificationChecklist=xml+'<LinearLayout'+ns+' android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="4dp">'+
+ '<TextView android:id="@+id/mnc_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" android:fontFamily="sans-serif-medium"/>'+
+ '<TextView android:id="@+id/mnc_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="?android:attr/textColorSecondary" android:textSize="11sp"/>'+
+ Array.from({length:4},(_,i)=>'<TextView android:id="@+id/mnc_step'+i+'" android:layout_width="match_parent" android:layout_height="35dp" android:gravity="center_vertical" android:paddingLeft="6dp" android:maxLines="1" android:ellipsize="end" android:textSize="13sp" android:textColor="?android:attr/textColorPrimary" android:visibility="gone"/>').join('')+
+ '<TextView android:id="@+id/mnc_open" android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:textColor="?android:attr/textColorPrimary" android:fontFamily="sans-serif-medium"/></LinearLayout>';
+fs.writeFileSync(res+'/layout/memento_notification_checklist.xml',notificationChecklist);
 const defs=[['Day','day','Mijn dag','Dagplanning en taken',2,2],['Agenda','agenda','Taken & agenda','Taken en afspraken',4,2],['Quick','quick','Snelle invoer','Taak, product, notitie of uitgave',4,1],['Quality','quality','Levenskwaliteit','Check-in en energietrend',2,2],['Finance','finance','Financiën','Periodebudget',2,2],['Routines','routines','Zelfzorg & routines','Voortgang en stappen',2,2]];
 let m=fs.readFileSync(manifest,'utf8'),strings='<resources>';
 const escape=s=>s.replace(/&/g,'&amp;');

@@ -105,14 +105,18 @@ function plan(input){
    if(!Number.isInteger(offset)||offset<0||offset>7*1440)throw Error('Ongeldige afspraakherinnering');
    const key='appointment:'+component(a.id)+':'+component(a.occurrence)+(Array.isArray(multiple)?':'+offset:'');
    const expiry=Array.isArray(multiple)&&i+1<offsets.length?a.at-offsets[i+1]*MIN:a.at+1;
-   add({key,category:'appointments',targetId:a.id,occurrence:a.occurrence,title:String(a.title||'Afspraak').slice(0,180),at:a.at-offset*MIN,eventAt:a.at,leadMinutes:offset,location:String(a.location||'').slice(0,250)},expiry,!Array.isArray(multiple));
+   if(Array.isArray(multiple)&&offset>0&&already.has('appointment:'+component(a.id)+':'+component(a.occurrence))&&offset>=30)continue;
+   add({key,category:'appointments',targetId:a.id,occurrence:a.occurrence,title:String(a.title||'Afspraak').slice(0,180),at:a.at-offset*MIN,eventAt:a.at,leadMinutes:offset,location:String(a.location||'').slice(0,250),url:a.url||''},expiry,!Array.isArray(multiple));
   }
  }
  for(const r of routines){
   if(r.done||r.deleted||r.pending||!['wake','sleep'].includes(r.moment))continue;
   const w=ws.find(w=>w.day===r.day);if(!w)continue;
   const at=r.moment==='wake'?w.wakeAt+15*MIN:Math.max(w.wakeAt,w.sleepAt-30*MIN);
-  add({key:'routine:'+component(r.id)+':'+w.day,category:'routines',targetId:r.id,day:w.day,title:String(r.title||'Zelfzorg').slice(0,180),at},w.sleepAt);
+  const key='routine:'+component(r.id)+':'+w.day,common={key,category:'routines',targetId:r.id,occurrence:r.occurrence,day:w.day,title:String(r.title||'Zelfzorg').slice(0,180),moment:r.moment,at};
+  add(common,w.sleepAt);
+  if(preferences.routines?.repeatOnce===true){const extra=r.moment==='wake'?at+90*MIN:at+15*MIN;if(extra<w.sleepAt)add({...common,key:key+':extra',at:extra,extra:true,primaryKey:key},w.sleepAt);}
+
  }
  if(backup){
   const reference=finite(backup.lastExportAt)?backup.lastExportAt:backup.enabledAt;

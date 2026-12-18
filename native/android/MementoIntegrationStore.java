@@ -100,14 +100,22 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
             if(s==null||s.getLong("validUntil")<=now||!token(s,"generation").equals(generation))throw new JSONException("Projection expired");
             if(!"taskDone".equals(kind)&&!"stepDone".equals(kind))throw new JSONException("Unsupported command");
             JSONArray list=s.getJSONArray("taskDone".equals(kind)?"tasks":"routines");boolean found=false;
+            if("stepDone".equals(kind)&&s.optJSONArray("notificationRoutines")!=null){
+                JSONArray merged=new JSONArray();for(int j=0;j<list.length();j++)merged.put(list.getJSONObject(j));
+                JSONArray nr=s.getJSONArray("notificationRoutines");
+                java.util.Calendar cal=java.util.Calendar.getInstance();if(cal.get(java.util.Calendar.HOUR_OF_DAY)<12)cal.add(java.util.Calendar.DATE,-1);
+                String actual=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.ROOT).format(cal.getTime());
+                for(int j=0;j<nr.length();j++){JSONObject r=new JSONObject(nr.getJSONObject(j).toString());if(!actual.equals(r.optString("cycleDay")))continue;r.put("day",actual);merged.put(r);}
+                list=merged;
+            }
             for(int i=0;i<list.length();i++){
                 JSONObject row=list.getJSONObject(i);
                 if(!target.equals(row.optString("id"))||!occurrence.equals(row.optString("occurrence")))continue;
                 if("taskDone".equals(kind)){found=row.optBoolean("actionable")&&!row.optBoolean("done");break;}
-                if(!day.equals(row.optString("day")))break;
+                if(!day.equals(row.optString("day")))continue;
                 JSONArray steps=row.getJSONArray("steps");for(int j=0;j<steps.length();j++){
                     JSONObject item=steps.getJSONObject(j);if(step.equals(item.optString("id"))&&!item.optBoolean("done")){found=true;break;}
-                }break;
+                }if(found)break;
             }
             if(!found)throw new JSONException("Command target is no longer available");
             prune(db);

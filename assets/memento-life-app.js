@@ -472,6 +472,7 @@ function editAppointment(id=null,date=today(),prefillTitle='',prefillNotes='',sc
  '<div class="life-form-field"><label for="mementoEventEnd">Eindtijd (optioneel)</label><input id="mementoEventEnd" type="time" value="'+esc(event.endTime||'')+'"'+disabled+'></div></div>'+
  '<label class="memento-appt-check wide"><input id="mementoEventAllDay" type="checkbox" '+(event.allDay?'checked':'')+'><span>Hele dag</span></label>'+
  '<div class="life-form-field wide"><label for="mementoEventRecurrence">Herhalen</label><select id="mementoEventRecurrence"'+(resolved?.key&&scope!=='series'?' disabled':'')+'>'+option([['none','Niet herhalen'],['weekly','Wekelijks'],['monthly','Maandelijks'],['yearly','Jaarlijks']],event.recurrence||'none')+'</select></div>'+
+ (nativeAndroid()?'<div class="life-form-field wide"><label for="mementoEventReminderMinutes">Herinneringen vooraf (minuten, komma gescheiden)</label><input id="mementoEventReminderMinutes" placeholder="Standaard · 1440,30,5" maxlength="60" value="'+esc(Array.isArray(event.nativeReminderMinutes)?event.nativeReminderMinutes.join(','):'')+'"><small>Leeg = standaard; uit = geen herinneringen.</small></div>':'')+
  '<div class="memento-appt-section wide">Details</div>'+
  '<div class="life-form-field wide"><label for="mementoEventLocation">Locatie (optioneel)</label><input id="mementoEventLocation" maxlength="250" value="'+esc(event.location||'')+'"></div>'+
  '<div class="life-form-field wide" id="mementoEventNotesField"><div class="memento-appt-note-head"><label for="mementoEventNotes">Notitie (optioneel)</label><div class="memento-appt-note-tools"><button type="button" class="memento-appt-expand" data-memento-expand-notes aria-expanded="false" aria-controls="mementoEventNotes" aria-label="Notitie vergroten">⤢</button>'+(window.MementoDictation?.button?.("mementoEventNotes")||"")+'</div></div><textarea id="mementoEventNotes" rows="4" maxlength="8000">'+esc(event.notes||'')+'</textarea></div>'+
@@ -490,11 +491,18 @@ function saveAppointment(id){
   const error=$('mementoAppointmentError');if(error){error.textContent=message;error.hidden=false;}
   status(message,false,true);return;
  }
+ const reminderRaw=$('mementoEventReminderMinutes')?.value.trim();
+ let nativeReminderMinutes;
+ if(reminderRaw!==undefined&&reminderRaw!==''){
+  nativeReminderMinutes=reminderRaw.toLowerCase()==='uit'?[]:reminderRaw.split(',').map(s=>Number(s.trim()));
+  if(nativeReminderMinutes.length>8||nativeReminderMinutes.some(n=>!Number.isInteger(n)||n<0||n>10080)||reminderRaw.split(',').some(s=>!s.trim())){status('Controleer de afspraakherinneringen.',false,true);return;}
+ }
  const resolved=id?resolveAppointment(id):null,old=resolved?.series,scope=$('mementoEventScope')?.value||'series',done=Boolean($('mementoEventDone').checked),recurrence=$('mementoEventRecurrence').value;
  if(!window.MementoAppointmentRecurrence.rules.includes(recurrence))return;
  const item={...(old||{id:uid(),createdAt:new Date().toISOString()}),title,date,allDay,time,endTime,done,completedAt:done?((scope==='occurrence'?resolved?.event:old)?.completedAt||new Date().toISOString()):'',
  location:$('mementoEventLocation').value.trim(),notes:$('mementoEventNotes').value.trim(),recurrence};
- if(mutate(()=>{if(resolved?.key&&scope==='occurrence'){const {title,date,allDay,time,endTime,done,completedAt,location,notes}=item;(old.exceptions||={})[resolved.key]={title,date,allDay,time,endTime,done,completedAt,location,notes};}
+ if(reminderRaw!==undefined){if(nativeReminderMinutes===undefined)delete item.nativeReminderMinutes;else item.nativeReminderMinutes=nativeReminderMinutes;}
+ if(mutate(()=>{if(resolved?.key&&scope==='occurrence'){const {title,date,allDay,time,endTime,done,completedAt,location,notes}=item;(old.exceptions||={})[resolved.key]={title,date,allDay,time,endTime,done,completedAt,location,notes,...(nativeReminderMinutes!==undefined?{nativeReminderMinutes}:{})};}
  else if(old)state.appointments[state.appointments.findIndex(x=>x.id===old.id)]=item;else {state.appointments.push(item);trackConversion(item,'appointment')}},'Afspraak opgeslagen.')){
   closeDialog();window.MementoGoogleCalendar?.refreshAgenda?.();
  }else{const error=$('mementoAppointmentError');if(error){error.textContent='Opslaan is niet gelukt. Je invoer staat nog in dit formulier. Probeer opnieuw.';error.hidden=false;}}

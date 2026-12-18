@@ -45,17 +45,23 @@ function makeSnapshot(meta,settings){
  const routines=[];
  for(const w of windows)for(const c of source.life.checklists||[]){
   if(c.deletedAt||!['wake','sleep'].includes(c.moment)||c.repeat==='manual'||c.repeat==='free'&&w.shift!=='V')continue;
-  const done=new Set(c.days?.[w.day]||[]);
-  routines.push({id:c.id,day:w.day,title:c.title,moment:c.moment,done:c.steps.length>0&&c.steps.every(s=>done.has(s.id))});
+  const at=c.moment==='wake'?w.wakeAt+15*MIN:w.sleepAt-30*MIN;
+  if(at>validUntil||w.sleepAt<now||!c.steps.length)continue;
+  // Match the existing canonical checklist day (local noon boundary), including night shifts.
+  const dayDate=new Date(at);if(dayDate.getHours()<12)dayDate.setDate(dayDate.getDate()-1);
+  const cycleDay=dayDate.getFullYear()+'-'+String(dayDate.getMonth()+1).padStart(2,'0')+'-'+String(dayDate.getDate()).padStart(2,'0');
+  const done=new Set(c.days?.[cycleDay]||[]);
+  routines.push({id:c.id,day:w.day,cycleDay,title:c.title,moment:c.moment,occurrence:core.routineOccurrence(c,cycleDay),steps:c.steps.map(s=>({id:s.id,title:String(s.text).slice(0,180),done:done.has(s.id)})),done:c.steps.every(s=>done.has(s.id))});
  }
  const raw=localStorage.getItem('memento_last_backup_v1'),lastExportAt=raw?Date.parse(raw):NaN;
  const backup={lastExportAt,enabledAt:prefs.enabledAt};
- const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled!==false,...categories.mindfulness}};
+ const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},routines:{repeatOnce:true,...categories.routines},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled!==false,...categories.mindfulness}};
  const busyPeriods=[];
  for(const w of windows)for(const period of policies.mindfulness.busyByShift?.[w.shift]||[]){try{let startAt=planner.resolveWallTime(w.day,period.start,zone),endAt=planner.resolveWallTime(w.day,period.end,zone);if(endAt<=startAt)endAt=planner.resolveWallTime(dayAdd(w.day,1),period.end,zone);if(startAt<w.wakeAt&&endAt<w.wakeAt&&w.sleepAt>planner.resolveWallTime(dayAdd(w.day,1),'00:00',zone)){startAt=planner.resolveWallTime(dayAdd(w.day,1),period.start,zone);endAt=planner.resolveWallTime(dayAdd(w.day,period.end<=period.start?2:1),period.end,zone);}busyPeriods.push({startAt,endAt});}catch{}}
  const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:policies,backup,busyPeriods}).map(r=>{
   const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
   if(r.category==='appointments')return {...r,summary:clock(r.eventAt)+' · '+(r.leadMinutes===1440?'Morgen':r.leadMinutes===0?'Nu':r.leadMinutes+' min vooraf')+(r.location?' · '+r.location:'')};
+  if(r.category==='routines'){const routine=routines.find(x=>x.id===r.targetId&&x.day===r.day);return {...r,cycleDay:routine?.cycleDay,summary:routine?routine.steps.filter(s=>s.done).length+' van '+routine.steps.length+' afgerond':'Een moment voor zelfzorg'};}
   if(r.category==='tasks')return {...r,summary:(r.important?'Belangrijke taak · ':'Tijd voor je taak · ')+clock(r.taskAt)};
   if(r.category==='checkin'&&r.weekly){const recentDays=Array.from({length:7},(_,i)=>score(source.life,dayAdd(r.day,-i))),priorDays=Array.from({length:7},(_,i)=>score(source.life,dayAdd(r.day,-7-i))),mean=(ds,k)=>{const a=ds.map(v=>v[k]).filter(v=>typeof v==='number'&&v>=0&&v<=10);return a.length>=3?a.reduce((s,n)=>s+n,0)/a.length:null};const a=mean(recentDays,'energy'),b=mean(priorDays,'energy');return {...r,summary:a===null?'Bekijk je week en voeg een check-in toe.':'Gem. energie '+a.toFixed(1)+'/10'+(b===null?'':a>b?' · Hoger dan vorige week':a<b?' · Lager dan vorige week':' · Gelijk aan vorige week')};}
   if(r.category!=='daily')return r;
@@ -66,7 +72,7 @@ function makeSnapshot(meta,settings){
   return {...r,summary:r.evening?(tasks.length-n)+'/'+tasks.length+' taken afgerond · '+c+' routines open · '+(checkins.includes(r.day)?'Check-in ingevuld':'Check-in nog open'):[shiftLabel,n+' taken · '+a.length+' afspraken · '+c+' routines',important.length?'Belangrijk: '+important.join(', '):'',next?'Eerstvolgende: '+clock(next.at)+' '+next.title:'',quotes[new Date(r.day+'T12:00:00Z').getUTCDay()]].filter(Boolean).join('\n')};
  }):[];
  const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.remaining))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
- return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
+ return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,notificationRoutines:routines,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
 }
 async function refresh(){
  if(busy||document.hidden||locked()||!guard.writable)return;
