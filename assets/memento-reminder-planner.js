@@ -41,7 +41,7 @@ function buildWakeWindows({days=[],profiles={},overrides={},zone}){
 const component=v=>{if(typeof v!=='string'||!v||v.length>300)throw Error('Ongeldige herinneringsidentiteit');return encodeURIComponent(v);};
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 function plan(input){
- const {now,validUntil,windows=[],tasks=[],appointments=[],routines=[],checkins=[],delivered=[],snoozes={},preferences={},backup}=input;
+ const {now,validUntil,windows=[],tasks=[],appointments=[],routines=[],checkins=[],delivered=[],snoozes={},preferences={},backup,busyPeriods=[]}=input;
  if(!finite(now)||!finite(validUntil)||validUntil<=now)return [];
  const end=Math.min(validUntil,now+30*DAY), ws=[...windows].sort((a,b)=>a.wakeAt-b.wakeAt), seenDays=new Set();
  for(const w of ws){if(!validDay(w.day)||seenDays.has(w.day)||!finite(w.wakeAt)||!finite(w.sleepAt)||w.sleepAt<=w.wakeAt||w.sleepAt-w.wakeAt>26*60*MIN)throw Error('Ongeldig wakker-venster');seenDays.add(w.day);}
@@ -57,7 +57,24 @@ function plan(input){
   if(at>=latest||at>end||!finite(at))return;
   if(!output.has(item.key))output.set(item.key,{...item,at,snoozed:hasSnooze,...(finite(latest)?{expiresAt:latest}:{})});
  }
+ const mind=preferences.mindfulness;
+ const blocked=[...busyPeriods,...appointments.filter(a=>!a.done&&!a.deleted&&!a.allDay&&finite(a.at)).map(a=>({startAt:a.at,endAt:finite(a.endAt)&&a.endAt>a.at?a.endAt:a.at+30*MIN}))].filter(b=>finite(b.startAt)&&finite(b.endAt)&&b.endAt>b.startAt).sort((a,b)=>a.startAt-b.startAt);
  for(const w of ws){
+  if(mind?.enabled===true){
+   const interval=Number.isInteger(mind.intervalHours)&&mind.intervalHours>=2&&mind.intervalHours<=5?mind.intervalHours:3;
+   const duration=[1,3,5,10,15].includes(mind.durationMinutes)?mind.durationMinutes:5;
+   for(let i=0;i<5;i++){
+    const slot=w.wakeAt+(30+i*interval*60)*MIN,limit=Math.min(w.sleepAt-30*MIN,slot+interval*60*MIN);
+    if(slot+duration*MIN>limit)break;
+    let at=slot;
+    if(mind.smart!==false)for(const b of blocked){if(at<b.endAt&&at+duration*MIN>b.startAt)at=b.endAt;}
+    if(at+duration*MIN>limit||at<now)continue;
+    const key='mindfulness:'+w.day+':'+i;
+    const requested=snoozes[key];
+    if(finite(requested)&&requested>at&&(requested+duration*MIN>limit||mind.smart!==false&&blocked.some(b=>requested<b.endAt&&requested+duration*MIN>b.startAt)))continue;
+    add({key,category:'mindfulness',day:w.day,at,title:'Even een moment voor jezelf',summary:duration+' minuten mindfulness',durationMinutes:duration},Math.min(limit-duration*MIN+1,at+30*MIN));
+   }
+  }
   const wake=w.wakeAt+15*MIN,check=w.sleepAt-120*MIN;
   if(wake<w.sleepAt)add({key:'daily:'+w.day,category:'daily',day:w.day,at:wake,title:'Jouw dagoverzicht'},w.sleepAt);
   if(!checked.has(w.day)&&check>=w.wakeAt)add({key:'checkin:'+w.day,category:'checkin',day:w.day,at:check,title:'Dagelijkse check-in'},w.sleepAt);
@@ -78,9 +95,15 @@ function plan(input){
  }
  for(const a of appointments){
   if(a.done||a.deleted||a.allDay||!finite(a.at)||a.at<=now)continue;
-  const offset=preferences.appointments?.leadMinutes??30;
-  if(!Number.isInteger(offset)||offset<0||offset>7*1440)throw Error('Ongeldige afspraakherinnering');
-  add({key:'appointment:'+component(a.id)+':'+component(a.occurrence),category:'appointments',targetId:a.id,occurrence:a.occurrence,title:String(a.title||'Afspraak').slice(0,180),at:a.at-offset*MIN},a.at+1,true);
+  const multiple=a.leadMinutesList??preferences.appointments?.leadMinutesList;
+  const offsets=Array.isArray(multiple)?[...new Set(multiple)].sort((a,b)=>b-a):[preferences.appointments?.leadMinutes??30];
+  if(offsets.length>8)throw Error('Te veel afspraakherinneringen');
+  for(const [i,offset] of offsets.entries()){
+   if(!Number.isInteger(offset)||offset<0||offset>7*1440)throw Error('Ongeldige afspraakherinnering');
+   const key='appointment:'+component(a.id)+':'+component(a.occurrence)+(Array.isArray(multiple)?':'+offset:'');
+   const expiry=Array.isArray(multiple)&&i+1<offsets.length?a.at-offsets[i+1]*MIN:a.at+1;
+   add({key,category:'appointments',targetId:a.id,occurrence:a.occurrence,title:String(a.title||'Afspraak').slice(0,180),at:a.at-offset*MIN,eventAt:a.at,leadMinutes:offset,location:String(a.location||'').slice(0,250)},expiry,!Array.isArray(multiple));
+  }
  }
  for(const r of routines){
   if(r.done||r.deleted||r.pending||!['wake','sleep'].includes(r.moment))continue;
@@ -91,8 +114,19 @@ function plan(input){
  if(backup){
   const reference=finite(backup.lastExportAt)?backup.lastExportAt:backup.enabledAt;
   if(finite(reference)&&reference<=now){
-   const due=reference+7*DAY,w=nextAwake(Math.max(now,due),15*MIN);
-   if(w)add({key:'backup:'+reference,category:'backup',at:w.at,title:'Tijd voor een back-up'},Infinity,true);
+   if(preferences.backup?.progressive===true){
+    const stages=[7,14,30],overdue=stages.filter(s=>reference+s*DAY<=now).pop();
+    for(const stage of stages){
+     if(reference+stage*DAY<=now&&stage!==overdue)continue;
+     const w=nextAwake(Math.max(now,reference+stage*DAY),15*MIN);if(!w)continue;
+     const key='backup:'+reference+':'+stage;
+     if(stage===7&&already.has('backup:'+reference))continue;
+     add({key,category:'backup',at:w.at,title:stage===7?'Tijd voor een back-up':stage===14?'Je back-up is twee weken oud':'Maak een nieuwe back-up',stage},w.sleepAt,true);
+    }
+   }else{
+    const due=reference+7*DAY,w=nextAwake(Math.max(now,due),15*MIN);
+    if(w)add({key:'backup:'+reference,category:'backup',at:w.at,title:'Tijd voor een back-up'},Infinity,true);
+   }
   }
  }
  return [...output.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));

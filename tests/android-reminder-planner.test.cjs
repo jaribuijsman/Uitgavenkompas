@@ -66,3 +66,33 @@ test('task overlap with sleeping is explicit; optional quiet policy moves to nex
 });
 
 test('a notified but unfinished task still counts in the single missed-task digest',()=>{const t={id:'a',occurrence:'1',title:'Open',at:ms(day+'T07:00:00+01:00')};const rows=plan(input({tasks:[t],delivered:['task:a:1']}));assert.equal(rows.find(r=>r.category==='missed').count,1);});
+
+test('mindfulness uses three-hour slots, moves around appointments and never piles up expired sessions',()=>{
+ const rows=plan(input({now:ms(day+'T09:00:00+01:00'),windows:[windowFor()],preferences:{mindfulness:{enabled:true}},appointments:[{id:'a',occurrence:'1',at:ms(day+'T12:25:00+01:00'),endAt:ms(day+'T13:15:00+01:00')}] })).filter(r=>r.category==='mindfulness');
+ assert.deepEqual(rows.map(r=>new Date(r.at).toISOString()),['2026-12-18T08:30:00.000Z','2026-12-18T12:15:00.000Z','2026-12-18T14:30:00.000Z','2026-12-18T17:30:00.000Z','2026-12-18T20:30:00.000Z']);
+ assert.ok(rows.every(r=>r.durationMinutes===5));
+ assert.equal(plan(input({now:ms(day+'T19:00:00+01:00'),windows:[windowFor()],preferences:{mindfulness:{enabled:true}}})).filter(r=>r.category==='mindfulness').length,1);
+});
+test('mindfulness skips sleep and configured busy periods and respects delivered identities',()=>{
+ const w={day,shift:'N',wakeAt:ms(day+'T15:00:00+01:00'),sleepAt:ms('2026-12-19T08:00:00+01:00')};
+ const opts={windows:[w],preferences:{mindfulness:{enabled:true}},busyPeriods:[{startAt:ms(day+'T18:00:00+01:00'),endAt:ms(day+'T22:00:00+01:00')}]};
+ const rows=plan(input(opts)).filter(r=>r.category==='mindfulness');
+ assert.equal(rows.length,4);assert.ok(rows.every(r=>r.at>=w.wakeAt&&r.at+5*60000<=w.sleepAt-30*60000));
+ assert.ok(!rows.some(r=>r.at>=opts.busyPeriods[0].startAt&&r.at<opts.busyPeriods[0].endAt));
+ assert.ok(!plan(input({...opts,delivered:[rows[0].key]})).some(r=>r.key===rows[0].key));
+});
+test('extended appointment reminders have separate stable identities without catching up missed offsets',()=>{
+ const a={id:'a',occurrence:'1',at:ms('2026-12-19T14:00:00+01:00'),title:'Afspraak',location:'Praktijk'};
+ const preferences={appointments:{leadMinutesList:[1440,30,5]}};
+ const rows=plan(input({appointments:[a],preferences})).filter(r=>r.category==='appointments');
+ assert.deepEqual(rows.map(r=>r.at),[a.at-1440*60000,a.at-30*60000,a.at-5*60000]);
+ assert.equal(new Set(rows.map(r=>r.key)).size,3);
+ assert.ok(rows.every(r=>r.eventAt===a.at&&r.location==='Praktijk'));
+ assert.equal(plan(input({now:a.at-10*60000,appointments:[a],preferences})).filter(r=>r.category==='appointments').length,1);
+});
+test('progressive backups emit only the most relevant overdue stage and future milestones',()=>{
+ const last=ms('2026-12-01T09:00:00+01:00');
+ const rows=plan(input({backup:{lastExportAt:last},preferences:{backup:{progressive:true}}})).filter(r=>r.category==='backup');
+ assert.deepEqual(rows.map(r=>r.stage),[14]);assert.equal(rows[0].at,ms(day+'T09:15:00+01:00'));
+ assert.equal(plan(input({backup:{lastExportAt:last},preferences:{backup:{progressive:true}},delivered:[rows[0].key]})).filter(r=>r.category==='backup').length,0);
+});
