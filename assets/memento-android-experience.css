@@ -203,3 +203,11 @@ html body #lifeApp[data-life-view=agenda] #memento-gcal-events .memento-event-ac
 html body #lifeApp[data-life-view=agenda] #memento-gcal-events .memento-unified-info strong{font-size:14px!important;line-height:1.3!important}
 html body #lifeApp[data-life-view=agenda] #memento-gcal-events .memento-unified-info small{font-size:12px!important;line-height:1.35!important}
 }
+
+/* Consistent active destination for screens reached through More.
+   Do not remove the keyboard focus-visible outline. */
+@media(max-width:800px){
+html body #mementoQuickNav button:not([aria-current=page]):not([data-current-section=true]):focus:not(:focus-visible){background:transparent!important;border-color:transparent!important}
+html body #mementoQuickNav button[data-current-section=true]{background:transparent!important;color:var(--mt-ink,#c7e3bc)!important;border-color:transparent!important}
+html body #mementoQuickNav button[data-current-section=true] svg{box-sizing:content-box;padding:3px 15px;background:var(--mt-active,#b4cdb9);color:var(--mt-active-ink,#14251b);border-radius:20px}
+}
