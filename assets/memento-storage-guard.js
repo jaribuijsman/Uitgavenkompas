@@ -9,12 +9,68 @@
   const JOURNAL = "memento_storage_pending_v1";
   const KEYS = Object.freeze({ finance: "uitgavenkompas_v1", life: "compass_life_preview_v1" });
   const BACKUPS = { finance: "uitgavenkompas_auto_backup_v1", life: "compass_life_preview_v1_vorige" };
+  const HISTORY_PREFIX = "memento_recovery_history_";
+  const HISTORY_LIMIT = 512 * 1024, HISTORY_DAYS = 7, HISTORY_COUNT = 3;
   const AUX = new Set(["memento_trash_pending_files_v1", "memento_assistant_undo_v1", "UK_DASHBOARD_PERIOD_MODE", "UK_DASHBOARD_SCOPE", "memento_card_theme_v1", "memento_forest_choice_v1"]);
   function create(host) {
     const storage = host.localStorage, expected = {};
     let owner = false, stopped = false, busy = null, release = null, reason = "Memento controleert het schrijfslot. Probeer zo opnieuw.", pending = null;
     const read = key => storage.getItem(key);
     const put = (key, value) => value === null ? storage.removeItem(key) : storage.setItem(key, value);
+    const now = () => host.Date?.now?.() ?? Date.now();
+    function history(domain) {
+      if (!Object.hasOwn(KEYS, domain)) throw new TypeError("Onbekend opslagdomein");
+      const raw = read(HISTORY_PREFIX + domain + "_v1");
+      if (raw === null) return [];
+      const rows = JSON.parse(raw);
+      if (!Array.isArray(rows) || rows.length > HISTORY_COUNT || rows.some(r => !r || typeof r.at !== "string" || !Number.isFinite(Date.parse(r.at)) || typeof r.raw !== "string"))
+        throw new Error("Lokale herstelpunten zijn niet leesbaar.");
+      const cutoff = now() - HISTORY_DAYS * 86400000;
+      return rows.filter(r => Date.parse(r.at) >= cutoff);
+    }
+    function rememberHistory(domain, raw) {
+      const rows = history(domain), at = new Date(now()).toISOString();
+      if (rows.some(r => r.at.slice(0, 10) === at.slice(0, 10))) return;
+      const next = [{ at, raw }, ...rows].slice(0, HISTORY_COUNT);
+      while (next.length && JSON.stringify(next).length > HISTORY_LIMIT) next.pop();
+      if (!next.length || next[0].raw !== raw) return;
+      storage.setItem(HISTORY_PREFIX + domain + "_v1", JSON.stringify(next));
+    }
+    // Only the exclusive writer may reconcile a journal. Never guess when
+    // stored values differ from both known versions; leave the evidence intact.
+    function recoverJournal(raw) {
+      const journal = JSON.parse(raw), entries = journal?.entries;
+      if (journal?.format !== "memento-pending-write" || journal.version !== 1 || !Array.isArray(entries) || entries.length < 2 || entries.length > 2 + AUX.size)
+        throw new Error("Onbekende herstelmarkering.");
+      const seen = new Set();
+      for (const e of entries) {
+        const domain = Object.keys(KEYS).find(d => KEYS[d] === e?.key);
+        if (!e || seen.has(e.key) || !(domain || AUX.has(e.key)) || (domain ? e.domain !== domain : e.domain !== undefined) ||
+            !["string", "object"].includes(typeof e.before) || !["string", "object"].includes(typeof e.after) ||
+            (e.before !== null && typeof e.before !== "string") || (e.after !== null && typeof e.after !== "string"))
+          throw new Error("Ongeldige herstelmarkering.");
+        seen.add(e.key);
+        if (domain) for (const value of [e.before,e.after]) if (value !== null) {
+          const parsed = JSON.parse(value);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Ongeldige herstelgegevens.");
+        }
+        const current = read(e.key);
+        if (current !== e.before && current !== e.after) throw new Error("Opslag verschilt van beide bekende versies.");
+      }
+      const allBefore = entries.every(e => read(e.key) === e.before);
+      const allAfter = entries.every(e => read(e.key) === e.after);
+      let changed = false;
+      if (!allBefore && !allAfter) {
+        for (const e of entries) {
+          const current = read(e.key);
+          if (current !== e.before && current !== e.after) throw new Error("Opslag is tijdens herstel gewijzigd.");
+          if (current !== e.before) { put(e.key,e.before); changed = true; }
+        }
+        if (!entries.every(e => read(e.key) === e.before)) throw new Error("Herstel kon niet worden gecontroleerd.");
+      }
+      storage.removeItem(JOURNAL);
+      return changed;
+    }
     function announce(message = reason) {
       const doc = host.document;
       if (!doc?.body) return;
@@ -111,6 +167,8 @@
       if (backups) for (const entry of entries) if (entry.domain && entry.before !== null && entry.before !== entry.after) {
         try { storage.setItem(BACKUPS[entry.domain], entry.before); }
         catch (_) { announce("De wijziging is opgeslagen, maar de vorige lokale herstelkopie kon niet worden bijgewerkt. Bewaar een volledige ZIP-back-up."); }
+        try { rememberHistory(entry.domain, entry.before); }
+        catch (_) { /* Optional, bounded history never blocks the primary write. */ }
       }
       return true;
     }
@@ -128,14 +186,27 @@
     try {
       for (const [domain, key] of Object.entries(KEYS)) expected[domain] = read(key);
       pending = read(JOURNAL);
-      if (pending !== null) {
-        stopped = true; reason = "Een eerdere opslagactie is onderbroken. Wijzigen is geblokkeerd; bewaar de herstelset voordat je gegevens herstelt."; settle(false);
-      } else if (host.isSecureContext !== true || typeof host.navigator?.locks?.request !== "function") {
+      if (host.isSecureContext !== true || typeof host.navigator?.locks?.request !== "function") {
         stopped = true; reason = "Deze browser biedt hier geen veilig schrijfslot. Memento is alleen-lezen. Gebruik een actuele browser via HTTPS; je gegevens zijn niet gewijzigd."; settle(false);
       } else {
         Promise.resolve(host.navigator.locks.request(LOCK, { mode: "exclusive", ifAvailable: true }, lock => {
           if (!lock || stopped) {
             reason = "Een ander Memento-tabblad heeft het schrijfslot. Dit tabblad is alleen-lezen. Sluit het andere tabblad en laad hier opnieuw; je invoer is nog niet opgeslagen.";
+            settle(false); announce(); return;
+          }
+          try {
+            pending = read(JOURNAL);
+            let changed = false;
+            if (pending !== null) { changed = recoverJournal(pending); pending = null; }
+            // App scripts may already have read the initial snapshot before
+            // the asynchronous lock arrived. Never enable writes on stale state.
+            if (changed || Object.entries(KEYS).some(([d,k]) => read(k) !== expected[d])) {
+              stopped = true; reason = "Opslag gecontroleerd en hersteld. Memento wordt opnieuw geladen.";
+              settle(false); announce(); host.location?.reload?.(); return;
+            }
+          } catch (_) {
+            stopped = true; reason = "Automatisch opslagherstel is niet veilig mogelijk. Wijzigen blijft geblokkeerd; bewaar de herstelset en je externe back-up.";
+            try { pending = read(JOURNAL); } catch {}
             settle(false); announce(); return;
           }
           owner = true; reason = "";
@@ -153,7 +224,7 @@
     host.document?.addEventListener?.("DOMContentLoaded", () => { if (!owner || stopped) announce(); });
     host.addEventListener?.("pagehide", close);
     host.addEventListener?.("pageshow", event => { if (event.persisted && stopped) announce(); });
-    return Object.freeze({ ready, snapshot, assertCurrent, beginOperation, endOperation, commit, close, show: announce,
+    return Object.freeze({ ready, snapshot, history, assertCurrent, beginOperation, endOperation, commit, close, show: announce,
       get writable() { return owner && !stopped && busy === null; }, get message() { return reason; } });
   }
   return { create, LOCK, JOURNAL, KEYS };
