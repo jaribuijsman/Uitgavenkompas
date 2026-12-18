@@ -22,7 +22,7 @@ public class MementoIntegration extends Plugin {
             JSONObject s=call.getObject("snapshot");
             if(s==null){call.reject("Snapshot ontbreekt");return;}
             String revision=MementoIntegrationStore.get(getContext()).publish(s);
-            MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());MementoMaintenanceWorker.ensure(getContext());
+            MementoNotificationScheduler.reconcile(getContext());MementoNotificationScheduler.refreshActiveRoutines(getContext());MementoWidgetProvider.refreshAll(getContext());MementoMaintenanceWorker.ensure(getContext());
             JSObject result=new JSObject();result.put("acceptedRevision",revision);call.resolve(result);
         }catch(Exception e){call.reject("Native gegevensprojectie niet opgeslagen");}
     }
@@ -39,7 +39,11 @@ public class MementoIntegration extends Plugin {
             r.put("preferences",store.preferences());r.put("history",store.history());r.put("delivered",store.delivered());r.put("snoozes",store.snoozes());
             JSONArray planned=new JSONArray();for(JSONObject item:MementoNotificationScheduler.eligible(getContext(),true))planned.put(item);
             r.put("planned",planned);r.put("permission",MementoNotificationScheduler.permitted(getContext()));r.put("exact",MementoNotificationScheduler.exact(getContext()));
-            r.put("actions",MementoIntegrationStore.get(getContext()).actions(false));call.resolve(r);
+            r.put("actions",MementoIntegrationStore.get(getContext()).actions(false));
+            JSONObject snapshot=MementoIntegrationStore.get(getContext()).snapshot();
+            android.os.PowerManager pm=(android.os.PowerManager)getContext().getSystemService(android.content.Context.POWER_SERVICE);
+            r.put("diagnostics",new JSONObject().put("snapshotAt",snapshot==null?0:snapshot.optLong("generatedAt")).put("snapshotUntil",snapshot==null?0:snapshot.optLong("validUntil")).put("batteryExempt",pm!=null&&pm.isIgnoringBatteryOptimizations(getContext().getPackageName())).put("weather",MementoWeather.status(getContext(),store.preferences())));
+            call.resolve(r);
         }catch(Exception e){call.reject("Notificatiegegevens niet beschikbaar");}
     }
     @PluginMethod public void updatePreferences(PluginCall call){
@@ -54,6 +58,9 @@ public class MementoIntegration extends Plugin {
     @PluginMethod public void openExactAlarmSettings(PluginCall call){
         try{if(Build.VERSION.SDK_INT>=31&&!MementoNotificationScheduler.exact(getContext()))getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getContext().getPackageName())));call.resolve();}
         catch(Exception e){call.reject("Instellingen niet beschikbaar");}
+    }
+    @PluginMethod public void openBatterySettings(PluginCall call){
+        try{getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));call.resolve();}catch(Exception e){call.reject("Batterij-instellingen niet beschikbaar");}
     }
     @PluginMethod public void openNotificationSettings(PluginCall call){
         try{getActivity().startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getContext().getPackageName()));call.resolve();}
@@ -72,6 +79,46 @@ public class MementoIntegration extends Plugin {
     }
     @PluginMethod public void clearHistory(PluginCall call){
         try{new MementoNotificationStore(getContext()).clearHistory();getNotificationState(call);}catch(Exception e){call.reject("Geschiedenis niet bijgewerkt");}
+    }
+    private android.media.MediaPlayer previewPlayer;
+    @PluginMethod public void previewSound(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            try{
+                if(previewPlayer!=null){previewPlayer.release();previewPlayer=null;}
+                String sound=call.getString("sound","silent");
+                if(!java.util.Arrays.asList("cashmere","prism","forest","memento","android","silent").contains(sound))throw new IllegalArgumentException("Invalid sound");
+                Uri uri=MementoNotificationScheduler.soundUri(getContext(),sound);
+                if(uri!=null){previewPlayer=android.media.MediaPlayer.create(getContext(),uri);if(previewPlayer==null)throw new IllegalStateException("Audio unavailable");previewPlayer.setOnCompletionListener(mp->{if(previewPlayer==mp)previewPlayer=null;mp.release();});previewPlayer.start();}
+                call.resolve();
+            }catch(Exception e){call.reject("Geluid niet beschikbaar");}
+        });
+    }
+    @PluginMethod public void getMindfulnessState(PluginCall call){
+        try{call.resolve(new JSObject(MementoMindfulnessStore.state(getContext()).toString()));}catch(Exception e){call.reject("Meditatiegegevens niet leesbaar");}
+    }
+    @PluginMethod public void startMindfulness(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            JSONObject session=null;
+            try{
+                if(getActivity().isFinishing()||!getActivity().hasWindowFocus())throw new IllegalStateException("App not visible");
+                String generation=call.getString("generation");
+                JSONObject projection=MementoIntegrationStore.get(getContext()).snapshot();
+                if(projection!=null&&!projection.optString("generation").equals(generation))throw new IllegalStateException("Generation changed");
+                MementoMindfulnessStore.state(getContext());
+                session=MementoMindfulnessStore.begin(getContext(),generation,call.getInt("minutes",5),call.getString("technique","focus"),call.getString("audio","silent"),call.getInt("before"));
+                Intent intent=new Intent(getContext(),MementoMindfulnessService.class).putExtra("id",session.getString("id"));
+                if(Build.VERSION.SDK_INT>=26)getActivity().startForegroundService(intent);else getActivity().startService(intent);
+                call.resolve(new JSObject(session.toString()));
+            }catch(Exception e){if(session!=null)try{MementoMindfulnessStore.cancel(getContext(),session.optString("id"));}catch(Exception ignored){}call.reject("Meditatie kon niet starten");}
+        });
+    }
+    @PluginMethod public void stopMindfulness(PluginCall call){
+        try{JSONObject a=MementoMindfulnessStore.active(getContext());if(a!=null){String id=a.getString("id");MementoMindfulnessStore.cancel(getContext(),id);getContext().stopService(new Intent(getContext(),MementoMindfulnessService.class));}call.resolve();}
+        catch(Exception e){call.reject("Meditatie kon niet stoppen");}
+    }
+    @PluginMethod public void acknowledgeMindfulness(PluginCall call){
+        try{String id=call.getString("id");if(id==null||id.isEmpty())throw new IllegalArgumentException();MementoMindfulnessStore.acknowledge(getContext(),id);call.resolve();}
+        catch(Exception e){call.reject("Sessie niet bevestigd");}
     }
     @PluginMethod public void peekRoute(PluginCall call){
         getActivity().runOnUiThread(()->{

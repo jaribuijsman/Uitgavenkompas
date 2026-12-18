@@ -29,10 +29,10 @@ final class MementoNotificationStore {
     void preferences(JSONObject value) throws JSONException {
         if(value.toString().length()>32768||!(value.opt("enabled") instanceof Boolean)||!(value.opt("publicVisibility") instanceof Boolean))throw new JSONException("Invalid notification preferences");
         JSONObject cats=value.getJSONObject("categories");
-        for(String category:new String[]{"daily","tasks","appointments","routines","checkin","backup","updates"}){
+        for(String category:new String[]{"daily","tasks","appointments","routines","checkin","backup","updates","mindfulness"}){
             JSONObject c=cats.optJSONObject(category);if(c==null)continue;
             String sound=c.optString("sound","default");
-            if(!"default".equals(sound)&&!"silent".equals(sound)&&!"android".equals(sound)&&!"memento".equals(sound))throw new JSONException("Invalid sound");
+            if(!"default".equals(sound)&&!"silent".equals(sound)&&!"android".equals(sound)&&!"memento".equals(sound)&&!"forest".equals(sound)&&!"cashmere".equals(sound)&&!"prism".equals(sound))throw new JSONException("Invalid sound");
             if(c.has("enabled")&&!(c.opt("enabled") instanceof Boolean))throw new JSONException("Invalid category");
             if(c.has("vibrate")&&!(c.opt("vibrate") instanceof Boolean))throw new JSONException("Invalid vibration");
         }
@@ -93,6 +93,7 @@ final class MementoNotificationStore {
     JSONObject lastItem(String key) throws JSONException{
         try(Cursor c=db.rawQuery("SELECT payload FROM notification_items WHERE key=?",new String[]{key})){return c.moveToFirst()?new JSONObject(c.getString(0)):null;}
     }
+    void clearSnooze(String key){db.delete("notification_snooze","key=?",new String[]{key});}
     void snooze(String key,long at){
         ContentValues v=new ContentValues();v.put("key",key);v.put("at",at);db.insertWithOnConflict("notification_snooze",null,v,SQLiteDatabase.CONFLICT_REPLACE);
     }

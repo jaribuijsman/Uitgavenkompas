@@ -12,10 +12,12 @@ if(!s.includes('android.intent.action.SEND')){
 }
 if(!s.includes('android.permission.ACCESS_NETWORK_STATE'))s=s.replace('</manifest>','<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n</manifest>');
 s=s.replace(/android:icon="[^"]+"/,'android:icon="@drawable/memento_app_icon"').replace(/android:roundIcon="[^"]+"/,'android:roundIcon="@drawable/memento_app_icon"');
-for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM','VIBRATE']){
+for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM','VIBRATE','FOREGROUND_SERVICE','FOREGROUND_SERVICE_SPECIAL_USE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','WAKE_LOCK']){
  if(!s.includes('android.permission.'+permission))s=s.replace('</manifest>','<uses-permission android:name="android.permission.'+permission+'"/>\n</manifest>');
 }
 if(!s.includes('.MementoNotificationReceiver'))s=s.replace('</application>','<receiver android:name=".MementoNotificationReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/></intent-filter></receiver>\n</application>');
+if(!s.includes('.MementoMindfulnessService'))s=s.replace('</application>','<service android:name=".MementoMindfulnessService" android:exported="false" android:foregroundServiceType="specialUse|mediaPlayback"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started bounded offline meditation countdown"/></service>\n</application>');
+if(!s.includes('android.intent.action.TTS_SERVICE'))s=s.replace('</manifest>','<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n</manifest>');
 fs.writeFileSync(p,s);
 fs.mkdirSync('android/app/src/main/res/xml',{recursive:true});
 fs.writeFileSync('android/app/src/main/res/xml/memento_update_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="memento-updates/" /></paths>');
@@ -48,6 +50,9 @@ wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wa
 for(let i=0;i<count;i++){const t=i/rate,note=t<.16?523.251:659.255,u=t<.16?t:t-.16,env=Math.min(1,u/.018)*Math.exp(-u*21)*Math.min(1,(.34-t)/.03);wav.writeInt16LE(Math.round(2300*env*Math.sin(2*Math.PI*note*u)),44+i*2);}
 fs.writeFileSync(res+'/raw/memento_notification.wav',wav);
 
+const signatureSounds={cashmere:'fa81616f928a23518e4d5091e63ef28e13fc5dd839c0303ea04d18b4d4b532d8',prism:'d4dd702323b7fd342551dff3d7dc72d5f1589dc3a2c0fd6925a1dc7d4ba86b00'};
+for(const [name,sha] of Object.entries(signatureSounds)){const src='native/audio/memento_'+name+'.wav';const bytes=fs.readFileSync(src);if(require('node:crypto').createHash('sha256').update(bytes).digest('hex')!==sha)throw Error('Signature sound changed: '+name);fs.copyFileSync(src,res+'/raw/memento_'+name+'.wav');}
+require('./generate-android-forest.cjs').writeForest(res+'/raw');
 require('./configure-android-widgets.cjs');
 
 // WorkManager is used for inexact widget maintenance and daily release metadata checks.

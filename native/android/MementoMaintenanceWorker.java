@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 
 /** Inexact background maintenance and public GitHub release metadata check. */
 public class MementoMaintenanceWorker extends Worker {
-    private static final String MAINTENANCE="memento-widget-maintenance-v1",UPDATES="memento-release-check-v1";
+    private static final String MAINTENANCE="memento-widget-maintenance-v1",UPDATES="memento-release-check-v1",WEATHER="memento-weather-v1";
     private static final Pattern VERSION=Pattern.compile("[0-9]+\\.[0-9]+\\.[0-9]+");
     public MementoMaintenanceWorker(@NonNull Context c,@NonNull WorkerParameters p){super(c,p);}
     static void ensure(Context c){
@@ -36,12 +36,15 @@ public class MementoMaintenanceWorker extends Worker {
             else wm.cancelUniqueWork(MAINTENANCE);
             if(MementoNotificationScheduler.enabled(p,"updates"))wm.enqueueUniquePeriodicWork(UPDATES,ExistingPeriodicWorkPolicy.KEEP,new PeriodicWorkRequest.Builder(MementoMaintenanceWorker.class,1,TimeUnit.DAYS).setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).addTag(UPDATES).build());
             else wm.cancelUniqueWork(UPDATES);
+            JSONObject daily=p.optJSONObject("categories")==null?null:p.optJSONObject("categories").optJSONObject("daily");
+            if(MementoNotificationScheduler.enabled(p,"daily")&&daily!=null&&!daily.optString("weatherCity").trim().isEmpty())wm.enqueueUniquePeriodicWork(WEATHER,ExistingPeriodicWorkPolicy.KEEP,new PeriodicWorkRequest.Builder(MementoMaintenanceWorker.class,6,TimeUnit.HOURS).setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).addTag(WEATHER).build());else wm.cancelUniqueWork(WEATHER);
         }catch(Exception ignored){}
     }
     @NonNull @Override public Result doWork(){
         Context c=getApplicationContext();
         try{
             if(getTags().contains(UPDATES))checkUpdates(c);
+            else if(getTags().contains(WEATHER))MementoWeather.refresh(c,new MementoNotificationStore(c).preferences());
             else {MementoNotificationScheduler.reconcile(c);MementoWidgetProvider.refreshAll(c);new MementoNotificationStore(c).prune();}
             return Result.success();
         }catch(Exception e){return Result.retry();}
@@ -65,7 +68,7 @@ public class MementoMaintenanceWorker extends Worker {
             try(InputStream in=conn.getInputStream()){for(int n;(n=in.read(buffer))!=-1;){if(bytes.size()+n>2097152)return;bytes.write(buffer,0,n);}}
             releases=new JSONArray(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
         }finally{conn.disconnect();}
-        String best=installed;
+        String best=installed,highlights="";
         for(int i=0;i<releases.length();i++){
             JSONObject r=releases.optJSONObject(i);if(r==null||r.optBoolean("draft")||r.optBoolean("prerelease"))continue;
             String tag=r.optString("tag_name");if(!tag.startsWith("android-v"))continue;String v=tag.substring(9);if(!newer(v,best))continue;
@@ -75,13 +78,13 @@ public class MementoMaintenanceWorker extends Worker {
                 if("Memento-release.apk".equals(name)&&a.optString("browser_download_url").equals(root+name))apk=true;
                 if("Memento-release.apk.sha256".equals(name)&&a.optString("browser_download_url").equals(root+name))checksum=true;
             }
-            if(apk&&checksum)best=v;
+            if(apk&&checksum){best=v;String body=r.optString("body","").replaceAll("[#*`]+","").trim();highlights=body.substring(0,Math.min(300,body.length()));}
         }
         if(!newer(best,installed))return;
         String key="update:"+best;if(store.seenBefore(key))return;
         long at=System.currentTimeMillis();String title="Memento "+best+" beschikbaar";
         if(!store.reserve(key,at,"updates",title))return;
-        JSONObject item=new JSONObject();item.put("key",key);item.put("category","updates");item.put("title",title);item.put("summary","Open het Updatecentrum om de ondertekende APK te controleren en installeren.");item.put("at",at);
+        JSONObject item=new JSONObject();item.put("key",key);item.put("category","updates");item.put("title",title);item.put("summary",(highlights.isEmpty()?"":highlights+"\n")+"Open het Updatecentrum om de ondertekende APK te controleren en installeren.");item.put("at",at);
         try{MementoNotificationScheduler.post(c,item,false);store.status(key,at,"posted");}catch(Exception e){store.status(key,at,"failed");}
     }
 }

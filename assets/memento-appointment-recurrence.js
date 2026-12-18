@@ -28,9 +28,11 @@ function resolve(items,id){
  if(!series||!series.recurrence||series.recurrence==='none'||(!repeatsOn(series,key)&&!Object.hasOwn(series.exceptions||{},key)))return null;
  const event=occurrence(series,key);return event?{series,event,key}:null;
 }
+function validateReminderMinutes(a){if(!Array.isArray(a)||a.length>8||a.some(n=>!Number.isInteger(n)||n<0||n>10080))throw Error('Ongeldige afspraakherinneringen.');}
 function validate(a){
  if(a.recurrence!==undefined&&!rules.includes(a.recurrence))throw Error('Ongeldige afspraakherhaling.');
  if(a.recurrence&&a.recurrence!=='none'&&!validDate(a.date))throw Error('Ongeldige begindatum voor afspraakherhaling.');
+ if(a.nativeReminderMinutes!==undefined)validateReminderMinutes(a.nativeReminderMinutes);
  if(a.exceptions===undefined)return;
  if(!a.exceptions||typeof a.exceptions!=='object'||Array.isArray(a.exceptions))throw Error('Ongeldige afspraakuitzonderingen.');
  for(const [key,x] of Object.entries(a.exceptions)){
@@ -41,7 +43,8 @@ function validate(a){
   for(const f of ['allDay','done'])if(x[f]!==undefined&&typeof x[f]!=='boolean')throw Error('Ongeldige uitzonderingsstatus.');
   for(const f of ['time','endTime'])if(x[f]!==undefined&&x[f]!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(x[f]))throw Error('Ongeldige uitzonderingstijd.');
   for(const f of ['completedAt','notes','location'])if(x[f]!==undefined&&typeof x[f]!=='string')throw Error('Ongeldige uitzonderingstekst.');
-  if(Object.keys(x).some(k=>!['cancelled','date','title','allDay','done','time','endTime','completedAt','notes','location'].includes(k)))throw Error('Onbekend uitzonderingsveld.');
+  if(x.nativeReminderMinutes!==undefined)validateReminderMinutes(x.nativeReminderMinutes);
+  if(Object.keys(x).some(k=>!['cancelled','date','title','allDay','done','time','endTime','completedAt','notes','location','nativeReminderMinutes'].includes(k)))throw Error('Onbekend uitzonderingsveld.');
  }
 }
 return {rules,validDate,repeatsOn,forDay,resolve,validate};
