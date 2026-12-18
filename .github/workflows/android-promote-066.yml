@@ -5,12 +5,15 @@ on:
     paths: ['.github/workflows/android-promote-066.yml']
 permissions:
   contents: write
-  actions: write
+  actions: read
 concurrency:
   group: memento-promote-066
   cancel-in-progress: false
 jobs:
   publish:
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -21,6 +24,7 @@ jobs:
       REDUNDANT_RUN: '50259130062'
       TAG: android-v0.6.6
     steps:
+      - uses: actions/checkout@v4
       - name: Verify completed QA and identical source
         run: |
           set -euo pipefail
@@ -65,10 +69,3 @@ jobs:
             gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "Memento Android 0.6.6" --notes "Native Android Experience. Promoted the already signed APK from successful QA run 50257568717; the source tree is identical. Install over existing Memento; do not uninstall."
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq 'if .isDraft==false and any(.assets[]; .name=="Memento-release.apk") then "Published APK confirmed" else error("APK unavailable") end'
-      - name: Stop redundant release workflow after publication
-        run: |
-          set -euo pipefail
-          STATUS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REDUNDANT_RUN" --jq .status)"
-          if [[ "$STATUS" != completed ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$REDUNDANT_RUN/cancel" || echo "::warning::Redundant run may already have completed."
-          fi
