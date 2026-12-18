@@ -1,16 +1,95 @@
 name: Memento Android preview
+run-name: ${{ startsWith(github.event.head_commit.message, 'Release Android ') && 'Android release' || (startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate') && 'Android candidate' || 'Android quick' }} · ${{ github.ref_name }}
 on:
   push:
-    branches: [feature/android-apk, feature/android-066]
+    branches: ['feature/android-*']
+    paths:
+      - 'assets/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'android/**'
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'package*.json'
+      - 'capacitor.config.*'
+      - 'playwright.config.*'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Quick checks or full release-candidate validation
+        type: choice
+        options: [quick, candidate]
+        default: quick
 concurrency:
-  group: memento-android-${{ github.ref }}
-  cancel-in-progress: true
+  group: memento-android-v2-${{ github.ref }}-${{ startsWith(github.event.head_commit.message, 'Release Android ') && 'release' || (startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate') && 'candidate' || 'quick' }}
+  cancel-in-progress: ${{ !startsWith(github.event.head_commit.message, 'Release Android ') }}
 permissions:
   contents: read
   actions: read
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+      release: ${{ steps.route.outputs.release }}
+      source_run: ${{ steps.route.outputs.source_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose quick, full or verified promotion
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.ref == 'refs/heads/feature/android-apk' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ') }}
+          CANDIDATE: ${{ startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          if [[ "$RELEASE" != true ]]; then
+            if [[ "$CANDIDATE" == true ]]; then echo "mode=full" >> "$GITHUB_OUTPUT"; else echo "mode=quick" >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
+          TREE="$(git rev-parse 'HEAD^{tree}')"
+          # Only completed candidate runs of this workflow, in this repository.
+          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?status=success&per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv' || true)"
+          while IFS=$'\t' read -r ID SHA BRANCH REPO; do
+            [[ "$ID" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ && "$BRANCH" == feature/android-* && "$REPO" == "$GITHUB_REPOSITORY" ]] || continue
+            CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$SHA" --jq '.tree.sha' 2>/dev/null)" || continue
+            [[ "$TREE" == "$CANDIDATE_TREE" ]] || continue
+            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")" || continue
+            jq -e '[.jobs[] | select(.conclusion=="success") | .name] as $ok | ["preview","browser-qa","native-qa"] | all(. as $name | $ok | index($name)!=null)' <<< "$JOBS" >/dev/null || continue
+            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")" || continue
+            jq -e 'any(.artifacts[]; .name=="memento-android-release" and .expired==false)' <<< "$ARTIFACTS" >/dev/null || continue
+            echo "mode=reuse" >> "$GITHUB_OUTPUT"
+            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
+            echo "Reusing fully validated signed APK from run $ID (identical Git tree $TREE)."
+            exit 0
+          done <<< "$RUNS"
+          echo "mode=full" >> "$GITHUB_OUTPUT"
+          echo "No identical, successful candidate with a retained APK; running full QA."
+
+  quick:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'quick' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate code and backup compatibility
+        run: |
+          for f in assets/memento-android-{updates,security,experience}.js assets/memento-{finance-app,life-app,backup,storage-guard,unified-nav}.js scripts/*.cjs tests/*.cjs; do node --check "$f" || exit 1; done
+          npm run test:migration
+          npm run build:web
+          node --test tests/android-bundle.test.cjs
+
   preview:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'full' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -43,41 +122,21 @@ jobs:
           test -x "$MANAGER"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          "$MANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          if [[ ! -x "$SDK/platform-tools/adb" || ! -f "$SDK/platforms/android-35/android.jar" || ! -x "$SDK/build-tools/35.0.0/apksigner" ]]; then
+            "$MANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-memento-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-memento-npm-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Prepare local web bundle
         run: npm run build:web
       - name: Validate bundled Android assets
         run: node --test tests/android-bundle.test.cjs
-      - name: Install browser QA runner
-        run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Mobile browser regression audit
-        run: npx playwright test
-      - name: Download visual reference
-        uses: actions/download-artifact@v4
-        with:
-          name: memento-mobile-qa
-          path: visual-reference/
-          github-token: ${{ github.token }}
-          run-id: 50062146704
-      - name: Compare visual reference
-        run: |
-          npm install --no-save --package-lock=false pngjs@7.0.0 pixelmatch@5.3.0
-          node scripts/compare-android-visuals.cjs visual-reference test-results visual-diffs
-      - name: Upload visual QA evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: memento-mobile-qa
-          path: |
-            playwright-report/
-            test-results/
-            visual-diffs/
-          if-no-files-found: warn
-          retention-days: 14
       - name: Generate Android project
         run: |
           if [ ! -d android ]; then npx cap add android; fi
@@ -87,6 +146,9 @@ jobs:
       - name: Set Android version
         run: |
           node -e 'const fs=require("fs"),p="android/app/build.gradle",s=fs.readFileSync(p,"utf8"),v=require("./package.json").version,c=Number(process.env.GITHUB_RUN_NUMBER)+1;if(!/versionCode\s+\d+/.test(s)||!/versionName\s+"[^"]+"/.test(s))throw Error("Missing Gradle version fields");fs.writeFileSync(p,s.replace(/versionCode\s+\d+/,"versionCode "+c).replace(/versionName\s+"[^"]+"/,"versionName "+JSON.stringify(v)))'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Build debug APK
         working-directory: android
         run: bash gradlew assembleDebug --no-daemon
@@ -132,13 +194,79 @@ jobs:
           "$TOOLS/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/memento-aligned.apk"
           "$TOOLS/apksigner" sign --ks "$KEYFILE" --ks-key-alias memento --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out Memento-release.apk "$RUNNER_TEMP/memento-aligned.apk"
           "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+      - name: Record signed candidate provenance
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          git rev-parse 'HEAD^{tree}' > candidate-tree.txt
+          node -p "require('./package.json').version" > candidate-version.txt
+          sha256sum Memento-release.apk > Memento-release.apk.sha256
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.enabled == 'true'
         with:
           name: memento-android-release
-          path: Memento-release.apk
+          path: |
+            Memento-release.apk
+            Memento-release.apk.sha256
+            candidate-tree.txt
+            candidate-version.txt
           if-no-files-found: error
           retention-days: 30
+
+  browser-qa:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-memento-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-memento-npm-
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Mobile browser regression audit
+        run: npx playwright test
+      - name: Download visual reference
+        id: reference
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: memento-mobile-qa
+          path: visual-reference/
+          github-token: ${{ github.token }}
+          run-id: 50062146704
+      - name: Compare visual reference
+        if: steps.reference.outcome == 'success'
+        run: |
+          npm install --no-save --package-lock=false pngjs@7.0.0 pixelmatch@5.3.0
+          node scripts/compare-android-visuals.cjs visual-reference test-results visual-diffs
+      - name: Report unavailable reference
+        if: steps.reference.outcome != 'success'
+        run: echo '::warning::Visual reference expired or unavailable; current screenshots and layout tests are retained.'
+      - name: Upload visual QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memento-mobile-qa
+          path: |
+            playwright-report/
+            test-results/
+            visual-diffs/
+          if-no-files-found: warn
+          retention-days: 14
 
   native-qa:
     needs: preview
@@ -177,16 +305,33 @@ jobs:
           retention-days: 14
 
   publish:
-    needs: [preview, native-qa]
-    if: github.ref == 'refs/heads/feature/android-apk' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')
-    runs-on: ubuntu-latest
+    needs: [plan, preview, browser-qa, native-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: memento-android-release
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
+      - name: Verify identical source and signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat candidate-tree.txt)" = "$(git rev-parse 'HEAD^{tree}')"
+          test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
+          sha256sum -c Memento-release.apk.sha256
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$TOOLS/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
+          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+          "$TOOLS/aapt" dump badging Memento-release.apk > "$RUNNER_TEMP/memento-badging.txt"
+          VERSION="$(cat candidate-version.txt)"
+          grep -F "package: name='nl.memento.personal'" "$RUNNER_TEMP/memento-badging.txt"
+          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/memento-badging.txt"
       - name: Publish signed Android APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -200,5 +345,18 @@ jobs:
             echo "Release already exists; refusing to replace published APK"
             exit 0
           fi
-          sha256sum Memento-release.apk > Memento-release.apk.sha256
+          # Refuse stale candidate versions or non-monotonic Android update codes.
+          PREVIOUS="$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [[ -n "$PREVIOUS" ]]; then
+            [[ "$(printf '%s\n%s\n' "$PREVIOUS" "$TAG" | sort -V | tail -1)" == "$TAG" ]] || { echo "::error::Release version is older than $PREVIOUS"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/previous"
+            gh release download "$PREVIOUS" --pattern Memento-release.apk --dir "$RUNNER_TEMP/previous"
+            TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+            OLD="$("$TOOLS/aapt" dump badging "$RUNNER_TEMP/previous/Memento-release.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
+            NEW="$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/memento-badging.txt")"
+            [[ "$OLD" =~ ^[0-9]+$ && "$NEW" =~ ^[0-9]+$ && "$NEW" -gt "$OLD" ]] || { echo "::error::Candidate versionCode must exceed $PREVIOUS; build a fresh candidate."; exit 1; }
+            CERT_OLD="$("$TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/previous/Memento-release.apk" | grep 'certificate SHA-256 digest:')"
+            CERT_NEW="$("$TOOLS/apksigner" verify --print-certs Memento-release.apk | grep 'certificate SHA-256 digest:')"
+            [[ "$CERT_OLD" == "$CERT_NEW" ]] || { echo "::error::Signing certificate changed"; exit 1; }
+          fi
           gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "$GITHUB_SHA" --title "Memento Android $VERSION" --notes "Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
