@@ -44,7 +44,23 @@ async function main(){
  await evaluate("document.querySelector('#mementoNotificationCenter [data-nc-tab=settings]').click()");
  await until(()=>evaluate("!!document.querySelector('#mementoNotificationCenter [data-nc-settings]')"),'Notification preferences missing');
  screenshot('native-notification-settings');
+ assert.equal(await evaluate("Array.from(document.querySelector('[name=tasks_sound]').options).some(x=>x.value==='cashmere')&&Array.from(document.querySelector('[name=tasks_sound]').options).some(x=>x.value==='prism')"),true);
+ await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'cashmere'})");
+ await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'prism'})");
+ await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'forest'})");
+ await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'silent'})");
  await evaluate("document.querySelector('#mementoNotificationCenter').close()");
+ await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
+ await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]')"),'Mindfulness view not available');
+ await evaluate("document.querySelector('[data-mind-duration]').value='1';document.querySelector('[data-mind-duration]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-mind-start]').click()");
+ await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');
+ screenshot('native-mindfulness');
+ // Real elapsed minute in the native foreground service, while the WebView is backgrounded.
+ adb('shell','input','keyevent','KEYCODE_HOME');await delay(65000);launch();await ready();await dismiss();
+ await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
+ assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
+ await evaluate("document.querySelector('#mementoMindfulness[open]')?.close()");
+ console.log('Native mindfulness QA: selected sound preview, one real background session and idempotent guarded receipt');
  const providerDump=adb('shell','dumpsys','appwidget')+' '+adb('shell','dumpsys','package',pkg);
  for(const type of ['Day','Agenda','Quick','Quality','Finance','Routines'])assert.ok(providerDump.includes('MementoWidgetProvider$'+type),'Widget provider missing: '+type);
  console.log('Native integration QA: snapshot, atomic action receipt and retry, notification permission and delivery, settings, six widget providers');

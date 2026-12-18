@@ -867,10 +867,10 @@ window.MementoNativeFinanceBridge={
   const mode=state.settings.periodModeDefault==='month'?'month':'salary',key=mode==='salary'?salaryKeyToday():monthKey(new Date());
   const range=periodCore.range({mode,key,payday:state.settings.payday,dates:confirmedSalaryDates(),today:dateNow()});
   const record=mode==='salary'?state.salaryBudgets?.[key]?.[scope]:state.budgetMonths?.[key]?.[scope]||(scope==='all'?{total:state.totalBudget}:null);
-  const total=Number(record?.total);if(!Number.isFinite(total)||total<=0)return null;
+  const total=Number(record?.total);
   const spent=range.observedEnd?sum(state.transactions.filter(t=>t.date>=range.start&&t.date<=range.observedEnd&&transactionMatchesAccountFilter(t,scope)),txExpenseAmount):0;
   const nextSalary=confirmedSalaryDates().find(d=>d>dateNow())||null;
-  return {remaining:total-spent,total,spent,scope:scope==='all'?'Alle rekeningen':scope==='joint'?'Gezamenlijk':'Persoonlijk',nextSalary};
+  return {remaining:Number.isFinite(total)&&total>0?total-spent:null,total:Number.isFinite(total)&&total>0?total:null,spent,scope:scope==='all'?'Alle rekeningen':scope==='joint'?'Gezamenlijk':'Persoonlijk',nextSalary};
  },
  openExpense:()=>{if(financeStorageBlocked||demoStateBackup!==null||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;if(window.MementoNavigation?.setArea('finance')!==true)return false;transactionModal(null,{type:'expense'});return true;}
 };

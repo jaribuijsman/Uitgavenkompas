@@ -130,6 +130,19 @@ final class MementoNotificationScheduler {
             }
         }catch(Exception ignored){}finally{reconcile(c);}
     }
+    static void refreshActiveRoutines(Context c){
+        if(!permitted(c))return;
+        try{
+            JSONObject snapshot=MementoIntegrationStore.get(c).snapshot();NotificationManager n=c.getSystemService(NotificationManager.class);MementoNotificationStore store=new MementoNotificationStore(c);
+            if(n==null||Build.VERSION.SDK_INT<23)return;
+            for(android.service.notification.StatusBarNotification active:n.getActiveNotifications()){
+                String key=active.getTag();if(key==null||!key.startsWith("routine:"))continue;
+                JSONObject item=store.lastItem(key);
+                if(item==null||!current(snapshot,System.currentTimeMillis())||!snapshot.optString("generation").equals(item.optString("generation"))||!enabled(store.preferences(),"routines")||routine(snapshot,item)==null){n.cancel(key,700);continue;}
+                item.put("refresh",true);post(c,item,false);
+            }
+        }catch(Exception ignored){}
+    }
     private static PendingIntent open(Context c,String key,String route){
         Intent i=new Intent(c,MainActivity.class).setAction("nl.memento.personal.OPEN_INTEGRATION").setData(new Uri.Builder().scheme("memento").authority("notification").appendPath(key).appendPath(route).build()).putExtra("mementoRoute",route).putExtra("mementoKey",key).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
@@ -168,8 +181,9 @@ final class MementoNotificationScheduler {
         JSONObject routine=routine(snapshot,item);if(routine==null)return;
         JSONArray steps=routine.getJSONArray("steps");int[] count=routineProgress(snapshot,item,actions);
         boolean finished=count[1]>0&&count[0]==count[1];String title=finished?"Goed gedaan!":item.optString("title");
-        String status=count[0]+" van "+count[1]+" afgerond"+(finished?" · synchroniseert bij openen":"");
-        b.setContentTitle(title).setContentText(status).setOnlyAlertOnce(!item.optBoolean("extra")||update).setProgress(count[1],count[0],false).setAutoCancel(false);
+        boolean hasPending=false;for(int j=0;j<steps.length();j++)if(!steps.getJSONObject(j).optBoolean("done")&&stepDone(item,steps.getJSONObject(j),actions))hasPending=true;
+        String status=count[0]+" van "+count[1]+" afgerond"+(hasPending?" · ↻":"");
+        b.setContentTitle(title).setContentText(status).setOnlyAlertOnce(!item.optBoolean("extra")||update).setProgress(count[1],count[0],false).setAutoCancel(finished);
         if(update||finished)b.setDefaults(0).setSound(null).setVibrate(null);
         android.widget.RemoteViews big=new android.widget.RemoteViews(c.getPackageName(),R.layout.memento_notification_checklist);
         big.setTextViewText(R.id.mnc_title,title);big.setTextViewText(R.id.mnc_status,status);
@@ -216,6 +230,7 @@ final class MementoNotificationScheduler {
         String id=channel(c,prefs,cat,item.optBoolean("important"));NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,id):new Notification.Builder(c);
         String description=test?"Zo ziet je Memento-melding eruit.":"missed".equals(cat)?item.optInt("count")+" geplande taken staan nog open.":item.optString("summary",label(cat));
+        if(!test&&"daily".equals(cat)&&!item.optBoolean("evening")){String weather=MementoWeather.label(c,prefs,item.optString("day"));if(!weather.isEmpty())description+="\n"+weather;}
         b.setSmallIcon(R.drawable.memento_notification_icon).setColor(accent(cat,item)).setContentTitle(title).setContentText(description)
           .setStyle(new Notification.BigTextStyle().bigText(description))
           .setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(prefs.optBoolean("publicVisibility",true)?Notification.VISIBILITY_PUBLIC:Notification.VISIBILITY_PRIVATE)
@@ -225,10 +240,16 @@ final class MementoNotificationScheduler {
             if("tasks".equals(cat)&&item.has("targetId")){Notification.Action.Builder done=new Notification.Action.Builder(0,"Afronden",complete(c,item));if(Build.VERSION.SDK_INT>=31)done.setAuthenticationRequired(true);b.addAction(done.build());}
             if(!"updates".equals(cat)&&!"backup".equals(cat))b.addAction(new Notification.Action.Builder(0,"Uitstellen",open(c,key,"snooze")).build());
             if("mindfulness".equals(cat)||"checkin".equals(cat))b.addAction(new Notification.Action.Builder(0,"Overslaan",skip(c,item)).build());
-            if("appointments".equals(cat)&&!item.optString("location").isEmpty()){Intent routeIntent=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(item.optString("location"))));PendingIntent map=PendingIntent.getActivity(c,key.hashCode(),routeIntent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.addAction(new Notification.Action.Builder(0,"Route",map).build());}
+            if("appointments".equals(cat)&&!item.optString("location").isEmpty()){
+                Intent routeIntent=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(item.optString("location"))));
+                PendingIntent map=PendingIntent.getActivity(c,key.hashCode(),routeIntent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.addAction(new Notification.Action.Builder(0,"Route",map).build());
+            }else if("appointments".equals(cat)&&item.optString("url").startsWith("https://")){
+                Intent event=new Intent(Intent.ACTION_VIEW,Uri.parse(item.optString("url")));PendingIntent link=PendingIntent.getActivity(c,key.hashCode(),event,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.addAction(new Notification.Action.Builder(0,"Agenda",link).build());
+            }
             b.addAction(new Notification.Action.Builder(0,"mindfulness".equals(cat)?"Start meditatie":"checkin".equals(cat)&&!item.optBoolean("weekly")?"Check-in":"Openen",open(c,key,destination)).build());
         }
-        if(!test&&"routines".equals(cat)){JSONObject snapshot=MementoIntegrationStore.get(c).snapshot();if(prefs.optBoolean("publicVisibility",true))routineView(c,b,item,snapshot,MementoIntegrationStore.get(c).actions(true),item.optBoolean("refresh"));else b.setAutoCancel(false);}
+        if(!test&&"routines".equals(cat)){JSONObject snapshot=MementoIntegrationStore.get(c).snapshot();routineView(c,b,item,snapshot,MementoIntegrationStore.get(c).actions(true),item.optBoolean("refresh"));}
+        if(!prefs.optBoolean("publicVisibility",true)){Notification.Builder redacted=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,id):new Notification.Builder(c);b.setPublicVersion(redacted.setSmallIcon(R.drawable.memento_notification_icon).setContentTitle("Memento").setContentText("Nieuwe herinnering").build());}
         n.notify(displayKey(item),700,b.build());
     }
     static void test(Context c,String category) throws Exception{

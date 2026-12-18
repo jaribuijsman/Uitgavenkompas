@@ -71,7 +71,7 @@ function makeSnapshot(meta,settings){
   const important=tasks.filter(t=>t.priority&&!t.done).slice(0,2).map(t=>t.title),next=a.filter(e=>!e.allDay).sort((a,b)=>a.at-b.at)[0];
   return {...r,summary:r.evening?(tasks.length-n)+'/'+tasks.length+' taken afgerond · '+c+' routines open · '+(checkins.includes(r.day)?'Check-in ingevuld':'Check-in nog open'):[shiftLabel,n+' taken · '+a.length+' afspraken · '+c+' routines',important.length?'Belangrijk: '+important.join(', '):'',next?'Eerstvolgende: '+clock(next.at)+' '+next.title:'',quotes[new Date(r.day+'T12:00:00Z').getUTCDay()]].filter(Boolean).join('\n')};
  }):[];
- const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.remaining))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
+ const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.spent))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
  return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,notificationRoutines:routines,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
 }
 async function refresh(){

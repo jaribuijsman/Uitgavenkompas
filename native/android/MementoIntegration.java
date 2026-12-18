@@ -22,7 +22,7 @@ public class MementoIntegration extends Plugin {
             JSONObject s=call.getObject("snapshot");
             if(s==null){call.reject("Snapshot ontbreekt");return;}
             String revision=MementoIntegrationStore.get(getContext()).publish(s);
-            MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());MementoMaintenanceWorker.ensure(getContext());
+            MementoNotificationScheduler.reconcile(getContext());MementoNotificationScheduler.refreshActiveRoutines(getContext());MementoWidgetProvider.refreshAll(getContext());MementoMaintenanceWorker.ensure(getContext());
             JSObject result=new JSObject();result.put("acceptedRevision",revision);call.resolve(result);
         }catch(Exception e){call.reject("Native gegevensprojectie niet opgeslagen");}
     }
@@ -39,7 +39,11 @@ public class MementoIntegration extends Plugin {
             r.put("preferences",store.preferences());r.put("history",store.history());r.put("delivered",store.delivered());r.put("snoozes",store.snoozes());
             JSONArray planned=new JSONArray();for(JSONObject item:MementoNotificationScheduler.eligible(getContext(),true))planned.put(item);
             r.put("planned",planned);r.put("permission",MementoNotificationScheduler.permitted(getContext()));r.put("exact",MementoNotificationScheduler.exact(getContext()));
-            r.put("actions",MementoIntegrationStore.get(getContext()).actions(false));call.resolve(r);
+            r.put("actions",MementoIntegrationStore.get(getContext()).actions(false));
+            JSONObject snapshot=MementoIntegrationStore.get(getContext()).snapshot();
+            android.os.PowerManager pm=(android.os.PowerManager)getContext().getSystemService(android.content.Context.POWER_SERVICE);
+            r.put("diagnostics",new JSONObject().put("snapshotAt",snapshot==null?0:snapshot.optLong("generatedAt")).put("snapshotUntil",snapshot==null?0:snapshot.optLong("validUntil")).put("batteryExempt",pm!=null&&pm.isIgnoringBatteryOptimizations(getContext().getPackageName())).put("weather",MementoWeather.status(getContext(),store.preferences())));
+            call.resolve(r);
         }catch(Exception e){call.reject("Notificatiegegevens niet beschikbaar");}
     }
     @PluginMethod public void updatePreferences(PluginCall call){
@@ -54,6 +58,9 @@ public class MementoIntegration extends Plugin {
     @PluginMethod public void openExactAlarmSettings(PluginCall call){
         try{if(Build.VERSION.SDK_INT>=31&&!MementoNotificationScheduler.exact(getContext()))getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getContext().getPackageName())));call.resolve();}
         catch(Exception e){call.reject("Instellingen niet beschikbaar");}
+    }
+    @PluginMethod public void openBatterySettings(PluginCall call){
+        try{getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));call.resolve();}catch(Exception e){call.reject("Batterij-instellingen niet beschikbaar");}
     }
     @PluginMethod public void openNotificationSettings(PluginCall call){
         try{getActivity().startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getContext().getPackageName()));call.resolve();}

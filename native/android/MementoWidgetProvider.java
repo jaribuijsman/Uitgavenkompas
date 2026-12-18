@@ -129,7 +129,7 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         SharedPreferences p=prefs(c);String theme=p.getString(key(id,"theme"),"dark");int alpha=p.getInt(key(id,"alpha"),"glass".equals(theme)?80:100);int[] palette=colors(c,theme,alpha);
         Bundle size=manager.getAppWidgetOptions(id);int width=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110),height=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,110);
         boolean quick="quick".equals(type);
-        RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):(height<145?R.layout.memento_widget_compact:R.layout.memento_widget));
+        RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):(height<196?R.layout.memento_widget_compact:R.layout.memento_widget));
         if(Build.VERSION.SDK_INT>=31)v.setColorStateList(android.R.id.background,"setBackgroundTintList",android.content.res.ColorStateList.valueOf(palette[0]));else v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
         if(quick){
             int[] ids={R.id.mw_new_task,R.id.mw_new_product,R.id.mw_new_note,R.id.mw_new_expense,R.id.mw_meditate};String[] routes={"newtask","newproduct","newnote","newexpense","mindfulness"};
@@ -139,8 +139,8 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         String route="day".equals(type)?"today":"agenda".equals(type)?"agenda":"routines".equals(type)?"checklists":type;
         text(v,R.id.mw_header,title(type),palette[2]);v.setTextColor(R.id.mw_settings,palette[2]);v.setOnClickPendingIntent(R.id.mw_settings,settings(c,id));text(v,R.id.mw_open,"Openen",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,route,null));
         for(int x:ROWS)v.setViewVisibility(x,View.GONE);for(int x:CHECKS)v.setViewVisibility(x,View.GONE);
-        v.setViewVisibility(R.id.mw_progress,View.GONE);v.setViewVisibility(R.id.mw_prev,View.GONE);v.setViewVisibility(R.id.mw_next,View.GONE);v.setViewVisibility(R.id.mw_footer,height>=150?View.VISIBLE:View.GONE);
-        int limit=Math.min(p.getInt(key(id,"rows"),5),height>=285?5:height>=240?4:height>=200?3:height>=155?2:height>=118?1:0);
+        v.setViewVisibility(R.id.mw_progress,View.GONE);v.setViewVisibility(R.id.mw_prev,View.GONE);v.setViewVisibility(R.id.mw_next,View.GONE);v.setViewVisibility(R.id.mw_footer,height>=240?View.VISIBLE:View.GONE);
+        int limit=Math.min(p.getInt(key(id,"rows"),5),height>=310?5:height>=275?4:height>=240?3:height>=196?2:height>=158?1:0);
         if(height<145)v.setViewVisibility(R.id.mw_footer,View.GONE);
         try{
             JSONObject s=MementoIntegrationStore.get(c).snapshot();JSONArray actions=MementoIntegrationStore.get(c).actions(false);
@@ -172,9 +172,9 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
                 text(v,R.id.mw_open,"Check-in",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,"quickcheckin",null));
             }else if("finance".equals(type)){
                 JSONObject scopes=s.optJSONObject("financeScopes");String scope=p.getString(key(id,"scope"),"all");JSONObject f=scopes==null?s.optJSONObject("finance"):scopes.optJSONObject(scope);NumberFormat eur=NumberFormat.getCurrencyInstance(Locale.forLanguageTag("nl-NL"));
-                text(v,R.id.mw_primary,f==null?"—":eur.format(f.optDouble("remaining")),palette[1]);text(v,R.id.mw_secondary,f==null?"Geen periodebudget":"Resterend · "+f.optString("scope"),palette[3]);
+                text(v,R.id.mw_primary,f==null?"—":eur.format(f.isNull("remaining")?f.optDouble("spent"):f.optDouble("remaining")),palette[1]);text(v,R.id.mw_secondary,f==null?"Geen periodegegevens":(f.isNull("remaining")?"Uitgaven · ":"Resterend · ")+f.optString("scope"),palette[3]);
                 if(f!=null&&height>=145&&f.optDouble("total",0)>0)progress(v,(int)(100*f.optDouble("remaining")/f.optDouble("total")));
-                if(f!=null&&limit>0){if(f.has("spent"))row(v,0,"Uitgaven",eur.format(f.optDouble("spent")),null,palette,null,null);else row(v,0,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);}if(f!=null&&limit>1)row(v,1,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);
+                if(f!=null&&limit>0){if(f.has("spent")&&!f.isNull("remaining"))row(v,0,"Uitgaven",eur.format(f.optDouble("spent")),null,palette,null,null);else row(v,0,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);}if(f!=null&&limit>1)row(v,1,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);
                 text(v,R.id.mw_open,"＋ Uitgave",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,"newexpense",null));
             }else{
                 JSONObject routine=null;String choice=p.getString(key(id,"routine"),"");List<JSONObject> available=rows(s.optJSONArray("routines"));
