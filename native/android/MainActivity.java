@@ -1,23 +1,94 @@
 package nl.memento.personal;
+
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowManager;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSObject;
+import java.util.ArrayDeque;
+import java.util.UUID;
 
 public class MainActivity extends BridgeActivity {
+    final long startedAt = SystemClock.elapsedRealtime();
+    private final ArrayDeque<JSObject> shares = new ArrayDeque<>();
+    private boolean handlingBack;
+
     @Override public void onCreate(Bundle savedInstanceState) {
         MementoPrivacy.apply(this);
         registerPlugin(MementoPrivacy.class);
         registerPlugin(MementoUpdates.class);
+        registerPlugin(MementoExperience.class);
         super.onCreate(savedInstanceState);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
+        controller.setAppearanceLightNavigationBars(false);
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(0xff0e1711);
+            getWindow().setNavigationBarColor(0xff0e1711);
+        }
         if (android.os.Build.VERSION.SDK_INT >= 35) {
-            android.view.View content = findViewById(android.R.id.content);
+            View content = findViewById(android.R.id.content);
             content.setBackgroundColor(0xff0e1711);
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
-                androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
                 return insets;
             });
-            androidx.core.view.ViewCompat.requestApplyInsets(content);
+            ViewCompat.requestApplyInsets(content);
         }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (handlingBack) return;
+                if (getBridge() == null || getBridge().getWebView() == null) { moveTaskToBack(true); return; }
+                handlingBack = true;
+                getBridge().getWebView().evaluateJavascript(
+                    "Boolean(window.MementoNativeExperience?.back?.())",
+                    value -> { handlingBack = false; if (!"true".equals(value)) moveTaskToBack(true); });
+            }
+        });
+        acceptShare(getIntent());
+    }
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        acceptShare(intent);
+    }
+    private void acceptShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String mime = intent.getType();
+        if (mime == null || !mime.startsWith("text/")) return;
+        CharSequence raw = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        intent.setAction(Intent.ACTION_MAIN);
+        if (raw == null) return;
+        String text = raw.toString().trim();
+        if (text.isEmpty()) return;
+        JSObject item = new JSObject();
+        item.put("id", UUID.randomUUID().toString());
+        item.put("text", text.length() > 20000 ? text.substring(0,20000) : text);
+        item.put("truncated", text.length() > 20000);
+        if (shares.size() >= 10) shares.removeFirst();
+        shares.addLast(item);
+        signal("memento-native-share");
+    }
+    JSObject peekShare() {
+        JSObject item = shares.peekFirst();
+        return item == null ? new JSObject() : item;
+    }
+    boolean acknowledgeShare(String id) {
+        JSObject first = shares.peekFirst();
+        if (id == null || first == null || !id.equals(first.optString("id"))) return false;
+        shares.removeFirst();
+        return true;
     }
     private void signal(String name) {
         if (getBridge() != null && getBridge().getWebView() != null)
