@@ -39,7 +39,13 @@ async function main(){
  await until(()=>evaluate("!!document.querySelector('#pinError').textContent.trim()"),'Incorrect PIN not rejected');
  await evaluate("document.querySelector('#pinInput').value='123456';document.querySelector('#pinForm').requestSubmit()");
  await until(()=>evaluate("!document.body.classList.contains('pin-locked')"),'Correct PIN did not unlock');
- await evaluate("window.MementoAndroidPin.set('off')");
+ // Verify the live setting before allowing WebView to persist its asynchronous storage writes.
+ assert.equal(await evaluate("window.MementoAndroidPin.set('off')"),true);
+ assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off','Setting did not change in the running app');
+ console.log('Native QA: PIN and immediate background locking passed; testing normal background and process restart');
+ adb('shell','input','keyevent','KEYCODE_HOME');
+ await delay(7000);
+ assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off','Setting reverted while backgrounded');
  ws.close();adb('shell','am','force-stop',pkg);launch();await connect();await ready();await dismiss();
  assert.equal(await evaluate("window.MementoTheme.get()"),'superdark');
  assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),true);
