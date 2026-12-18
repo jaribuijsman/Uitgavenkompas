@@ -60,7 +60,7 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
         validate(value);SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             JSONObject old=readProjection(db);String gen=token(value,"generation"),revision=token(value,"revision");
-            if(old!=null&&old.getLong("generatedAt")>value.getLong("generatedAt"))throw new JSONException("Stale projection");
+            if(old!=null&&old.getLong("generatedAt")<=System.currentTimeMillis()+300000&&old.getLong("generatedAt")>value.getLong("generatedAt"))throw new JSONException("Stale projection");
             ContentValues projection=new ContentValues();projection.put("id",1);projection.put("payload",value.toString());
             db.insertWithOnConflict("projection",null,projection,SQLiteDatabase.CONFLICT_REPLACE);
             ContentValues rejected=new ContentValues();rejected.put("status","rejected");

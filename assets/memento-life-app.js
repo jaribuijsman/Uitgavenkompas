@@ -1633,7 +1633,7 @@ async function performPermanentTrashPurge(){
 }
 function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return 'Laatste klaargezette back-upexport: '+d.toLocaleString('nl-NL')+'. Dit is geen bevestiging dat het bestand veilig elders staat.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
-function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();return ok;}
+function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
 function recoveryCenter(){
  let rows='',info='';
  try{
@@ -1788,6 +1788,11 @@ function applyNativeAction(action){
 }
 window.MementoNativeLifeBridge={
  meta:nativeMeta,apply:applyNativeAction,
+ openInput:kind=>{
+  if(!nativeAndroid()||blocked||modal||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
+  const destination={task:'tasks',product:'groceries',note:'notes'}[kind];if(!destination||!openLifeView(destination))return false;
+  if(kind==='task')editTask();else if(kind==='product')editGrocery();else window.MementoKnowledge?.newNote?.()||editNote();return true;
+ },
  snapshotInput:()=>{if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Leven-opslag niet beschikbaar');storageGuard.assertCurrent();return {life:state,checklistDay:checklistCycleDay,slot:taskTimelineSlot,appointmentItemsForDay,day:today()};}
 };
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}

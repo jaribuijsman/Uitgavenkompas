@@ -60,7 +60,7 @@ public class MementoIntegration extends Plugin {
         catch(Exception e){call.reject("Testmelding niet aangeboden. Controleer Android-machtigingen.");}
     }
     @PluginMethod public void snooze(PluginCall call){
-        try{Long at=call.getLong("at");if(at==null)throw new IllegalArgumentException();MementoNotificationScheduler.snooze(getContext(),call.getString("key"),at);getNotificationState(call);}
+        try{long at=call.getData().optLong("at",0);if(at<=0)throw new IllegalArgumentException();MementoNotificationScheduler.snooze(getContext(),call.getString("key"),at);getNotificationState(call);}
         catch(Exception e){call.reject("Melding kan niet naar dat tijdstip worden uitgesteld");}
     }
     @PluginMethod public void markRead(PluginCall call){

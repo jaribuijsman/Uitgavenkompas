@@ -42,7 +42,7 @@ final class MementoNotificationScheduler {
     private static boolean enabled(JSONObject prefs,String cat){return prefs.optBoolean("enabled")&&categoryPrefs(prefs,cat).optBoolean("enabled",true);}
     static boolean permitted(Context c){
         NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-        return n!=null&&n.areNotificationsEnabled()&&(Build.VERSION.SDK_INT<33||c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED);
+        return n!=null&&(Build.VERSION.SDK_INT<24||n.areNotificationsEnabled())&&(Build.VERSION.SDK_INT<33||c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED);
     }
     static boolean exact(Context c){
         AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);

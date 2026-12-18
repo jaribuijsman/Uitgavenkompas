@@ -77,7 +77,7 @@ function plan(input){
   if(w)add({key:'missed:'+w.day,category:'missed',day:w.day,at:w.at,title:'Openstaande geplande taken',count:new Set(missed).size},Infinity,true);
  }
  for(const a of appointments){
-  if(a.done||a.deleted||!finite(a.at)||a.at<=now)continue;
+  if(a.done||a.deleted||a.allDay||!finite(a.at)||a.at<=now)continue;
   const offset=preferences.appointments?.leadMinutes??30;
   if(!Number.isInteger(offset)||offset<0||offset>7*1440)throw Error('Ongeldige afspraakherinnering');
   add({key:'appointment:'+component(a.id)+':'+component(a.occurrence),category:'appointments',targetId:a.id,occurrence:a.occurrence,title:String(a.title||'Afspraak').slice(0,180),at:a.at-offset*MIN},a.at+1,true);

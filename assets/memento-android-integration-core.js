@@ -40,10 +40,10 @@ function project({now,validUntil,generation,revision,day,zone,life,appointments=
  for(const a of appointments){
   if(!a||!token(a.id)||!token(a.occurrence)||!finite(a.at))continue;
   const key=JSON.stringify([a.id,a.occurrence]);if(eventIds.has(key))continue;eventIds.add(key);
-  if(!a.deleted)events.push({id:a.id,occurrence:a.occurrence,title:bounded(a.title),at:a.at,done:a.done===true});
+  if(!a.deleted)events.push({id:a.id,occurrence:a.occurrence,title:bounded(a.title),at:a.at,allDay:a.allDay===true,done:a.done===true});
  }
  const scores={};for(const k of ['energy','sleepQuality','pain','mood','lifeLust','stress'])if(finite(checkin?.[k])&&checkin[k]>=0&&checkin[k]<=10)scores[k]=checkin[k];
- const budget=finite(finance?.remaining)?{remaining:finance.remaining,scope:bounded(finance.scope,40),nextSalary:isDay(finance.nextSalary)?finance.nextSalary:null}:null;
+ const budget=finite(finance?.remaining)?{remaining:finance.remaining,scope:bounded(finance.scope,40),nextSalary:isDay(finance.nextSalary)?finance.nextSalary:null,...(finite(finance.total)?{total:finance.total}:{}),...(finite(finance.spent)?{spent:finance.spent}:{})}:null;
  const awake=windows.map(w=>{if(!isDay(w.day)||!finite(w.wakeAt)||!finite(w.sleepAt)||w.sleepAt<=w.wakeAt)throw Error('Ongeldig wakker-venster');return {day:w.day,shift:bounded(w.shift,10),wakeAt:w.wakeAt,sleepAt:w.sleepAt}});
  return {version:1,generation,revision,generatedAt:now,validUntil,day,zone,tasks,routines,appointments:events,checkin:Object.keys(scores).length?scores:null,finance:budget,windows:awake};
 }
