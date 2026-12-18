@@ -371,3 +371,20 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
 @media(max-width:800px) and (prefers-reduced-motion:reduce){
  html body :is(#lifeApp,#lifeDialog,#modalContent,#mementoQuickNav,#mementoMenuPanel) *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* 0.6.5 — functional shortcuts, using existing Memento materials. */
+@media(max-width:800px){
+ html body #lifeApp .mx-fast-task{display:grid;gap:6px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--mg-line);border-radius:14px;background:var(--mg-surface);min-width:0}
+ html body #lifeApp .mx-fast-task>label{font-size:12px;color:var(--m-muted);font-weight:600}
+ html body #lifeApp .mx-fast-task-row{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:6px}
+ html body #lifeApp .mx-fast-task-row :is(input,button){min-width:0;min-height:48px!important;border-radius:10px!important}
+ html body #lifeApp .mx-fast-task-row input{width:100%;font-size:14px;padding:8px 10px;background:var(--mg-control-bg);color:var(--m-ink);border:1px solid var(--mg-line)}
+ html body #lifeApp .mx-fast-task-row button{padding:0!important;font-size:22px!important}
+ html body #lifeApp .mx-fast-task-date{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ html body #lifeApp .mx-fast-task-date select{min-width:0;max-width:70%;min-height:48px;border-radius:10px;font-size:13px;background:var(--mg-control-bg);color:var(--m-ink);border:1px solid var(--mg-line);padding:4px 8px}
+ html body #lifeApp .dr-list-card[data-dr-card]{cursor:pointer}
+ html body #lifeApp .dr-list-card[data-dr-card]:active{border-color:var(--m-sage)}
+ html body #lifeApp .mx-agenda-day-nav{display:flex;justify-content:space-between;gap:8px;margin:4px 0 6px}
+ html body #lifeApp .mx-agenda-day-nav button{min-height:48px!important;flex:1}
+ html body #lifeDialog #shoppingBulkText{min-height:160px;width:100%;box-sizing:border-box;font-size:15px;line-height:1.55}
+}
