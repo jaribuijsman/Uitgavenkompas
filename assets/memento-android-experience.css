@@ -211,3 +211,8 @@ html body #mementoQuickNav button:not([aria-current=page]):not([data-current-sec
 html body #mementoQuickNav button[data-current-section=true]{background:transparent!important;color:var(--mt-ink,#c7e3bc)!important;border-color:transparent!important}
 html body #mementoQuickNav button[data-current-section=true] svg{box-sizing:content-box;padding:3px 15px;background:var(--mt-active,#b4cdb9);color:var(--mt-active-ink,#14251b);border-radius:20px}
 }
+
+@media(max-width:800px){
+html body[data-compass-area=finance] .app #globalPeriodMode{flex:0 0 74px!important;max-width:74px!important;width:74px!important}
+html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;font-variant-numeric:tabular-nums}
+}
