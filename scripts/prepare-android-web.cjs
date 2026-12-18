@@ -14,7 +14,7 @@ const html=path.join(out,'index.html');
 const sourceHtml=fs.readFileSync(html,'utf8');
 if(!sourceHtml.includes('<head>')||!sourceHtml.includes('</body>'))throw Error('Missing native script insertion anchors');
 // The finance app reads the native version during initial rendering.
-fs.writeFileSync(html,sourceHtml.replace('<head>','<head><script src="./assets/memento-android-version.js"></script>').replace('</body>','<script src="./assets/memento-android-updates.js"></script><script src="./assets/memento-android-security.js"></script></body>'));
+fs.writeFileSync(html,sourceHtml.replace('<head>','<head><script src="./assets/memento-android-version.js"></script>').replace('</body>','<script src="./assets/memento-android-updates.js"></script><script src="./assets/memento-android-security.js"></script><script src="./assets/memento-android-experience.js"></script></body>'));
 
 // Native assets are bundled locally; never reuse an old PWA cache across APK upgrades.
 const version=require('../package.json').version;
