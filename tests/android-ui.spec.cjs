@@ -56,6 +56,9 @@ async function save(page,form){await page.locator('button[type=submit][form='+fo
 test('task, appointment and checklist survive reload',async({page},info)=>{
  await boot(page);await go(page,'life','tasks');
  await page.locator('#lifeAdd').click();
+ await expect(page.locator('#lifeTaskTitle')).toBeVisible();
+ expect((await page.locator('#lifeTaskTitle').boundingBox()).height).toBeGreaterThanOrEqual(48);
+ await expect(page.locator('label[for=lifeTaskTitle]')).toHaveCSS('font-size','13px');
  await page.locator('#lifeTaskTitle').fill('QA fictieve taak');
  await save(page,'lifeTaskForm');
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA fictieve taak')).toBe(true);
@@ -81,6 +84,9 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
 test('transaction creation and exact amount survive reload',async({page},info)=>{
  await boot(page);await go(page,'finance','transactions');
  await page.locator('#addTransaction').click();
+ await expect(page.locator('#txDescription')).toBeVisible();
+ expect((await page.locator('#txDescription').boundingBox()).height).toBeGreaterThanOrEqual(48);
+ await expect(page.locator('label[for=txDescription]')).toHaveCSS('font-size','13px');
  await page.locator('#txDescription').fill('QA fictieve uitgave');
  await page.locator('#txAmount').fill('12.34');
  await save(page,'txForm');
