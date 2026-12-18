@@ -47,7 +47,7 @@
   quick.innerHTML=fav[a].map(id=>{
    const item=items.find(x=>x[0]===id);const current=id===v;
    return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(current?' aria-current="page"':'')+'>'+icon(item[2])+'<span>'+item[1]+'</span></button>';
-  }).join('')+'<button type="button" data-memento-menu="open" aria-label="Alle onderdelen" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>';
+  }).join('')+'<button type="button" data-memento-menu="open" data-current-section="'+String(!fav[a].includes(v))+'" aria-label="Alle onderdelen'+(!fav[a].includes(v)?' · huidig: '+(items.find(x=>x[0]===v)?.[1]||''):'')+'" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>';
   if(!layer.hidden)paintMenu()
  }
  function paintMenu(){const a=area(),v=active(a);document.getElementById('mementoMenuTitle').textContent=a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen';
