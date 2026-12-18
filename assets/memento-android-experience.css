@@ -388,3 +388,19 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
  html body #lifeApp .mx-agenda-day-nav button{min-height:48px!important;flex:1}
  html body #lifeDialog #shoppingBulkText{min-height:160px;width:100%;box-sizing:border-box;font-size:15px;line-height:1.55}
 }
+
+/* Native-only overlays (created only in the Android runtime). */
+html body #mementoNativeOffline{position:fixed;z-index:75;bottom:calc(65px + env(safe-area-inset-bottom,0px));left:12px;right:12px;padding:8px 10px;border:1px solid var(--m-line);border-radius:10px;background:var(--m-surface-raised);color:var(--m-ink);font-size:12px;line-height:1.35;pointer-events:none}
+html body.pin-locked #mementoNativeOffline,html body.memento-start-open #mementoNativeOffline,html body:has(#lifeDialog.open) #mementoNativeOffline,html body:has(#modalBackdrop.open) #mementoNativeOffline,html body:has(dialog[open]) #mementoNativeOffline{display:none!important}
+html body #mementoNativeShare{box-sizing:border-box;width:min(92vw,440px);max-height:85dvh;overflow:auto;padding:16px;border:1px solid var(--m-line);border-radius:16px;background:var(--m-surface);color:var(--m-ink)}
+html body #mementoNativeShare::backdrop{background:#0009}
+html body #mementoNativeShare form{display:grid;gap:12px}
+html body #mementoNativeShare h2{font-size:20px;margin:0}
+html body #mementoNativeShare p{font-size:13px;margin:0;line-height:1.45}
+html body #mementoNativeShare label:not([hidden]){display:grid;gap:4px;font-size:13px}
+html body #mementoNativeShare :is(select,input,textarea){box-sizing:border-box;width:100%;min-height:48px;padding:8px 10px;border-radius:10px;border:1px solid var(--m-line);background:var(--mg-control-bg);color:var(--m-ink);font:inherit}
+html body #mementoNativeShare textarea{min-height:100px;resize:vertical}
+html body #mementoNativeShare .mx-share-actions{display:flex;justify-content:space-between;gap:8px}
+html body #mementoNativeShare button{min-height:48px;padding:8px 14px;border:1px solid var(--m-line);border-radius:10px;background:var(--m-surface-raised);color:var(--m-ink);font:inherit}
+html body #mementoNativeShare button[type=submit]{background:var(--m-sage);color:var(--m-on-sage);font-weight:700}
+html body #mementoNativeShare [data-share-error]{color:var(--m-danger)}
