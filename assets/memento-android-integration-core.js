@@ -27,7 +27,7 @@ function project({now,validUntil,generation,revision,day,zone,life,appointments=
  const tasks=uniqueRows(life.tasks,'taak',t=>{
   if(t.deletedAt||t.archived)return null;
   const occurrence=taskOccurrence(t);if(!token(occurrence))throw Error('Ongeldig taakvoorkomen');
-  return {id:t.id,title:bounded(t.title),occurrence,date:isDay(t.date)?t.date:null,slotDate:isDay(t.daySlot?.date)?t.daySlot.date:null,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.daySlot?.time||'')?t.daySlot.time:null,done:t.done===true,actionable:!t.timing?.session&&!t.done};
+  return {id:t.id,title:bounded(t.title),occurrence,date:isDay(t.date)?t.date:null,displayDay:isDay(t.nativeDisplayDay)?t.nativeDisplayDay:null,slotDate:isDay(t.daySlot?.date)?t.daySlot.date:null,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.daySlot?.time||'')?t.daySlot.time:null,done:t.done===true,actionable:!t.timing?.session&&!t.done};
  });
  const routines=uniqueRows(life.checklists||[],'routine',c=>{
   if(c.deletedAt)return null;

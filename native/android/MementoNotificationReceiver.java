@@ -10,7 +10,7 @@ public class MementoNotificationReceiver extends BroadcastReceiver {
         try{
             if(MementoNotificationScheduler.ALARM.equals(action))MementoNotificationScheduler.dispatch(c);
             else if(MementoNotificationScheduler.COMPLETE.equals(action))MementoNotificationScheduler.completeAction(c,i);
-            else {MementoNotificationScheduler.reconcile(c);MementoWidgetProvider.refreshAll(c);}
+            else {MementoNotificationScheduler.reconcile(c);MementoWidgetProvider.refreshAll(c);MementoMaintenanceWorker.ensure(c);}
         }catch(Exception ignored){/* A stale or rejected command never touches app data. */}
     }
 }

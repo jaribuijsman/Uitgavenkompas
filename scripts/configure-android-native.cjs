@@ -49,3 +49,6 @@ for(let i=0;i<count;i++){const t=i/rate,note=t<.16?523.251:659.255,u=t<.16?t:t-.
 fs.writeFileSync(res+'/raw/memento_notification.wav',wav);
 
 require('./configure-android-widgets.cjs');
+
+// WorkManager is used for inexact widget maintenance and daily release metadata checks.
+const gradle='android/app/build.gradle';let build=fs.readFileSync(gradle,'utf8');if(!build.includes('androidx.work:work-runtime:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'androidx.work:work-runtime:2.10.1'");fs.writeFileSync(gradle,build);}

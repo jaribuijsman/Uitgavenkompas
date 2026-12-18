@@ -36,7 +36,7 @@ function settingsHTML(){
  const p=state?.preferences||{},cats=p.categories||{},profiles=p.profiles||{};
  const catHTML=categories.map(([k,title])=>{const c=cats[k]||{};return '<details class="nc-setting"><summary><strong>'+esc(title)+'</strong><span>'+ (c.enabled===false?'Uit':'Aan') +'</span></summary><label class="nc-switch">Meldingen aan<input type="checkbox" name="'+k+'_enabled" '+(c.enabled!==false?'checked':'')+'></label><label>Geluid<select name="'+k+'_sound">'+[['default','Standaard'],['silent','Stil'],['android','Android'],['memento','Memento']].map(([v,t])=>'<option value="'+v+'" '+((c.sound||'default')===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label class="nc-switch">Trillen<input type="checkbox" name="'+k+'_vibrate" '+((c.vibrate??['tasks','appointments','updates'].includes(k))?'checked':'')+'></label>'+(k==='appointments'?'<label>Minuten vooraf<input type="number" name="lead" min="0" max="10080" value="'+esc(c.leadMinutes??30)+'"></label>':'')+'<button type="button" data-nc-test="'+k+'">Testmelding</button></details>'}).join('');
  const shiftHTML=[['O','Ochtenddienst'],['M','Middagdienst'],['N','Nachtdienst'],['V','Vrije dag']].map(([k,t])=>{const c=profiles[k]||{};return '<details class="nc-setting"><summary><strong>'+t+'</strong><span>'+(c.wake?esc(c.wake+' – '+c.sleep):'Niet ingesteld')+'</span></summary><label>Wektijd<input type="time" name="'+k+'_wake" value="'+esc(c.wake||'')+'"></label><label>Bedtijd<input type="time" name="'+k+'_sleep" value="'+esc(c.sleep||'')+'"></label><small>Bedtijd vóór wektijd betekent de volgende kalenderdag. Laat beide leeg om dit profiel uit te schakelen.</small></details>'}).join('');
- return '<form data-nc-settings><label class="nc-switch nc-main-switch">Notificaties inschakelen<input type="checkbox" name="enabled" '+(p.enabled?'checked':'')+'></label><p class="nc-muted">Android: '+(state?.permission?'toegestaan':'niet toegestaan')+' · '+(state?.exact?'exacte alarmen mogelijk':'flexibele timing')+'</p><div class="nc-actions"><button type="button" data-nc-permission>Machtiging</button><button type="button" data-nc-system>Android</button><button type="button" data-nc-exact>Exacte alarmen</button></div><label class="nc-switch">Volledige vergrendelschermtekst<input type="checkbox" name="publicVisibility" '+(p.publicVisibility!==false?'checked':'')+'></label><h3>Categorieën</h3>'+catHTML+'<h3>Slaapvensters</h3><p class="nc-muted">Kies je eigen wektijd en bedtijd per dienst. Zonder ingesteld profiel worden geen adaptieve meldingen verzonnen.</p>'+shiftHTML+'<button class="nc-primary" type="button" data-nc-save>Instellingen opslaan</button></form>';
+ return '<form data-nc-settings><label class="nc-switch nc-main-switch">Notificaties inschakelen<input type="checkbox" name="enabled" '+(p.enabled?'checked':'')+'></label><p class="nc-muted">Android: '+(state?.permission?'toegestaan':'niet toegestaan')+' · '+(state?.exact?'exacte alarmen mogelijk':'flexibele timing')+'</p><div class="nc-actions"><button type="button" data-nc-permission>Machtiging</button><button type="button" data-nc-system>Android</button><button type="button" data-nc-exact>Exacte alarmen</button></div><label class="nc-switch">Volledige vergrendelschermtekst<input type="checkbox" name="publicVisibility" '+(p.publicVisibility!==false?'checked':'')+'></label><h3>Categorieën</h3>'+catHTML+'<h3>Slaapvensters</h3><p class="nc-muted">Kies je eigen wektijd en bedtijd per dienst. Zonder ingesteld profiel worden geen adaptieve meldingen verzonnen.</p>'+shiftHTML+'<h3>Daguitzondering</h3><label>Datum<input type="date" name="overrideDay"></label><label>Wektijd<input type="time" name="overrideWake"></label><label>Bedtijd<input type="time" name="overrideSleep"></label><div class="nc-actions"><button type="button" data-nc-override>Daguitzondering opslaan</button><button type="button" data-nc-override-delete>Verwijderen</button></div><p class="nc-muted">'+Object.entries(p.overrides||{}).map(([d,o])=>esc(d+' · '+o.wake+' – '+o.sleep)).join('<br>')+'</p><button class="nc-primary" type="button" data-nc-save>Instellingen opslaan</button></form>';
 }
 function render(){
  if(!dialog?.open)return;
@@ -53,14 +53,16 @@ function render(){
  dialog.innerHTML=header+'<div class="nc-body">'+body+'</div>';
 }
 async function act(fn){if(loading)return;loading=true;try{const result=await fn();if(result?.preferences)state=result;message='';}catch(e){message=e.message||'Actie mislukt';}finally{loading=false;badge();if(dialog?.open)render();}}
-async function save(){
+async function save(overrideAction=null){
  const form=dialog.querySelector('[data-nc-settings]'),p=state?.preferences||{},categoriesNext={},profiles={};
  for(const [k] of categories)categoriesNext[k]={enabled:form.elements[k+'_enabled'].checked,sound:form.elements[k+'_sound'].value,vibrate:form.elements[k+'_vibrate'].checked,...(k==='appointments'?{leadMinutes:Number(form.elements.lead.value)}:{})};
  for(const k of ['O','M','N','V']){
   const wake=form.elements[k+'_wake'].value,sleep=form.elements[k+'_sleep'].value;if(!wake&&!sleep)continue;if(!wake||!sleep){message='Vul beide tijden in bij '+k;render();return;}
   profiles[k]={wake,sleep};
  }
- const next={enabled:form.elements.enabled.checked,publicVisibility:form.elements.publicVisibility.checked,categories:categoriesNext,profiles,overrides:p.overrides||{},enabledAt:p.enabledAt||Date.now()};
+ const overrides={...(p.overrides||{})},overrideDay=form.elements.overrideDay.value;
+ if(overrideAction){if(!overrideDay){message='Kies een datum.';return;}if(overrideAction==='delete')delete overrides[overrideDay];else{const wake=form.elements.overrideWake.value,sleep=form.elements.overrideSleep.value;if(!wake||!sleep){message='Kies een wek- en bedtijd.';return;}overrides[overrideDay]={wake,sleep};}}
+ const next={enabled:form.elements.enabled.checked,publicVisibility:form.elements.publicVisibility.checked,categories:categoriesNext,profiles,overrides,enabledAt:p.enabledAt||Date.now()};
  await act(async()=>{state=await plugin.updatePreferences({preferences:next});editing=false;integration.schedule();return state});
 }
 async function snooze(minutes){if(!snoozeKey||!Number.isInteger(minutes)||minutes<1||minutes>10080)return;const key=snoozeKey;await act(async()=>{const r=await plugin.snooze({key,at:Date.now()+minutes*60000+1000});snoozeKey=null;integration.schedule();return r});}
@@ -72,10 +74,12 @@ function click(e){const b=e.target.closest('button');if(!b)return;const d=b.data
  if(d.ncMinutes){snooze(Number(d.ncMinutes));return}
  if(d.ncCustom!==undefined){snooze(Number(dialog.querySelector('#ncCustomMinutes').value));return}
  if(d.ncSave!==undefined){save();return}
+ if(d.ncOverride!==undefined){save('set');return}
+ if(d.ncOverrideDelete!==undefined){save('delete');return}
  if(d.ncPermission!==undefined){act(()=>plugin.requestNotificationPermission());return}
  if(d.ncSystem!==undefined){plugin.openNotificationSettings();return}
  if(d.ncExact!==undefined){plugin.openExactAlarmSettings();return}
- if(d.ncTest){act(()=>plugin.sendTestNotification({category:d.ncTest}));return}
+ if(d.ncTest){if(editing){message='Sla je instellingen eerst op om de gekozen klank te testen.';dialog.querySelector('.nc-feedback').textContent=message;return;}act(()=>plugin.sendTestNotification({category:d.ncTest}));return}
  if(d.ncRead){act(async()=>{const r=await plugin.markRead({key:d.ncRead});integration.schedule();return r});return}
  if(d.ncReadAll!==undefined){act(async()=>{const r=await plugin.markRead({});integration.schedule();return r});return}
  if(d.ncClear!==undefined&&confirm('Zichtbare notificatiegeschiedenis wissen? Je appgegevens blijven intact.'))act(async()=>{const r=await plugin.clearHistory();integration.schedule();return r});

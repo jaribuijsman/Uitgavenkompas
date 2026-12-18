@@ -22,7 +22,7 @@ public class MementoIntegration extends Plugin {
             JSONObject s=call.getObject("snapshot");
             if(s==null){call.reject("Snapshot ontbreekt");return;}
             String revision=MementoIntegrationStore.get(getContext()).publish(s);
-            MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());
+            MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());MementoMaintenanceWorker.ensure(getContext());
             JSObject result=new JSObject();result.put("acceptedRevision",revision);call.resolve(result);
         }catch(Exception e){call.reject("Native gegevensprojectie niet opgeslagen");}
     }
@@ -43,7 +43,7 @@ public class MementoIntegration extends Plugin {
         }catch(Exception e){call.reject("Notificatiegegevens niet beschikbaar");}
     }
     @PluginMethod public void updatePreferences(PluginCall call){
-        try{JSONObject p=call.getObject("preferences");if(p==null)throw new IllegalArgumentException();new MementoNotificationStore(getContext()).preferences(p);MementoNotificationScheduler.reconcile(getContext());getNotificationState(call);}
+        try{JSONObject p=call.getObject("preferences");if(p==null)throw new IllegalArgumentException();new MementoNotificationStore(getContext()).preferences(p);MementoNotificationScheduler.reconcile(getContext());MementoMaintenanceWorker.ensure(getContext());getNotificationState(call);}
         catch(Exception e){call.reject("Notificatie-instellingen niet opgeslagen");}
     }
     @PluginMethod public void requestNotificationPermission(PluginCall call){

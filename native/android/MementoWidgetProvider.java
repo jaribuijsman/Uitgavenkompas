@@ -59,8 +59,9 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids){for(int id:ids)render(c,id);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager manager,int id,Bundle options){render(c,id);}
     @Override public void onDeleted(Context c,int[] ids){
-        SharedPreferences.Editor editor=prefs(c).edit();for(int id:ids)for(String name:new String[]{"theme","alpha","private","rows","offset","routine"})editor.remove(key(id,name));editor.apply();
+        SharedPreferences.Editor editor=prefs(c).edit();for(int id:ids)for(String name:new String[]{"theme","alpha","private","rows","offset","routine","scope","score"})editor.remove(key(id,name));editor.apply();MementoMaintenanceWorker.ensure(c);
     }
+    @Override public void onEnabled(Context c){MementoMaintenanceWorker.ensure(c);}
     @Override public void onReceive(Context c,Intent i){
         String action=i.getAction();
         if(CHECK.equals(action)||NAV.equals(action)){
@@ -128,7 +129,7 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         SharedPreferences p=prefs(c);String theme=p.getString(key(id,"theme"),"dark");int alpha=p.getInt(key(id,"alpha"),"glass".equals(theme)?80:100);int[] palette=colors(c,theme,alpha);
         Bundle size=manager.getAppWidgetOptions(id);int width=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110),height=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,110);
         boolean quick="quick".equals(type);
-        RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):R.layout.memento_widget);
+        RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):(height<145?R.layout.memento_widget_compact:R.layout.memento_widget));
         v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
         if(quick){
             int[] ids={R.id.mw_new_task,R.id.mw_new_product,R.id.mw_new_note,R.id.mw_new_expense};String[] routes={"newtask","newproduct","newnote","newexpense"};
@@ -150,7 +151,7 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
                 String d=date("agenda".equals(type)?p.getInt(key(id,"offset"),0):0);text(v,R.id.mw_primary,dayLabel(d),palette[1]);
                 List<JSONObject> tasks=new ArrayList<>(),events=new ArrayList<>();int total=0,done=0;
                 for(JSONObject t:rows(s.optJSONArray("tasks"))){
-                    String day=opt(t,"slotDate");if(day.isEmpty())day=opt(t,"date");
+                    String day=opt(t,"displayDay");if(day.isEmpty())day=opt(t,"slotDate");if(day.isEmpty())day=opt(t,"date");
                     if(!d.equals(day))continue;total++;if(t.optBoolean("done"))done++;else tasks.add(t);
                 }
                 for(JSONObject a:rows(s.optJSONArray("appointments")))if(d.equals(localDay(a.optLong("at")))&&!a.optBoolean("done"))events.add(a);
@@ -163,13 +164,13 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
                     row(v,n++,x.optString("title"),sub,task?(waiting?"…":"□"):null,palette,open(c,id,task?"tasks":"agenda",target),task&&!waiting&&x.optBoolean("actionable")?command(c,id,provider(type),s,"taskDone",target,occ,"",""):null);
                 }
             }else if("quality".equals(type)){
-                JSONObject q=s.optJSONObject("checkin");String energy=q==null||q.isNull("energy")?"—":String.valueOf(q.optDouble("energy"));if(energy.endsWith(".0"))energy=energy.substring(0,energy.length()-2);
-                text(v,R.id.mw_primary,energy+" / 10",palette[1]);text(v,R.id.mw_secondary,"Energie · laatste check-in",palette[3]);if(q!=null&&!q.isNull("energy")&&height>=140)progress(v,(int)(q.optDouble("energy")*10));
+                JSONObject q=s.optJSONObject("checkin");String score=p.getString(key(id,"score"),"energy"),scoreLabel="sleepQuality".equals(score)?"Slaapkwaliteit":"pain".equals(score)?"Pijn":"stress".equals(score)?"Stress":"Energie";String energy=q==null||q.isNull(score)?"—":String.valueOf(q.optDouble(score));if(energy.endsWith(".0"))energy=energy.substring(0,energy.length()-2);
+                text(v,R.id.mw_primary,energy+" / 10",palette[1]);text(v,R.id.mw_secondary,scoreLabel+" · laatste check-in",palette[3]);if(q!=null&&!q.isNull(score)&&height>=140)progress(v,(int)(q.optDouble(score)*10));
                 int n=0;if(q!=null)for(String[] field:new String[][]{{"sleepQuality","Slaapkwaliteit"},{"pain","Lichamelijke pijn"},{"stress","Stress"}})if(n<limit&&!q.isNull(field[0]))row(v,n++,field[1],q.optString(field[0])+"/10",null,palette,null,null);
-                if(height>=190){JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)<3?"▂ ":trend.optDouble(j)<6?"▄ ":"▇ ");text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);}
+                if(height>=190&&"energy".equals(score)){JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)<3?"▂ ":trend.optDouble(j)<6?"▄ ":"▇ ");text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);}
                 text(v,R.id.mw_open,"Check-in",palette[2]);
             }else if("finance".equals(type)){
-                JSONObject f=s.optJSONObject("finance");NumberFormat eur=NumberFormat.getCurrencyInstance(Locale.forLanguageTag("nl-NL"));
+                JSONObject scopes=s.optJSONObject("financeScopes");String scope=p.getString(key(id,"scope"),"all");JSONObject f=scopes==null?s.optJSONObject("finance"):scopes.optJSONObject(scope);NumberFormat eur=NumberFormat.getCurrencyInstance(Locale.forLanguageTag("nl-NL"));
                 text(v,R.id.mw_primary,f==null?"—":eur.format(f.optDouble("remaining")),palette[1]);text(v,R.id.mw_secondary,f==null?"Geen periodebudget":"Resterend · "+f.optString("scope"),palette[3]);
                 if(f!=null&&height>=145&&f.optDouble("total",0)>0)progress(v,(int)(100*f.optDouble("remaining")/f.optDouble("total")));
                 if(f!=null&&limit>0)row(v,0,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);

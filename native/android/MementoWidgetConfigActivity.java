@@ -41,11 +41,14 @@ public class MementoWidgetConfigActivity extends Activity {
         ArrayList<String> ids=new ArrayList<>(),names=new ArrayList<>();ids.add("");names.add("Automatisch");
         if("routines".equals(type))try{JSONObject snapshot=MementoIntegrationStore.get(this).snapshot();JSONArray rs=snapshot==null?null:snapshot.optJSONArray("routines");if(rs!=null)for(int i=0;i<rs.length();i++){JSONObject r=rs.getJSONObject(i);ids.add(r.getString("id"));names.add(r.getString("title"));}}catch(Exception ignored){}
         Spinner routine;if("routines".equals(type)){label("Routine",16);routine=spinner(names.toArray(new String[0]),Math.max(0,ids.indexOf(p.getString(prefix+"routine",""))));}else routine=null;
+        Spinner scope,score;
+        if("finance".equals(type)){label("Rekeningen",16);String s=p.getString(prefix+"scope","all");scope=spinner(new String[]{"Alle rekeningen","Persoonlijk","Gezamenlijk"},"personalBundle".equals(s)?1:"joint".equals(s)?2:0);}else scope=null;
+        if("quality".equals(type)){label("Hoofdscore",16);String s=p.getString(prefix+"score","energy");score=spinner(new String[]{"Energie","Slaapkwaliteit","Pijn","Stress"},"sleepQuality".equals(s)?1:"pain".equals(s)?2:"stress".equals(s)?3:0);}else score=null;
         Button save=new Button(this);save.setText("Widget opslaan");layout.addView(save,new LinearLayout.LayoutParams(-1,dp(52)));save.setOnClickListener(v->{
             if(!MementoWidgetProvider.owned(this,id)){finish();return;}
             String[] themes={"dark","glass","material"};
-            p.edit().putString(prefix+"theme",themes[theme.getSelectedItemPosition()]).putInt(prefix+"alpha",alpha.getProgress()+60).putInt(prefix+"rows",count.getSelectedItemPosition()+1).putBoolean(prefix+"private",privacy.isChecked()).putString(prefix+"routine",routine==null?"":ids.get(routine.getSelectedItemPosition())).apply();
-            MementoWidgetProvider.render(this,id);Intent result=new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);setResult(RESULT_OK,result);finish();
+            p.edit().putString(prefix+"theme",themes[theme.getSelectedItemPosition()]).putInt(prefix+"alpha",alpha.getProgress()+60).putInt(prefix+"rows",count.getSelectedItemPosition()+1).putBoolean(prefix+"private",privacy.isChecked()).putString(prefix+"routine",routine==null?"":ids.get(routine.getSelectedItemPosition())).putString(prefix+"scope",scope==null?"all":new String[]{"all","personalBundle","joint"}[scope.getSelectedItemPosition()]).putString(prefix+"score",score==null?"energy":new String[]{"energy","sleepQuality","pain","stress"}[score.getSelectedItemPosition()]).apply();
+            MementoWidgetProvider.render(this,id);MementoMaintenanceWorker.ensure(this);Intent result=new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);setResult(RESULT_OK,result);finish();
         });
     }
 }

@@ -4,7 +4,7 @@ if(!window.Capacitor?.isNativePlatform?.()||window.Capacitor.getPlatform()!=='an
 const plugin=window.Capacitor.Plugins.MementoIntegration,core=window.MementoAndroidIntegrationCore,planner=window.MementoReminderPlanner,guard=window.MementoStorageGuard;
 if(!plugin||!core||!planner||!guard)return;
 const DAY=86400000,MIN=60000;
-const locked=()=>document.body.classList.contains('pin-locked')||!!window.MementoAndroidPin?.locked?.();
+const locked=()=>!!window.MementoAndroidPin?.locked?.()||document.body.classList.contains('pin-locked')&&!document.body.classList.contains('memento-start-open');
 const dayAdd=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
 let busy=false,dirty=false,timer=null,last=null,error='',lastPublished=0,lastGeneration=null;
 const emit=()=>window.dispatchEvent(new CustomEvent('memento-native-notifications-state',{detail:{state:last,error,lastPublished}}));
@@ -19,7 +19,7 @@ function makeSnapshot(meta,settings){
  const duty=window.MementoFitnessCore?.duty;
  const roster=days.map(d=>({day:d,shift:duty?.(d)?.code||'?'}));
  const windows=planner.buildWakeWindows({days:roster,profiles:prefs.profiles||{},overrides:prefs.overrides||{},zone});
- const tasks=source.life.tasks.map(t=>({...t,daySlot:source.slot(t)}));
+ const tasks=source.life.tasks.map(t=>({...t,daySlot:source.slot(t),nativeDisplayDay:source.placement(t,day).day||''}));
  const appointments=[];
  for(const d of days){
   for(const entry of source.appointmentItemsForDay(d)){
@@ -53,7 +53,8 @@ function makeSnapshot(meta,settings){
   const n=projection.tasks.filter(t=>!t.done&&(t.slotDate||t.date)===r.day).length,a=projection.appointments.filter(t=>!t.done&&t.occurrence===r.day).length,c=routines.filter(t=>!t.done&&t.day===r.day).length;
   return {...r,summary:n+' taken · '+a+' afspraken · '+c+' routines'};
  }):[];
- return {...projection,reminders,checkins,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
+ const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.remaining))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
+ return {...projection,financeScopes:scopes,reminders,checkins,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
 }
 async function refresh(){
  if(busy||document.hidden||locked()||!guard.writable)return;
@@ -83,6 +84,7 @@ async function route(){
  if(locked()||document.hidden||document.querySelector('dialog[open],#lifeDialog[open]'))return;
  const r=await plugin.peekRoute();if(!r?.route)return;
  const name=r.route;
+ if(document.body.classList.contains('memento-start-open')){if(window.MementoStart?.isLocked?.())return;window.MementoStart?.leave?.();}
  if(name==='notifications'||name==='snooze'){window.MementoNotificationCenter?.open(name==='snooze'?r.key:null);}
  else if(['newtask','newproduct','newnote'].includes(name)){if(!window.MementoNativeLifeBridge?.openInput(name.slice(3)))return;}
  else if(name==='newexpense'){if(!window.MementoNativeFinanceBridge?.openExpense())return;}
@@ -105,5 +107,6 @@ window.addEventListener('memento-storage-committed',()=>{
 });
 for(const name of ['memento-native-foreground','memento-native-integration','memento-pin-status','memento-backup-exported'])window.addEventListener(name,schedule);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+let previousLock=document.body.classList.contains('pin-locked');new MutationObserver(()=>{const next=document.body.classList.contains('pin-locked');if(previousLock!==next){previousLock=next;if(!next)schedule();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
 guard.ready.then(ok=>{if(ok)schedule()});
 })();
