@@ -1,0 +1,74 @@
+name: Publish already validated Android 0.6.6
+on:
+  push:
+    branches: [feature/android-apk]
+    paths: ['.github/workflows/android-promote-066.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: memento-promote-066
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE_RUN: '50257568717'
+      CANDIDATE_SHA: '48b8c89f857e32566edd72745f261e6f5b6cd2eb'
+      RELEASE_SHA: 'fc78052480503abce5265a006d6928ffbdc24aec'
+      REDUNDANT_RUN: '50259130062'
+      TAG: android-v0.6.6
+    steps:
+      - name: Verify completed QA and identical source
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN")"
+          jq -e --arg sha "$CANDIDATE_SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .conclusion=="success" and .path==".github/workflows/android-build.yml"' <<< "$RUN" >/dev/null
+          JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN/jobs?filter=latest&per_page=100")"
+          jq -e 'any(.jobs[]; .name=="preview" and .conclusion=="success") and any(.jobs[]; .name=="native-qa" and .conclusion=="success")' <<< "$JOBS" >/dev/null
+          CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$CANDIDATE_SHA" --jq .tree.sha)"
+          RELEASE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$RELEASE_SHA" --jq .tree.sha)"
+          test -n "$CANDIDATE_TREE"
+          test "$CANDIDATE_TREE" = "$RELEASE_TREE"
+          echo "Validated release source matches candidate tree $RELEASE_TREE."
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-android-release
+          run-id: 50257568717
+          github-token: ${{ github.token }}
+      - name: Verify APK identity and update compatibility
+        run: |
+          set -euo pipefail
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$TOOLS/apksigner" || ! -x "$TOOLS/aapt" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+          "$TOOLS/aapt" dump badging Memento-release.apk > "$RUNNER_TEMP/new-badging.txt"
+          grep -F "package: name='nl.memento.personal'" "$RUNNER_TEMP/new-badging.txt"
+          grep -F "versionName='0.6.6'" "$RUNNER_TEMP/new-badging.txt"
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download android-v0.6.5 --repo "$GITHUB_REPOSITORY" --pattern Memento-release.apk --dir "$RUNNER_TEMP/previous"
+          OLD="$("$TOOLS/aapt" dump badging "$RUNNER_TEMP/previous/Memento-release.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
+          NEW="$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/new-badging.txt")"
+          [[ "$OLD" =~ ^[0-9]+$ && "$NEW" =~ ^[0-9]+$ && "$NEW" -gt "$OLD" ]]
+          CERT_OLD="$("$TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/previous/Memento-release.apk" | grep 'certificate SHA-256 digest:')"
+          CERT_NEW="$("$TOOLS/apksigner" verify --print-certs Memento-release.apk | grep 'certificate SHA-256 digest:')"
+          test "$CERT_OLD" = "$CERT_NEW"
+          sha256sum Memento-release.apk > Memento-release.apk.sha256
+      - name: Publish existing approved APK
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "Memento Android 0.6.6" --notes "Native Android Experience. Promoted the already signed APK from successful QA run 50257568717; the source tree is identical. Install over existing Memento; do not uninstall."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq 'if .isDraft==false and any(.assets[]; .name=="Memento-release.apk") then "Published APK confirmed" else error("APK unavailable") end'
+      - name: Stop redundant release workflow after publication
+        run: |
+          set -euo pipefail
+          STATUS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REDUNDANT_RUN" --jq .status)"
+          if [[ "$STATUS" != completed ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$REDUNDANT_RUN/cancel" || echo "::warning::Redundant run may already have completed."
+          fi
