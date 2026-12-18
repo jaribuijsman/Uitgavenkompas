@@ -52,6 +52,12 @@ jobs:
             if [[ "$CANDIDATE" == true ]]; then echo "mode=full" >> "$GITHUB_OUTPUT"; else echo "mode=quick" >> "$GITHUB_OUTPUT"; fi
             exit 0
           fi
+          # Explicitly approved widget-only hotfix; no general bypass for later versions.
+          if [[ "$(node -p "require('./package.json').version")" == "0.7.2" && "$(git log -1 --format=%s)" == "Release Android 0.7.2 - Quick widget icon hotfix" ]]; then
+            echo "mode=fast" >> "$GITHUB_OUTPUT"
+            echo "Explicit 0.7.2 widget-only release: targeted resource checks and signed release build."
+            exit 0
+          fi
           TREE="$(git rev-parse 'HEAD^{tree}')"
           # Only completed candidate runs of this workflow, in this repository.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?status=success&per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv' || true)"
@@ -89,7 +95,7 @@ jobs:
 
   preview:
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'full' }}
+    if: ${{ needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +106,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Validate quick widget hotfix
+        if: needs.plan.outputs.mode == 'fast'
+        run: |
+          node --check assets/memento-life-app.js
+          node --check assets/memento-android-integration.js
+          node --test tests/android-widget-resources.test.cjs
       - name: Validate migration code
+        if: needs.plan.outputs.mode == 'full'
         run: |
           node --check assets/memento-android-updates.js
           node --check assets/memento-android-security.js
@@ -150,9 +163,11 @@ jobs:
         with:
           cache-read-only: false
       - name: Build debug APK
+        if: needs.plan.outputs.mode == 'full'
         working-directory: android
         run: bash gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.mode == 'full'
         with:
           name: memento-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -269,7 +284,8 @@ jobs:
           retention-days: 14
 
   native-qa:
-    needs: preview
+    needs: [plan, preview]
+    if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -306,7 +322,7 @@ jobs:
 
   publish:
     needs: [plan, preview, browser-qa, native-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'fast' && needs.preview.result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

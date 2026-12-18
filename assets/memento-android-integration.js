@@ -105,7 +105,7 @@ async function route(){
  const name=r.route;
  if(document.body.classList.contains('memento-start-open')){if(window.MementoStart?.isLocked?.())return;window.MementoStart?.leave?.();}
  if(name==='notifications'||name==='snooze'){window.MementoNotificationCenter?.open(name==='snooze'?r.key:null);}
- else if(['newtask','newproduct','newnote'].includes(name)){if(!window.MementoNativeLifeBridge?.openInput(name.slice(3)))return;}
+ else if(['newtask','newproduct','newnote','newappointment'].includes(name)){if(!window.MementoNativeLifeBridge?.openInput(name.slice(3)))return;}
  else if(name==='newexpense'){if(!window.MementoNativeFinanceBridge?.openExpense())return;}
  else if(name==='finance'){
   if(window.MementoNavigation?.setArea('finance')!==true)return;window.MementoFinanceBridgeV9?.changeView('dashboard');

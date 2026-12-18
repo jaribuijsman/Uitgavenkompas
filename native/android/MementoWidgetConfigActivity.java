@@ -33,6 +33,16 @@ public class MementoWidgetConfigActivity extends Activity {
         SharedPreferences p=MementoWidgetProvider.prefs(this);String prefix="w"+id+"_";
         ScrollView scroll=new ScrollView(this);layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setPadding(dp(24),dp(24),dp(24),dp(32));layout.setBackgroundColor(0xff141817);scroll.addView(layout);setContentView(scroll);
         label("MEMENTO",12);label(MementoWidgetProvider.title(type),26);label("Kies hoe deze widget eruitziet. Je kunt het formaat op je startscherm wijzigen.",14);
+        if("quick".equals(type)){
+            label("Achtergrond",16);String style=p.getString(prefix+"quickStyle","soft");
+            Spinner choice=spinner(new String[]{"Transparent","Soft Glass","Dark Glass"},"transparent".equals(style)?0:"dark".equals(style)?2:1);
+            label("Vier iconen: taak, afspraak, notitie en uitgave. Zonder zichtbare tekst.",14);
+            Button saveQuick=new Button(this);saveQuick.setText("Widget opslaan");layout.addView(saveQuick,new LinearLayout.LayoutParams(-1,dp(52)));saveQuick.setOnClickListener(v->{
+                if(!MementoWidgetProvider.owned(this,id)){finish();return;}
+                p.edit().putString(prefix+"quickStyle",new String[]{"transparent","soft","dark"}[choice.getSelectedItemPosition()]).apply();
+                MementoWidgetProvider.render(this,id);MementoMaintenanceWorker.ensure(this);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();
+            });return;
+        }
         label("Thema",16);String old=p.getString(prefix+"theme","dark");Spinner theme=spinner(new String[]{"Super Dark","Glass","Material You"},"glass".equals(old)?1:"material".equals(old)?2:0);
         TextView alphaLabel=label("Dekking",16);SeekBar alpha=new SeekBar(this);alpha.setMax(40);alpha.setProgress(p.getInt(prefix+"alpha","glass".equals(old)?80:100)-60);alphaLabel.setText("Dekking · "+(alpha.getProgress()+60)+"%");layout.addView(alpha);
         alpha.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int value,boolean user){alphaLabel.setText("Dekking · "+(value+60)+"%");}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});

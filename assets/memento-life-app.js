@@ -1802,8 +1802,8 @@ window.MementoNativeLifeBridge={
  },
  openInput:kind=>{
   if(!nativeAndroid()||blocked||modal||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
-  const destination={task:'tasks',product:'groceries',note:'notes'}[kind];if(!destination||!openLifeView(destination))return false;
-  if(kind==='task')editTask();else if(kind==='product')editGrocery();else window.MementoKnowledge?.newNote?.()||editNote();return true;
+  const destination={task:'tasks',product:'groceries',note:'notes',appointment:'agenda'}[kind];if(!destination||!openLifeView(destination))return false;
+  if(kind==='task')editTask();else if(kind==='product')editGrocery();else if(kind==='appointment')editAppointment();else window.MementoKnowledge?.newNote?.()||editNote();return true;
  },
  snapshotInput:()=>{if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Leven-opslag niet beschikbaar');storageGuard.assertCurrent();return {life:state,checklistDay:checklistCycleDay,slot:taskTimelineSlot,placement:dayTaskPlacement,appointmentItemsForDay,day:today()};}
 };

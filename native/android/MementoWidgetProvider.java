@@ -59,7 +59,7 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids){for(int id:ids)render(c,id);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager manager,int id,Bundle options){render(c,id);}
     @Override public void onDeleted(Context c,int[] ids){
-        SharedPreferences.Editor editor=prefs(c).edit();for(int id:ids)for(String name:new String[]{"theme","alpha","private","rows","offset","routine","scope","score"})editor.remove(key(id,name));editor.apply();MementoMaintenanceWorker.ensure(c);
+        SharedPreferences.Editor editor=prefs(c).edit();for(int id:ids)for(String name:new String[]{"theme","alpha","private","rows","offset","routine","scope","score","quickStyle"})editor.remove(key(id,name));editor.apply();MementoMaintenanceWorker.ensure(c);
     }
     @Override public void onEnabled(Context c){MementoMaintenanceWorker.ensure(c);}
     @Override public void onReceive(Context c,Intent i){
@@ -130,12 +130,15 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         Bundle size=manager.getAppWidgetOptions(id);int width=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110),height=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,110);
         boolean quick="quick".equals(type);
         RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):(height<196?R.layout.memento_widget_compact:R.layout.memento_widget));
-        if(Build.VERSION.SDK_INT>=31)v.setColorStateList(android.R.id.background,"setBackgroundTintList",android.content.res.ColorStateList.valueOf(palette[0]));else v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
         if(quick){
-            int[] ids={R.id.mw_new_task,R.id.mw_new_product,R.id.mw_new_note,R.id.mw_new_expense,R.id.mw_meditate};String[] routes={"newtask","newproduct","newnote","newexpense","mindfulness"};
-            for(int i=0;i<ids.length;i++){v.setTextColor(ids[i],palette[2]);v.setOnClickPendingIntent(ids[i],open(c,id,routes[i],null));}
+            String style=p.getString(key(id,"quickStyle"),"soft");
+            int bg="transparent".equals(style)?R.drawable.mw_quick_transparent:"dark".equals(style)?R.drawable.mw_quick_dark:R.drawable.mw_quick_soft;
+            v.setInt(android.R.id.background,"setBackgroundResource",bg);
+            int[] ids={R.id.mw_new_task,R.id.mw_new_appointment,R.id.mw_new_note,R.id.mw_new_expense};String[] routes={"newtask","newappointment","newnote","newexpense"};
+            for(int i=0;i<ids.length;i++)v.setOnClickPendingIntent(ids[i],open(c,id,routes[i],null));
             manager.updateAppWidget(id,v);return;
         }
+        if(Build.VERSION.SDK_INT>=31)v.setColorStateList(android.R.id.background,"setBackgroundTintList",android.content.res.ColorStateList.valueOf(palette[0]));else v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
         String route="day".equals(type)?"today":"agenda".equals(type)?"agenda":"routines".equals(type)?"checklists":type;
         text(v,R.id.mw_header,title(type),palette[2]);v.setTextColor(R.id.mw_settings,palette[2]);v.setOnClickPendingIntent(R.id.mw_settings,settings(c,id));text(v,R.id.mw_open,"Openen",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,route,null));
         for(int x:ROWS)v.setViewVisibility(x,View.GONE);for(int x:CHECKS)v.setViewVisibility(x,View.GONE);

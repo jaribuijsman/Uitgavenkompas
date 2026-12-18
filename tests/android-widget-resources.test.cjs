@@ -21,6 +21,12 @@ function checkGenerator(generate){
  const normal=files.get('android/app/src/main/res/layout/memento_widget.xml');
  if(!normal||!normal.includes('android:textColor="#AAB8AE"')||!normal.includes('android:textColor="#F0F3F0"'))throw Error('Widget text colors missing');
  if([...files.keys()].filter(p=>/\/xml\/memento_widget_/.test(p)).length!==6)throw Error('Expected six provider definitions');
+ for(const suffix of ['','_wide']){
+  const q=files.get('android/app/src/main/res/layout/memento_widget_quick'+suffix+'.xml');
+  const ids=[...q.matchAll(/android:id="@\+id\/mw_new_([^"]+)"/g)].map(x=>x[1]);
+  if(ids.join(',')!=='task,appointment,note,expense'||q.includes('<TextView')||q.includes('android:text='))throw Error('Quick widget must have four icon-only actions');
+ }
+ for(const style of ['transparent','soft','dark'])if(!files.has('android/app/src/main/res/drawable/mw_quick_'+style+'.xml'))throw Error('Missing quick style: '+style);
 }
 
 test('generated widget XML has unique attributes and all six provider definitions',()=>{
