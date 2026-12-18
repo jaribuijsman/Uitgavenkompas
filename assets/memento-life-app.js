@@ -203,7 +203,7 @@ function save(token){
   for(const g of state.groceries)validateStock(g);
   for(const g of state.groceries)if(g.origin==='notion-recipe'||g.lifecycle==='one-off'){if(!groceryImport)throw Error('Receptimportcontrole ontbreekt.');groceryImport.validateItem(g);}
   for(const t of [...state.tasks,...state.templates])validateTaskPlanning(t,state.templates.includes(t));
-  storageGuard.commit({life:JSON.stringify(state)},{token});savedStatus();return true;
+  storageGuard.commit({life:JSON.stringify(state)},{token});savedStatus();window.MementoNativeExperience?.saved?.();return true;
  }catch(e){
   $('lifeSaveStatus').hidden=false;$('lifeSaveStatus').textContent='Opslaan mislukt';$('lifeSaveStatus').dataset.error='true';
   status(e.message||'Opslaan is niet gelukt. Bewaar je invoer en probeer opnieuw.',false,true);return false;
@@ -626,6 +626,17 @@ window.MementoKnowledgeBridge={
  }
 };
 window.MementoLife={
+ saveSharedText:({kind,text,title,url}={})=>{
+  if(!window.Capacitor?.isNativePlatform?.()||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.()||blocked||modal||window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.())return false;
+  const body=String(text||'').trim();if(!body||body.length>20000)return false;
+  if(kind==='note')return noteFromQuick(body,'inbox');
+  if(kind==='wish'){
+   const name=String(title||'').trim().slice(0,180),link=safeLink(String(url||''));
+   if(!name||!link)return false;
+   return mutate(()=>state.wishes.push({id:uid(),title:name,url:link,notes:body.slice(0,5000),budget:0,status:'idea',sourceUrl:''}),'Aankoopwens opgeslagen.',true);
+  }
+  return false;
+ },
  openWish:id=>{
   const w=state.wishes.find(x=>x.id===id);
   if(!w){status('De oorspronkelijke aankoopwens ontbreekt; het dossier blijft bewaard.',false,true);return false}

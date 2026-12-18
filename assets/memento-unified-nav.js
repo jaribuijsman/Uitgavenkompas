@@ -44,11 +44,13 @@
   const a=area(),v=active(a),items=sets[a];
   for(const [key,,symbol]of life){const span=document.querySelector('#lifeNavigation [data-life-view="'+key+'"] .life-nav-icon');if(span)span.innerHTML=icon(symbol)}
   for(const [key,,symbol]of finance){const span=document.querySelector('#sideNav [data-view="'+key+'"] .ico');if(span)span.innerHTML=icon(symbol)}
-  quick.innerHTML=fav[a].map(id=>{
+  const markup=fav[a].map(id=>{
    const item=items.find(x=>x[0]===id);const current=id===v;
    return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(current?' aria-current="page"':'')+'>'+icon(item[2])+'<span>'+item[1]+'</span></button>';
   }).join('')+'<button type="button" data-memento-menu="open" data-current-section="'+String(!fav[a].includes(v))+'" aria-label="Alle onderdelen'+(!fav[a].includes(v)?' · huidig: '+(items.find(x=>x[0]===v)?.[1]||''):'')+'" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>';
-  if(!layer.hidden)paintMenu()
+  if(quick.dataset.mementoMarkup!==markup){quick.innerHTML=markup;quick.dataset.mementoMarkup=markup;}
+  if(!layer.hidden)paintMenu();
+  window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));
  }
  function paintMenu(){const a=area(),v=active(a);document.getElementById('mementoMenuTitle').textContent=a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen';
   layer.querySelectorAll('[data-memento-switch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mementoSwitch===a)));
