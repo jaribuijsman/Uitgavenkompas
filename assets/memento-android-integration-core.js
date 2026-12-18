@@ -11,8 +11,7 @@ const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFini
 function taskOccurrence(t){
  // Existing timer-aware tasks have a real occurrence ID. Legacy tasks also
  // bind to their date, slot, prior completion and history length.
- if(token(t.timing?.occurrenceId))return 'id:'+t.timing.occurrenceId;
- return 'legacy:'+JSON.stringify([t.date||'',t.daySlot?.date||'',t.daySlot?.time||'',t.lastDone||'',t.history?.length||0]);
+ return 'task:'+JSON.stringify([token(t.timing?.occurrenceId)?t.timing.occurrenceId:'',t.date||'',t.daySlot?.date||'',t.daySlot?.time||'',t.lastDone||'',t.history?.length||0]);
 }
 function routineOccurrence(c,day){
  return 'routine:'+JSON.stringify([day,c.runHistory?.filter(r=>r.day===day).length||0,c.nativeResetRevision||'']);

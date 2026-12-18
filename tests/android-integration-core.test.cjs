@@ -54,3 +54,5 @@ test('receipts remain bounded without evicting valid recent commands',()=>{
  assert.throws(()=>withReceipt(next,{...fresh(),id:'overflow'},'applied',now));
  assert.equal(withReceipt(next,{...fresh(),id:'new',createdAt:now+8*86400000},'applied',now+8*86400000).receipts.length,1);
 });
+
+test('moving a timer-aware task invalidates its old native occurrence',()=>{const t={...task,timing:{occurrenceId:'fixed'}};const a={...fresh(),occurrence:taskOccurrence(t)};assert.equal(assessAction({action:a,life:{...life,tasks:[{...t,daySlot:{...t.daySlot,time:'12:00'}}]},meta,now}).status,'rejected');});

@@ -29,7 +29,7 @@ function restoreFinanceState(next){
  if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
  const raw=JSON.stringify(next);
  // Publish memory and unblock only after the guarded write succeeds.
- storageGuard.commit({finance:raw});state=next;lastSavedFinance=raw;financeStorageBlocked=false;
+ storageGuard.commit({finance:raw},{extra:window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android'?{memento_android_action_state_v1:JSON.stringify({generation:crypto.randomUUID(),receipts:[]})}:{}});state=next;lastSavedFinance=raw;financeStorageBlocked=false;
  renderAll();setSaveStatus('Back-up hersteld.');
 }
 

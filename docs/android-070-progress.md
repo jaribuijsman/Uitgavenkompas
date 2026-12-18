@@ -8,3 +8,6 @@ Base: released 0.6.7, 67769a7e. User verified installed update.
 
 - Quick CI for planner passed: run 50269047627 (Node migration/planner tests and bundle checks).
 - Native projection/command policy and receipts implemented as pure code, 10 tests green in isolated harness. Not wired to the live app yet. Atomic receipt write, reset revision, generation changes on restore, native SQLite queue, Android scheduler and all UI are still pending. No changes to existing app records.
+
+- Quick CI for projection policy passed (50269491351).
+- Added native no-backup SQLite projection/action store and Capacitor bridge; existing Leven mutations share explicit task completion logic and atomically journal the command receipt. Restore/undo paths invalidate native generation. Checklist reset invalidates occurrence. The new bridge is not yet invoked by widgets or scheduler; full Java compilation and real upgrade verification are still pending. No UI exposed in 0.6.7.
