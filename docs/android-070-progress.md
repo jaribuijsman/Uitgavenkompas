@@ -23,3 +23,5 @@ Base: released 0.6.7, 67769a7e. User verified installed update.
 - Added WorkManager maintenance and release metadata checks (daily network-constrained), compact layouts, finance scope/quality score selection, date exceptions, and cold-start route handling. One real native build is still required. Native timing remains subject to Android and stale snapshots are deliberately suppressed rather than guessed.
 
 - Quick CI at da43a9a completed successfully (run 50272610997). Candidate adds emulator checks for projection, idempotent native action receipt, Android notification permission/test posting, notification-center settings and registered widget providers. Actual launcher placement and Samsung behavior still require device verification.
+
+- Candidate 50273474569: browser QA and migration tests passed; native resource compiler failed on duplicate android:textColor in normal/compact widget layouts. Fixed the generator to emit a default only if no explicit color was supplied. Regression harness failed on original generator and passed with the correction; integrated into migration checks. Full native compile still required.
