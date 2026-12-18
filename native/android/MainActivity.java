@@ -1,6 +1,9 @@
 package nl.memento.personal;
 
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
@@ -19,12 +22,17 @@ public class MainActivity extends BridgeActivity {
     final long startedAt = SystemClock.elapsedRealtime();
     private final ArrayDeque<JSObject> shares = new ArrayDeque<>();
     private boolean handlingBack;
+    private boolean integrationReceiverRegistered;
+    private final BroadcastReceiver integrationReceiver=new BroadcastReceiver(){
+        @Override public void onReceive(Context c,Intent i){signal("memento-native-integration");}
+    };
 
     @Override public void onCreate(Bundle savedInstanceState) {
         MementoPrivacy.apply(this);
         registerPlugin(MementoPrivacy.class);
         registerPlugin(MementoUpdates.class);
         registerPlugin(MementoExperience.class);
+        registerPlugin(MementoIntegration.class);
         super.onCreate(savedInstanceState);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
@@ -61,6 +69,19 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         acceptShare(intent);
+        signal("memento-native-integration");
+    }
+    @Override public void onStart(){
+        super.onStart();
+        if(!integrationReceiverRegistered){
+            IntentFilter f=new IntentFilter("nl.memento.personal.INTEGRATION_CHANGED");
+            if(android.os.Build.VERSION.SDK_INT>=33)registerReceiver(integrationReceiver,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(integrationReceiver,f);
+            integrationReceiverRegistered=true;
+        }
+    }
+    @Override public void onStop(){
+        if(integrationReceiverRegistered){unregisterReceiver(integrationReceiver);integrationReceiverRegistered=false;}
+        super.onStop();
     }
     private void acceptShare(Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;

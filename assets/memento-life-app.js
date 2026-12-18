@@ -196,14 +196,14 @@ if(window.MementoFitnessCore&&state.fitness===undefined)state.fitness=window.Mem
 if(!Array.isArray(state.appointments))state.appointments=[];if(!Array.isArray(state.googleAppointments))state.googleAppointments=[];if(!state.appointmentChecks)state.appointmentChecks={};
 function status(text,canUndo=false,error=false){clearTimeout(messageTimer);window.MementoNoticeLayout?.();$('lifeMessage').innerHTML='<span>'+esc(text)+'</span>'+(canUndo?'<button type="button" data-life-action="undo">Ongedaan maken</button>':'');$('lifeMessage').setAttribute('role',error?'alert':'status');messageTimer=setTimeout(()=>{$('lifeMessage').textContent=''},3000)}
 function savedStatus(){$('lifeSaveStatus').textContent='';$('lifeSaveStatus').hidden=true;$('lifeSaveStatus').dataset.error='false'}
-function save(token){
+function save(token,extra={}){
  if(blocked){status('De opgeslagen gegevens konden niet worden gelezen. Herstel eerst een back-up; de bestaande opslag is behouden.',false,true);return false}
  try{
   if(!storageGuard)throw Error('Veilige opslag is niet geladen. Vernieuw Memento.');
   for(const g of state.groceries)validateStock(g);
   for(const g of state.groceries)if(g.origin==='notion-recipe'||g.lifecycle==='one-off'){if(!groceryImport)throw Error('Receptimportcontrole ontbreekt.');groceryImport.validateItem(g);}
   for(const t of [...state.tasks,...state.templates])validateTaskPlanning(t,state.templates.includes(t));
-  storageGuard.commit({life:JSON.stringify(state)},{token});savedStatus();window.MementoNativeExperience?.saved?.();return true;
+  storageGuard.commit({life:JSON.stringify(state)},{token,extra});savedStatus();window.MementoNativeExperience?.saved?.();return true;
  }catch(e){
   $('lifeSaveStatus').hidden=false;$('lifeSaveStatus').textContent='Opslaan mislukt';$('lifeSaveStatus').dataset.error='true';
   status(e.message||'Opslaan is niet gelukt. Bewaar je invoer en probeer opnieuw.',false,true);return false;
@@ -684,7 +684,7 @@ window.MementoAssistantBridge={
   const token=storageGuard.beginOperation();
   try{
    const next=validate(C.reverse(state,data));window.MementoKnowledgeCore?.validate(next);window.MementoKnowledgeWorkspace?.validate(next);
-   storageGuard.commit({life:JSON.stringify(next)},{token,extra:{[MEMENTO_ASSISTANT_UNDO]:null}});
+   storageGuard.commit({life:JSON.stringify(next)},{token,extra:nativeResetExtra({[MEMENTO_ASSISTANT_UNDO]:null})});
    state=next;undo=null;render();status(data.changes.length+' wijzigingen hersteld.');
    return data.changes.length;
   }finally{storageGuard.endOperation(token)}
@@ -1088,7 +1088,7 @@ function saveChecklist(id){
  const title=$('drTitle').value.trim(),steps=modal.checklistSteps.map(s=>({id:s.id,text:s.text.trim()})).filter(s=>s.text);
  if(!title||!steps.length||steps.length>60||steps.some(s=>s.text.length>300)){status('Vul een naam en 1 tot 60 stappen in (maximaal 300 tekens per stap).',false,true);return}
  const old=(state.checklists||[]).find(x=>x.id===id);
- const value={...(old||{id:uid(),deletedAt:'',days:{},runHistory:[],pinned:false}),title,moment:$('drMoment').value,repeat:$('drRepeat').value,steps};
+ const value={...(old||{id:uid(),deletedAt:'',days:{},runHistory:[],pinned:false}),title,moment:$('drMoment').value,repeat:$('drRepeat').value,steps,nativeResetRevision:uid()};
  if(mutate(()=>{state.checklists||=[];if(old)state.checklists[state.checklists.indexOf(old)]=value;else state.checklists.push(value)},'Checklist opgeslagen.'))closeDialog();
 }
 function completeChecklist(id){
@@ -1103,7 +1103,7 @@ function resetChecklist(id){
  const c=activeChecklists().find(c=>c.id===id);if(!c)return;
  const p=checklistStats(c);
  if(p.checked&&!confirm('Nieuwe ronde starten? De huidige afvinkstatus wordt gewist; eerdere afgeronde uitvoeringen blijven bewaard.'))return;
- mutate(()=>{c.days[p.day]=[]},'Nieuwe ronde gestart.',true);
+ mutate(()=>{c.days[p.day]=[];c.nativeResetRevision=uid()},'Nieuwe ronde gestart.',true);
 }
 window.MementoDayRhythm={
  start:()=>activeChecklists().filter(c=>c.pinned),
@@ -1633,7 +1633,7 @@ async function performPermanentTrashPurge(){
 }
 function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return 'Laatste klaargezette back-upexport: '+d.toLocaleString('nl-NL')+'. Dit is geen bevestiging dat het bestand veilig elders staat.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
-function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();return ok;}
+function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
 function recoveryCenter(){
  let rows='',info='';
  try{
@@ -1751,7 +1751,54 @@ function removeTask(id){const t=state.tasks.find(x=>x.id===id);if(!t||t.deletedA
 function restoreTask(id){const t=state.tasks.find(x=>x.id===id);if(!t||!t.deletedAt)return false;return mutate(()=>{t.deletedAt=''},t.archived?'Taak teruggezet in het archief.':t.done?'Taak teruggezet bij Afgerond.':'Taak teruggezet.',true)}
 function removeNote(id){const n=state.notes.find(x=>x.id===id);if(!n)return false;return mutate(()=>{n.deletedAt=new Date().toISOString()},'Notitie naar de prullenbak verplaatst.',true)}
 function editNote(id=null){const n=state.notes.find(x=>x.id===id)||{title:'',body:'',category:'Persoonlijk'};modal={mode:'note',id};showDialog(id?'Notitie bewerken':'Notitie toevoegen','Een lijstje, gedachte of stukje informatie bewaren.','<form id="lifeNoteForm"><div class="life-form-grid"><div class="life-form-field wide"><label for="lifeNoteTitle">Titel *</label><input id="lifeNoteTitle" required maxlength="180" value="'+esc(n.title)+'"></div><div class="life-form-field wide"><label for="lifeNoteCategory">Onderwerp</label><input id="lifeNoteCategory" maxlength="80" value="'+esc(n.category)+'"></div><div class="life-form-field wide"><label><input type="checkbox" id="lifeNoteChecklist" '+(n.isChecklist?'checked':'')+'> Toon als afvinklijst (één regel per item)</label><label for="lifeNoteBody">Inhoud</label><textarea id="lifeNoteBody" rows="9" maxlength="20000">'+esc(n.body)+'</textarea></div></div></form>',(id?'<button type="button" class="life-btn life-btn-danger" data-life-note-delete="'+esc(id)+'">Verwijderen</button>':'<button type="button" class="life-btn" data-life-close>Annuleren</button>')+'<button type="submit" class="life-btn life-btn-primary" form="lifeNoteForm">Opslaan</button>')}
-function completeTask(id){const t=state.tasks.find(x=>x.id===id);if(!t||t.deletedAt||t.archived)return;if(t.timing?.session){status('Bevestig of verwerp eerst de tijdmeting in de taakeditor.',false,true);return false}const ok=mutate(()=>{if(t.done){t.done=false;return}t.lastDone=today();t.history.push({date:today(),at:new Date().toISOString(),...(t.timing?{occurrenceId:t.timing.occurrenceId}:{})});if(t.timing)t.timing.occurrenceId=uid();t.focusDate='';t.steps.forEach(x=>x.done=false);if(t.kind==='routine'&&t.repeat!=='none'){const next=nextDate(today(),t.repeat,t.repeatDays);if(t.daySlot)t.daySlot={...t.daySlot,date:next};t.date=next;t.done=false}else{t.done=true}},t.done?'Taak heropend.':t.kind==='routine'&&t.repeat!=='none'?'Afgerond. Volgende datum ingesteld.':'Taak afgerond.',true);if(ok)window.MementoFeedback?.success([...root.querySelectorAll('[data-life-complete]')].find(b=>b.dataset.lifeComplete===id)||$('lifeMessage'));return ok;}
+function markTaskDone(t,completedAt=new Date()){const doneDay=formatISO(completedAt);t.lastDone=doneDay;t.history.push({date:doneDay,at:completedAt.toISOString(),...(t.timing?{occurrenceId:t.timing.occurrenceId}:{})});if(t.timing)t.timing.occurrenceId=uid();t.focusDate='';t.steps.forEach(x=>x.done=false);if(t.kind==='routine'&&t.repeat!=='none'){const next=nextDate(doneDay,t.repeat,t.repeatDays);if(t.daySlot)t.daySlot={...t.daySlot,date:next};t.date=next;t.done=false}else{t.done=true}}
+function completeTask(id){const t=state.tasks.find(x=>x.id===id);if(!t||t.deletedAt||t.archived)return;if(t.timing?.session){status('Bevestig of verwerp eerst de tijdmeting in de taakeditor.',false,true);return false}const ok=mutate(()=>{if(t.done){t.done=false;return}markTaskDone(t)},t.done?'Taak heropend.':t.kind==='routine'&&t.repeat!=='none'?'Afgerond. Volgende datum ingesteld.':'Taak afgerond.',true);if(ok)window.MementoFeedback?.success([...root.querySelectorAll('[data-life-complete]')].find(b=>b.dataset.lifeComplete===id)||$('lifeMessage'));return ok;}
+// Android commands are set-done, not toggles. The existing storage guard
+// writes a receipt in the same journalled transaction as the domain data.
+const ANDROID_ACTION_META='memento_android_action_state_v1';
+const nativeAndroid=()=>window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android';
+function freshNativeMeta(){return {generation:uid(),receipts:[]}}
+function nativeResetExtra(extra={}){return nativeAndroid()?{...extra,[ANDROID_ACTION_META]:JSON.stringify(freshNativeMeta())}:extra}
+function nativeMeta(){
+ if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Native opslag niet beschikbaar');
+ storageGuard.assertCurrent();
+ const raw=localStorage.getItem(ANDROID_ACTION_META);
+ if(raw!==null){const meta=JSON.parse(raw);if(typeof meta.generation!=='string'||!meta.generation||!Array.isArray(meta.receipts))throw Error('Native ontvangstbewijzen niet leesbaar');return meta}
+ const meta=freshNativeMeta();storageGuard.commit({}, {extra:{[ANDROID_ACTION_META]:JSON.stringify(meta)},backups:false});return meta;
+}
+function applyNativeAction(action){
+ const core=window.MementoAndroidIntegrationCore;
+ if(!nativeAndroid()||!core||blocked||!storageGuard?.writable||modal||window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.()||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.()||document.hidden)return {status:'deferred'};
+ let meta,decision;
+ try{meta=nativeMeta();decision=core.assessAction({action,life:state,meta,now:Date.now(),checklistDay:checklistCycleDay});}catch{return {status:'deferred'};}
+ if(decision.status==='acknowledge')return {status:decision.result};
+ if(decision.status==='deferred'||decision.status==='rejected')return decision;
+ const before=clone(state),outcome=decision.status==='apply'?'applied':'alreadyDone';
+ let committed=false;
+ try{
+  const next=core.withReceipt(meta,action,outcome,Date.now());
+  const extra={[ANDROID_ACTION_META]:JSON.stringify(next)};
+  if(decision.status==='apply'){
+   if(action.kind==='taskDone')markTaskDone(state.tasks.find(t=>t.id===action.target),new Date(action.createdAt));
+   else{const c=state.checklists.find(c=>c.id===action.target);c.days[action.day]=[...new Set([...(c.days[action.day]||[]),action.step])];}
+   validate(clone(state));if(!save(undefined,extra)){state=before;return {status:'deferred'};}
+  }else storageGuard.commit({}, {extra,backups:false});
+  committed=true;undo=null;render();window.MementoStart?.refreshDay?.();return {status:outcome};
+ }catch(e){if(!committed){state=before;return {status:'deferred'};}return {status:outcome};}
+}
+window.MementoNativeLifeBridge={
+ meta:nativeMeta,apply:applyNativeAction,
+ openAppointment:target=>{
+  if(!nativeAndroid()||blocked||modal||typeof target!=='string'||!target.startsWith('local:')||!resolveAppointment(target.slice(6))?.event||!openLifeView('agenda'))return false;
+  editAppointment(target.slice(6));return true;
+ },
+ openInput:kind=>{
+  if(!nativeAndroid()||blocked||modal||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
+  const destination={task:'tasks',product:'groceries',note:'notes'}[kind];if(!destination||!openLifeView(destination))return false;
+  if(kind==='task')editTask();else if(kind==='product')editGrocery();else window.MementoKnowledge?.newNote?.()||editNote();return true;
+ },
+ snapshotInput:()=>{if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Leven-opslag niet beschikbaar');storageGuard.assertCurrent();return {life:state,checklistDay:checklistCycleDay,slot:taskTimelineSlot,placement:dayTaskPlacement,appointmentItemsForDay,day:today()};}
+};
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function exportLegacyBackup(){try{if(blocked||!storageGuard)throw Error('De gegevens zijn niet beschikbaar voor een veilige back-up.');storageGuard.assertCurrent()}catch(e){status(e.message,false,true);return}let finance=null;try{finance=JSON.parse(localStorage.getItem(FINANCE_KEY)||'null')}catch{status('De financiële opslag kon niet worden gelezen. De back-up is niet gemaakt.',false,true);return}download('compass-leven-financien-'+today()+'.json',JSON.stringify({format:'compass-life-backup',version:1,exportedAt:new Date().toISOString(),lifeState:state,financeState:finance},null,2),'application/json');const dated=rememberExport();status('Oude JSON-export klaargezet, zonder bijlagen.'+(dated?'':' Exportdatum kon niet worden bewaard.'))}
 function requestBackupPassword(create=false){
@@ -1840,7 +1887,7 @@ async function restoreHistory(domain,at){
     if(!record?.blob||(meta.hash&&await window.MementoKnowledgeStore.sha256(record.blob)!==meta.hash))throw Error('Een bijlage ontbreekt of is beschadigd; herstel geannuleerd.');
    }
   }
-  storageGuard.assertCurrent(token);storageGuard.commit({[domain]:JSON.stringify(parsed)},{token});
+  storageGuard.assertCurrent(token);storageGuard.commit({[domain]:JSON.stringify(parsed)},{token,extra:nativeResetExtra()});
   storageGuard.close();location.reload();return true;
  }catch(e){status(e.message||'Herstelpunt niet teruggezet.',false,true);return false;}
  finally{if(token)storageGuard.endOperation(token);}
@@ -1866,7 +1913,7 @@ async function importCompleteBackup(file){
   const extra={};for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE'])if(typeof parsed.extras?.[key]==='string')extra[key]=parsed.extras[key];
   if(['forest','glass','superdark'].includes(parsed.extras?.memento_card_theme_v1))extra.memento_card_theme_v1=parsed.extras.memento_card_theme_v1;
   if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(parsed.extras?.memento_forest_choice_v1))extra.memento_forest_choice_v1=parsed.extras.memento_forest_choice_v1;
-  storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra});
+  storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra:nativeResetExtra(extra)});
   committed=true;state=life;blocked=false;undo=null;
   window.MementoFinanceTrashBridge?.acceptCommitted(token);
   status('Back-up hersteld. Memento wordt opnieuw geladen.');storageGuard.close();location.reload();return true;
@@ -1887,7 +1934,7 @@ async function importBackup(file,includeFinance){
   if(!confirm('De huidige Leven-gegevens vervangen door '+data.lifeState.tasks.length+' taken uit deze back-up?'+(includeFinance?' Ook de financiële gegevens worden vervangen.':' Je financiële gegevens blijven behouden.')))return false;
   if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');token=storageGuard.beginOperation();
   const changes={life:JSON.stringify(data.lifeState)};if(includeFinance)changes.finance=JSON.stringify(data.financeState);
-  storageGuard.commit(changes,{token});state=clone(data.lifeState);blocked=false;undo=null;savedStatus();render();status('Back-up hersteld.');
+  storageGuard.commit(changes,{token,extra:nativeResetExtra()});state=clone(data.lifeState);blocked=false;undo=null;savedStatus();render();status('Back-up hersteld.');
   if(includeFinance){window.MementoFinanceTrashBridge?.acceptCommitted(token);storageGuard.close();location.reload()}
   return true;
  }catch(e){status(e.message||'Herstellen mislukt. Bewaar je back-up en je invoer.',false,true);return false}
@@ -1898,7 +1945,7 @@ function restorePreviousLife(){
   const old=localStorage.getItem(RECOVERY);if(!old)throw Error('Er is nog geen vorige versie beschikbaar.');
   const parsed=validate(JSON.parse(old));window.MementoKnowledgeCore?.validate(clone(parsed));window.MementoKnowledgeWorkspace?.validate(clone(parsed));if(!confirm('De vorige opgeslagen Leven-versie terugzetten? Je financiën blijven behouden.'))return false;
   if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
-  storageGuard.commit({life:JSON.stringify(parsed)});state=parsed;blocked=false;undo=null;savedStatus();render();status('Vorige Leven-versie teruggezet.');return true;
+  storageGuard.commit({life:JSON.stringify(parsed)},{extra:nativeResetExtra()});state=parsed;blocked=false;undo=null;savedStatus();render();status('Vorige Leven-versie teruggezet.');return true;
  }catch(e){status(e.message,false,true);return false}
 }
 function exportICS(){const clean=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const items=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&t.date),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Compass//Leven//NL','CALSCALE:GREGORIAN'];items.forEach(t=>{const end=parseDate(t.date);end.setDate(end.getDate()+1);lines.push('BEGIN:VEVENT','UID:'+clean(t.id)+'-'+t.date+'@compass.local','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+t.date.replace(/-/g,''),'DTEND;VALUE=DATE:'+formatISO(end).replace(/-/g,''),'SUMMARY:'+clean(t.title),'DESCRIPTION:'+clean(t.notes),'END:VEVENT')});lines.push('END:VCALENDAR');const encoder=new TextEncoder(),fold=line=>{let out='',len=0;for(const c of line){const n=encoder.encode(c).length;if(len+n>73){out+='\r\n ';len=1}out+=c;len+=n}return out};download('compass-taken-'+today()+'.ics',lines.map(fold).join('\r\n')+'\r\n','text/calendar;charset=utf-8');status('Agenda-bestand gedownload. Dit is een eenmalige export.')}
@@ -1993,7 +2040,7 @@ root.addEventListener('click',e=>{
  if(d.lifeNeeded){changeShoppingItem(d.lifeNeeded,'needed');return}
  if(d.lifeGroceryEdit){editGrocery(d.lifeGroceryEdit);return}if(d.lifeWishEdit){editWish(d.lifeWishEdit);return}if(d.lifeNoteEdit){editNote(d.lifeNoteEdit);return}
  if(d.lifeResearch){const w=state.wishes.find(x=>x.id===d.lifeResearch);if(!setArea('finance'))return false;document.querySelector('#sideNav [data-view="smartbuy"]').click();$('smartBuyProduct').value=w.title;$('smartBuyPreferences').value=w.notes||'';$('smartBuyBudget').value=w.budget||'';window.MementoResearch?.fromWish?.(w.id);$('smartBuyOutputCard').hidden=true;$('smartBuyPrompt').value='';status('Aankoopwens klaargezet bij Slim Kopen.');return}
- if(d.lifeAction==='undo'&&undo){const current=clone(state);state=undo;undo=null;if(save()){render();status('Laatste wijziging hersteld.')}else state=current;return}
+ if(d.lifeAction==='undo'&&undo){const current=clone(state);state=undo;undo=null;if(save(undefined,nativeResetExtra())){render();status('Laatste wijziging hersteld.')}else state=current;return}
  if(b.id==='lifeAdd'){if(view==='groceries')editGrocery();else if(view==='wishes')editWish();else if(view==='notes')window.MementoKnowledge?.newNote?.()||editNote();else editTask();return}
  if(b.id==='lifeClearBought'){clearShoppingBought();return}
  if(b.id==='lifeStorageStatus'){const store=window.MementoKnowledgeStore;if(!store){status('Bestandsopslag niet beschikbaar.',false,true);return}store.storageInfo().then(info=>{if(!info)throw Error('Browser toont geen opslaginformatie.');const mb=n=>(n/1048576).toLocaleString('nl-NL',{maximumFractionDigits:1});status('Opslag: '+mb(info.used)+' MB van circa '+mb(info.quota)+' MB; '+(info.persisted?'blijvende opslag actief.':'blijvende opslag niet bevestigd.'));}).catch(e=>status(e.message||'Opslaginformatie niet beschikbaar.',false,true));return}

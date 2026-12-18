@@ -12,6 +12,10 @@ if(!s.includes('android.intent.action.SEND')){
 }
 if(!s.includes('android.permission.ACCESS_NETWORK_STATE'))s=s.replace('</manifest>','<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n</manifest>');
 s=s.replace(/android:icon="[^"]+"/,'android:icon="@drawable/memento_app_icon"').replace(/android:roundIcon="[^"]+"/,'android:roundIcon="@drawable/memento_app_icon"');
+for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM','VIBRATE']){
+ if(!s.includes('android.permission.'+permission))s=s.replace('</manifest>','<uses-permission android:name="android.permission.'+permission+'"/>\n</manifest>');
+}
+if(!s.includes('.MementoNotificationReceiver'))s=s.replace('</application>','<receiver android:name=".MementoNotificationReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/></intent-filter></receiver>\n</application>');
 fs.writeFileSync(p,s);
 fs.mkdirSync('android/app/src/main/res/xml',{recursive:true});
 fs.writeFileSync('android/app/src/main/res/xml/memento_update_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="memento-updates/" /></paths>');
@@ -35,3 +39,16 @@ function item(name,value){const re=new RegExp('<item name="'+name+'">[\\s\\S]*?<
 item('windowSplashScreenBackground','#10271E');
 item('windowSplashScreenAnimatedIcon','@drawable/memento_icon_foreground');
 theme=theme.replace(launch[0],launchStyle);fs.writeFileSync(styles,theme);
+
+// Small monochrome notification icon and original, quiet two-note sound.
+fs.mkdirSync(res+'/raw',{recursive:true});
+fs.writeFileSync(res+'/drawable/memento_notification_icon.xml',xml+'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M5,19 L5,6 L12,13 L19,6 L19,19"/><path android:fillColor="#FFFFFFFF" android:pathData="M12,2 L13,4 L15,5 L13,6 L12,8 L11,6 L9,5 L11,4 Z"/></vector>');
+const rate=22050,count=Math.floor(rate*.34),wav=Buffer.alloc(44+count*2);
+wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(count*2,40);
+for(let i=0;i<count;i++){const t=i/rate,note=t<.16?523.251:659.255,u=t<.16?t:t-.16,env=Math.min(1,u/.018)*Math.exp(-u*21)*Math.min(1,(.34-t)/.03);wav.writeInt16LE(Math.round(2300*env*Math.sin(2*Math.PI*note*u)),44+i*2);}
+fs.writeFileSync(res+'/raw/memento_notification.wav',wav);
+
+require('./configure-android-widgets.cjs');
+
+// WorkManager is used for inexact widget maintenance and daily release metadata checks.
+const gradle='android/app/build.gradle';let build=fs.readFileSync(gradle,'utf8');if(!build.includes('androidx.work:work-runtime:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'androidx.work:work-runtime:2.10.1'");fs.writeFileSync(gradle,build);}

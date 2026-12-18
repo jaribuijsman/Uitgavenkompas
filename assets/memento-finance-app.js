@@ -29,7 +29,7 @@ function restoreFinanceState(next){
  if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
  const raw=JSON.stringify(next);
  // Publish memory and unblock only after the guarded write succeeds.
- storageGuard.commit({finance:raw});state=next;lastSavedFinance=raw;financeStorageBlocked=false;
+ storageGuard.commit({finance:raw},{extra:window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android'?{memento_android_action_state_v1:JSON.stringify({generation:crypto.randomUUID(),receipts:[]})}:{}});state=next;lastSavedFinance=raw;financeStorageBlocked=false;
  renderAll();setSaveStatus('Back-up hersteld.');
 }
 
@@ -857,6 +857,23 @@ window.MementoFinancePeriodBridge={state:()=>state,month:()=>selectedMonth,mode:
  preferences:()=>window.MementoSettings?.open('finance','personal'),
  addSalary:()=>transactionModal(null,{type:'income',category:'Salaris',description:'Salaris',account:'personal'}),
  accounts:()=>changeView('accounts')};
+
+// Widgets use the current actual period, never the period selected for browsing.
+window.MementoNativeFinanceBridge={
+ budget:(scope='all')=>{
+  if(!['all','personalBundle','joint'].includes(scope))return null;
+  if(financeStorageBlocked||demoStateBackup!==null||!storageGuard?.writable)return null;
+  storageGuard.assertCurrent();
+  const mode=state.settings.periodModeDefault==='month'?'month':'salary',key=mode==='salary'?salaryKeyToday():monthKey(new Date());
+  const range=periodCore.range({mode,key,payday:state.settings.payday,dates:confirmedSalaryDates(),today:dateNow()});
+  const record=mode==='salary'?state.salaryBudgets?.[key]?.[scope]:state.budgetMonths?.[key]?.[scope]||(scope==='all'?{total:state.totalBudget}:null);
+  const total=Number(record?.total);if(!Number.isFinite(total)||total<=0)return null;
+  const spent=range.observedEnd?sum(state.transactions.filter(t=>t.date>=range.start&&t.date<=range.observedEnd&&transactionMatchesAccountFilter(t,scope)),txExpenseAmount):0;
+  const nextSalary=confirmedSalaryDates().find(d=>d>dateNow())||null;
+  return {remaining:total-spent,total,spent,scope:scope==='all'?'Alle rekeningen':scope==='joint'?'Gezamenlijk':'Persoonlijk',nextSalary};
+ },
+ openExpense:()=>{if(financeStorageBlocked||demoStateBackup!==null||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;if(window.MementoNavigation?.setArea('finance')!==true)return false;transactionModal(null,{type:'expense'});return true;}
+};
 
 /* V9 dashboard bridge: reads existing in-memory state without persisting or migrating. */
 window.MementoFinanceBridgeV9={

@@ -11,7 +11,7 @@
   const BACKUPS = { finance: "uitgavenkompas_auto_backup_v1", life: "compass_life_preview_v1_vorige" };
   const HISTORY_PREFIX = "memento_recovery_history_";
   const HISTORY_LIMIT = 512 * 1024, HISTORY_DAYS = 7, HISTORY_COUNT = 3;
-  const AUX = new Set(["memento_trash_pending_files_v1", "memento_assistant_undo_v1", "UK_DASHBOARD_PERIOD_MODE", "UK_DASHBOARD_SCOPE", "memento_card_theme_v1", "memento_forest_choice_v1"]);
+  const AUX = new Set(["memento_trash_pending_files_v1", "memento_assistant_undo_v1", "UK_DASHBOARD_PERIOD_MODE", "UK_DASHBOARD_SCOPE", "memento_card_theme_v1", "memento_forest_choice_v1", "memento_android_action_state_v1"]);
   function create(host) {
     const storage = host.localStorage, expected = {};
     let owner = false, stopped = false, busy = null, release = null, reason = "Memento controleert het schrijfslot. Probeer zo opnieuw.", pending = null;
@@ -169,6 +169,9 @@
         catch (_) { announce("De wijziging is opgeslagen, maar de vorige lokale herstelkopie kon niet worden bijgewerkt. Bewaar een volledige ZIP-back-up."); }
         try { rememberHistory(entry.domain, entry.before); }
         catch (_) { /* Optional, bounded history never blocks the primary write. */ }
+      }
+      if (host.CustomEvent && host.dispatchEvent) {
+        try { host.dispatchEvent(new host.CustomEvent("memento-storage-committed", {detail:{domains:entries.filter(e=>e.domain).map(e=>e.domain)}})); } catch (_) {}
       }
       return true;
     }
