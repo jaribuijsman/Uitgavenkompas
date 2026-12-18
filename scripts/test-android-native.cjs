@@ -1,0 +1,52 @@
+// Runs only against a fresh debug APK on a disposable Android emulator.
+const {execFileSync}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert/strict');
+const pkg='nl.memento.personal',out='native-qa';fs.mkdirSync(out,{recursive:true});
+const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=30000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await delay(400)}throw Error(label+(last?': '+last.message:''))}
+let ws,id=0;
+async function connect(){
+ const pid=await until(()=>adb('shell','pidof',pkg),'App process missing');
+ adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid.split(' ')[0]);
+ const target=await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/list',{signal:AbortSignal.timeout(2000)});return (await r.json()).find(t=>t.type==='page'&&t.webSocketDebuggerUrl)},'Debug WebView unavailable');
+ ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('WebSocket timeout')),10000);ws.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('WebSocket error'))},{once:true})});
+}
+async function evaluate(expression){const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ws.removeEventListener('message',on);reject(Error('CDP timeout: '+expression.slice(0,100)))},15000);function on(event){const x=JSON.parse(event.data);if(x.id!==n)return;clearTimeout(timer);ws.removeEventListener('message',on);if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));else resolve(x.result.result.value)}ws.addEventListener('message',on);ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}))})}
+const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+const ready=()=>until(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),'Native runtime not ready',45000);
+function screenshot(name){fs.writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{timeout:15000,maxBuffer:16000000}))}
+async function dismiss(){await evaluate("(()=>{const e=document.querySelector('#ms-continue');if(e&&e.getBoundingClientRect().width)e.click();return true})()")}
+async function main(){
+ adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');adb('shell','pm','clear',pkg);
+ launch();await connect();await ready();await dismiss();
+ assert.equal(await evaluate('window.MementoAndroidVersion'),require('../package.json').version);
+ assert.equal(await evaluate("typeof window.Capacitor.Plugins.MementoUpdates.openRelease"),'function');
+ await evaluate("window.MementoTheme.set('superdark')");
+ await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('tasks')");
+ await evaluate("document.querySelector('#lifeAdd').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
+ await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),'Task not saved');
+ screenshot('native-task');
+ const privacy=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(privacy.recentsSupported,true);
+ const changed=await evaluate("window.Capacitor.Plugins.MementoPrivacy.set({screenshots:false,hideRecents:true})");assert.equal(changed.screenshots,false);
+ await evaluate("window.Capacitor.Plugins.MementoPrivacy.set({screenshots:true,hideRecents:false})");
+ await evaluate("window.MementoAndroidPin.change('','123456')");assert.equal(await evaluate("window.MementoAndroidPin.configured()"),true);
+ assert.equal(await evaluate("window.MementoAndroidPin.change('000000','654321').then(()=>false,()=>true)"),true);
+ assert.equal(await evaluate("window.MementoAndroidPin.set('0')"),true);
+ adb('shell','input','keyevent','KEYCODE_HOME');await delay(1200);launch();
+ await until(()=>evaluate("document.body.classList.contains('pin-locked')"),'Background lock did not activate');
+ screenshot('native-pin-locked');
+ await evaluate("document.querySelector('#pinInput').value='000000';document.querySelector('#pinForm').requestSubmit()");
+ await until(()=>evaluate("!!document.querySelector('#pinError').textContent.trim()"),'Incorrect PIN not rejected');
+ await evaluate("document.querySelector('#pinInput').value='123456';document.querySelector('#pinForm').requestSubmit()");
+ await until(()=>evaluate("!document.body.classList.contains('pin-locked')"),'Correct PIN did not unlock');
+ await evaluate("window.MementoAndroidPin.set('off')");
+ ws.close();adb('shell','am','force-stop',pkg);launch();await connect();await ready();await dismiss();
+ assert.equal(await evaluate("window.MementoTheme.get()"),'superdark');
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),true);
+ assert.equal(await evaluate("window.MementoAndroidPin.configured()"),true);
+ assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off');
+ const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
+ screenshot('native-restarted');
+ console.log('Native QA passed: APK launch, bridge/version, task persistence, theme, privacy settings, PIN rejection/unlock, background lock and process restart');
+}
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{try{ws?.close()}catch{}try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['logcat','-d','-t','1500'],{timeout:15000,maxBuffer:8000000}))}catch{}});
