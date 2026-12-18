@@ -24,3 +24,10 @@ test('agenda action wrapper has explicit grid placement',()=>{
  const css=fs.readFileSync(path.join(root,'assets/memento-android-experience.css'),'utf8');
  assert.match(css,/>\.memento-event-actions\{grid-area:1\/3\/3\/4!important/);
 });
+
+test('native notification integration is bundled and parses',()=>{
+ for(const file of ['memento-android-integration.js','memento-android-notifications.js','memento-android-integration-core.js','memento-reminder-planner.js']){
+  assert.ok(html.includes('./assets/'+file),file+' absent from Android bundle');
+  new vm.Script(fs.readFileSync(path.join(root,'assets',file),'utf8'),{filename:file});
+ }
+});
