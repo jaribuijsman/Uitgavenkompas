@@ -29,7 +29,7 @@ final class MementoNotificationStore {
     void preferences(JSONObject value) throws JSONException {
         if(value.toString().length()>32768||!(value.opt("enabled") instanceof Boolean)||!(value.opt("publicVisibility") instanceof Boolean))throw new JSONException("Invalid notification preferences");
         JSONObject cats=value.getJSONObject("categories");
-        for(String category:new String[]{"daily","tasks","appointments","routines","checkin","backup","updates"}){
+        for(String category:new String[]{"daily","tasks","appointments","routines","checkin","backup","updates","mindfulness"}){
             JSONObject c=cats.optJSONObject(category);if(c==null)continue;
             String sound=c.optString("sound","default");
             if(!"default".equals(sound)&&!"silent".equals(sound)&&!"android".equals(sound)&&!"memento".equals(sound))throw new JSONException("Invalid sound");

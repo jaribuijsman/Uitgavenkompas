@@ -27,7 +27,7 @@ function project({now,validUntil,generation,revision,day,zone,life,appointments=
  const tasks=uniqueRows(life.tasks,'taak',t=>{
   if(t.deletedAt||t.archived)return null;
   const occurrence=taskOccurrence(t);if(!token(occurrence))throw Error('Ongeldig taakvoorkomen');
-  return {id:t.id,title:bounded(t.title),occurrence,date:isDay(t.date)?t.date:null,displayDay:isDay(t.nativeDisplayDay)?t.nativeDisplayDay:null,slotDate:isDay(t.daySlot?.date)?t.daySlot.date:null,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.daySlot?.time||'')?t.daySlot.time:null,done:t.done===true,actionable:!t.timing?.session&&!t.done};
+  return {id:t.id,title:bounded(t.title),occurrence,date:isDay(t.date)?t.date:null,displayDay:isDay(t.nativeDisplayDay)?t.nativeDisplayDay:null,slotDate:isDay(t.daySlot?.date)?t.daySlot.date:null,time:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.daySlot?.time||'')?t.daySlot.time:null,priority:t.priority===true,done:t.done===true,actionable:!t.timing?.session&&!t.done};
  });
  const routines=uniqueRows(life.checklists||[],'routine',c=>{
   if(c.deletedAt)return null;
@@ -40,9 +40,9 @@ function project({now,validUntil,generation,revision,day,zone,life,appointments=
  for(const a of appointments){
   if(!a||!token(a.id)||!token(a.occurrence)||!finite(a.at))continue;
   const key=JSON.stringify([a.id,a.occurrence]);if(eventIds.has(key))continue;eventIds.add(key);
-  if(!a.deleted)events.push({id:a.id,occurrence:a.occurrence,title:bounded(a.title),at:a.at,allDay:a.allDay===true,done:a.done===true});
+  if(!a.deleted)events.push({id:a.id,occurrence:a.occurrence,title:bounded(a.title),at:a.at,allDay:a.allDay===true,done:a.done===true,...(finite(a.endAt)?{endAt:a.endAt}:{}),location:bounded(a.location,250),...(Array.isArray(a.leadMinutesList)?{leadMinutesList:a.leadMinutesList}:{}),...(typeof a.url==='string'&&/^https:\/\//.test(a.url)?{url:bounded(a.url,1000)}:{})});
  }
- const scores={};for(const k of ['energy','sleepQuality','pain','mood','lifeLust','stress'])if(finite(checkin?.[k])&&checkin[k]>=0&&checkin[k]<=10)scores[k]=checkin[k];
+ const scores={};for(const k of ['energy','sleepQuality','pain','mood','vitality','lifeLust','stress'])if(finite(checkin?.[k])&&checkin[k]>=0&&checkin[k]<=10)scores[k]=checkin[k];
  const budget=finite(finance?.remaining)?{remaining:finance.remaining,scope:bounded(finance.scope,40),nextSalary:isDay(finance.nextSalary)?finance.nextSalary:null,...(finite(finance.total)?{total:finance.total}:{}),...(finite(finance.spent)?{spent:finance.spent}:{})}:null;
  const awake=windows.map(w=>{if(!isDay(w.day)||!finite(w.wakeAt)||!finite(w.sleepAt)||w.sleepAt<=w.wakeAt)throw Error('Ongeldig wakker-venster');return {day:w.day,shift:bounded(w.shift,10),wakeAt:w.wakeAt,sleepAt:w.sleepAt}});
  return {version:1,generation,revision,generatedAt:now,validUntil,day,zone,tasks,routines,appointments:events,checkin:Object.keys(scores).length?scores:null,finance:budget,windows:awake};

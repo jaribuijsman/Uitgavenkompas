@@ -96,3 +96,13 @@ test('progressive backups emit only the most relevant overdue stage and future m
  assert.deepEqual(rows.map(r=>r.stage),[14]);assert.equal(rows[0].at,ms(day+'T09:15:00+01:00'));
  assert.equal(plan(input({backup:{lastExportAt:last},preferences:{backup:{progressive:true}},delivered:[rows[0].key]})).filter(r=>r.category==='backup').length,0);
 });
+
+test('mindfulness snooze after its original slot is retained, but conflicts are rejected',()=>{
+ const at=ms(day+'T09:30:00+01:00'),key='mindfulness:'+day+':0',opts={now:at+10*60000,windows:[windowFor()],preferences:{mindfulness:{enabled:true}},delivered:[key],snoozes:{[key]:at+45*60000}};
+ const r=plan(input(opts)).find(r=>r.key===key);assert.equal(r.at,at+45*60000);assert.equal(r.snoozed,true);
+ assert.equal(plan(input({...opts,busyPeriods:[{startAt:at+40*60000,endAt:at+70*60000}]})).some(r=>r.key===key),false);
+});
+test('evening and weekly summaries are opt-in independent of regular check-ins',()=>{
+ const d='2026-12-20',w=windowFor(d),rows=plan(input({windows:[w],preferences:{daily:{evening:true},checkin:{weekly:true}},checkins:[d]}));
+ assert.ok(rows.some(r=>r.evening));assert.ok(rows.some(r=>r.weekly));assert.ok(!rows.some(r=>r.key==='checkin:'+d));
+});

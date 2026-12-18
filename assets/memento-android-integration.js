@@ -28,7 +28,9 @@ function makeSnapshot(meta,settings){
    let at;
    try{at=local?planner.resolveWallTime(d,allDay?'00:00':e.time,zone):allDay?planner.resolveWallTime(d,'00:00',zone):Date.parse(e.start?.dateTime);}catch{continue}
    if(!Number.isFinite(at))continue;
-   appointments.push({id:entry.source+':'+e.id,occurrence:d,title:local?e.title:e.summary||'Afspraak',at,allDay,done:entry.done});
+   let endAt=null;
+   try{endAt=local?(e.endTime?planner.resolveWallTime(d,e.endTime,zone):at+30*MIN):Date.parse(e.end?.dateTime)}catch{}
+   appointments.push({id:entry.source+':'+e.id,occurrence:d,title:local?e.title:e.summary||'Afspraak',at,endAt,allDay,done:entry.done,location:e.location||'',url:!local?e.htmlLink:'',leadMinutesList:e.nativeReminderMinutes});
   }
  }
  const recent=Array.from({length:7},(_,i)=>dayAdd(day,-i)).find(d=>Object.values(score(source.life,d)).some(v=>typeof v==='number'&&Number.isFinite(v)));
@@ -48,13 +50,23 @@ function makeSnapshot(meta,settings){
  }
  const raw=localStorage.getItem('memento_last_backup_v1'),lastExportAt=raw?Date.parse(raw):NaN;
  const backup={lastExportAt,enabledAt:prefs.enabledAt};
- const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:prefs.categories||{},backup}).map(r=>{
+ const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled===true,...categories.mindfulness}};
+ const busyPeriods=[];
+ for(const w of windows)for(const period of policies.mindfulness.busyByShift?.[w.shift]||[]){try{let startAt=planner.resolveWallTime(w.day,period.start,zone),endAt=planner.resolveWallTime(w.day,period.end,zone);if(endAt<=startAt)endAt=planner.resolveWallTime(dayAdd(w.day,1),period.end,zone);if(startAt<w.wakeAt&&endAt<w.wakeAt&&w.sleepAt>planner.resolveWallTime(dayAdd(w.day,1),'00:00',zone)){startAt=planner.resolveWallTime(dayAdd(w.day,1),period.start,zone);endAt=planner.resolveWallTime(dayAdd(w.day,period.end<=period.start?2:1),period.end,zone);}busyPeriods.push({startAt,endAt});}catch{}}
+ const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:policies,backup,busyPeriods}).map(r=>{
+  const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  if(r.category==='appointments')return {...r,summary:clock(r.eventAt)+' · '+(r.leadMinutes===1440?'Morgen':r.leadMinutes===0?'Nu':r.leadMinutes+' min vooraf')+(r.location?' · '+r.location:'')};
+  if(r.category==='tasks')return {...r,summary:(r.important?'Belangrijke taak · ':'Tijd voor je taak · ')+clock(r.taskAt)};
+  if(r.category==='checkin'&&r.weekly){const recentDays=Array.from({length:7},(_,i)=>score(source.life,dayAdd(r.day,-i))),priorDays=Array.from({length:7},(_,i)=>score(source.life,dayAdd(r.day,-7-i))),mean=(ds,k)=>{const a=ds.map(v=>v[k]).filter(v=>typeof v==='number'&&v>=0&&v<=10);return a.length>=3?a.reduce((s,n)=>s+n,0)/a.length:null};const a=mean(recentDays,'energy'),b=mean(priorDays,'energy');return {...r,summary:a===null?'Bekijk je week en voeg een check-in toe.':'Gem. energie '+a.toFixed(1)+'/10'+(b===null?'':a>b?' · Hoger dan vorige week':a<b?' · Lager dan vorige week':' · Gelijk aan vorige week')};}
   if(r.category!=='daily')return r;
-  const n=projection.tasks.filter(t=>!t.done&&(t.slotDate||t.date)===r.day).length,a=projection.appointments.filter(t=>!t.done&&t.occurrence===r.day).length,c=routines.filter(t=>!t.done&&t.day===r.day).length;
-  return {...r,summary:n+' taken · '+a+' afspraken · '+c+' routines'};
+  const tasks=projection.tasks.filter(t=>(t.displayDay||t.slotDate||t.date)===r.day),n=tasks.filter(t=>!t.done).length,a=projection.appointments.filter(t=>!t.done&&t.occurrence===r.day),c=routines.filter(t=>!t.done&&t.day===r.day).length;
+  const shift=roster.find(d=>d.day===r.day)?.shift||'?',shiftLabel=({O:'Ochtenddienst',M:'Middagdienst',N:'Nachtdienst',V:'Vrije dag'})[shift]||'';
+  const quotes=['Kleine stappen brengen je verder.','Maak ruimte voor wat vandaag telt.','Rust is ook vooruitgang.','Je hoeft niet alles tegelijk te doen.','Aandacht is een cadeau aan jezelf.','Begin waar je bent.','Een nieuwe dag, een nieuwe kans om te kiezen.'];
+  const important=tasks.filter(t=>t.priority&&!t.done).slice(0,2).map(t=>t.title),next=a.filter(e=>!e.allDay).sort((a,b)=>a.at-b.at)[0];
+  return {...r,summary:r.evening?(tasks.length-n)+'/'+tasks.length+' taken afgerond · '+c+' routines open · '+(checkins.includes(r.day)?'Check-in ingevuld':'Check-in nog open'):[shiftLabel,n+' taken · '+a.length+' afspraken · '+c+' routines',important.length?'Belangrijk: '+important.join(', '):'',next?'Eerstvolgende: '+clock(next.at)+' '+next.title:'',quotes[new Date(r.day+'T12:00:00Z').getUTCDay()]].filter(Boolean).join('\n')};
  }):[];
  const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.remaining))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
- return {...projection,financeScopes:scopes,reminders,checkins,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
+ return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
 }
 async function refresh(){
  if(busy||document.hidden||locked()||!guard.writable)return;

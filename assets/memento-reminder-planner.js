@@ -68,16 +68,19 @@ function plan(input){
     if(slot+duration*MIN>limit)break;
     let at=slot;
     if(mind.smart!==false)for(const b of blocked){if(at<b.endAt&&at+duration*MIN>b.startAt)at=b.endAt;}
-    if(at+duration*MIN>limit||at<now)continue;
+    if(at+duration*MIN>limit)continue;
     const key='mindfulness:'+w.day+':'+i;
     const requested=snoozes[key];
-    if(finite(requested)&&requested>at&&(requested+duration*MIN>limit||mind.smart!==false&&blocked.some(b=>requested<b.endAt&&requested+duration*MIN>b.startAt)))continue;
-    add({key,category:'mindfulness',day:w.day,at,title:'Even een moment voor jezelf',summary:duration+' minuten mindfulness',durationMinutes:duration},Math.min(limit-duration*MIN+1,at+30*MIN));
+    const snoozed=finite(requested)&&requested>at;
+    if(snoozed&&(requested+duration*MIN>limit||mind.smart!==false&&blocked.some(b=>requested<b.endAt&&requested+duration*MIN>b.startAt)))continue;
+    add({key,category:'mindfulness',day:w.day,at,title:'Even een moment voor jezelf',summary:duration+' minuten mindfulness',durationMinutes:duration,snoozeUntil:limit-duration*MIN+1},Math.min(limit-duration*MIN+1,(snoozed?requested:at)+30*MIN));
    }
   }
   const wake=w.wakeAt+15*MIN,check=w.sleepAt-120*MIN;
   if(wake<w.sleepAt)add({key:'daily:'+w.day,category:'daily',day:w.day,at:wake,title:'Jouw dagoverzicht'},w.sleepAt);
-  if(!checked.has(w.day)&&check>=w.wakeAt)add({key:'checkin:'+w.day,category:'checkin',day:w.day,at:check,title:'Dagelijkse check-in'},w.sleepAt);
+  if(!checked.has(w.day)&&check>=w.wakeAt)add({key:'checkin:'+w.day,category:'checkin',day:w.day,at:check,title:'Hoe gaat het met je?'},w.sleepAt);
+  if(preferences.daily?.evening===true&&w.sleepAt-45*MIN>=w.wakeAt)add({key:'evening:'+w.day,category:'daily',day:w.day,at:w.sleepAt-45*MIN,title:'Even terugkijken op je dag',evening:true},w.sleepAt);
+  if(preferences.checkin?.weekly===true&&new Date(w.day+'T12:00:00Z').getUTCDay()===0&&check>=w.wakeAt)add({key:'weekly:'+w.day,category:'checkin',day:w.day,at:check,title:'Jouw week in Levenskwaliteit',weekly:true},w.sleepAt);
  }
  const missed=[];
  for(const t of tasks){
@@ -87,7 +90,7 @@ function plan(input){
    missed.push(key);continue;
   }
   const at=t.respectSleep?nextAwake(t.at)?.at:t.at;
-  if(finite(at))add({key,category:'tasks',targetId:t.id,occurrence:t.occurrence,title:String(t.title||'Geplande taak').slice(0,180),at});
+  if(finite(at))add({key,category:'tasks',targetId:t.id,occurrence:t.occurrence,title:String(t.title||'Geplande taak').slice(0,180),important:t.priority===true,taskAt:t.at,at});
  }
  if(missed.length&&enabled('tasks')){
   const w=nextAwake(now,15*MIN);
