@@ -130,9 +130,9 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         Bundle size=manager.getAppWidgetOptions(id);int width=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,110),height=size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,110);
         boolean quick="quick".equals(type);
         RemoteViews v=new RemoteViews(c.getPackageName(),quick?(width>=220?R.layout.memento_widget_quick_wide:R.layout.memento_widget_quick):(height<145?R.layout.memento_widget_compact:R.layout.memento_widget));
-        v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
+        if(Build.VERSION.SDK_INT>=31)v.setColorStateList(android.R.id.background,"setBackgroundTintList",android.content.res.ColorStateList.valueOf(palette[0]));else v.setInt(android.R.id.background,"setBackgroundColor",palette[0]);
         if(quick){
-            int[] ids={R.id.mw_new_task,R.id.mw_new_product,R.id.mw_new_note,R.id.mw_new_expense};String[] routes={"newtask","newproduct","newnote","newexpense"};
+            int[] ids={R.id.mw_new_task,R.id.mw_new_product,R.id.mw_new_note,R.id.mw_new_expense,R.id.mw_meditate};String[] routes={"newtask","newproduct","newnote","newexpense","mindfulness"};
             for(int i=0;i<ids.length;i++){v.setTextColor(ids[i],palette[2]);v.setOnClickPendingIntent(ids[i],open(c,id,routes[i],null));}
             manager.updateAppWidget(id,v);return;
         }
@@ -140,7 +140,7 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
         text(v,R.id.mw_header,title(type),palette[2]);v.setTextColor(R.id.mw_settings,palette[2]);v.setOnClickPendingIntent(R.id.mw_settings,settings(c,id));text(v,R.id.mw_open,"Openen",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,route,null));
         for(int x:ROWS)v.setViewVisibility(x,View.GONE);for(int x:CHECKS)v.setViewVisibility(x,View.GONE);
         v.setViewVisibility(R.id.mw_progress,View.GONE);v.setViewVisibility(R.id.mw_prev,View.GONE);v.setViewVisibility(R.id.mw_next,View.GONE);v.setViewVisibility(R.id.mw_footer,height>=150?View.VISIBLE:View.GONE);
-        int limit=Math.min(p.getInt(key(id,"rows"),5),height>=270?5:height>=210?3:height>=160?2:height>=130?1:0);
+        int limit=Math.min(p.getInt(key(id,"rows"),5),height>=285?5:height>=240?4:height>=200?3:height>=155?2:height>=118?1:0);
         if(height<145)v.setViewVisibility(R.id.mw_footer,View.GONE);
         try{
             JSONObject s=MementoIntegrationStore.get(c).snapshot();JSONArray actions=MementoIntegrationStore.get(c).actions(false);
@@ -152,38 +152,39 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
                 List<JSONObject> tasks=new ArrayList<>(),events=new ArrayList<>();int total=0,done=0;
                 for(JSONObject t:rows(s.optJSONArray("tasks"))){
                     String day=opt(t,"displayDay");if(day.isEmpty())day=opt(t,"slotDate");if(day.isEmpty())day=opt(t,"date");
-                    if(!d.equals(day))continue;total++;if(t.optBoolean("done"))done++;else tasks.add(t);
+                    if(!d.equals(day))continue;total++;if(t.optBoolean("done"))done++;else{if(pending(actions,t.optString("id"),t.optString("occurrence"),""))done++;tasks.add(t);}
                 }
                 for(JSONObject a:rows(s.optJSONArray("appointments")))if(d.equals(localDay(a.optLong("at")))&&!a.optBoolean("done"))events.add(a);
-                text(v,R.id.mw_secondary,done+"/"+total+" taken · "+events.size()+" afspraken",palette[3]);if(total>0&&height>=145)progress(v,100*done/total);
+                text(v,R.id.mw_secondary,done+"/"+total+" taken · "+events.size()+" afspraken",palette[3]);if(total>0&&height>=145&&"day".equals(type))progress(v,100*done/total);
                 if("agenda".equals(type)){v.setViewVisibility(R.id.mw_prev,View.VISIBLE);v.setViewVisibility(R.id.mw_next,View.VISIBLE);text(v,R.id.mw_prev,"‹",palette[2]);text(v,R.id.mw_next,"›",palette[2]);v.setOnClickPendingIntent(R.id.mw_prev,nav(c,id,provider(type),-1));v.setOnClickPendingIntent(R.id.mw_next,nav(c,id,provider(type),1));}
                 List<JSONObject> combined=new ArrayList<>();for(JSONObject t:tasks){JSONObject copy=new JSONObject(t.toString());copy.put("sort",opt(t,"time").isEmpty()?"99:99":opt(t,"time"));copy.put("widgetKind","task");combined.add(copy);}for(JSONObject a:events){JSONObject copy=new JSONObject(a.toString());copy.put("sort",a.optBoolean("allDay")?"00:00":time(a.optLong("at")));copy.put("widgetKind","appointment");combined.add(copy);}
                 combined.sort(Comparator.comparing(x->x.optString("sort")));int n=0;
                 for(JSONObject x:combined){if(n>=limit)break;boolean task="task".equals(x.optString("widgetKind"));String target=x.optString("id"),occ=x.optString("occurrence");boolean waiting=task&&pending(actions,target,occ,"");
-                    String sub=waiting?"In afwachting":task?(opt(x,"time").isEmpty()?"Zonder tijd":opt(x,"time")):x.optBoolean("allDay")?"Hele dag":time(x.optLong("at"));
-                    row(v,n++,x.optString("title"),sub,task?(waiting?"…":"□"):null,palette,open(c,id,task?"tasks":"agenda",target),task&&!waiting&&x.optBoolean("actionable")?command(c,id,provider(type),s,"taskDone",target,occ,"",""):null);
+                    String sub=task?(opt(x,"time").isEmpty()?"Zonder tijd":opt(x,"time")):x.optBoolean("allDay")?"Hele dag":time(x.optLong("at"));if(task&&x.optBoolean("priority"))sub="Belangrijk · "+sub;if(waiting)sub+=" · ↻";else if(task&&!opt(x,"time").isEmpty()&&d.equals(date(0))&&opt(x,"time").compareTo(time(System.currentTimeMillis()))<0)sub="Verstreken · "+sub;
+                    int[] rowPalette=palette.clone();if(!task)rowPalette[3]=0xff82a9e3;else if(x.optBoolean("priority"))rowPalette[3]=0xffefc17d;
+                    row(v,n++,x.optString("title"),sub,task?(waiting?"✓":"○"):null,rowPalette,open(c,id,task?"tasks":"agenda",target),task&&!waiting&&x.optBoolean("actionable")?command(c,id,provider(type),s,"taskDone",target,occ,"",""):null);
                 }
             }else if("quality".equals(type)){
                 JSONObject q=s.optJSONObject("checkin");String score=p.getString(key(id,"score"),"energy"),scoreLabel="sleepQuality".equals(score)?"Slaapkwaliteit":"pain".equals(score)?"Pijn":"stress".equals(score)?"Stress":"Energie";String energy=q==null||q.isNull(score)?"—":String.valueOf(q.optDouble(score));if(energy.endsWith(".0"))energy=energy.substring(0,energy.length()-2);
                 text(v,R.id.mw_primary,energy+" / 10",palette[1]);text(v,R.id.mw_secondary,scoreLabel+" · laatste check-in",palette[3]);if(q!=null&&!q.isNull(score)&&height>=140)progress(v,(int)(q.optDouble(score)*10));
                 int n=0;if(q!=null)for(String[] field:new String[][]{{"sleepQuality","Slaapkwaliteit"},{"pain","Lichamelijke pijn"},{"stress","Stress"}})if(n<limit&&!q.isNull(field[0]))row(v,n++,field[1],q.optString(field[0])+"/10",null,palette,null,null);
-                if(height>=190&&"energy".equals(score)){JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)<3?"▂ ":trend.optDouble(j)<6?"▄ ":"▇ ");text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);}
-                text(v,R.id.mw_open,"Check-in",palette[2]);
+                if(height>=240&&"energy".equals(score)){JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)<3?"▂ ":trend.optDouble(j)<6?"▄ ":"▇ ");text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);}
+                text(v,R.id.mw_open,"Check-in",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,"quickcheckin",null));
             }else if("finance".equals(type)){
                 JSONObject scopes=s.optJSONObject("financeScopes");String scope=p.getString(key(id,"scope"),"all");JSONObject f=scopes==null?s.optJSONObject("finance"):scopes.optJSONObject(scope);NumberFormat eur=NumberFormat.getCurrencyInstance(Locale.forLanguageTag("nl-NL"));
                 text(v,R.id.mw_primary,f==null?"—":eur.format(f.optDouble("remaining")),palette[1]);text(v,R.id.mw_secondary,f==null?"Geen periodebudget":"Resterend · "+f.optString("scope"),palette[3]);
                 if(f!=null&&height>=145&&f.optDouble("total",0)>0)progress(v,(int)(100*f.optDouble("remaining")/f.optDouble("total")));
-                if(f!=null&&limit>0)row(v,0,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);
+                if(f!=null&&limit>0){if(f.has("spent"))row(v,0,"Uitgaven",eur.format(f.optDouble("spent")),null,palette,null,null);else row(v,0,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);}if(f!=null&&limit>1)row(v,1,"Volgende salarisdatum",opt(f,"nextSalary").isEmpty()?"Niet bevestigd":dayLabel(opt(f,"nextSalary")),null,palette,null,null);
                 text(v,R.id.mw_open,"＋ Uitgave",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,"newexpense",null));
             }else{
                 JSONObject routine=null;String choice=p.getString(key(id,"routine"),"");List<JSONObject> available=rows(s.optJSONArray("routines"));
                 for(JSONObject r:available)if(choice.equals(r.optString("id"))){routine=r;break;}if(routine==null&&!available.isEmpty())routine=available.get(0);
                 if(routine==null){text(v,R.id.mw_primary,"Geen routine",palette[1]);text(v,R.id.mw_secondary,"Maak een checklist in Memento",palette[3]);}
                 else{
-                    List<JSONObject> steps=rows(routine.optJSONArray("steps"));int done=0;for(JSONObject step:steps)if(step.optBoolean("done"))done++;
+                    List<JSONObject> steps=rows(routine.optJSONArray("steps"));int done=0;for(JSONObject step:steps)if(step.optBoolean("done")||pending(actions,routine.optString("id"),routine.optString("occurrence"),step.optString("id")))done++;
                     text(v,R.id.mw_primary,routine.optString("title"),palette[1]);text(v,R.id.mw_secondary,done+" van "+steps.size()+" onderdelen",palette[3]);if(!steps.isEmpty()&&height>=145)progress(v,100*done/steps.size());
                     int n=0;String target=routine.optString("id"),occ=routine.optString("occurrence"),d=routine.optString("day");
-                    for(JSONObject step:steps){if(n>=limit)break;String sid=step.optString("id");boolean waiting=pending(actions,target,occ,sid),complete=step.optBoolean("done");row(v,n++,step.optString("title"),waiting?"In afwachting":"",complete?"✓":waiting?"…":"□",palette,null,!complete&&!waiting?command(c,id,provider(type),s,"stepDone",target,occ,sid,d):null);}
+                    for(JSONObject step:steps){if(n>=limit)break;String sid=step.optString("id");boolean waiting=pending(actions,target,occ,sid),complete=step.optBoolean("done");row(v,n++,step.optString("title"),waiting?"↻":"",complete||waiting?"✓":"○",palette,null,!complete&&!waiting?command(c,id,provider(type),s,"stepDone",target,occ,sid,d):null);}
                 }
             }
         }catch(Exception e){text(v,R.id.mw_primary,"Open Memento",palette[1]);text(v,R.id.mw_secondary,"Gegevens niet beschikbaar",palette[3]);for(int x:ROWS)v.setViewVisibility(x,View.GONE);v.setViewVisibility(R.id.mw_progress,View.GONE);}

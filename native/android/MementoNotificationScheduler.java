@@ -142,18 +142,22 @@ final class MementoNotificationScheduler {
     static String route(String cat){
         switch(category(cat)){case "tasks":return "tasks";case "appointments":return "agenda";case "routines":return "checklists";case "checkin":return "quality";case "mindfulness":return "mindfulness";case "backup":return "backup";case "updates":return "updates";default:return "today";}
     }
-    private static String channel(Context c,JSONObject prefs,String cat){
+    private static String channel(Context c,JSONObject prefs,String cat,boolean important){
         String group=category(cat),sound=categoryPrefs(prefs,cat).optString("sound","default");
-        boolean quiet="daily".equals(group)||"routines".equals(group)||"checkin".equals(group)||"backup".equals(group);
-        if("default".equals(sound))sound="mindfulness".equals(group)?"forest":quiet?"silent":"android";
+        boolean quiet="daily".equals(group)||"checkin".equals(group)||"backup".equals(group);
+        if("default".equals(sound))sound="mindfulness".equals(group)?"forest":important||"appointments".equals(group)?"prism":"tasks".equals(group)||"routines".equals(group)?"cashmere":quiet?"silent":"android";
         boolean vibrate=categoryPrefs(prefs,cat).optBoolean("vibrate",!quiet);
-        String id="memento_"+group+"_"+sound+"_"+(vibrate?"v":"n");
+        String id="memento_"+group+"_"+sound+"_"+(vibrate?"v":"n")+(important?"_priority":"");
         NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         if(Build.VERSION.SDK_INT>=26&&n.getNotificationChannel(id)==null){
-            NotificationChannel ch=new NotificationChannel(id,label(group),("silent".equals(sound)?NotificationManager.IMPORTANCE_LOW:"appointments".equals(group)?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_DEFAULT));
-            Uri uri="silent".equals(sound)?null:"memento".equals(sound)?Uri.parse("android.resource://"+c.getPackageName()+"/raw/memento_notification"):"forest".equals(sound)?Uri.parse("android.resource://"+c.getPackageName()+"/raw/memento_forest"):Settings.System.DEFAULT_NOTIFICATION_URI;
+            NotificationChannel ch=new NotificationChannel(id,label(group)+(important?" · Belangrijk":""),("silent".equals(sound)?NotificationManager.IMPORTANCE_LOW:important||"appointments".equals(group)?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_DEFAULT));
+            Uri uri=soundUri(c,sound);
             ch.setSound(uri,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());ch.enableVibration(vibrate);n.createNotificationChannel(ch);
         }return id;
+    }
+    static Uri soundUri(Context c,String sound){
+        String res;switch(sound){case "silent":return null;case "cashmere":res="memento_cashmere";break;case "prism":res="memento_prism";break;case "forest":res="memento_forest";break;case "memento":res="memento_notification";break;default:return Settings.System.DEFAULT_NOTIFICATION_URI;}
+        return Uri.parse("android.resource://"+c.getPackageName()+"/raw/"+res);
     }
     private static int accent(String cat,JSONObject item){
         if(item.optBoolean("important"))return 0xffefc17d;
@@ -164,14 +168,14 @@ final class MementoNotificationScheduler {
         String cat=item.optString("category"),key=item.optString("key"),title=item.optString("title","Memento");
         JSONObject prefs=new MementoNotificationStore(c).preferences();
         String destination="checkin".equals(cat)&&!item.optBoolean("weekly")?"quickcheckin":route(cat);
-        String id=channel(c,prefs,cat);NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
+        String id=channel(c,prefs,cat,item.optBoolean("important"));NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,id):new Notification.Builder(c);
         String description=test?"Zo ziet je Memento-melding eruit.":"missed".equals(cat)?item.optInt("count")+" geplande taken staan nog open.":item.optString("summary",label(cat));
         b.setSmallIcon(R.drawable.memento_notification_icon).setColor(accent(cat,item)).setContentTitle(title).setContentText(description)
           .setStyle(new Notification.BigTextStyle().bigText(description))
           .setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(prefs.optBoolean("publicVisibility",true)?Notification.VISIBILITY_PUBLIC:Notification.VISIBILITY_PRIVATE)
           .setContentIntent(open(c,key,test?"notifications":destination)).setCategory(Notification.CATEGORY_REMINDER);
-        if(Build.VERSION.SDK_INT<26){JSONObject cp=categoryPrefs(prefs,cat);String sound=cp.optString("sound","default");boolean quiet="daily".equals(cat)||"routines".equals(cat)||"checkin".equals(cat)||"backup".equals(cat);if("android".equals(sound)||"default".equals(sound)&&!quiet)b.setSound(Settings.System.DEFAULT_NOTIFICATION_URI);else if("memento".equals(sound))b.setSound(Uri.parse("android.resource://"+c.getPackageName()+"/raw/memento_notification"));else if("forest".equals(sound)||"default".equals(sound)&&"mindfulness".equals(cat))b.setSound(Uri.parse("android.resource://"+c.getPackageName()+"/raw/memento_forest"));if(cp.optBoolean("vibrate",!quiet))b.setVibrate(new long[]{0,100});}
+        if(Build.VERSION.SDK_INT<26){JSONObject cp=categoryPrefs(prefs,cat);String sound=cp.optString("sound","default");boolean quiet="daily".equals(cat)||"checkin".equals(cat)||"backup".equals(cat);if("default".equals(sound))sound="mindfulness".equals(cat)?"forest":item.optBoolean("important")||"appointments".equals(cat)?"prism":"tasks".equals(cat)||"routines".equals(cat)?"cashmere":quiet?"silent":"android";b.setSound(soundUri(c,sound));if(cp.optBoolean("vibrate",!quiet))b.setVibrate(new long[]{0,100});}
         if(!test){
             if("tasks".equals(cat)&&item.has("targetId")){Notification.Action.Builder done=new Notification.Action.Builder(0,"Afronden",complete(c,item));if(Build.VERSION.SDK_INT>=31)done.setAuthenticationRequired(true);b.addAction(done.build());}
             if(!"updates".equals(cat)&&!"backup".equals(cat))b.addAction(new Notification.Action.Builder(0,"Uitstellen",open(c,key,"snooze")).build());

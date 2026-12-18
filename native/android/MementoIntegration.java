@@ -73,6 +73,19 @@ public class MementoIntegration extends Plugin {
     @PluginMethod public void clearHistory(PluginCall call){
         try{new MementoNotificationStore(getContext()).clearHistory();getNotificationState(call);}catch(Exception e){call.reject("Geschiedenis niet bijgewerkt");}
     }
+    private android.media.MediaPlayer previewPlayer;
+    @PluginMethod public void previewSound(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            try{
+                if(previewPlayer!=null){previewPlayer.release();previewPlayer=null;}
+                String sound=call.getString("sound","silent");
+                if(!java.util.Arrays.asList("cashmere","prism","forest","memento","android","silent").contains(sound))throw new IllegalArgumentException("Invalid sound");
+                Uri uri=MementoNotificationScheduler.soundUri(getContext(),sound);
+                if(uri!=null){previewPlayer=android.media.MediaPlayer.create(getContext(),uri);if(previewPlayer==null)throw new IllegalStateException("Audio unavailable");previewPlayer.setOnCompletionListener(mp->{if(previewPlayer==mp)previewPlayer=null;mp.release();});previewPlayer.start();}
+                call.resolve();
+            }catch(Exception e){call.reject("Geluid niet beschikbaar");}
+        });
+    }
     @PluginMethod public void getMindfulnessState(PluginCall call){
         try{call.resolve(new JSObject(MementoMindfulnessStore.state(getContext()).toString()));}catch(Exception e){call.reject("Meditatiegegevens niet leesbaar");}
     }
