@@ -58,6 +58,27 @@ async function main(){
  assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off');
  const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
  screenshot('native-restarted');
+ await until(()=>evaluate("!!window.MementoNativeExperience"),'Native experience bridge not ready');
+ const metrics=await evaluate("window.MementoNativeExperience.metrics()");assert.ok(metrics.processPssKb>0);assert.ok(metrics.activityUptimeMs>0);
+ fs.writeFileSync(out+'/native-performance.json',JSON.stringify(metrics,null,2));console.log('Native process metrics '+JSON.stringify(metrics));
+ const connectivity=await evaluate("window.Capacitor.Plugins.MementoExperience.connectivity()");assert.equal(typeof connectivity.validated,'boolean');
+ const haptic=await evaluate("window.Capacitor.Plugins.MementoExperience.haptic()");assert.equal(typeof haptic.performed,'boolean');
+ await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('today');window.MementoNavigation.setView('tasks')");
+ await evaluate("document.querySelector('#mementoQuickNav [data-memento-menu=open]').click()");
+ adb('shell','input','keyevent','KEYCODE_BACK');
+ await until(()=>evaluate("document.querySelector('#mementoMenuLayer').hidden"),'Android back did not close menu');
+ adb('shell','input','keyevent','KEYCODE_BACK');
+ await until(()=>evaluate("document.querySelector('#lifeApp').dataset.lifeView==='today'"),'Android back did not restore previous screen');
+ // Explicit SEND intent; receiving content alone must not write a personal record.
+ adb('shell','am','start','-W','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','https://example.com/qa-native-share','-n',pkg+'/.MainActivity');
+ await until(()=>evaluate("!!document.querySelector('#mementoNativeShare[open]')"),'Share confirmation not shown');
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').wishes?.some(w=>w.url==='https://example.com/qa-native-share')"),false);
+ await evaluate("document.querySelector('#mementoNativeShare [name=title]').value='QA native share';document.querySelector('#mementoNativeShare form').requestSubmit()");
+ await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').wishes?.some(w=>w.title==='QA native share'&&w.url==='https://example.com/qa-native-share')"),'Confirmed share not saved');
+ await until(()=>evaluate("!document.querySelector('#mementoNativeShare[open]')"),'Share confirmation remained open');
+ assert.equal(await evaluate("window.Capacitor.Plugins.MementoExperience.peekShare().then(x=>!!x.id)"),false);
+ screenshot('native-share-saved');
+ console.log('Native experience QA passed: back navigation, connectivity and haptic bridges, confirmed share, metrics');
  console.log('Native QA passed: APK launch, bridge/version, task persistence, theme, privacy settings, PIN rejection/unlock, background lock and process restart');
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{try{ws?.close()}catch{}try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['logcat','-d','-t','1500'],{timeout:15000,maxBuffer:8000000}))}catch{}});
