@@ -1774,6 +1774,7 @@ function applyNativeAction(action){
  if(decision.status==='acknowledge')return {status:decision.result};
  if(decision.status==='deferred'||decision.status==='rejected')return decision;
  const before=clone(state),outcome=decision.status==='apply'?'applied':'alreadyDone';
+ let committed=false;
  try{
   const next=core.withReceipt(meta,action,outcome,Date.now());
   const extra={[ANDROID_ACTION_META]:JSON.stringify(next)};
@@ -1782,8 +1783,8 @@ function applyNativeAction(action){
    else{const c=state.checklists.find(c=>c.id===action.target);c.days[action.day]=[...new Set([...(c.days[action.day]||[]),action.step])];}
    validate(clone(state));if(!save(undefined,extra)){state=before;return {status:'deferred'};}
   }else storageGuard.commit({}, {extra,backups:false});
-  undo=null;render();window.MementoStart?.refreshDay?.();return {status:outcome};
- }catch(e){state=before;return {status:'deferred'};}
+  committed=true;undo=null;render();window.MementoStart?.refreshDay?.();return {status:outcome};
+ }catch(e){if(!committed){state=before;return {status:'deferred'};}return {status:outcome};}
 }
 window.MementoNativeLifeBridge={
  meta:nativeMeta,apply:applyNativeAction,

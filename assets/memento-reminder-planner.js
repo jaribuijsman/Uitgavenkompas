@@ -55,7 +55,7 @@ function plan(input){
   let at=hasSnooze?snooze:item.at;
   if(at<now){if(!allowLate||hasSnooze)return;at=now;}
   if(at>=latest||at>end||!finite(at))return;
-  if(!output.has(item.key))output.set(item.key,{...item,at,snoozed:hasSnooze});
+  if(!output.has(item.key))output.set(item.key,{...item,at,snoozed:hasSnooze,...(finite(latest)?{expiresAt:latest}:{})});
  }
  for(const w of ws){
   const wake=w.wakeAt+15*MIN,check=w.sleepAt-120*MIN;

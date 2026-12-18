@@ -11,3 +11,5 @@ Base: released 0.6.7, 67769a7e. User verified installed update.
 
 - Quick CI for projection policy passed (50269491351).
 - Added native no-backup SQLite projection/action store and Capacitor bridge; existing Leven mutations share explicit task completion logic and atomically journal the command receipt. Restore/undo paths invalidate native generation. Checklist reset invalidates occurrence. The new bridge is not yet invoked by widgets or scheduler; full Java compilation and real upgrade verification are still pending. No UI exposed in 0.6.7.
+
+- Added native notification history/preferences/snooze storage, alarm scheduler with exact-permission fallback, receiver, action intents, notification permission and test-notification interfaces, original monochrome icon and generated original two-tone sound. Still not wired to live planner/UI. Android compile and delivery tests outstanding; no full candidate yet. WorkManager maintenance/update check and widgets outstanding.

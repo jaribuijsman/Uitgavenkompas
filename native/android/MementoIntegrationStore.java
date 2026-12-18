@@ -22,14 +22,16 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
         return instance;
     }
     private MementoIntegrationStore(Context c) {
-        super(c,new File(c.getNoBackupFilesDir(),"memento-integration-v1.db").getAbsolutePath(),null,1);
+        super(c,new File(c.getNoBackupFilesDir(),"memento-integration-v1.db").getAbsolutePath(),null,2);
     }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE projection (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)");
         db.execSQL("CREATE TABLE actions (id TEXT PRIMARY KEY, generation TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, occurrence TEXT NOT NULL, step TEXT NOT NULL, day TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, UNIQUE(generation,kind,target,occurrence,step,day))");
         db.execSQL("CREATE INDEX actions_status ON actions(status,created)");
+        MementoNotificationStore.createTables(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
+        if(oldVersion==1&&newVersion==2){MementoNotificationStore.createTables(db);return;}
         throw new IllegalStateException("Unsupported native integration schema");
     }
     static String token(JSONObject value,String key) throws JSONException {
@@ -43,6 +45,8 @@ final class MementoIntegrationStore extends SQLiteOpenHelper {
         token(snapshot,"generation");token(snapshot,"revision");token(snapshot,"day");token(snapshot,"zone");
         if(snapshot.toString().length()>1048576)throw new JSONException("Projection exceeds size limit");
         for(String name:new String[]{"tasks","routines","appointments","windows"})if(snapshot.getJSONArray(name).length()>3000)throw new JSONException("Projection contains too many rows");
+        JSONArray reminders=snapshot.optJSONArray("reminders");
+        if(reminders!=null&&reminders.length()>3000)throw new JSONException("Too many reminders");
     }
     private static JSONObject readProjection(SQLiteDatabase db) throws JSONException {
         try(Cursor c=db.rawQuery("SELECT payload FROM projection WHERE id=1",null)){
