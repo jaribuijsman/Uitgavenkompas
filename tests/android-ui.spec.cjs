@@ -20,6 +20,14 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    await expect(page.locator('body')).toHaveAttribute('data-compass-area',area);
    if(area==='life')await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view',view);
    else await expect(page.locator('#view-'+view)).toBeVisible();
+   const favorite=(area==='life'?['today','tasks','agenda','quality']:['dashboard','transactions','analysis','budgets']).includes(view);
+   await expect(page.locator('#mementoQuickNav [data-memento-menu=open]')).toHaveAttribute('data-current-section',String(!favorite));
+   if(favorite)await expect(page.locator('#mementoQuickNav [aria-current=page]')).toHaveAttribute('data-memento-dest',area+':'+view);
+   else await expect(page.locator('#mementoQuickNav [aria-current=page]')).toHaveCount(0);
+   if(area==='finance'){
+    await expect(page.locator('#globalPeriodMode option[value=salary]')).toHaveText('Loon');
+    await expect(page.locator('#globalMonth')).toHaveAttribute('title',/.+/);
+   }
    await page.screenshot({path:info.outputPath(area+'-'+view+'.png'),animations:'disabled'});
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
    expect.soft(overflow,area+':'+view+' horizontal overflow').toBe(false);
