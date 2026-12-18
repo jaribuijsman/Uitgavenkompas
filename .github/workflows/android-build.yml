@@ -1,7 +1,7 @@
 name: Memento Android preview
 on:
   push:
-    branches: [feature/android-apk]
+    branches: [feature/android-apk, feature/android-066]
   workflow_dispatch:
 concurrency:
   group: memento-android-${{ github.ref }}
@@ -178,7 +178,7 @@ jobs:
 
   publish:
     needs: [preview, native-qa]
-    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')
+    if: github.ref == 'refs/heads/feature/android-apk' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
