@@ -40,7 +40,7 @@ function save(){
  try{
   if(!storageGuard)throw Error('Veilige opslag is niet geladen. Vernieuw Memento voordat je wijzigingen opslaat.');
   const raw=JSON.stringify(state);storageGuard.commit({finance:raw});
-  lastSavedFinance=raw;setSaveStatus('Alle wijzigingen opgeslagen');return true;
+  lastSavedFinance=raw;setSaveStatus('Alle wijzigingen opgeslagen');window.MementoNativeExperience?.saved?.();return true;
  }catch(e){
   try{state=JSON.parse(lastSavedFinance)}catch{}
   setSaveStatus('Opslaan mislukt',true);toast(e.message||'Opslaan mislukt. Bewaar je invoer en probeer opnieuw.','error');return false;
