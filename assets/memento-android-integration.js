@@ -31,7 +31,8 @@ function makeSnapshot(meta,settings){
    appointments.push({id:entry.source+':'+e.id,occurrence:d,title:local?e.title:e.summary||'Afspraak',at,allDay,done:entry.done});
   }
  }
- const checkin=score(source.life,day);
+ const recent=Array.from({length:7},(_,i)=>dayAdd(day,-i)).find(d=>Object.values(score(source.life,d)).some(v=>typeof v==='number'&&Number.isFinite(v)));
+ const checkin=recent?score(source.life,recent):null;
  const checkins=days.filter(d=>Object.values(score(source.life,d)).some(v=>typeof v==='number'&&Number.isFinite(v)));
  const validUntil=now+Math.min(30*DAY,7*DAY);
  const projection=core.project({now,validUntil,generation:meta.generation,revision:crypto.randomUUID(),day,zone,life:{...source.life,tasks},appointments,checklistDay:source.checklistDay,checkin,finance:window.MementoNativeFinanceBridge?.budget?.(),windows});
@@ -89,7 +90,9 @@ async function route(){
   if(window.MementoNavigation?.setArea('finance')!==true)return;window.MementoFinanceBridgeV9?.changeView('dashboard');
  }else if(['today','tasks','agenda','checklists','quality','backup','updates'].includes(name)){
   if(window.MementoNavigation?.setArea('life')!==true)return;
-  if(window.MementoNavigation?.setView(name==='updates'?'backup':name)!==true)return;
+  if(name==='tasks'&&r.target&&window.MementoGlobalSearchLifeOpen?.('tasks',r.target)){}
+  else if(name==='agenda'&&r.target&&window.MementoNativeLifeBridge?.openAppointment?.(r.target)){}
+  else if(window.MementoNavigation?.setView(name==='updates'?'backup':name)!==true)return;
   if(name==='updates')requestAnimationFrame(()=>document.querySelector('[data-memento-update] button')?.focus());
  }else{await plugin.acknowledgeRoute();return;}
  if(r.key&&!r.key.startsWith('test:')&&name!=='snooze')await plugin.markRead({key:r.key}).catch(()=>{});

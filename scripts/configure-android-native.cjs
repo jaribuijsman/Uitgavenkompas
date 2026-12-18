@@ -47,3 +47,5 @@ const rate=22050,count=Math.floor(rate*.34),wav=Buffer.alloc(44+count*2);
 wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(count*2,40);
 for(let i=0;i<count;i++){const t=i/rate,note=t<.16?523.251:659.255,u=t<.16?t:t-.16,env=Math.min(1,u/.018)*Math.exp(-u*21)*Math.min(1,(.34-t)/.03);wav.writeInt16LE(Math.round(2300*env*Math.sin(2*Math.PI*note*u)),44+i*2);}
 fs.writeFileSync(res+'/raw/memento_notification.wav',wav);
+
+require('./configure-android-widgets.cjs');

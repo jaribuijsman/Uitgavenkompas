@@ -182,7 +182,7 @@ final class MementoNotificationScheduler {
         if(key==null||generation==null||target==null||occurrence==null)return;
         MementoIntegrationStore.get(c).enqueue("taskDone",target,occurrence,"","",generation);
         ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(key,700);
-        c.sendBroadcast(new Intent("nl.memento.personal.INTEGRATION_CHANGED").setPackage(c.getPackageName()));reconcile(c);
+        c.sendBroadcast(new Intent("nl.memento.personal.INTEGRATION_CHANGED").setPackage(c.getPackageName()));MementoWidgetProvider.refreshAll(c);reconcile(c);
     }
     static void snooze(Context c,String key,long at) throws Exception{
         long now=System.currentTimeMillis();if(key==null||at<now+MIN||at>now+7*DAY)throw new IllegalArgumentException("Invalid snooze");

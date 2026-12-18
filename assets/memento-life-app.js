@@ -1788,6 +1788,10 @@ function applyNativeAction(action){
 }
 window.MementoNativeLifeBridge={
  meta:nativeMeta,apply:applyNativeAction,
+ openAppointment:target=>{
+  if(!nativeAndroid()||blocked||modal||typeof target!=='string'||!target.startsWith('local:')||!resolveAppointment(target.slice(6))?.event||!openLifeView('agenda'))return false;
+  editAppointment(target.slice(6));return true;
+ },
  openInput:kind=>{
   if(!nativeAndroid()||blocked||modal||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
   const destination={task:'tasks',product:'groceries',note:'notes'}[kind];if(!destination||!openLifeView(destination))return false;

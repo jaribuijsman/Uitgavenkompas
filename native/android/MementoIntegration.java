@@ -22,12 +22,12 @@ public class MementoIntegration extends Plugin {
             JSONObject s=call.getObject("snapshot");
             if(s==null){call.reject("Snapshot ontbreekt");return;}
             String revision=MementoIntegrationStore.get(getContext()).publish(s);
-            MementoNotificationScheduler.reconcile(getContext());
+            MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());
             JSObject result=new JSObject();result.put("acceptedRevision",revision);call.resolve(result);
         }catch(Exception e){call.reject("Native gegevensprojectie niet opgeslagen");}
     }
     @PluginMethod public void invalidateProjection(PluginCall call){
-        try{String generation=call.getString("generation");if(generation==null||generation.isEmpty())throw new IllegalArgumentException();MementoIntegrationStore.get(getContext()).invalidate(generation);MementoNotificationScheduler.reconcile(getContext());call.resolve();}
+        try{String generation=call.getString("generation");if(generation==null||generation.isEmpty())throw new IllegalArgumentException();MementoIntegrationStore.get(getContext()).invalidate(generation);MementoNotificationScheduler.reconcile(getContext());MementoWidgetProvider.refreshAll(getContext());call.resolve();}
         catch(Exception e){call.reject("Native gegevens niet ongeldig gemaakt");}
     }
     @PluginMethod public void listPendingActions(PluginCall call) {
@@ -76,16 +76,16 @@ public class MementoIntegration extends Plugin {
     @PluginMethod public void peekRoute(PluginCall call){
         getActivity().runOnUiThread(()->{
             Intent i=getActivity().getIntent();JSObject r=new JSObject();
-            if(i!=null&&"nl.memento.personal.OPEN_INTEGRATION".equals(i.getAction())){r.put("route",i.getStringExtra("mementoRoute"));r.put("key",i.getStringExtra("mementoKey"));}
+            if(i!=null&&"nl.memento.personal.OPEN_INTEGRATION".equals(i.getAction())){r.put("route",i.getStringExtra("mementoRoute"));r.put("key",i.getStringExtra("mementoKey"));r.put("target",i.getStringExtra("mementoTarget"));}
             call.resolve(r);
         });
     }
     @PluginMethod public void acknowledgeRoute(PluginCall call){
-        getActivity().runOnUiThread(()->{Intent i=getActivity().getIntent();if(i!=null&&"nl.memento.personal.OPEN_INTEGRATION".equals(i.getAction())){i.removeExtra("mementoRoute");i.removeExtra("mementoKey");i.setAction(Intent.ACTION_MAIN);}call.resolve();});
+        getActivity().runOnUiThread(()->{Intent i=getActivity().getIntent();if(i!=null&&"nl.memento.personal.OPEN_INTEGRATION".equals(i.getAction())){i.removeExtra("mementoRoute");i.removeExtra("mementoKey");i.removeExtra("mementoTarget");i.setAction(Intent.ACTION_MAIN);}call.resolve();});
     }
     @PluginMethod public void acknowledgeAction(PluginCall call) {
         String id=call.getString("id"),status=call.getString("status");
-        if(MementoIntegrationStore.get(getContext()).acknowledge(id,status)){call.resolve();return;}
+        if(MementoIntegrationStore.get(getContext()).acknowledge(id,status)){MementoWidgetProvider.refreshAll(getContext());call.resolve();return;}
         call.reject("Native actie niet bevestigd");
     }
 }
