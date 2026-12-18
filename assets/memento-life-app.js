@@ -1607,7 +1607,10 @@ async function performPermanentTrashPurge(){
   const warnings=[],referenced=new Set(window.MementoKnowledgeWorkspace?[...window.MementoKnowledgeWorkspace.fileReferences(state).keys()]:state.notes.flatMap(n=>(n.attachments||[]).map(a=>a.id)));
   // Existing recovery copies are not erased as a side effect. Keep their files usable too.
   let unreadableRecovery=false;
-  try{const raw=localStorage.getItem(RECOVERY);if(raw){const old=JSON.parse(raw);if(!Array.isArray(old.notes))throw Error();for(const n of old.notes)for(const a of n.attachments||[])referenced.add(a.id)}}
+  try{
+   const raws=[localStorage.getItem(RECOVERY),...storageGuard.history('life').map(r=>r.raw)].filter(Boolean);
+   for(const raw of raws){const old=JSON.parse(raw);if(!Array.isArray(old.notes)||!window.MementoKnowledgeWorkspace)throw Error();for(const id of window.MementoKnowledgeWorkspace.fileReferences(old).keys())referenced.add(id);}
+  }
   catch(e){unreadableRecovery=true;warnings.push('De oude Leven-herstelkopie is niet leesbaar; bijlagen blijven voor de zekerheid behouden.');}
   const failed=[];
   for(const id of fileIds){
@@ -1631,7 +1634,18 @@ async function performPermanentTrashPurge(){
 function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return 'Laatste klaargezette back-upexport: '+d.toLocaleString('nl-NL')+'. Dit is geen bevestiging dat het bestand veilig elders staat.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
 function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();return ok;}
-function renderBackup(){content.innerHTML='<div class="life-grid"><section class="life-panel"><h2>Volledige Memento-back-up</h2><p id="lifeBackupStatus" class="memento-backup-status" role="status">'+esc(backupStatusText())+'</p><p>Leven, Financiën en alle originele notitiebijlagen in één ZIP-bestand. De PIN wordt niet meegenomen. Kies bij voorkeur een versleutelde back-up. Bewaar het wachtwoord apart; zonder wachtwoord is herstel onmogelijk.</p><button type="button" class="life-btn life-btn-primary" id="lifeExportBackup">↓ Onversleutelde ZIP downloaden</button><button type="button" class="life-btn life-btn-primary" id="lifeExportEncryptedBackup">↓ Versleutelde back-up downloaden</button><p class="life-footnote">Je browser bepaalt de opslaglocatie, meestal Downloads. Controleer het ZIP-bestand en bewaar zelf een kopie buiten je telefoon. De oudere JSON-export bevat geen PDF’s of foto’s.</p><button type="button" class="life-btn" id="lifeExportLegacyBackup">Oude JSON-export (zonder bijlagen)</button></section><section class="life-panel"><h2>Herstellen</h2><p>Herstel een versleutelde Memento-back-up, volledige ZIP met documenten, of oudere JSON-back-up.</p><input type="file" id="lifeImportFile" accept=".memento,.zip,.json,application/octet-stream,application/zip,application/json" aria-label="Memento-back-up kiezen"><label class="life-checkbox-label"><input type="checkbox" id="lifeRestoreFinance">Bij oude JSON ook Financiën herstellen</label><p class="life-footnote">Een ZIP herstelt na bevestiging altijd Leven én Financiën. Een oudere JSON heeft geen bijlagen.</p></section></div><section class="life-panel memento-pin-settings memento-life-security" aria-label="Beveiliging"><h2>Handmatig vergrendelen</h2><p data-memento-pin-status role="status">Handmatige vergrendeling beschikbaar</p><p>Je ziet bij het openen het dagportaal. Alleen als je zelf vergrendelt, vraagt Memento je bestaande pincode.</p><button class="life-btn life-btn-primary" type="button" data-memento-pin-lock-now>Vergrendel Memento</button><p class="life-footnote">Deze vergrendeling vervangt geen versleuteling van je gegevens.</p></section><section class="life-panel"><h2>Opslag & privacy</h2><p>De appgegevens worden lokaal bewaard en zijn niet door Memento versleuteld.</p><p>Het weer voor Beverwijk wordt via Open-Meteo opgehaald. Zonder internet blijven de laatst opgehaalde gegevens zichtbaar met datum en status.</p><p>Je gegevens worden in deze browser bewaard en niet automatisch tussen apparaten gesynchroniseerd. Bewaar regelmatig een back-up buiten je telefoon. Bij het wissen van browsergegevens kun je appgegevens verliezen.</p><p>Gebruik je een ander apparaat, een andere browser of een los HTML-bestand? Neem je gegevens mee via een back-up.</p><div class="life-card-actions"><button type="button" class="life-btn" id="lifeStorageStatus">Controleer opslagruimte</button><button type="button" class="life-btn" id="lifeRequestPersistentStorage">Vraag blijvende apparaatopslag aan</button><button type="button" class="life-btn" id="lifeRestorePrevious">Vorige opgeslagen Leven-versie terugzetten</button></div><p class="life-footnote">Blijvende opslag verkleint het risico op automatisch opruimen, maar vervangt geen ZIP-back-up.</p></section><section class="life-panel" aria-label="Prullenbak definitief leegmaken"><h2>Prullenbak definitief leegmaken</h2><p>Wis uitsluitend items die al in de prullenbak staan, zowel bij Leven als Financiën. Actieve transacties, notities en andere gegevens blijven behouden.</p><button type="button" class="life-btn life-btn-danger" id="lifeOpenPurgeTrash">Bekijk wat definitief verdwijnt</button><p class="life-footnote">Je ziet eerst aantallen en moet de verwijdering bevestigen. Bestaande lokale herstelkopieën en gedownloade back-ups blijven behouden.</p></section>'}
+function recoveryCenter(){
+ let rows='',info='';
+ try{
+  for(const [domain,label] of [['life','Leven'],['finance','Financiën']]){
+   const points=storageGuard.history(domain);
+   rows+='<h3>'+label+'</h3>'+(points.length?points.map(p=>'<button type="button" class="life-btn" data-life-recovery-domain="'+domain+'" data-life-recovery-at="'+esc(p.at)+'">Herstelpunt · '+esc(new Date(p.at).toLocaleString('nl-NL'))+'</button>').join(''):'<p class="life-footnote">Nog geen herstelpunten.</p>');
+  }
+  info=storageGuard.writable?'Opslag beschikbaar':'Opslag alleen-lezen of bezig';
+ }catch(e){info='Herstelpunten niet leesbaar';}
+ return '<section class="life-panel"><h2>Herstelcentrum</h2><p role="status">'+esc(info)+'</p><p class="life-footnote">Maximaal drie dagelijkse herstelpunten per onderdeel, tot zeven dagen beschikbaar en afhankelijk van vrije opslagruimte. De vorige lokale versie blijft apart beschikbaar. Herstelpunten staan op dit apparaat; bewaar ook een versleutelde back-up elders.</p>'+rows+'<label for="lifeVerifyFile">Back-up controleren zonder herstellen</label><input id="lifeVerifyFile" type="file" accept=".memento,.zip,application/octet-stream,application/zip"><p id="lifeVerifyStatus" role="status" aria-live="polite"></p></section>';
+}
+function renderBackup(){content.innerHTML='<div class="life-grid"><section class="life-panel"><h2>Volledige Memento-back-up</h2><p id="lifeBackupStatus" class="memento-backup-status" role="status">'+esc(backupStatusText())+'</p><p>Leven, Financiën en alle originele notitiebijlagen in één ZIP-bestand. De PIN wordt niet meegenomen. Kies bij voorkeur een versleutelde back-up. Bewaar het wachtwoord apart; zonder wachtwoord is herstel onmogelijk.</p><button type="button" class="life-btn life-btn-primary" id="lifeExportBackup">↓ Onversleutelde ZIP downloaden</button><button type="button" class="life-btn life-btn-primary" id="lifeExportEncryptedBackup">↓ Versleutelde back-up downloaden</button><p class="life-footnote">Je browser bepaalt de opslaglocatie, meestal Downloads. Controleer het ZIP-bestand en bewaar zelf een kopie buiten je telefoon. De oudere JSON-export bevat geen PDF’s of foto’s.</p><button type="button" class="life-btn" id="lifeExportLegacyBackup">Oude JSON-export (zonder bijlagen)</button></section><section class="life-panel"><h2>Herstellen</h2><p>Herstel een versleutelde Memento-back-up, volledige ZIP met documenten, of oudere JSON-back-up.</p><input type="file" id="lifeImportFile" accept=".memento,.zip,.json,application/octet-stream,application/zip,application/json" aria-label="Memento-back-up kiezen"><label class="life-checkbox-label"><input type="checkbox" id="lifeRestoreFinance">Bij oude JSON ook Financiën herstellen</label><p class="life-footnote">Een ZIP herstelt na bevestiging altijd Leven én Financiën. Een oudere JSON heeft geen bijlagen.</p></section>'+recoveryCenter()+'</div><section class="life-panel memento-pin-settings memento-life-security" aria-label="Beveiliging"><h2>Handmatig vergrendelen</h2><p data-memento-pin-status role="status">Handmatige vergrendeling beschikbaar</p><p>Je ziet bij het openen het dagportaal. Alleen als je zelf vergrendelt, vraagt Memento je bestaande pincode.</p><button class="life-btn life-btn-primary" type="button" data-memento-pin-lock-now>Vergrendel Memento</button><p class="life-footnote">Deze vergrendeling vervangt geen versleuteling van je gegevens.</p></section><section class="life-panel"><h2>Opslag & privacy</h2><p>De appgegevens worden lokaal bewaard en zijn niet door Memento versleuteld.</p><p>Het weer voor Beverwijk wordt via Open-Meteo opgehaald. Zonder internet blijven de laatst opgehaalde gegevens zichtbaar met datum en status.</p><p>Je gegevens worden in deze browser bewaard en niet automatisch tussen apparaten gesynchroniseerd. Bewaar regelmatig een back-up buiten je telefoon. Bij het wissen van browsergegevens kun je appgegevens verliezen.</p><p>Gebruik je een ander apparaat, een andere browser of een los HTML-bestand? Neem je gegevens mee via een back-up.</p><div class="life-card-actions"><button type="button" class="life-btn" id="lifeStorageStatus">Controleer opslagruimte</button><button type="button" class="life-btn" id="lifeRequestPersistentStorage">Vraag blijvende apparaatopslag aan</button><button type="button" class="life-btn" id="lifeRestorePrevious">Vorige opgeslagen Leven-versie terugzetten</button></div><p class="life-footnote">Blijvende opslag verkleint het risico op automatisch opruimen, maar vervangt geen ZIP-back-up.</p></section><section class="life-panel" aria-label="Prullenbak definitief leegmaken"><h2>Prullenbak definitief leegmaken</h2><p>Wis uitsluitend items die al in de prullenbak staan, zowel bij Leven als Financiën. Actieve transacties, notities en andere gegevens blijven behouden.</p><button type="button" class="life-btn life-btn-danger" id="lifeOpenPurgeTrash">Bekijk wat definitief verdwijnt</button><p class="life-footnote">Je ziet eerst aantallen en moet de verwijdering bevestigen. Bestaande lokale herstelkopieën en gedownloade back-ups blijven behouden.</p></section>'}
 function render(){
  dayTrackObserver?.disconnect();dayTrackObserver=null;
  renderNav();const label=views.find(x=>x[0]===view)[2];$('lifeTitle').textContent=label;$('lifeCrumb').textContent='Leven / '+label;
@@ -1787,17 +1801,57 @@ async function exportBackup(encrypted=false){
   status('Back-up klaargezet: '+name+' · '+prepared.manifest.files.length+' bijlage(n). Controleer Downloads.'+(dated?'':' Exportdatum kon niet worden bewaard.'));
  }catch(e){status(e.message||'Volledige back-up is mislukt. Geen bestand geëxporteerd.',false,true)}finally{if(token)storageGuard.endOperation(token)}
 }
+async function inspectCompleteBackup(file){
+ if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore)throw Error('De volledige back-upmodule ontbreekt.');
+ const encrypted=await window.MementoCompleteBackup.isEncrypted(file);
+ const password=encrypted?await requestBackupPassword(false):'';
+ if(password===null)return null;
+ const plain=await window.MementoCompleteBackup.unseal(file,password);
+ const parsed=await window.MementoCompleteBackup.prepareArchive(plain,window.MementoKnowledgeStore);
+ const life=validate(clone(parsed.life));window.MementoKnowledgeCore?.validate(life);window.MementoKnowledgeWorkspace?.validate(life);
+ return {parsed,life};
+}
+async function verifyCompleteBackup(file){
+ const el=$('lifeVerifyStatus');if(!el)return;
+ el.textContent='Bestand controleren…';
+ try{
+  const result=await inspectCompleteBackup(file);
+  if(!result){el.textContent='Controle geannuleerd.';return;}
+  const {parsed,life}=result;
+  el.textContent='Back-up is leesbaar en gecontroleerd: '+life.tasks.length+' taken, '+parsed.finance.transactions.length+' transacties, '+parsed.files.length+' bijlagen. Er is niets gewijzigd.';
+ }catch(e){el.textContent='Controle mislukt: '+(e.message||'Onbekende fout')+'. Er is niets gewijzigd.';}
+}
+async function restoreHistory(domain,at){
+ let token;
+ try{
+  const point=storageGuard.history(domain).find(p=>p.at===at);if(!point)throw Error('Dit herstelpunt is niet meer beschikbaar.');
+  const parsed=JSON.parse(point.raw);
+  if(domain==='life'){
+   validate(parsed);window.MementoKnowledgeCore?.validate(parsed);window.MementoKnowledgeWorkspace?.validate(parsed);
+   if(!window.MementoKnowledgeWorkspace||!window.MementoKnowledgeStore)throw Error('Bijlagecontrole ontbreekt.');
+  }else if(domain==='finance'){if(!window.MementoFinanceValidation)throw Error('Financiële controle ontbreekt.');window.MementoFinanceValidation.validate(parsed);}
+  else throw Error('Onbekend herstelonderdeel.');
+  if(!confirm((domain==='life'?'Leven':'Financiën')+' herstellen naar '+new Date(at).toLocaleString('nl-NL')+'? Nieuwere wijzigingen in dit onderdeel worden vervangen. Maak eerst een externe back-up als je ze wilt bewaren.'))return false;
+  token=storageGuard.beginOperation();
+  if(domain==='life'){
+   const existing=new Map((await window.MementoKnowledgeStore.all()).map(r=>[r.id,r]));
+   for(const [id,meta] of window.MementoKnowledgeWorkspace.fileReferences(parsed)){
+    const record=existing.get(id);
+    if(!record?.blob||(meta.hash&&await window.MementoKnowledgeStore.sha256(record.blob)!==meta.hash))throw Error('Een bijlage ontbreekt of is beschadigd; herstel geannuleerd.');
+   }
+  }
+  storageGuard.assertCurrent(token);storageGuard.commit({[domain]:JSON.stringify(parsed)},{token});
+  storageGuard.close();location.reload();return true;
+ }catch(e){status(e.message||'Herstelpunt niet teruggezet.',false,true);return false;}
+ finally{if(token)storageGuard.endOperation(token);}
+}
 async function importCompleteBackup(file){
  if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore){status('De ZIP-herstelmodule ontbreekt.',false,true);return false}
  let token,committed=false;const incoming=[];
  try{
   status('ZIP en bijlagen controleren…');
-  const encrypted=await window.MementoCompleteBackup.isEncrypted(file);
-  const password=encrypted?await requestBackupPassword(false):'';
-  if(password===null)return false;
-  const plain=await window.MementoCompleteBackup.unseal(file,password);
-  const parsed=await window.MementoCompleteBackup.prepareArchive(plain,window.MementoKnowledgeStore);
-  const life=validate(clone(parsed.life));window.MementoKnowledgeCore?.validate(life);window.MementoKnowledgeWorkspace?.validate(life);
+  const inspected=await inspectCompleteBackup(file);if(!inspected)return false;
+  const {parsed,life}=inspected;
   if(!confirm('Volledige Memento-back-up herstellen van '+new Date(parsed.manifest.exportedAt).toLocaleString('nl-NL')+'? Dit vervangt Leven EN Financiën. '+life.notes.length+' notities, '+life.tasks.length+' taken, '+parsed.finance.transactions.length+' transacties, '+(life.fitness?.sessions?.length||0)+' trainingssessies en '+parsed.files.length+' bijlagen worden hersteld. Bewaar eerst een back-up van de doelapp indien die gegevens bevat.'))return false;
   if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
   token=storageGuard.beginOperation();
@@ -1946,6 +2000,7 @@ root.addEventListener('click',e=>{
  if(b.id==='lifeRequestPersistentStorage'){const store=window.MementoKnowledgeStore;if(!store){status('Bestandsopslag niet beschikbaar.',false,true);return}store.requestPersistence().then(ok=>status(ok?'Blijvende apparaatopslag toegestaan. Maak daarnaast regelmatig een ZIP-back-up.':'Browser heeft blijvende opslag niet toegestaan. Maak regelmatig een ZIP-back-up.',false,!ok)).catch(e=>status(e.message||'Opslagaanvraag mislukt.',false,true));return}
  if(b.id==='lifeOpenPurgeTrash'){openPermanentTrashDialog();return}if(b.id==='lifeExportBackup'){exportBackup();return}if(b.id==='lifeExportEncryptedBackup'){exportBackup(true);return}if(b.id==='lifeExportLegacyBackup'){exportLegacyBackup();return}if(b.id==='lifeExportIcs'){exportICS();return}
  if(b.id==='lifeRestorePrevious'){restorePreviousLife();return}
+ if(d.lifeRecoveryDomain&&d.lifeRecoveryAt){restoreHistory(d.lifeRecoveryDomain,d.lifeRecoveryAt);return}
 });
 root.addEventListener('scroll',e=>{if(e.target.id!=='lifeDayTrack')return;const track=e.target;const index=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));if(daySlide!==index){closeLifePopovers();daySlide=index;syncDayCarousel()}},true);
 root.addEventListener('keydown',e=>{if(e.target.id==='lifeDayTrack'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();showDaySlide(daySlide+(e.key==='ArrowRight'?1:-1))}});
@@ -1954,6 +2009,7 @@ root.addEventListener('change',e=>{
  if(e.target.dataset.drCheck){window.MementoDayRhythm.toggle(e.target.dataset.drCheck,e.target.dataset.drStep);return}
  const el=e.target;if(el.id==='shoppingCategoryChoice'){groceryCategoryChoice=el.value;$('shoppingCustomCategory').hidden=el.value!=='__new__';return}if(el.id==='lifeQuickDate'){quickDate=el.value===today()?null:el.value;syncQuickForm();return}if(el.id==='lifeQuickTime'){quickTime=el.value;return}if(el.dataset.lifeNoteCheck){const n=state.notes.find(x=>x.id===el.dataset.lifeNoteCheck);if(n)mutate(()=>{n.checkedLines=(n.checkedLines||[]).filter(i=>i!==Number(el.dataset.line));if(el.checked)n.checkedLines.push(Number(el.dataset.line))});return}if(el.id==='lifeNoteCategoryFilter'){noteCategoryFilter=el.value;noteOpenId='';noteCards();return}if(el.id==='lifeWishFilter'){wishFilter=el.value;wishCards();return}if(el.id==='lifeTaskSort'){taskSort=el.value;renderTasks();return}if(el.id==='lifeMobileView'){if(!setView(el.value))el.value=view;return}if(el.id==='lifeTaskScopeFilter'){taskScope=el.value;renderTasks();return}if(el.id==='lifeRoomFilter'){roomFilter=el.value;renderTasks();return}if(el.id==='lifeRepeatFilter'){repeatFilter=el.value;renderTasks();return}if(el.id==='lifeCategoryFilter'){categoryFilter=el.value;renderTasks();return}
  if(el.dataset.lifeBought){changeShoppingItem(el.dataset.lifeBought,'bought',el.checked);return}
+ if(el.id==='lifeVerifyFile'&&el.files[0]){const file=el.files[0];el.value='';verifyCompleteBackup(file);return}
  if(el.id==='lifeImportFile'&&el.files[0]){const file=el.files[0],include=$('lifeRestoreFinance').checked;el.value='';if(/\.(zip|memento)$/i.test(file.name))importCompleteBackup(file);else importBackup(file,include)}
 });
 root.addEventListener('submit',e=>{if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.id!=='lifeQuickForm')return;e.preventDefault();submitQuickCapture()});

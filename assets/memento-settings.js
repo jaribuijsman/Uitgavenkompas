@@ -127,6 +127,7 @@
   const panel=id=>$('#'+id,host)?.closest('.life-panel');
   move(panel('lifeExportBackup'),body('backup'));
   move(panel('lifeImportFile'),body('backup'));
+  move(panel('lifeVerifyFile'),body('backup'));
   move($('#mementoAssistant',host),body('assistant'));
   move($('[data-memento-pin-lock-now]',host)?.closest('.life-panel'),body('privacy'));
   move(panel('lifeStorageStatus'),body('privacy'));
