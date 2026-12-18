@@ -50,7 +50,7 @@ function makeSnapshot(meta,settings){
  }
  const raw=localStorage.getItem('memento_last_backup_v1'),lastExportAt=raw?Date.parse(raw):NaN;
  const backup={lastExportAt,enabledAt:prefs.enabledAt};
- const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled===true,...categories.mindfulness}};
+ const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled!==false,...categories.mindfulness}};
  const busyPeriods=[];
  for(const w of windows)for(const period of policies.mindfulness.busyByShift?.[w.shift]||[]){try{let startAt=planner.resolveWallTime(w.day,period.start,zone),endAt=planner.resolveWallTime(w.day,period.end,zone);if(endAt<=startAt)endAt=planner.resolveWallTime(dayAdd(w.day,1),period.end,zone);if(startAt<w.wakeAt&&endAt<w.wakeAt&&w.sleepAt>planner.resolveWallTime(dayAdd(w.day,1),'00:00',zone)){startAt=planner.resolveWallTime(dayAdd(w.day,1),period.start,zone);endAt=planner.resolveWallTime(dayAdd(w.day,period.end<=period.start?2:1),period.end,zone);}busyPeriods.push({startAt,endAt});}catch{}}
  const reminders=prefs.enabled?planner.plan({now,validUntil,windows,tasks:taskReminders,appointments:projection.appointments,routines,checkins,delivered:settings.delivered||[],snoozes:settings.snoozes||{},preferences:policies,backup,busyPeriods}).map(r=>{
@@ -82,6 +82,7 @@ async function refresh(){
    if(['applied','alreadyDone','rejected'].includes(result?.status))await plugin.acknowledgeAction({id:action.id,status:result.status});
   }
   if(!guard.writable||locked()||document.hidden)return;
+  await window.MementoMindfulness?.sync?.();
   // Open the pending route before replacing the native plan (e.g. snooze).
   await route();
   const meta=bridge.meta(),snapshot=makeSnapshot(meta,last);
@@ -102,6 +103,9 @@ async function route(){
  else if(name==='newexpense'){if(!window.MementoNativeFinanceBridge?.openExpense())return;}
  else if(name==='finance'){
   if(window.MementoNavigation?.setArea('finance')!==true)return;window.MementoFinanceBridgeV9?.changeView('dashboard');
+ }else if(name==='mindfulness'||name==='quickcheckin'){
+  if(window.MementoNavigation?.setArea('life')!==true||window.MementoNavigation?.setView('quality')!==true)return;
+  if(name==='mindfulness'){if(!window.MementoMindfulness?.open?.())return;}else if(!window.MementoQuality?.openCheckin?.())return;
  }else if(['today','tasks','agenda','checklists','quality','backup','updates'].includes(name)){
   if(window.MementoNavigation?.setArea('life')!==true)return;
   if(name==='tasks'&&r.target&&window.MementoGlobalSearchLifeOpen?.('tasks',r.target)){}

@@ -32,7 +32,7 @@ final class MementoNotificationStore {
         for(String category:new String[]{"daily","tasks","appointments","routines","checkin","backup","updates","mindfulness"}){
             JSONObject c=cats.optJSONObject(category);if(c==null)continue;
             String sound=c.optString("sound","default");
-            if(!"default".equals(sound)&&!"silent".equals(sound)&&!"android".equals(sound)&&!"memento".equals(sound))throw new JSONException("Invalid sound");
+            if(!"default".equals(sound)&&!"silent".equals(sound)&&!"android".equals(sound)&&!"memento".equals(sound)&&!"forest".equals(sound))throw new JSONException("Invalid sound");
             if(c.has("enabled")&&!(c.opt("enabled") instanceof Boolean))throw new JSONException("Invalid category");
             if(c.has("vibrate")&&!(c.opt("vibrate") instanceof Boolean))throw new JSONException("Invalid vibration");
         }

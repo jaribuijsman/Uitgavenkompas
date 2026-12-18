@@ -73,6 +73,33 @@ public class MementoIntegration extends Plugin {
     @PluginMethod public void clearHistory(PluginCall call){
         try{new MementoNotificationStore(getContext()).clearHistory();getNotificationState(call);}catch(Exception e){call.reject("Geschiedenis niet bijgewerkt");}
     }
+    @PluginMethod public void getMindfulnessState(PluginCall call){
+        try{call.resolve(new JSObject(MementoMindfulnessStore.state(getContext()).toString()));}catch(Exception e){call.reject("Meditatiegegevens niet leesbaar");}
+    }
+    @PluginMethod public void startMindfulness(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            JSONObject session=null;
+            try{
+                if(getActivity().isFinishing()||!getActivity().hasWindowFocus())throw new IllegalStateException("App not visible");
+                String generation=call.getString("generation");
+                JSONObject projection=MementoIntegrationStore.get(getContext()).snapshot();
+                if(projection!=null&&!projection.optString("generation").equals(generation))throw new IllegalStateException("Generation changed");
+                MementoMindfulnessStore.state(getContext());
+                session=MementoMindfulnessStore.begin(getContext(),generation,call.getInt("minutes",5),call.getString("technique","focus"),call.getString("audio","silent"),call.getInt("before"));
+                Intent intent=new Intent(getContext(),MementoMindfulnessService.class).putExtra("id",session.getString("id"));
+                if(Build.VERSION.SDK_INT>=26)getActivity().startForegroundService(intent);else getActivity().startService(intent);
+                call.resolve(new JSObject(session.toString()));
+            }catch(Exception e){if(session!=null)try{MementoMindfulnessStore.cancel(getContext(),session.optString("id"));}catch(Exception ignored){}call.reject("Meditatie kon niet starten");}
+        });
+    }
+    @PluginMethod public void stopMindfulness(PluginCall call){
+        try{JSONObject a=MementoMindfulnessStore.active(getContext());if(a!=null){String id=a.getString("id");MementoMindfulnessStore.cancel(getContext(),id);getContext().stopService(new Intent(getContext(),MementoMindfulnessService.class));}call.resolve();}
+        catch(Exception e){call.reject("Meditatie kon niet stoppen");}
+    }
+    @PluginMethod public void acknowledgeMindfulness(PluginCall call){
+        try{String id=call.getString("id");if(id==null||id.isEmpty())throw new IllegalArgumentException();MementoMindfulnessStore.acknowledge(getContext(),id);call.resolve();}
+        catch(Exception e){call.reject("Sessie niet bevestigd");}
+    }
     @PluginMethod public void peekRoute(PluginCall call){
         getActivity().runOnUiThread(()->{
             Intent i=getActivity().getIntent();JSObject r=new JSObject();
