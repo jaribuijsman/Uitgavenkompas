@@ -1,9 +1,9 @@
 {
   "name": "memento-android",
-  "version": "0.6.7",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
-    "test:migration": "node --test tests/android-backup-encryption.test.cjs tests/android-storage-recovery.test.cjs",
+    "test:migration": "node --test tests/android-backup-encryption.test.cjs tests/android-storage-recovery.test.cjs tests/android-reminder-planner.test.cjs",
     "build:web": "node scripts/prepare-android-web.cjs",
     "android:sync": "npm run build:web && cap sync android"
   },
