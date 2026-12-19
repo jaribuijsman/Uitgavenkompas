@@ -22,6 +22,7 @@ function validate(q){
  if(q.mindfulness!==undefined){
   const m=q.mindfulness;
   if(!obj(m)||m.version!==1||!Array.isArray(m.sessions)||m.sessions.length>20000||new Set(m.sessions.map(s=>s?.id)).size!==m.sessions.length||m.sessions.some(s=>!obj(s)||!txt(s.id,120)||!s.id||!Number.isFinite(s.startedAt)||!Number.isFinite(s.finishedAt)||s.finishedAt<s.startedAt||![60,180,300,600,900].includes(s.durationSeconds)||!['focus','breath','body','silent'].includes(s.technique)||!['silent','forest','guided'].includes(s.audio)||['before','after'].some(k=>s[k]!==undefined&&(!Number.isInteger(s[k])||s[k]<0||s[k]>10))))fail();
+  for(const s of m.sessions)if(s.reflection!==undefined){const r=s.reflection;if(!obj(r)||r.version!==1||!Number.isInteger(r.step)||r.step<0||r.step>4||!txt(r.questionId,120)||!r.questionId||!txt(r.theme,120)||!r.theme||!txt(r.question,500)||!r.question.trim()||['answer','emotionText','needText','note'].some(k=>!txt(r[k],8000))||['emotions','needs'].some(k=>!Array.isArray(r[k])||r[k].length>40||new Set(r[k]).size!==r[k].length||r[k].some(v=>!txt(v,120)||!v.trim())))fail();}
  }
  if(q.direction!==undefined&&!txt(q.direction))fail();
  for(const g of q.goals){if(g.why!==undefined&&!txt(g.why)||g.action!==undefined&&!txt(g.action)||g.steps!==undefined&&(!Array.isArray(g.steps)||g.steps.length>20000||g.steps.some(x=>!obj(x)||!dateOK(x.date)||!txt(x.text)||!x.text.trim())))fail();}

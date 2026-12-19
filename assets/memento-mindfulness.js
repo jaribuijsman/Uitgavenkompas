@@ -1,9 +1,10 @@
 /* Native meditation view: the service measures time; guarded Leven data is canonical. */
 (()=>{'use strict';
 const integration=window.MementoAndroidIntegration;if(!integration)return;
-const plugin=integration.plugin,bridge=()=>window.MementoKnowledgeBridge,DAY=86400000;
+const plugin=integration.plugin,bridge=()=>window.MementoKnowledgeBridge,DAY=86400000,R=window.MementoReflectionCore;if(!R)return;
 const methods={focus:['Aandachtmeditatie','Richt je aandacht op je ademhaling of een vast punt. Merk afleiding op en keer terug.'],breath:['Rustige ademhaling','Adem ontspannen in en uit. Forceer je ademhaling niet.'],body:['Body scan','Verplaats je aandacht langzaam door je lichaam.'],silent:['Stille meditatie','Alleen jij en de tijd.']};
 let dialog=null,loop=null,busy=false,polling=false,state=null,selected='focus',audio='silent',duration=5,before='',lastActive='',error='';
+let view='',reflectId='',draft=null,weekOffset=0,lastFinished='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scoreOptions=value=>'<option value="">Niet invullen</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'" '+(String(value)===String(n)?'selected':'')+'>'+n+'/10</option>').join('');
 const sessions=()=>bridge()?.read?.()?.quality?.mindfulness?.sessions||[];
@@ -29,8 +30,39 @@ async function sync(){
 }
 function time(ms){let n=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
 function activeRemaining(s){return s.remainingMs??s.durationSeconds*1000;}
+function beginReflection(id){const s=sessions().find(x=>x.id===id);if(!s||s.reflection?.step===4)return;reflectId=id;draft=s.reflection?JSON.parse(JSON.stringify(s.reflection)):R.draft(sessions());view='reflect';error='';render();}
+function latestUnfinished(){const s=sessions().slice().sort((a,b)=>b.finishedAt-a.finishedAt)[0];return s&&s.reflection?.step!==4&&Date.now()-s.finishedAt<DAY?s:null;}
+function persistStep(skip=false){
+ if(!draft||!reflectId||!safe())return;
+ const step=draft.step,next={...draft,step:step+1};
+ const value=sel=>dialog.querySelector(sel)?.value||'';
+ const chosen=kind=>Array.from(dialog.querySelectorAll('[data-mind-choice="'+kind+'"][aria-pressed="true"]')).map(b=>b.dataset.value);
+ if(step===0)next.answer=skip?'':value('[data-mind-answer]');
+ if(step===1){next.emotions=skip?[]:chosen('emotion');next.emotionText=skip?'':value('[data-mind-emotion-text]');}
+ if(step===2){next.needs=skip?[]:chosen('need');next.needText=skip?'':value('[data-mind-need-text]');}
+ if(step===3)next.note=skip?'':value('[data-mind-note]');
+ const ok=bridge().write(life=>{const s=life.quality?.mindfulness?.sessions.find(x=>x.id===reflectId);if(!s)throw Error('Sessie ontbreekt');s.reflection=next;window.MementoQuality.validate(life.quality);});
+ if(!ok){const el=dialog.querySelector('.mind-error');if(el)el.textContent='Niet opgeslagen. Je kunt opnieuw proberen.';return;}
+ draft=next;error='';if(next.step===4)view='done';render();
+}
+const area=(attr,value,placeholder)=>'<textarea '+attr+' maxlength="8000" rows="3" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>';
+function choices(kind,items,values){return '<div class="mind-choices '+(kind==='emotion'?'mind-emoji':'')+'">'+items.map(([symbol,label])=>'<button type="button" data-mind-choice="'+kind+'" data-value="'+esc(label)+'" aria-pressed="'+values.includes(label)+'">'+(symbol?'<span aria-hidden="true">'+esc(symbol)+'</span>':'')+esc(label)+'</button>').join('')+'</div>';}
+function reflectionHTML(){
+ const step=draft.step,labels=['Ontdek jezelf','Wat voel je nu?','Wat heb jij nodig?','Wat houdt je bezig?'];let inner='';
+ if(step===0)inner='<div class="mind-reflection-kicker"><small>'+esc(draft.theme)+'</small><button data-mind-other>Andere vraag</button></div><h3>'+esc(draft.question)+'</h3>'+area('data-mind-answer',draft.answer,'Wat komt er bij je op?')+'<small>Er is geen goed of fout antwoord.</small>';
+ if(step===1)inner=choices('emotion',R.emotions,draft.emotions)+'<label>In je eigen woorden'+area('data-mind-emotion-text',draft.emotionText,'Beschrijf je gevoel of licht het toe…')+'</label>';
+ if(step===2)inner=choices('need',R.needs.map(x=>['',x]),draft.needs)+'<label>In je eigen woorden'+area('data-mind-need-text',draft.needText,'Wat heb jij nodig?')+'</label>';
+ if(step===3)inner='<p>Een paar woorden zijn voldoende. Schrijf over wat je op dit moment bezighoudt.</p>'+area('data-mind-note',draft.note,'Op dit moment…');
+ return '<header><div><small>INNERLIJKE CHECK-IN</small><h2>'+esc(labels[step])+'</h2></div><button data-mind-close aria-label="Sluiten">×</button></header><div class="mind-body mind-reflection"><p class="mind-error" role="status">'+esc(error)+'</p><div class="mind-progress" aria-label="Stap '+(step+1)+' van 4">'+[0,1,2,3].map(n=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><small>Stap '+(step+1)+' van 4 · na je meditatie</small>'+inner+'<div class="mind-actions"><button class="mind-primary" data-mind-save-reflection>'+(step===3?'Journalfragment opslaan':'Opslaan en verder')+'</button><button class="mind-quiet" data-mind-skip-reflection>'+(step===3?'Afronden zonder notitie':'Overslaan')+'</button></div></div>';
+}
+function reportHTML(){const r=R.report(sessions(),Date.now(),weekOffset);const counts=xs=>xs.length?'<div class="mind-report-counts">'+xs.map(([n,c])=>'<span>'+esc(n)+' · '+c+'×</span>').join('')+'</div>':'<p>Geen geregistreerde waarden.</p>';return '<header><div><small>MEMENTO · JOURNAL</small><h2>Mijn weekreflectie</h2></div><button data-mind-home aria-label="Terug">×</button></header><div class="mind-body mind-report"><p class="mind-error" role="status">'+esc(error)+'</p><div class="mind-week-nav"><button data-mind-week="-1" aria-label="Vorige week">‹</button><strong>'+esc(r.label)+'</strong><button data-mind-week="1" aria-label="Volgende week" '+(weekOffset>=0?'disabled':'')+'>›</button></div><div class="mind-stats"><div><small>Sessies</small><strong>'+r.all.length+'</strong></div><div><small>Minuten</small><strong>'+r.minutes+'</strong></div><div><small>Reflecties</small><strong>'+r.completed+'</strong></div></div><section class="mind-history"><h3>Emoties</h3>'+counts(r.feel)+'<h3>Behoeften</h3>'+counts(r.need)+'</section><section class="mind-history"><h3>Journalfragmenten</h3>'+(r.fragments.length?r.fragments.map(s=>{const f=s.reflection;return '<details><summary>'+esc(R.timeLabel(s.finishedAt))+' · '+esc(f.theme)+(f.step!==4?' · Concept':'')+'</summary><p><strong>'+esc(f.question)+'</strong></p><p>'+esc(f.answer||'Geen antwoord')+'</p><p>Emoties: '+esc([f.emotions.join(', '),f.emotionText].filter(Boolean).join(' · ')||'—')+'</p><p>Behoeften: '+esc([f.needs.join(', '),f.needText].filter(Boolean).join(' · ')||'—')+'</p><p>'+esc(f.note||'Geen momentnotitie')+'</p>'+(f.step!==4?'<button data-mind-reflect="'+esc(s.id)+'">Verder schrijven</button>':'')+'</details>';}).join(''):'<p>Geen journalfragmenten deze week.</p>')+'</section><small>Het rapport bevat je eigen woorden. Deel het alleen met wie jij kiest.</small><button class="mind-primary" data-mind-share>Deel weekrapport</button><button data-mind-copy>Kopieer weekrapport</button><label>Volledige tekst (ook handmatig te kopiëren)<textarea data-mind-report-text readonly rows="4">'+esc(r.text)+'</textarea></label><button data-mind-home>Terug naar mindfulness</button></div>';}
+function doneHTML(){return '<header><div><small>INNERLIJKE CHECK-IN</small><h2>Een moment voor jou</h2></div><button data-mind-close aria-label="Sluiten">×</button></header><div class="mind-body mind-reflection mind-done"><div class="mind-done-mark" aria-hidden="true">✓</div><h3>Journalfragment opgeslagen</h3><p>Je eigen woorden staan in je weekreflectie. Je hoeft nu niets meer te doen.</p><button class="mind-primary" data-mind-report>Bekijk mijn weekreflectie</button><button data-mind-close>Sluiten</button></div>';}
+
 function render(){
  if(!dialog?.open)return;
+ if(view==='reflect'&&draft){dialog.innerHTML=reflectionHTML();dialog.scrollTop=0;return;}
+ if(view==='report'){dialog.innerHTML=reportHTML();dialog.scrollTop=0;return;}
+ if(view==='done'){dialog.innerHTML=doneHTML();dialog.scrollTop=0;return;}
  const active=state?.active,rows=sessions(),recent=rows.filter(s=>s.finishedAt>Date.now()-7*DAY),today=rows.filter(s=>new Date(s.finishedAt).toDateString()===new Date().toDateString());
  const latest=rows[rows.length-1],planned=integration.state().state?.planned?.filter(r=>r.category==='mindfulness')||[],next=planned.find(r=>r.at>=Date.now());
  const paired=recent.filter(s=>Number.isInteger(s.before)&&Number.isInteger(s.after));const delta=paired.length?paired.reduce((n,s)=>n+s.after-s.before,0)/paired.length:null;
@@ -38,17 +70,18 @@ function render(){
  (active?'<section class="mind-focus"><h3>'+esc(methods[active.technique]?.[0]||'Meditatie')+'</h3><div class="mind-orb" data-mind-timer>'+time(activeRemaining(active))+'</div><p>Je kunt het scherm uitzetten.</p><button class="mind-quiet" data-mind-stop>Stoppen</button></section>':'<section class="mind-focus"><small>'+(next?'VOLGEND MOMENT · '+esc(new Date(next.at).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})):'EEN MOMENT VOOR JEZELF')+'</small><div class="mind-orb">'+time(duration*60000)+'</div><h3>'+esc(methods[selected][0])+'</h3><p>'+esc(methods[selected][1])+'</p><div class="mind-options"><label>Techniek<select data-mind-technique>'+Object.entries(methods).map(([k,v])=>'<option value="'+k+'" '+(k===selected?'selected':'')+'>'+esc(v[0])+'</option>').join('')+'</select></label><label>Minuten<select data-mind-duration>'+[1,3,5,10,15].map(n=>'<option '+(duration===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Begeleiding<select data-mind-audio>'+[['silent','Stilte'],['forest','Forest Awakening'],['guided','Gesproken (offline stem indien beschikbaar)']].map(([k,v])=>'<option value="'+k+'" '+(audio===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Rust vooraf (optioneel)<select data-mind-before>'+scoreOptions(before)+'</select></label></div><button class="mind-primary" data-mind-start>Start '+duration+' minuten</button></section>')+
  '<section class="mind-stats"><div><small>Vandaag</small><strong>'+today.length+'</strong><span>sessies</span></div><div><small>7 dagen</small><strong>'+Math.round(recent.reduce((n,s)=>n+s.durationSeconds,0)/60)+'</strong><span>minuten</span></div><div><small>Rustverschil</small><strong>'+(delta===null?'—':(delta>=0?'+':'')+delta.toFixed(1))+'</strong><span>'+paired.length+' metingen</span></div></section>'+
  (!active&&latest&&Date.now()-latest.finishedAt<30*60000?'<section class="mind-history"><h3>Hoe voel je je na de sessie?</h3><label>Rust (optioneel)<select data-mind-after>'+scoreOptions(latest.after??'')+'</select></label><button data-mind-save-after="'+esc(latest.id)+'">Rustscore opslaan</button></section>':'')+
- '<section class="mind-history"><h3>Recente sessies</h3>'+(rows.length?rows.slice(-10).reverse().map(s=>'<div><span>'+esc(new Date(s.finishedAt).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span><span>'+s.durationSeconds/60+' min · '+esc(methods[s.technique]?.[0])+'</span></div>').join(''):'<p>Je hebt nog geen sessies afgerond.</p>')+'<button data-mind-settings>Meditatieherinneringen instellen</button><small>Rustscore is persoonlijk en geen medische meting. Mediteer nooit tijdens autorijden of machinebediening.</small></section></div>';
+ '<section class="mind-history"><button class="mind-primary" data-mind-report>Mijn weekreflectie</button><h3>Recente sessies</h3>'+(rows.length?rows.slice(-10).reverse().map(s=>'<div><span>'+esc(new Date(s.finishedAt).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span><span>'+s.durationSeconds/60+' min · '+esc(methods[s.technique]?.[0])+'</span>'+(!active&&s.reflection?.step!==4?'<button data-mind-reflect="'+esc(s.id)+'">'+(s.reflection?'Verder':'Reflectie')+'</button>':'')+'</div>').join(''):'<p>Je hebt nog geen sessies afgerond.</p>')+'<button data-mind-settings>Meditatieherinneringen instellen</button><small>Rustscore is persoonlijk en geen medische meting. Mediteer nooit tijdens autorijden of machinebediening.</small></section></div>';
 }
 async function tick(){
  if(polling||!dialog?.open||document.hidden||integration.locked())return;polling=true;
- try{await sync();const id=state?.active?.id||'';if(id!==lastActive){lastActive=id;render();}else if(id){const el=dialog.querySelector('[data-mind-timer]');if(el)el.textContent=time(activeRemaining(state.active));}}
+ try{await sync();if(!dialog?.open)return;const id=state?.active?.id||'',finished=latestUnfinished();if(!id&&finished&&finished.id!==lastFinished&&!view){lastFinished=finished.id;lastActive='';beginReflection(finished.id);}else if(id!==lastActive){lastActive=id;if(!view)render();}else if(id&&!view){const el=dialog.querySelector('[data-mind-timer]');if(el)el.textContent=time(activeRemaining(state.active));}}
  finally{polling=false;}
 }
 function close(){if(dialog?.open)dialog.close();}
 function open(){
  if(!safe())return false;
  if(dialog?.open)return true;
+ view='';reflectId='';draft=null;weekOffset=0;lastFinished='';error='';
  duration=integration.state().state?.preferences?.categories?.mindfulness?.durationMinutes||5;
  dialog=document.createElement('dialog');dialog.id='mementoMindfulness';dialog.setAttribute('aria-label','Mindfulness');
  document.body.append(dialog);dialog.addEventListener('close',()=>{clearInterval(loop);dialog.remove();dialog=null;},{once:true});
@@ -57,12 +90,20 @@ function open(){
   if(d.mindClose!==undefined){close();return;}if(d.mindSettings!==undefined){close();window.MementoNotificationCenter.open();return;}
   if(!safe())return;
   try{
+   if(d.mindHome!==undefined){view='';error='';render();return;}
+   if(d.mindReport!==undefined){view='report';weekOffset=0;error='';render();return;}
+   if(d.mindWeek!==undefined){weekOffset=Math.min(0,weekOffset+Number(d.mindWeek));error='';render();return;}
+   if(d.mindReflect){beginReflection(d.mindReflect);return;}
+   if(d.mindOther!==undefined&&draft?.step===0){const field=dialog.querySelector('[data-mind-answer]');if(field?.value.trim()){const msg=dialog.querySelector('.mind-error');if(msg)msg.textContent='Wis je antwoord eerst om van vraag te wisselen.';return;}const q=R.choose(sessions(),draft.questionId);draft={...draft,questionId:q.id,theme:q.theme,question:q.question,answer:''};render();return;}
+   if(d.mindChoice){b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return;}
+   if(d.mindSaveReflection!==undefined||d.mindSkipReflection!==undefined){persistStep(d.mindSkipReflection!==undefined);return;}
+   if(d.mindShare!==undefined||d.mindCopy!==undefined){const text=R.report(sessions(),Date.now(),weekOffset).text;const status=dialog.querySelector('.mind-error');try{if(d.mindShare!==undefined){await plugin.shareReflectionReport({text});}else{await plugin.copyReflectionReport({text});if(status)status.textContent='Rapport gekopieerd.';}}catch(e){if(status)status.textContent='Delen of kopiëren lukt niet. Selecteer de tekst onderaan om handmatig te kopiëren.';}return;}
    if(d.mindStart!==undefined){b.disabled=true;const m=window.MementoNativeLifeBridge.meta(),result=await plugin.startMindfulness({generation:m.generation,minutes:duration,technique:selected,audio,...(before!==''?{before:Number(before)}:{})});state={...state,active:result};lastActive=result.id;error='';render();}
    else if(d.mindStop!==undefined){b.disabled=true;await plugin.stopMindfulness();await sync();lastActive='';render();}
    else if(d.mindSaveAfter){const v=dialog.querySelector('[data-mind-after]').value;const ok=bridge().write(life=>{const s=life.quality.mindfulness.sessions.find(x=>x.id===d.mindSaveAfter);if(!s)throw Error('Sessie ontbreekt');if(v==='')delete s.after;else s.after=Number(v);window.MementoQuality.validate(life.quality);});if(!ok)throw Error('Rustscore niet opgeslagen');error='Rustscore opgeslagen.';render();}
   }catch(e){error=e.message||'Actie mislukt';render();}
  });
- dialog.showModal();render();sync().then(()=>{lastActive=state?.active?.id||'';render();});loop=setInterval(tick,1000);return true;
+ dialog.showModal();render();sync().then(()=>{if(!dialog?.open)return;lastActive=state?.active?.id||'';const s=latestUnfinished();if(!lastActive&&s){lastFinished=s.id;beginReflection(s.id);}else render();});loop=setInterval(tick,1000);return true;
 }
 window.MementoMindfulness={open,sync};
 window.addEventListener('memento-pin-status',()=>{if(integration.locked())close();});

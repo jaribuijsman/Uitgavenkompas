@@ -93,6 +93,28 @@ public class MementoIntegration extends Plugin {
             }catch(Exception e){call.reject("Geluid niet beschikbaar");}
         });
     }
+    // Explicit, user-triggered export. Never send or log journal content automatically.
+    @PluginMethod public void shareReflectionReport(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            try{
+                String text=call.getString("text");if(text==null||text.isEmpty()||text.length()>200000)throw new IllegalArgumentException();
+                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);
+                getActivity().startActivity(Intent.createChooser(send,"Deel weekreflectie"));call.resolve();
+            }catch(Exception e){call.reject("Weekrapport kan niet worden gedeeld");}
+        });
+    }
+    @PluginMethod public void copyReflectionReport(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            try{
+                String text=call.getString("text");if(text==null||text.isEmpty()||text.length()>200000)throw new IllegalArgumentException();
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                if(clipboard==null)throw new IllegalStateException();
+                android.content.ClipData clip=android.content.ClipData.newPlainText("Memento weekreflectie",text);
+                if(Build.VERSION.SDK_INT>=24){android.os.PersistableBundle extras=new android.os.PersistableBundle();extras.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extras);}
+                clipboard.setPrimaryClip(clip);call.resolve();
+            }catch(Exception e){call.reject("Weekrapport kan niet worden gekopieerd");}
+        });
+    }
     @PluginMethod public void getMindfulnessState(PluginCall call){
         try{call.resolve(new JSObject(MementoMindfulnessStore.state(getContext()).toString()));}catch(Exception e){call.reject("Meditatiegegevens niet leesbaar");}
     }
