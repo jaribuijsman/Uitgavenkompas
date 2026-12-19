@@ -51,14 +51,27 @@ async function main(){
  await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'silent'})");
  await evaluate("document.querySelector('#mementoNotificationCenter').close()");
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
- await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]')"),'Mindfulness view not available');
+ await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]') && document.hasFocus() && !document.hidden"),'Mindfulness view not available or activity not focused');
  await evaluate("document.querySelector('[data-mind-duration]').value='1';document.querySelector('[data-mind-duration]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-mind-start]').click()");
- await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');
+ try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");screenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);throw e;}
  screenshot('native-mindfulness');
  // Real elapsed minute in the native foreground service, while the WebView is backgrounded.
  adb('shell','input','keyevent','KEYCODE_HOME');await delay(65000);launch();await ready();await dismiss();
  await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
  assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
+ await evaluate("window.MementoMindfulness.open()");
+ await until(()=>evaluate("!!document.querySelector('[data-mind-answer]')"),'Post-meditation reflection did not open');
+ await evaluate("document.querySelector('[data-mind-answer]').value='QA reflection';document.querySelector('[data-mind-save-reflection]').click()");
+ await until(()=>evaluate("!!document.querySelector('[data-mind-emotion-text]')"),'Emotion step missing');
+ await evaluate("document.querySelector('[data-mind-choice=emotion]').click();document.querySelector('[data-mind-emotion-text]').value='QA emotion';document.querySelector('[data-mind-save-reflection]').click()");
+ await until(()=>evaluate("!!document.querySelector('[data-mind-need-text]')"),'Needs step missing');
+ await evaluate("document.querySelector('[data-mind-choice=need]').click();document.querySelector('[data-mind-save-reflection]').click()");
+ await until(()=>evaluate("!!document.querySelector('[data-mind-note]')"),'Journal note missing');
+ await evaluate("document.querySelector('[data-mind-note]').value='QA moment';document.querySelector('[data-mind-save-reflection]').click()");
+ await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].reflection?.step===4"),'Reflection was not stored');
+ await evaluate("document.querySelector('[data-mind-report]').click()");
+ await until(()=>evaluate("document.querySelector('[data-mind-report-text]')?.value.includes('QA moment')"),'Weekly report omitted journal note');
+ screenshot('native-week-reflection');
  await evaluate("document.querySelector('#mementoMindfulness[open]')?.close()");
  console.log('Native mindfulness QA: selected sound preview, one real background session and idempotent guarded receipt');
  const providerDump=adb('shell','dumpsys','appwidget')+' '+adb('shell','dumpsys','package',pkg);
@@ -119,4 +132,4 @@ async function main(){
  console.log('Native experience QA passed: back navigation, connectivity and haptic bridges, confirmed share, metrics');
  console.log('Native QA passed: APK launch, bridge/version, task persistence, theme, privacy settings, PIN rejection/unlock, background lock and process restart');
 }
-main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{try{ws?.close()}catch{}try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['logcat','-d','-t','1500'],{timeout:15000,maxBuffer:8000000}))}catch{}});
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{try{ws?.close()}catch{}try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['logcat','-d','-t','12000'],{timeout:15000,maxBuffer:8000000}))}catch{}});

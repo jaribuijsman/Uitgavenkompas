@@ -4,17 +4,18 @@ const integration=window.MementoAndroidIntegration;if(!integration)return;
 const plugin=integration.plugin,bridge=()=>window.MementoKnowledgeBridge,DAY=86400000,R=window.MementoReflectionCore;if(!R)return;
 const methods={focus:['Aandachtmeditatie','Richt je aandacht op je ademhaling of een vast punt. Merk afleiding op en keer terug.'],breath:['Rustige ademhaling','Adem ontspannen in en uit. Forceer je ademhaling niet.'],body:['Body scan','Verplaats je aandacht langzaam door je lichaam.'],silent:['Stille meditatie','Alleen jij en de tijd.']};
 let dialog=null,loop=null,busy=false,polling=false,state=null,selected='focus',audio='silent',duration=5,before='',lastActive='',error='';
-let view='',reflectId='',draft=null,weekOffset=0,lastFinished='';
+let view='',reflectId='',draft=null,weekOffset=0,lastFinished='',starting=false,syncEpoch=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scoreOptions=value=>'<option value="">Niet invullen</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'" '+(String(value)===String(n)?'selected':'')+'>'+n+'/10</option>').join('');
 const sessions=()=>bridge()?.read?.()?.quality?.mindfulness?.sessions||[];
 const safe=()=>!integration.locked()&&!document.hidden&&window.MementoStorageGuard?.writable&&!window.MementoFitness?.hasPending?.()&&!window.MementoKnowledge?.hasPending?.()&&!document.querySelector('#lifeDialog[open],#lifeDialog.open,#modalBackdrop.open');
 async function sync(){
- if(!safe()||busy)return;
- busy=true;
+ if(!safe()||busy||starting)return;
+ const epoch=syncEpoch;busy=true;
  try{
-  state=await plugin.getMindfulnessState();
-  if(!safe())return;
+  const incoming=await plugin.getMindfulnessState();
+  if(!safe()||starting||epoch!==syncEpoch)return;
+  state=incoming;
   const meta=window.MementoNativeLifeBridge.meta();
   for(const s of state.pending||[]){
    if(!safe())break;
@@ -73,8 +74,8 @@ function render(){
  '<section class="mind-history"><button class="mind-primary" data-mind-report>Mijn weekreflectie</button><h3>Recente sessies</h3>'+(rows.length?rows.slice(-10).reverse().map(s=>'<div><span>'+esc(new Date(s.finishedAt).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span><span>'+s.durationSeconds/60+' min · '+esc(methods[s.technique]?.[0])+'</span>'+(!active&&s.reflection?.step!==4?'<button data-mind-reflect="'+esc(s.id)+'">'+(s.reflection?'Verder':'Reflectie')+'</button>':'')+'</div>').join(''):'<p>Je hebt nog geen sessies afgerond.</p>')+'<button data-mind-settings>Meditatieherinneringen instellen</button><small>Rustscore is persoonlijk en geen medische meting. Mediteer nooit tijdens autorijden of machinebediening.</small></section></div>';
 }
 async function tick(){
- if(polling||!dialog?.open||document.hidden||integration.locked())return;polling=true;
- try{await sync();if(!dialog?.open)return;const id=state?.active?.id||'',finished=latestUnfinished();if(!id&&finished&&finished.id!==lastFinished&&!view){lastFinished=finished.id;lastActive='';beginReflection(finished.id);}else if(id!==lastActive){lastActive=id;if(!view)render();}else if(id&&!view){const el=dialog.querySelector('[data-mind-timer]');if(el)el.textContent=time(activeRemaining(state.active));}}
+ if(polling||starting||!dialog?.open||document.hidden||integration.locked())return;polling=true;
+ try{await sync();if(!dialog?.open||starting)return;const id=state?.active?.id||'',finished=latestUnfinished();if(!id&&finished&&finished.id!==lastFinished&&!view){lastFinished=finished.id;lastActive='';beginReflection(finished.id);}else if(id!==lastActive){lastActive=id;if(!view)render();}else if(id&&!view){const el=dialog.querySelector('[data-mind-timer]');if(el)el.textContent=time(activeRemaining(state.active));}}
  finally{polling=false;}
 }
 function close(){if(dialog?.open)dialog.close();}
@@ -88,7 +89,7 @@ function open(){
  dialog.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-mind-technique]')){selected=el.value;render();}else if(el.matches('[data-mind-duration]')){duration=Number(el.value);render();}else if(el.matches('[data-mind-audio]'))audio=el.value;else if(el.matches('[data-mind-before]'))before=el.value;});
  dialog.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mindClose!==undefined){close();return;}if(d.mindSettings!==undefined){close();window.MementoNotificationCenter.open();return;}
-  if(!safe())return;
+  if(!safe()){const msg=dialog?.querySelector('.mind-error');if(msg)msg.textContent='Even wachten: Memento is nog bezig met een andere actie.';return;}
   try{
    if(d.mindHome!==undefined){view='';error='';render();return;}
    if(d.mindReport!==undefined){view='report';weekOffset=0;error='';render();return;}
@@ -98,12 +99,12 @@ function open(){
    if(d.mindChoice){b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return;}
    if(d.mindSaveReflection!==undefined||d.mindSkipReflection!==undefined){persistStep(d.mindSkipReflection!==undefined);return;}
    if(d.mindShare!==undefined||d.mindCopy!==undefined){const text=R.report(sessions(),Date.now(),weekOffset).text;const status=dialog.querySelector('.mind-error');try{if(d.mindShare!==undefined){await plugin.shareReflectionReport({text});}else{await plugin.copyReflectionReport({text});if(status)status.textContent='Rapport gekopieerd.';}}catch(e){if(status)status.textContent='Delen of kopiëren lukt niet. Selecteer de tekst onderaan om handmatig te kopiëren.';}return;}
-   if(d.mindStart!==undefined){b.disabled=true;const m=window.MementoNativeLifeBridge.meta(),result=await plugin.startMindfulness({generation:m.generation,minutes:duration,technique:selected,audio,...(before!==''?{before:Number(before)}:{})});state={...state,active:result};lastActive=result.id;error='';render();}
+   if(d.mindStart!==undefined){if(starting)return;starting=true;syncEpoch++;b.disabled=true;try{const m=window.MementoNativeLifeBridge.meta(),result=await plugin.startMindfulness({generation:m.generation,minutes:duration,technique:selected,audio,...(before!==''?{before:Number(before)}:{})});if(!result?.id)throw Error('Geen timerbevestiging ontvangen');state={...state,active:result};lastActive=result.id;error='';}finally{starting=false;}render();}
    else if(d.mindStop!==undefined){b.disabled=true;await plugin.stopMindfulness();await sync();lastActive='';render();}
    else if(d.mindSaveAfter){const v=dialog.querySelector('[data-mind-after]').value;const ok=bridge().write(life=>{const s=life.quality.mindfulness.sessions.find(x=>x.id===d.mindSaveAfter);if(!s)throw Error('Sessie ontbreekt');if(v==='')delete s.after;else s.after=Number(v);window.MementoQuality.validate(life.quality);});if(!ok)throw Error('Rustscore niet opgeslagen');error='Rustscore opgeslagen.';render();}
   }catch(e){error=e.message||'Actie mislukt';render();}
  });
- dialog.showModal();render();sync().then(()=>{if(!dialog?.open)return;lastActive=state?.active?.id||'';const s=latestUnfinished();if(!lastActive&&s){lastFinished=s.id;beginReflection(s.id);}else render();});loop=setInterval(tick,1000);return true;
+ dialog.showModal();render();sync().then(()=>{if(!dialog?.open||starting)return;lastActive=state?.active?.id||'';const s=latestUnfinished();if(!lastActive&&s){lastFinished=s.id;beginReflection(s.id);}else render();});loop=setInterval(tick,1000);return true;
 }
 window.MementoMindfulness={open,sync};
 window.addEventListener('memento-pin-status',()=>{if(integration.locked())close();});
