@@ -94,6 +94,13 @@ Voorgestelde centrale timings als startpunt (niet als starre eis): aanraken 80 m
 
 **Voorbeeld Mijn dag:** de titel opent taakdetails, het klokje plant een onafhankelijk uitvoeringsslot, het menu biedt notitie (indien aanwezig), bewerken, planning, Slim opvolgen en verwijderen. De volledige editor bevat onder meer herhaling, ruimte/categorie, checklist, schatting en tijdmeting. Afspraken hebben eigen reeks-, tijd-, herinnering- en bronregels. Google-items zijn geen lokaal bewerkbare afspraken. Houd de echte zoekfilters, snelle invoervarianten, trainingsroutes, daggebaren, sorteerfunctie, achterstanden, afrondingsregels en herstelmogelijkheden intact. Gebruik zulke verschillen als ontwerpeisen, niet als reden om generieke formulieren te kopiëren.
 
+#### UI-tekst — zelfverklarende bediening (bindend)
+
+- Memento is een dagelijkse gebruiksapp, geen tutorial. Toon uitsluitend tekst die nodig is om informatie te begrijpen, een actie herkenbaar te maken of een betekenisvolle toestand weer te geven. Vermijd permanente bedieningsinstructies zoals 'tik hier', 'schuif deze slider', 'sleep het handvat', 'kies hieronder', uitleg van vanzelfsprekende iconen, ontwerpcommentaar, overbodige subtitels en herhaling van zichtbare labels.
+- Laat compositie, zichtbare waarden, iconografie, affordances en microfeedback de bediening begrijpelijk maken. Behoud duidelijke korte veldlabels, toegankelijke namen (aria-label), eenheden, noodzakelijke onderscheidingen, lege toestanden, validatie, risico-/gevolginformatie, privacy, fouten en echte opslagbevestiging. Bied optionele hulp alleen bij daadwerkelijk complexe of onbekende handelingen.
+- Ook interactieve prototypes tonen uitsluitend de beoogde productinterface. Plaats uitleg over varianten, ontwerptechnieken, fictieve fixtures, simulaties, beperkingen en testinstructies buiten de nagebootste app (in gesprek, aparte prototypebediening of functiematrix). Laat een niet-nagebouwde route duidelijk als zodanig herkennen; claim geen echte integratie. Geen ontwikkel-/prototypetekst in de uiteindelijke app.
+- Controleer bij elke schermreview expliciet alle zichtbare tekst en verwijder of verkort wat geen beslis-, informatie- of bedieningswaarde heeft. Ontwerp niet om het prototype uit te leggen, maar om het product dagelijks efficiënt te gebruiken.
+
 ## 4. Tests, gegevensveiligheid en privacy
 
 - **Niveau 1:** kleine lokale CSS, tekst, icoon of documentatie; diff/syntax/stijleigenaar. Voor visuele wijziging één 393px-rooktest. **Documentatie-only: geen browserjourney.**
