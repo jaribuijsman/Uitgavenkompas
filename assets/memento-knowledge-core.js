@@ -348,7 +348,7 @@ function journalManualHealthValid(h){
 function journalHealthValid(h,date){
  if(h===undefined)return true;
  if(!h||typeof h!=="object"||Array.isArray(h)||h.version!==1||!["samsung-health","health-connect"].includes(h.source)||!validDate(h.measuredDate)||h.measuredDate!==date||typeof h.importedAt!=="string"||!Number.isFinite(Date.parse(h.importedAt))||new Date(h.importedAt).toISOString()!==h.importedAt)throw Error("Ongeldige gezondheidsimport");
- const limits={steps:[0,200000],sleepMinutes:[0,2160],restingHeartRateBpm:[20,250],exerciseMinutes:[0,1440]};
+ const limits={steps:[0,200000],sleepMinutes:[0,2160],restingHeartRateBpm:[20,250],exerciseMinutes:[0,1440],deepSleepMinutes:[0,2160],remSleepMinutes:[0,2160],weightGrams:[1000,500000]};
  if(Object.keys(h).some(k=>!["version","source","measuredDate","importedAt",...Object.keys(limits)].includes(k)))throw Error("Onbekend gezondheidsveld");
  if(!Object.keys(limits).some(k=>h[k]!==undefined))throw Error("Lege gezondheidsimport");
  for(const [k,[min,max]] of Object.entries(limits))if(h[k]!==undefined&&(!Number.isInteger(h[k])||h[k]<min||h[k]>max))throw Error("Ongeldige gezondheidswaarde: "+k);
@@ -364,7 +364,7 @@ function journalHasContent(body,j){
  const c=j?.checkin||{},s=j?.selfCare,h=j?.health,m=j?.manualHealth;
  return Boolean((j?.quality&&Object.keys(j.quality).length>1)||String(body||"").trim()||j?.mood||j?.audioOnly||c.energy||c.stress||c.sleepStart||c.sleepEnd||c.nap||c.latency||c.awake||
   (s&&(s.completed||s.note?.trim()||Object.values(s.checks||{}).some(Boolean)))||
-  (h&&["steps","sleepMinutes","restingHeartRateBpm","exerciseMinutes"].some(k=>h[k]!==undefined))||
+  (h&&["steps","sleepMinutes","restingHeartRateBpm","exerciseMinutes","deepSleepMinutes","remSleepMinutes","weightGrams"].some(k=>h[k]!==undefined))||
   (m&&["steps","sleepMinutes","sleepScore","restingHeartRateBpm","exerciseMinutes"].some(k=>m[k]!==undefined)));
 }
 function validateJournal(life,n,checkDuplicates=true){

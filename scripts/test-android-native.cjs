@@ -21,6 +21,13 @@ async function main(){
  launch();await connect();await ready();await dismiss();
  assert.equal(await evaluate('window.MementoAndroidVersion'),require('../package.json').version);
  assert.equal(await evaluate("typeof window.Capacitor.Plugins.MementoUpdates.openRelease"),'function');
+ const health=await evaluate("window.Capacitor.Plugins.MementoHealth.getState()");
+ assert.equal(typeof health.available,'boolean');
+ assert.equal(health.enabled,false,'Health Connect must start opted out');
+ assert.deepEqual(Object.keys(health.permissions).sort(),
+  ['READ_EXERCISE','READ_RESTING_HEART_RATE','READ_SLEEP','READ_STEPS','READ_WEIGHT','background']);
+ assert.ok(Object.values(health.permissions).every(permission=>permission===false));
+ assert.deepEqual(await evaluate("window.Capacitor.Plugins.MementoHealth.read().then(state=>state.rows)"),[]);
  await evaluate("window.MementoTheme.set('superdark')");
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('tasks')");
  await evaluate("document.querySelector('#lifeAdd').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
@@ -65,6 +72,14 @@ async function main(){
  await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
  assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
  await evaluate("window.MementoMindfulness.open()");
+ await until(()=>evaluate("!!document.querySelector('[data-mind-daily-sleep]')"),'Post-meditation daily check-in did not open');
+ screenshot('native-daily-checkin');
+ await evaluate("document.querySelector('[data-mind-daily-sleep]').value='385';document.querySelector('[data-mind-daily-save]').click()");
+ for(let step=1;step<7;step++){
+  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step")==step,'Check-in progress not saved');
+  await evaluate("document.querySelector('[data-mind-daily-skip]').click()");
+ }
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes.find(n=>n.journal?.manualHealth?.sleepMinutes===385)?.journal.manualHealth.sleepMinutes"),385);
  await until(()=>evaluate("!!document.querySelector('[data-mind-answer]')"),'Post-meditation reflection did not open');
  await evaluate("document.querySelector('[data-mind-answer]').value='QA reflection';document.querySelector('[data-mind-save-reflection]').click()");
  await until(()=>evaluate("!!document.querySelector('[data-mind-emotion-text]')"),'Emotion step missing');

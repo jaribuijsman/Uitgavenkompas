@@ -26,7 +26,7 @@ test('agenda action wrapper has explicit grid placement',()=>{
 });
 
 test('native notification integration is bundled and parses',()=>{
- for(const file of ['memento-android-integration.js','memento-android-notifications.js','memento-android-integration-core.js','memento-reminder-planner.js','memento-mindfulness.js']){
+ for(const file of ['memento-android-integration.js','memento-android-notifications.js','memento-android-integration-core.js','memento-reminder-planner.js','memento-mindfulness.js','memento-health-core.js','memento-health-connect.js','memento-ritual-core.js']){
   assert.ok(html.includes('./assets/'+file),file+' absent from Android bundle');
   new vm.Script(fs.readFileSync(path.join(root,'assets',file),'utf8'),{filename:file});
  }

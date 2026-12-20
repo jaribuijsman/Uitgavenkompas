@@ -18,6 +18,11 @@ for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE
 if(!s.includes('.MementoNotificationReceiver'))s=s.replace('</application>','<receiver android:name=".MementoNotificationReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/></intent-filter></receiver>\n</application>');
 if(!s.includes('.MementoMindfulnessService'))s=s.replace('</application>','<service android:name=".MementoMindfulnessService" android:exported="false" android:foregroundServiceType="specialUse|mediaPlayback"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started bounded offline meditation countdown"/></service>\n</application>');
 if(!s.includes('android.intent.action.TTS_SERVICE'))s=s.replace('</manifest>','<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n</manifest>');
+// Android 14+ system Health Connect. Read only.
+for(const permission of ['READ_SLEEP','READ_STEPS','READ_RESTING_HEART_RATE','READ_EXERCISE','READ_WEIGHT','READ_HEALTH_DATA_IN_BACKGROUND']){
+ const name='android.permission.health.'+permission;if(!s.includes(name))s=s.replace('</manifest>','<uses-permission android:name="'+name+'"/>\n</manifest>');
+}
+if(!s.includes('.MementoHealthPrivacyActivity'))s=s.replace('</application>','<activity android:name=".MementoHealthPrivacyActivity" android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity>\n</application>');
 fs.writeFileSync(p,s);
 fs.mkdirSync('android/app/src/main/res/xml',{recursive:true});
 fs.writeFileSync('android/app/src/main/res/xml/memento_update_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="memento-updates/" /></paths>');

@@ -272,3 +272,21 @@ html body #lifeApp[data-life-view="today"] #lifeDayTrack .d7-task .memento-sort-
 html body #lifeApp[data-life-view="today"] #lifeDayTrack .d7-task:not(:has(.d5-meta)) .life-task-title{
  min-height:44px!important;display:flex!important;align-items:center!important;
 }
+
+.mq-life-groups { display:grid; gap:8px; }
+.mq-life-groups .mq-tile, .mq-detail .mq-panel > .mq-tile {
+ display:flex; flex-direction:row; align-items:center; gap:12px;
+ width:100%; min-height:60px; padding:12px 14px; text-align:left;
+}
+.mq-life-groups .mq-tile > span, .mq-detail .mq-panel > .mq-tile > span {
+ flex:1; min-width:0;
+}
+.mq-life-groups .mq-tile strong, .mq-detail .mq-panel > .mq-tile strong { font-size:14px; }
+.mq-life-groups .mq-tile small, .mq-detail .mq-panel > .mq-tile small { display:block; font-size:12px; }
+.mq-detail .mq-panel > .mq-tile { margin-block:4px; }
+.mq-health-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-block:6px; }
+.mq-health-grid > div {
+ display:grid; gap:4px; padding:10px; border:1px solid var(--m-line,#384e41);
+ border-radius:12px; background:var(--m-surface-raised,#1c3025);
+}
+.mq-health-grid strong { font-size:17px; font-weight:650; }

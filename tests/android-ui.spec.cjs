@@ -238,3 +238,117 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  expect(state.groceries.filter(g=>g.title==='QA eieren')).toHaveLength(1);
  expect(state.tasks.some(c=>c.title==='QA kaart openen'&&c.steps[0].text==='QA stap'&&c.steps[0].done)).toBe(true);
 });
+
+test('Health Connect and first meditation preserve the existing journal',async({page},info)=>{
+ await page.addInitScript(()=>{
+  const fixture=window.healthFixture={enabled:false,permission:true,reads:0,pending:[]};
+  const getState=()=>({available:true,enabled:fixture.enabled,permissions:{READ_SLEEP:fixture.permission}});
+  window.MementoAndroidIntegration={
+   locked:()=>false,state:()=>({}),
+   plugin:{
+    getMindfulnessState:async()=>({pending:fixture.pending}),
+    acknowledgeMindfulness:async({id})=>{fixture.pending=fixture.pending.filter(row=>row.id!==id);}
+   }
+  };
+  window.Capacitor={Plugins:{MementoHealth:{
+   getState:async()=>getState(),
+   setEnabled:async({enabled})=>{fixture.enabled=enabled;return getState();},
+   read:async()=>{fixture.reads++;return {...getState(),rows:[{
+    measuredDate:window.MementoKnowledgeCore.journalDate(),sleepMinutes:421,deepSleepMinutes:72
+   }]};}
+  }}};
+ });
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await boot(page);
+ await page.evaluate(()=>{
+  window.MementoNativeLifeBridge.meta=()=>({generation:'qa-health-generation'});
+  const core=window.MementoKnowledgeCore;
+  const ok=window.MementoKnowledgeBridge.write(life=>{
+   core.migrateHierarchy(life);
+   const collectionId=life.knowledge.collections.find(item=>item.special==='journal').id;
+   core.saveJournal(life,{date:core.journalDate(),body:'Fictieve dagboektekst',collectionId,
+    manualHealth:{version:1,sleepMinutes:390}});
+  });
+  if(!ok)throw Error('Journal fixture could not be saved');
+ });
+ const tile=name=>page.locator('[data-mq="'+name+'"]');
+ const measure=async(name,selectors)=>{
+  const geometry=await page.evaluate(selectors=>({
+   width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+   targets:selectors.map(selector=>{
+    const rect=document.querySelector(selector).getBoundingClientRect();
+    return {selector,width:rect.width,height:rect.height,left:rect.left,right:rect.right};
+   })
+  }),selectors);
+  expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width+1);
+  for(const control of geometry.targets){
+   expect(control.width,control.selector).toBeGreaterThanOrEqual(44);
+   expect(control.height,control.selector).toBeGreaterThanOrEqual(44);
+   expect(control.left,control.selector).toBeGreaterThanOrEqual(0);
+   expect(control.right,control.selector).toBeLessThanOrEqual(geometry.width+1);
+  }
+  await page.screenshot({path:info.outputPath(name+'.png'),animations:'disabled'});
+ };
+ await go(page,'life','quality');
+ await measure('health-overview',['[data-mq="sub:physical"]','[data-mq="sub:mental"]','[data-mq="sub:selfcare"]']);
+ await tile('sub:physical').click();
+ await expect(page.getByText('Nog geen gezondheidsimport')).toBeVisible();
+ await tile('sub:health-settings').click();
+ await expect(page.getByRole('button',{name:'Inschakelen'})).toBeVisible();
+ expect(await page.evaluate(()=>window.healthFixture.reads)).toBe(0);
+ await tile('health-toggle').click();
+ await expect.poll(async()=> (await readLife(page)).notes.find(n=>n.body==='Fictieve dagboektekst')?.journal.health?.sleepMinutes).toBe(421);
+ await measure('health-settings',['[data-mq="health-toggle"]','[data-mq="health-permissions"]']);
+ await tile('sub:physical').click();
+ await expect(page.getByText('6u 30m')).toBeVisible();
+ await expect(page.getByText('1u 12m')).toBeVisible();
+ await measure('health-metrics',['[data-mq="health-sync"]','[data-mq="sub:health-settings"]']);
+ const reads=await page.evaluate(()=>{window.healthFixture.permission=false;return window.healthFixture.reads;});
+ await tile('health-sync').click();
+ await expect(page.getByText('Geef Memento leestoegang in Health Connect.')).toBeVisible();
+ expect(await page.evaluate(()=>window.healthFixture.reads)).toBe(reads);
+ await tile('back').click();
+ await tile('sub:selfcare').click();
+ await expect(page.getByRole('button',{name:/Zelfzorgroutines/})).toBeVisible();
+ await tile('back').click();
+ await tile('sub:mental').click();
+
+ const complete=(id)=>page.evaluate(id=>{
+  const now=Date.now();
+  window.healthFixture.pending.push({id,generation:window.MementoNativeLifeBridge.meta().generation,
+   startedAt:now-60000,finishedAt:now,durationSeconds:60,technique:'focus',audio:'silent'});
+ },id);
+ await complete('test-meditation-first');
+ await tile('mindfulness').click();
+ const dialog=page.locator('#mementoMindfulness');
+ await expect(dialog.getByText(/Stap 1 van 7/)).toBeVisible();
+ await expect(dialog.getByText('6u 30m')).toBeVisible();
+ await measure('ritual-sleep',['[data-mind-close]','[data-mind-daily-sleep]','[data-mind-daily-save]']);
+ await dialog.locator('[data-mind-daily-sleep]').fill('385');
+ await dialog.locator('[data-mind-daily-save]').click();
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await tile('mindfulness').click();
+ await dialog.locator('[data-mind-daily]').click();
+ await expect(dialog.getByText(/Stap 2 van 7/)).toBeVisible();
+ await dialog.locator('[data-mind-daily-score]').fill('0');
+ await dialog.locator('[data-mind-daily-save]').click();
+ for(let step=3;step<=7;step++){
+  await expect(dialog.getByText(new RegExp('Stap '+step+' van 7'))).toBeVisible();
+  await dialog.locator('[data-mind-daily-skip]').click();
+ }
+ await expect(dialog.getByText(/Stap 1 van 4/)).toBeVisible();
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await complete('test-meditation-later');
+ await tile('mindfulness').click();
+ await expect.poll(async()=> (await readLife(page)).quality?.mindfulness?.sessions?.length).toBe(2);
+ await expect(dialog.locator('[data-mind-daily-sleep]')).toHaveCount(0);
+ const life=await readLife(page),journal=life.notes.find(note=>note.body==='Fictieve dagboektekst').journal;
+ expect(journal.health.sleepMinutes).toBe(421);
+ expect(journal.manualHealth.sleepMinutes).toBe(385);
+ expect(journal.quality.sleepQuality).toBe(0);
+ expect(life.quality.mindfulness.sessions.map(row=>row.dailyCheckin?.step)).toEqual([7,undefined]);
+ expect(errors).toEqual([]);
+});
