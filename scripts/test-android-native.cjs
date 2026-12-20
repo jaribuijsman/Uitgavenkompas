@@ -50,10 +50,15 @@ async function main(){
  await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'forest'})");
  await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'silent'})");
  await evaluate("document.querySelector('#mementoNotificationCenter').close()");
+ // Sound previews and Android notifications can temporarily steal Activity focus.
+ // Reassert the foreground and wait for Android itself, not just DOM focus.
+ launch();await ready();await dismiss();
+ await until(()=>adb('shell','dumpsys','window','windows').split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(pkg)),'Android Activity window not focused',30000);
+ await delay(500);
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]') && document.hasFocus() && !document.hidden"),'Mindfulness view not available or activity not focused');
  await evaluate("document.querySelector('[data-mind-duration]').value='1';document.querySelector('[data-mind-duration]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-mind-start]').click()");
- try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");screenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);throw e;}
+ try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");screenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);try{const logs=adb('logcat','-d','-t','1500','MementoMindfulness:V','*:S');fs.writeFileSync(out+'/mindfulness-logcat.txt',logs);console.error(logs);}catch(logError){console.warn('Native log unavailable',logError.message);}throw e;}
  screenshot('native-mindfulness');
  // Real elapsed minute in the native foreground service, while the WebView is backgrounded.
  adb('shell','input','keyevent','KEYCODE_HOME');await delay(65000);launch();await ready();await dismiss();

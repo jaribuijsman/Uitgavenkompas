@@ -63,7 +63,7 @@ public class MementoMindfulnessService extends Service {
                 else if("guided".equals(audio))startSpeech(row.getString("technique"),remaining);
             }
             handler.postDelayed(this::finish,remaining);broadcast();
-        }catch(Exception e){cancel();}
+        }catch(Exception e){android.util.Log.w("MementoMindfulness","Foreground timer service failed",e);cancel();}
         return START_NOT_STICKY;
     }
     private boolean requestFocus(){

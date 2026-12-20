@@ -122,7 +122,7 @@ public class MementoIntegration extends Plugin {
         getActivity().runOnUiThread(()->{
             JSONObject session=null;
             try{
-                if(getActivity().isFinishing()||!getActivity().hasWindowFocus())throw new IllegalStateException("App not visible");
+                if(getActivity().isFinishing()||getActivity().isDestroyed()||!getActivity().getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)||!getActivity().getWindow().getDecorView().isShown())throw new IllegalStateException("App not visible");
                 String generation=call.getString("generation");
                 JSONObject projection=MementoIntegrationStore.get(getContext()).snapshot();
                 if(projection!=null&&!projection.optString("generation").equals(generation))throw new IllegalStateException("Generation changed");
@@ -131,7 +131,7 @@ public class MementoIntegration extends Plugin {
                 Intent intent=new Intent(getContext(),MementoMindfulnessService.class).putExtra("id",session.getString("id"));
                 if(Build.VERSION.SDK_INT>=26)getActivity().startForegroundService(intent);else getActivity().startService(intent);
                 call.resolve(new JSObject(session.toString()));
-            }catch(Exception e){if(session!=null)try{MementoMindfulnessStore.cancel(getContext(),session.optString("id"));}catch(Exception ignored){}call.reject("Meditatie kon niet starten");}
+            }catch(Exception e){android.util.Log.w("MementoMindfulness","Timer start failed",e);if(session!=null)try{MementoMindfulnessStore.cancel(getContext(),session.optString("id"));}catch(Exception ignored){}String detail="App not visible".equals(e.getMessage())?"Open Memento op de voorgrond en probeer opnieuw.":"Generation changed".equals(e.getMessage())?"Gegevens worden gesynchroniseerd. Probeer opnieuw.":"Meditatie kon niet starten";call.reject(detail);}
         });
     }
     @PluginMethod public void stopMindfulness(PluginCall call){

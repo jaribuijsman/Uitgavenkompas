@@ -1,6 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const life=['today','tasks','agenda','groceries','wishes','notes','fitness','quality','backup'];
-const finance=['dashboard','transactions','analysis','budgets','accounts','planning','smartbuy','moneycoach','receipts','settings'];
+const {life,finance,themes}=require('../scripts/android-qa-matrix.cjs');
 test('mobile navigation and visual smoke audit',async({page},info)=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -104,7 +103,7 @@ test('all themes and critical control geometry',async({page},info)=>{
  await boot(page);
  await page.waitForFunction(()=>!!window.MementoTheme);
  const report=[];
- for(const theme of ['forest','glass','superdark']){
+ for(const theme of themes){
   await page.evaluate(t=>window.MementoTheme.set(t),theme);
   await expect(page.locator('html')).toHaveAttribute('data-memento-theme',theme);
   for(const [area,views] of [['life',life],['finance',finance]]){
@@ -166,7 +165,7 @@ test('accessibility and performance diagnostics on all main views',async({page},
  await boot(page);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
  const report=[];
- for(const theme of ['forest','glass','superdark']){
+ for(const theme of themes){
   await page.evaluate(t=>window.MementoTheme.set(t),theme);
   for(const [area,views] of [['life',life],['finance',finance]]){
    for(const view of views){
@@ -186,7 +185,7 @@ test('accessibility and performance diagnostics on all main views',async({page},
  const fs=require('node:fs');fs.writeFileSync(info.outputPath('accessibility-performance.json'),JSON.stringify(report,null,2));
  const counts={};for(const row of report)for(const v of row.violations)counts[v.id]=(counts[v.id]||0)+v.nodes.length;
  console.log('QA accessibility diagnostic '+JSON.stringify({views:report.length,violations:counts,maxNavigationMs:Math.max(...report.map(r=>r.navigationMs))}));
- expect(report).toHaveLength(3*(life.length+finance.length));
+ expect(report).toHaveLength(themes.length*(life.length+finance.length));
 });
 
 test('functional shortcuts preserve existing records',async({page},info)=>{
