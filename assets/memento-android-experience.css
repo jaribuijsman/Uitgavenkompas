@@ -404,3 +404,22 @@ html body #mementoNativeShare .mx-share-actions{display:flex;justify-content:spa
 html body #mementoNativeShare button{min-height:48px;padding:8px 14px;border:1px solid var(--m-line);border-radius:10px;background:var(--m-surface-raised);color:var(--m-ink);font:inherit}
 html body #mementoNativeShare button[type=submit]{background:var(--m-sage);color:var(--m-on-sage);font-weight:700}
 html body #mementoNativeShare [data-share-error]{color:var(--m-danger)}
+
+/* Android compact navigation and independent agenda cards. */
+html body #compassAreaBar{display:flex!important;align-items:center!important;gap:4px!important;justify-content:space-between!important;padding-inline:10px!important}
+html body #compassAreaBar .memento-life-wordmark{min-width:0!important;flex:1 1 auto!important;margin-right:auto!important}
+html body #compassAreaBar .memento-life-brand img{width:100%!important;max-width:112px!important;height:auto!important;object-fit:contain}
+html body #compassAreaBar .life-area-switch{flex:none!important;margin:0!important}
+html body #compassAreaBar .life-area-switch button{padding-inline:7px!important;font-size:12px!important}
+html body #compassAreaBar .memento-nc-bell{color:inherit;min-width:44px!important;width:44px!important;min-height:44px!important;margin:0!important}
+html body #lifeApp .life-topline:has(#lifeSaveStatus[hidden]){display:none!important;margin:0!important;padding:0!important;min-height:0!important}
+html body #lifeApp #lifeNavigation button[hidden]{display:none!important}
+html body #mementoMenuPanel .mx-menu-head-actions{display:flex;align-items:center;gap:6px;flex:none}
+html body #mementoMenuPanel #mementoMenuSettings{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--mg-line,#45664b);border-radius:12px;background:var(--mg-settings-list,#2b4934);color:var(--mg-ink,#e7f7e9);padding:8px}
+html body #mementoMenuSettings svg{width:24px;height:24px}
+html body #lifeApp[data-life-view=agenda] .memento-gcal-day-section{max-width:920px;margin:12px 0 0!important;padding:12px!important;border-radius:var(--radius,18px)}
+html body #lifeApp .mx-task-checklist{padding:10px;border:1px solid var(--mg-line,#415849);border-radius:12px}
+html body #lifeApp .mx-task-checklist summary{font-weight:700;cursor:pointer;padding:7px 0}
+html body #lifeApp .mx-task-checklist label{display:block;margin:10px 0 4px}
+html body #lifeApp .mx-checklist-progress{display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px}
+html body #lifeApp .mx-checklist-progress small{font-variant-numeric:tabular-nums}

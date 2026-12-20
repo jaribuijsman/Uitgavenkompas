@@ -53,8 +53,9 @@
   window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));
  }
  function paintMenu(){const a=area(),v=active(a);document.getElementById('mementoMenuTitle').textContent=a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen';
+  const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){settingsButton.dataset.mementoDest=a+':'+(a==='life'?'backup':'settings');settingsButton.innerHTML=icon('settings');}
   layer.querySelectorAll('[data-memento-switch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mementoSwitch===a)));
-  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','checklists','groceries','wishes']],['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']],['Instellingen',['backup']]]:[['Financiën',finance.map(x=>x[0])]];grid.innerHTML=groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join('');
+  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];grid.innerHTML=groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join('');
  }
  function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');lastFocus?.focus?.();lastFocus=null}
  function open(){if(document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
