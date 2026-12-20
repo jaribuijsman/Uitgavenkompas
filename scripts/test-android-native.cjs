@@ -79,7 +79,7 @@ async function main(){
  screenshot('native-daily-checkin');
  await evaluate("document.querySelector('[data-mind-daily-sleep]').value='385';document.querySelector('[data-mind-daily-save]').click()");
  for(let step=1;step<7;step++){
-  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step")==step,'Check-in progress not saved');
+  await until(async()=>await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step")===step,'Check-in progress not saved');
   await evaluate("document.querySelector('[data-mind-daily-skip]').click()");
  }
  assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes.find(n=>n.journal?.manualHealth?.sleepMinutes===385)?.journal.manualHealth.sleepMinutes"),385);
