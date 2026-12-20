@@ -1220,6 +1220,7 @@
       render();
       if(data().bookings.some(b=>b.id===id&&b.status==="planned"))planForm(id);
     },
+    openHistory() { tab = "progress"; render(); },
     resume() {
       tab = "train";focusExercise="";
       render();restorePosition();

@@ -11,3 +11,6 @@
  border:1px solid #48614f; border-radius:10px;
 }
 #mementoMindfulness header button { min-width:44px; }
+
+/* Active ritual: immersive, no dashboard while the native timer is running. */
+#mementoMindfulness.mind-active{inset:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 40%,#294337,#10221a 70%)}#mementoMindfulness.mind-active header{background:transparent;border:0;padding:12px 16px}#mementoMindfulness.mind-active .mind-body{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 100px)}#mementoMindfulness.mind-active .mind-focus{background:transparent;gap:32px;text-align:center;padding:20px 12px}#mementoMindfulness.mind-active .mind-orb{width:min(50vw,220px);height:min(50vw,220px);border-color:#b2c7ad;box-shadow:0 0 0 12px #80ab9520,0 0 0 27px #80ab9512,0 0 0 42px #80ab9509;color:#edf1e9;font-family:Georgia,serif}#mementoMindfulness.mind-active :is(.mind-stats,.mind-history){display:none}#mementoMindfulness.mind-active .mind-quiet{align-self:center;min-height:48px;width:min(180px,80%);border-radius:50px}#mementoMindfulness header button{min-width:44px;min-height:44px}#mementoMindfulness select{min-width:0;min-height:44px}#mementoMindfulness [data-mind-daily-output]{white-space:nowrap;overflow-wrap:normal}

@@ -349,6 +349,7 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
  expect((await readLife(page)).quality.observations[0].tag).toBe('Medicatie');
  await expect(page.getByText('Open bestaande dagboekeditor')).toHaveCount(0);
+ await page.locator('.mq-search-drawer summary').click();
  await page.locator('[data-journal-search]').fill('onbekende testterm');
  await expect(page.getByText('Geen overeenkomende fragmenten.')).toBeVisible();
  await page.locator('[data-journal-search]').fill('Fictieve observatie');
@@ -367,6 +368,9 @@ test('Health Connect and first meditation preserve the existing journal',async({
 
  await tile('sub:physical').click();
  await expect(page.getByText('Nog geen gezondheidsimport')).toBeVisible();
+ await tile('pain-edit').click();
+ await expect(page.locator('[data-mq-form="pain-only"]')).toBeVisible();
+ await tile('pain-close').click();
  await tile('sub:health-settings').click();
  await expect(page.getByRole('button',{name:'Inschakelen'})).toBeVisible();
  expect(await page.evaluate(()=>window.healthFixture.reads)).toBe(0);
@@ -414,6 +418,14 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await page.locator('[data-mq-form="batch"] [data-mq-step="1"]').click();
  await expect(page.locator('[data-mq-form="batch"] [name="portions"]')).toHaveValue('6');
  await measure('signature-mealprep',['[data-mq-form="batch"] [data-mq-step="1"]','[data-mq-form="batch"] [data-mq-step="-1"]']);
+ await page.locator('[data-mq-form="batch"] [name="name"]').fill('Fictieve mealprep QA');
+ await page.locator('[data-mq-form="batch"] button[type=submit]').click();
+ const batch=(await readLife(page)).quality.batches.find(x=>x.name==='Fictieve mealprep QA');
+ expect(batch.portions).toBe(6);
+ await tile('eat:batches:'+batch.id).click();
+ expect((await readLife(page)).quality.batches.find(x=>x.id===batch.id).portions).toBe(5);
+ await tile('food-undo').click();
+ expect((await readLife(page)).quality.batches.find(x=>x.id===batch.id).portions).toBe(6);
  await tile('back').click();
  await tile('sub:sport').click();
  await measure('signature-sport',['.mq-signature-hero [data-mq="fitness"]']);
@@ -460,5 +472,16 @@ test('Health Connect and first meditation preserve the existing journal',async({
  expect(journal.quality.mood).toBe(0);
  expect(journal.quality.energy).toBe(7);
  expect(life.quality.mindfulness.sessions.map(row=>row.dailyCheckin?.step)).toEqual([8,undefined]);
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await tile('back').click();
+ await tile('sub:meditation').click();
+ await expect(page.getByRole('heading',{name:'Meditatie & reflectie',exact:true})).toBeVisible();
+ await expect(tile('mindfulness')).toBeVisible();
+ await tile('back').click();
+ await tile('sub:mental').click();
+ await expect(tile('metric-view:energy').locator('strong')).toHaveText('7/10');
+ await tile('metric-view:mood').click();
+ await expect(tile('metric-view:mood')).toHaveAttribute('aria-pressed','true');
  expect(errors).toEqual([]);
 });
