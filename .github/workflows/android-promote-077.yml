@@ -1,0 +1,78 @@
+name: Publish user-approved Android 0.7.7 candidate
+on:
+  push:
+    branches: [feature/android-apk]
+    paths: ['.github/workflows/android-promote-077.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: memento-promote-077
+  cancel-in-progress: false
+jobs:
+  publish:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE_RUN: '50663083964'
+      CANDIDATE_SHA: 'f067873e3cb24dae01a6046df1b2396bdf6c558b'
+      RELEASE_SHA: 'a945acbe99dee68e819659e792f481fa6664e684'
+      TAG: android-v0.7.7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a945acbe99dee68e819659e792f481fa6664e684
+      - name: Verify candidate identity and explicit browser QA exception
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN")"
+          jq -e --arg sha "$CANDIDATE_SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .status=="completed" and .conclusion=="failure" and .path==".github/workflows/android-build.yml"' <<< "$RUN" >/dev/null
+          JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN/jobs?filter=latest&per_page=100")"
+          jq -e 'any(.jobs[]; .name=="preview" and .conclusion=="success") and any(.jobs[]; .name=="browser-qa" and .conclusion=="failure") and any(.jobs[]; .name=="native-qa" and .conclusion=="success")' <<< "$JOBS" >/dev/null
+          CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$CANDIDATE_SHA" --jq .tree.sha)"
+          RELEASE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$RELEASE_SHA" --jq .tree.sha)"
+          test -n "$CANDIDATE_TREE"
+          test "$CANDIDATE_TREE" = "$RELEASE_TREE"
+          test "$RELEASE_TREE" = "$(git rev-parse 'HEAD^{tree}')"
+          test "$(node -p "require('./package.json').version")" = "0.7.7"
+          echo "User-approved release source matches candidate tree $RELEASE_TREE."
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-android-release
+          run-id: 50663083964
+          github-token: ${{ github.token }}
+      - name: Verify APK identity and update compatibility
+        run: |
+          set -euo pipefail
+          test "$(cat candidate-tree.txt)" = "$(git rev-parse 'HEAD^{tree}')"
+          test "$(cat candidate-version.txt)" = "0.7.7"
+          sha256sum -c Memento-release.apk.sha256
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$TOOLS/apksigner" || ! -x "$TOOLS/aapt" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+          "$TOOLS/aapt" dump badging Memento-release.apk > "$RUNNER_TEMP/new-badging.txt"
+          grep -F "package: name='nl.memento.personal'" "$RUNNER_TEMP/new-badging.txt"
+          grep -F "versionName='0.7.7'" "$RUNNER_TEMP/new-badging.txt"
+          mkdir -p "$RUNNER_TEMP/previous"
+          PREVIOUS="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          test "$PREVIOUS" = "android-v0.7.6"
+          gh release download android-v0.7.6 --repo "$GITHUB_REPOSITORY" --pattern Memento-release.apk --dir "$RUNNER_TEMP/previous"
+          OLD="$("$TOOLS/aapt" dump badging "$RUNNER_TEMP/previous/Memento-release.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
+          NEW="$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/new-badging.txt")"
+          [[ "$OLD" =~ ^[0-9]+$ && "$NEW" =~ ^[0-9]+$ && "$NEW" -gt "$OLD" ]]
+          CERT_OLD="$("$TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/previous/Memento-release.apk" | grep 'certificate SHA-256 digest:')"
+          CERT_NEW="$("$TOOLS/apksigner" verify --print-certs Memento-release.apk | grep 'certificate SHA-256 digest:')"
+          test "$CERT_OLD" = "$CERT_NEW"
+      - name: Publish user-approved APK
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "Memento Android 0.7.7" --notes "Memento Signature — Levenskwaliteit 2.0. User explicitly approved this one-time publication from candidate run 50663083964. Signed build and native QA passed; browser QA failed on an ambiguous Mealprep locator and did not finish. Visual acceptance pending. Identical source tree. Install over existing Memento; do not uninstall."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq 'if .isDraft==false and any(.assets[]; .name=="Memento-release.apk") then "Published APK confirmed" else error("APK unavailable") end'
