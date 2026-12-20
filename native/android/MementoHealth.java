@@ -331,8 +331,10 @@ public class MementoHealth extends Plugin {
       boolean samsungOnly = day.stream().anyMatch(Api34::samsung);
       List<long[]> asleep = new ArrayList<>(), deep = new ArrayList<>(), rem = new ArrayList<>();
       boolean stages = false;
+      SleepSessionRecord main = null;
       for (SleepSessionRecord s : day) {
         if (samsungOnly && !samsung(s)) continue;
+        if (main == null || Duration.between(s.getStartTime(),s.getEndTime()).compareTo(Duration.between(main.getStartTime(),main.getEndTime()))>0) main=s;
         List<SleepSessionRecord.Stage> ss = s.getStages();
         if (ss.isEmpty()) {
           asleep.add(new long[] {s.getStartTime().toEpochMilli(), s.getEndTime().toEpochMilli()});
@@ -354,6 +356,11 @@ public class MementoHealth extends Plugin {
       }
       if (!asleep.isEmpty())
         putLong(row, "sleepMinutes", Math.round(union(asleep) / 60000.0), 0, 2160);
+      if (row.has("sleepMinutes") && main != null) {
+        row.put("sleepSource","health-connect");
+        row.put("sleepStartMs",main.getStartTime().toEpochMilli());
+        row.put("sleepEndMs",main.getEndTime().toEpochMilli());
+      }
       if (stages && !deep.isEmpty())
         putLong(row, "deepSleepMinutes", Math.round(union(deep) / 60000.0), 0, 2160);
       if (stages && !rem.isEmpty())
