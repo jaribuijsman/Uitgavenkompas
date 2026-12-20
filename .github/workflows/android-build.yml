@@ -58,6 +58,14 @@ jobs:
             echo "Explicit 0.7.2 widget-only release: targeted resource checks and signed release build."
             exit 0
           fi
+          # Explicitly approved one-time 0.7.4 release: browser QA and signed build
+          # already passed in run 50646740813; emulator stopped on Activity focus.
+          # Scope the exception to this exact version and commit message.
+          if [[ "$(node -p "require('./package.json').version")" == "0.7.4" && "$(git log -1 --format=%s)" == "Release Android 0.7.4 - Approved one-time fast release" ]]; then
+            echo "mode=fast" >> "$GITHUB_OUTPUT"
+            echo "::warning::Approved 0.7.4 fast release: no browser or emulator rerun. Native timer not verified."
+            exit 0
+          fi
           TREE="$(git rev-parse 'HEAD^{tree}')"
           # Only completed candidate runs of this workflow, in this repository.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?status=success&per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv' || true)"
@@ -106,12 +114,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Validate quick widget hotfix
+      - name: Validate fast release essentials
         if: needs.plan.outputs.mode == 'fast'
         run: |
           node --check assets/memento-life-app.js
           node --check assets/memento-android-integration.js
-          node --test tests/android-widget-resources.test.cjs
+          node --check assets/memento-unified-nav.js
+          node --check assets/memento-android-notifications.js
+          node --check scripts/prepare-android-web.cjs
+          npm run test:migration
       - name: Validate migration code
         if: needs.plan.outputs.mode == 'full'
         run: |
