@@ -239,6 +239,54 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  expect(state.tasks.some(c=>c.title==='QA kaart openen'&&c.steps[0].text==='QA stap'&&c.steps[0].done)).toBe(true);
 });
 
+test('Meditation card opens, recovers from temporary storage busy and keeps safety guards',async({page},info)=>{
+ await page.addInitScript(()=>{
+  window.qaMindLocked=false;
+  window.MementoAndroidIntegration={locked:()=>window.qaMindLocked,state:()=>({}),plugin:{
+   getMindfulnessState:async()=>({pending:[]})
+  }};
+ });
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await boot(page);
+ await page.evaluate(()=>{window.MementoNativeLifeBridge.meta=()=>({generation:'qa-meditation-open'});});
+ await go(page,'life','quality');
+ const tile=name=>page.locator('[data-mq="'+name+'"]');
+ const dialog=page.locator('#mementoMindfulness');
+ await tile('sub:meditation').click();
+ await tile('mindfulness').click();
+ await expect(dialog).toBeVisible();
+ await expect(dialog.locator('[data-mind-start]')).toBeVisible();
+ await page.screenshot({path:info.outputPath('meditation-open.png'),animations:'disabled'});
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await page.evaluate(()=>{window.qaStorageToken=window.MementoStorageGuard.beginOperation();});
+ await tile('mindfulness').click();
+ await expect(page.locator('.mq-message')).toContainText('zodra Memento klaar is met opslaan');
+ await expect(dialog).toHaveCount(0);
+ await page.evaluate(()=>{window.MementoStorageGuard.endOperation(window.qaStorageToken);});
+ await expect(dialog).toBeVisible();
+ await expect(dialog.locator('[data-mind-start]')).toBeVisible();
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await page.evaluate(()=>{window.qaMindLocked=true;});
+ await tile('mindfulness').click();
+ await expect(page.locator('.mq-message')).toContainText('Ontgrendel');
+ await expect(dialog).toHaveCount(0);
+ await page.evaluate(()=>{window.qaMindLocked=false;});
+ await tile('mind-report').click();
+ await expect(dialog).toBeVisible();
+ await expect(dialog.locator('[data-mind-close]')).toBeVisible();
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ await tile('back').click();
+ await tile('sub:mental').click();
+ await tile('mindfulness').click();
+ await expect(dialog.locator('[data-mind-start]')).toBeVisible();
+ await dialog.locator('[data-mind-close]').click();
+ await expect(dialog).toHaveCount(0);
+ expect(errors).toEqual([]);
+});
+
 test('Health Connect and first meditation preserve the existing journal',async({page},info)=>{
  await page.addInitScript(()=>{
   const fixture=window.healthFixture={enabled:false,permission:true,reads:0,pending:[]};

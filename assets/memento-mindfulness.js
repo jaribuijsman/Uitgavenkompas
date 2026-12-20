@@ -8,7 +8,14 @@ let view='',reflectId='',draft=null,weekOffset=0,lastFinished='',starting=false,
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scoreOptions=value=>'<option value="">Niet invullen</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'" '+(String(value)===String(n)?'selected':'')+'>'+n+'/10</option>').join('');
 const sessions=()=>bridge()?.read?.()?.quality?.mindfulness?.sessions||[];
-const safe=()=>!integration.locked()&&!document.hidden&&window.MementoStorageGuard?.writable&&!window.MementoFitness?.hasPending?.()&&!window.MementoKnowledge?.hasPending?.()&&!document.querySelector('#lifeDialog[open],#lifeDialog.open,#modalBackdrop.open');
+function openBlockReason(){
+ if(integration.locked()||document.hidden)return 'locked';
+ if(window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.())return 'draft';
+ if(document.querySelector('#lifeDialog[open],#lifeDialog.open,#modalBackdrop.open'))return 'dialog';
+ if(!window.MementoStorageGuard?.writable)return 'storage';
+ return '';
+}
+const safe=()=>!openBlockReason();
 async function sync(){
  if(!safe()||busy||starting)return;
  const epoch=syncEpoch;busy=true;
@@ -125,9 +132,9 @@ function open(){
    else if(d.mindSaveAfter){const v=dialog.querySelector('[data-mind-after]').value;const ok=bridge().write(life=>{const s=life.quality.mindfulness.sessions.find(x=>x.id===d.mindSaveAfter);if(!s)throw Error('Sessie ontbreekt');if(v==='')delete s.after;else s.after=Number(v);window.MementoQuality.validate(life.quality);});if(!ok)throw Error('Rustscore niet opgeslagen');error='Rustscore opgeslagen.';render();}
   }catch(e){error=e.message||'Actie mislukt';render();}
  });
- dialog.showModal();render();sync().then(()=>{if(!dialog?.open||starting)return;lastActive=state?.active?.id||'';const s=latestUnfinished();if(!lastActive&&s&&!view){lastFinished=s.id;beginDaily(s.id);}else render();});loop=setInterval(tick,1000);return true;
+ try{dialog.showModal();render();}catch(e){if(dialog?.open)dialog.close();else{dialog?.remove();dialog=null;}throw e;}sync().then(()=>{if(!dialog?.open||starting)return;lastActive=state?.active?.id||'';const s=latestUnfinished();if(!lastActive&&s&&!view){lastFinished=s.id;beginDaily(s.id);}else render();});loop=setInterval(tick,1000);return true;
 }
-window.MementoMindfulness={open,sync,openReport:()=>{if(!open())return false;view='report';weekOffset=0;render();return true;}};
+window.MementoMindfulness={open,sync,openBlockReason,openReport:()=>{if(!open())return false;view='report';weekOffset=0;render();return true;}};
 window.addEventListener('memento-native-foreground',()=>{if(!safe()||dialog?.open||document.querySelector('dialog[open]'))return;sync().then(()=>{if(safe()&&!dialog?.open&&!document.querySelector('dialog[open]')&&!state?.active&&latestUnfinished())open();});});
 window.addEventListener('memento-health-changed',()=>{if(dialog?.open&&view==='daily'&&dailySession()?.dailyCheckin?.step===0&&!dialog.querySelector('[data-mind-daily-sleep]')?.value&&document.activeElement!==dialog.querySelector('[data-mind-daily-sleep]'))render();});
 window.addEventListener('memento-pin-status',()=>{if(integration.locked())close();});
