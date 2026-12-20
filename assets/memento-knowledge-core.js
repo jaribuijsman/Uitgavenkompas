@@ -347,10 +347,12 @@ function journalManualHealthValid(h){
 // Future import data is read-only and never overwrites a manually entered check-in.
 function journalHealthValid(h,date){
  if(h===undefined)return true;
- if(!h||typeof h!=="object"||Array.isArray(h)||h.version!==1||!["samsung-health","health-connect"].includes(h.source)||!validDate(h.measuredDate)||h.measuredDate!==date||typeof h.importedAt!=="string"||!Number.isFinite(Date.parse(h.importedAt))||new Date(h.importedAt).toISOString()!==h.importedAt)throw Error("Ongeldige gezondheidsimport");
+ if(!h||typeof h!=="object"||Array.isArray(h)||h.version!==1||!["samsung-health","health-connect","sleep-api"].includes(h.source)||!validDate(h.measuredDate)||h.measuredDate!==date||typeof h.importedAt!=="string"||!Number.isFinite(Date.parse(h.importedAt))||new Date(h.importedAt).toISOString()!==h.importedAt)throw Error("Ongeldige gezondheidsimport");
  const limits={steps:[0,200000],sleepMinutes:[0,2160],restingHeartRateBpm:[20,250],exerciseMinutes:[0,1440],deepSleepMinutes:[0,2160],remSleepMinutes:[0,2160],weightGrams:[1000,500000]};
- if(Object.keys(h).some(k=>!["version","source","measuredDate","importedAt",...Object.keys(limits)].includes(k)))throw Error("Onbekend gezondheidsveld");
+ if(Object.keys(h).some(k=>!["version","source","measuredDate","importedAt","sleepSource","sleepStartMs","sleepEndMs",...Object.keys(limits)].includes(k)))throw Error("Onbekend gezondheidsveld");
  if(!Object.keys(limits).some(k=>h[k]!==undefined))throw Error("Lege gezondheidsimport");
+ if(h.sleepSource!==undefined&&(!["health-connect","sleep-api"].includes(h.sleepSource)||h.sleepMinutes===undefined))throw Error("Ongeldige slaapbron");
+ if(h.sleepStartMs!==undefined||h.sleepEndMs!==undefined){if(!Number.isSafeInteger(h.sleepStartMs)||!Number.isSafeInteger(h.sleepEndMs)||h.sleepStartMs<=0||h.sleepEndMs<=h.sleepStartMs||h.sleepEndMs-h.sleepStartMs>36*3600000||h.sleepMinutes===undefined||journalDate(new Date(h.sleepEndMs))!==date)throw Error("Ongeldige slaaptijden");}
  for(const [k,[min,max]] of Object.entries(limits))if(h[k]!==undefined&&(!Number.isInteger(h[k])||h[k]<min||h[k]>max))throw Error("Ongeldige gezondheidswaarde: "+k);
  return true;
 }
