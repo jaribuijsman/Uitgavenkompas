@@ -60,7 +60,10 @@ async function main(){
  // Sound previews and Android notifications can temporarily steal Activity focus.
  // Reassert the foreground and wait for Android itself, not just DOM focus.
  launch();await ready();await dismiss();
- await until(()=>adb('shell','dumpsys','window','windows').split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(pkg)),'Android Activity window not focused',30000);
+ // Android 15 reports the focused window in its display dump.
+ await until(()=>adb('shell','dumpsys','window','displays').split('\n')
+  .some(line=>line.includes('mCurrentFocus=')&&line.includes(pkg+'/')&&line.includes('MainActivity')),
+  'Android Activity window not focused',30000);
  await delay(500);
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]') && document.hasFocus() && !document.hidden"),'Mindfulness view not available or activity not focused');
