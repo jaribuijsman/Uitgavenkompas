@@ -292,6 +292,18 @@ test('Health Connect and first meditation preserve the existing journal',async({
  };
  await go(page,'life','quality');
  await measure('health-overview',['[data-mq="sub:physical"]','[data-mq="sub:mental"]','[data-mq="sub:selfcare"]']);
+ for(const route of ['sleep','mental','physical','meditation','selfcare','food','sport','journal-home'])await expect(tile('sub:'+route)).toBeVisible();
+ await tile('sub:quick-observation').click();
+ await page.locator('[data-mq-form="observation"] [name="tag"]').selectOption('Medicatie');
+ await page.locator('[data-mq-form="observation"] [name="text"]').fill('Fictieve observatie voor QA');
+ await page.locator('[data-mq-form="observation"] button[type=submit]').click();
+ await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
+ expect((await readLife(page)).quality.observations[0].tag).toBe('Medicatie');
+ await tile('journal-mode:archive').click();
+ await page.locator('[data-mq-form="journal-export"] button[type=submit]').click();
+ await expect(page.locator('.mq-root textarea[readonly]')).toHaveValue(/Fictieve observatie voor QA/);
+ await tile('back').click();
+
  await tile('sub:physical').click();
  await expect(page.getByText('Nog geen gezondheidsimport')).toBeVisible();
  await tile('sub:health-settings').click();
