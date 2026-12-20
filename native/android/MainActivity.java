@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MementoUpdates.class);
         registerPlugin(MementoExperience.class);
         registerPlugin(MementoIntegration.class);
+        registerPlugin(MementoHealth.class);
         super.onCreate(savedInstanceState);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
