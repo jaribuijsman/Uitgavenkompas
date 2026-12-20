@@ -292,6 +292,18 @@ test('Health Connect and first meditation preserve the existing journal',async({
  };
  await go(page,'life','quality');
  await measure('health-overview',['[data-mq="sub:physical"]','[data-mq="sub:mental"]','[data-mq="sub:selfcare"]']);
+ for(const route of ['sleep','mental','physical','meditation','selfcare','food','sport','journal-home'])await expect(tile('sub:'+route)).toBeVisible();
+ await tile('sub:quick-observation').click();
+ await page.locator('[data-mq-form="observation"] [name="tag"]').selectOption('Medicatie');
+ await page.locator('[data-mq-form="observation"] [name="text"]').fill('Fictieve observatie voor QA');
+ await page.locator('[data-mq-form="observation"] button[type=submit]').click();
+ await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
+ expect((await readLife(page)).quality.observations[0].tag).toBe('Medicatie');
+ await tile('journal-mode:archive').click();
+ await page.locator('[data-mq-form="journal-export"] button[type=submit]').click();
+ await expect(page.locator('.mq-root textarea[readonly]')).toHaveValue(/Fictieve observatie voor QA/);
+ await tile('back').click();
+
  await tile('sub:physical').click();
  await expect(page.getByText('Nog geen gezondheidsimport')).toBeVisible();
  await tile('sub:health-settings').click();
@@ -310,7 +322,7 @@ test('Health Connect and first meditation preserve the existing journal',async({
  expect(await page.evaluate(()=>window.healthFixture.reads)).toBe(reads);
  await tile('back').click();
  await tile('sub:selfcare').click();
- await expect(page.getByRole('button',{name:/Zelfzorgroutines/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Zelfzorgroutines'})).toBeVisible();
  await tile('back').click();
  await tile('sub:mental').click();
 
@@ -322,23 +334,22 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await complete('test-meditation-first');
  await tile('mindfulness').click();
  const dialog=page.locator('#mementoMindfulness');
- await expect(dialog.getByText(/Stap 1 van 7/)).toBeVisible();
- await expect(dialog.getByText('6u 30m')).toBeVisible();
- await measure('ritual-sleep',['[data-mind-close]','[data-mind-daily-sleep]','[data-mind-daily-save]']);
- await dialog.locator('[data-mind-daily-sleep]').fill('385');
+ await expect(dialog.getByText(/Stap 1 van 8/)).toBeVisible();
+ await measure('ritual-energy',['[data-mind-close]','[data-mind-daily-score]','[data-mind-daily-save]']);
+ await dialog.locator('[data-mind-daily-score]').fill('7');
  await dialog.locator('[data-mind-daily-save]').click();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
  await tile('mindfulness').click();
  await dialog.locator('[data-mind-daily]').click();
- await expect(dialog.getByText(/Stap 2 van 7/)).toBeVisible();
+ await expect(dialog.getByText(/Stap 2 van 8/)).toBeVisible();
  await dialog.locator('[data-mind-daily-score]').fill('0');
  await dialog.locator('[data-mind-daily-save]').click();
- for(let step=3;step<=7;step++){
-  await expect(dialog.getByText(new RegExp('Stap '+step+' van 7'))).toBeVisible();
+ for(let step=3;step<=8;step++){
+  await expect(dialog.getByText(new RegExp('Stap '+step+' van 8'))).toBeVisible();
   await dialog.locator('[data-mind-daily-skip]').click();
  }
- await expect(dialog.getByText(/Stap 1 van 4/)).toBeVisible();
+ await expect(dialog.getByText(/Stap 1 van 2/)).toBeVisible();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
  await complete('test-meditation-later');
@@ -347,8 +358,9 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(dialog.locator('[data-mind-daily-sleep]')).toHaveCount(0);
  const life=await readLife(page),journal=life.notes.find(note=>note.body==='Fictieve dagboektekst').journal;
  expect(journal.health.sleepMinutes).toBe(421);
- expect(journal.manualHealth.sleepMinutes).toBe(385);
- expect(journal.quality.sleepQuality).toBe(0);
- expect(life.quality.mindfulness.sessions.map(row=>row.dailyCheckin?.step)).toEqual([7,undefined]);
+ expect(journal.manualHealth.sleepMinutes).toBe(390);
+ expect(journal.quality.mood).toBe(0);
+ expect(journal.quality.energy).toBe(7);
+ expect(life.quality.mindfulness.sessions.map(row=>row.dailyCheckin?.step)).toEqual([8,undefined]);
  expect(errors).toEqual([]);
 });

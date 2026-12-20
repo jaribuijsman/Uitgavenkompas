@@ -23,6 +23,8 @@ for(const permission of ['READ_SLEEP','READ_STEPS','READ_RESTING_HEART_RATE','RE
  const name='android.permission.health.'+permission;if(!s.includes(name))s=s.replace('</manifest>','<uses-permission android:name="'+name+'"/>\n</manifest>');
 }
 if(!s.includes('.MementoHealthPrivacyActivity'))s=s.replace('</application>','<activity android:name=".MementoHealthPrivacyActivity" android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"><intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter></activity>\n</application>');
+if(!s.includes('android.permission.ACTIVITY_RECOGNITION'))s=s.replace('</manifest>','<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>\n<uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" android:maxSdkVersion="28"/>\n</manifest>');
+if(!s.includes('MementoSleep$Receiver'))s=s.replace('</application>','<receiver android:name=".MementoSleep$Receiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n</application>');
 fs.writeFileSync(p,s);
 fs.mkdirSync('android/app/src/main/res/xml',{recursive:true});
 fs.writeFileSync('android/app/src/main/res/xml/memento_update_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="memento-updates/" /></paths>');
@@ -62,3 +64,5 @@ require('./configure-android-widgets.cjs');
 
 // WorkManager is used for inexact widget maintenance and daily release metadata checks.
 const gradle='android/app/build.gradle';let build=fs.readFileSync(gradle,'utf8');if(!build.includes('androidx.work:work-runtime:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'androidx.work:work-runtime:2.10.1'");fs.writeFileSync(gradle,build);}
+
+if(!build.includes('com.google.android.gms:play-services-location:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'com.google.android.gms:play-services-location:21.3.0'");fs.writeFileSync(gradle,build);}
