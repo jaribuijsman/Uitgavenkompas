@@ -357,7 +357,7 @@ function journalHealthValid(h,date){
 function qualityCheckinValid(q){
  if(q===undefined)return true;
  if(!q||q.version!==1||Array.isArray(q))throw Error('Ongeldige welzijnsregistratie');
- const scores=['energy','sleepQuality','vitality','pain','mood','stress','curiosity'];
+ const scores=['energy','sleepQuality','vitality','pain','mood','stress','curiosity','calm'];
  for(const [k,v] of Object.entries(q)){if(k==='version')continue;if(scores.includes(k)){if(!Number.isInteger(v)||v<0||v>10)throw Error('Ongeldige welzijnsscore');}else if(['medication','note'].includes(k)){if(typeof v!=='string'||v.length>2000)throw Error('Ongeldige welzijnsnotitie');}else if(k==='care'){if(!['yes','partial','no'].includes(v))throw Error('Ongeldige zelfzorgbeoordeling');}else throw Error('Onbekend welzijnsveld');}return true;
 }
 function journalHasContent(body,j){
