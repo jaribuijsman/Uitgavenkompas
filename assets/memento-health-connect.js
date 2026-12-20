@@ -4,6 +4,7 @@
  const integration = window.MementoAndroidIntegration;
  const plugin = window.Capacitor?.Plugins?.MementoHealth;
  const health = window.MementoHealthCore;
+ const sleepPlugin = window.Capacitor?.Plugins?.MementoSleep;
  if (!integration || !plugin || !health) return;
 
  const bridge = () => window.MementoKnowledgeBridge;
@@ -20,6 +21,7 @@
   !document.querySelector('#lifeDialog[open],#lifeDialog.open,#modalBackdrop.open,.mq-root form :focus');
  const notify = () => window.dispatchEvent(new Event('memento-health-changed'));
  let state = null, error = '', lastSync = 0, pending = null, changing = false, revision = 0;
+ let sleepState=null,sleepError='',sleepPending=null,sleepChanging=false;
 
  function apply(rows, currentGeneration, cached) {
   if (!safe() || currentGeneration !== generation()) return false;
@@ -35,7 +37,9 @@
     if (note?.archived) continue;
     const previous = note?.journal?.health;
     if (cached && previous) {
-     for (const key of health.keys) if (previous[key] !== undefined) delete incoming[key];
+     const promote=previous.sleepSource==='sleep-api'&&incoming.sleepSource==='health-connect';
+     for (const key of health.keys) if (previous[key] !== undefined&&!(promote&&key==='sleepMinutes')) delete incoming[key];
+     if(incoming.sleepMinutes===undefined){delete incoming.sleepSource;delete incoming.sleepStartMs;delete incoming.sleepEndMs;}
      if (!health.keys.some(key => incoming[key] !== undefined)) continue;
     }
     const next = health.merge(previous, incoming);
@@ -63,6 +67,7 @@
  }
 
  async function status() {
+  if(sleepPlugin&&!sleepChanging){try{sleepState={...sleepState,...await sleepPlugin.getState()};}catch{sleepError='Sleep API niet beschikbaar.';}}
   const request = revision;
   try {
    const current = await plugin.getState();
@@ -74,6 +79,7 @@
  }
 
  async function sync(force = false, days = 3) {
+  if(safe()&&!sleepChanging) syncSleep();
   if (!safe() || changing || (!force && Date.now() - lastSync < 5 * 60000)) return false;
   if (pending) {
    if (days <= pending.days) return pending.promise;
@@ -153,10 +159,25 @@
   }
  }
 
- window.MementoHealthConnect = {sync, status, settings, setEnabled, state: () => ({state, error, changing})};
+ async function syncSleep(){
+  if(!sleepPlugin||!safe()||sleepChanging)return false;
+  if(sleepPending)return sleepPending;
+  const g=generation();if(!g)return false;
+  sleepPending=(async()=>{try{const {rows,...result}=await sleepPlugin.read({generation:g});if(!safe()||g!==generation()||sleepChanging)return false;sleepState=result;if(!result.enabled||!result.permission||!result.generationMatches)return false;const saved=apply(rows,g,false);sleepError=saved?'':'Slaapgegevens nog niet opgeslagen.';return saved;}catch(e){sleepError=e?.message||'Slaapimport mislukt.';return false;}finally{sleepPending=null;notify();}})();
+  return sleepPending;
+ }
+ async function setSleepEnabled(enabled){
+  if(!sleepPlugin||!safe()||sleepChanging)return false;sleepChanging=true;notify();
+  try{if(sleepPending)await sleepPending;const g=generation();if(!g)return false;sleepState=await sleepPlugin.setEnabled({enabled,generation:g});sleepError='';}
+  catch(e){sleepError=e?.message||'Sleep API koppelen lukt niet.';try{sleepState=await sleepPlugin.getState();}catch{}return false;}
+  finally{sleepChanging=false;notify();}
+  if(enabled)await syncSleep();return true;
+ }
+ window.MementoHealthConnect = {sync, status, settings, setEnabled, syncSleep,setSleepEnabled,state: () => ({state, error, changing,sleepState,sleepError,sleepChanging})};
  for (const name of ['memento-native-foreground', 'memento-pin-status']) {
   window.addEventListener(name, () => { if (safe()) sync(true); });
  }
  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
  setTimeout(() => { if (safe()) sync(true); }, 800);
+ setInterval(()=>{if(safe())syncSleep();},5*60000);
 })();
