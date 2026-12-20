@@ -275,7 +275,8 @@ test('Meditation card opens, recovers from temporary storage busy and keeps safe
  await page.evaluate(()=>{window.qaMindLocked=false;});
  await tile('mind-report').click();
  await expect(dialog).toBeVisible();
- await expect(dialog.locator('[data-mind-close]')).toBeVisible();
+ await expect(dialog.locator('[data-mind-report-text]')).toBeVisible();
+ await dialog.locator('header [data-mind-home]').click();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
  await tile('back').click();
