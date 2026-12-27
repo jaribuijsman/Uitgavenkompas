@@ -28,6 +28,24 @@ module.exports=async function financePeriods(browser,origin,width=393,outputRoot
   await page.locator('[data-mp=review]').click();for(const id of ['mpCheckDates','mpCheckTx','mpCheckBalances'])await page.locator('#'+id).check();await page.locator('#mpClosePeriod').click();const changed=await stored();assert.equal(changed.periodClosures[key].length,2);assert.deepEqual(changed.periodClosures[key][0],closed.periodClosures[key][0]);assert.equal(changed.periodClosures[key][1].report.analysis.netExpenses,202.5);
   await page.locator('[data-mp=history]').first().click();await page.locator('[data-mp-record="'+closed.periodClosures[key][0].id+'"]').click();const archiveWait=page.waitForEvent('download');await page.locator('#mpJSON').click();const archive=JSON.parse(fs.readFileSync(await(await archiveWait).path(),'utf8'));assert.equal(archive.closure.version,1);assert.equal(archive.analysis.netExpenses,160);await page.locator('[data-mp-panel=download] [data-mp-close]').click();
   await page.reload();await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await require('./enter-app.cjs')(page);assert.equal((await stored()).periodClosures[key].length,2);
-  assert.deepEqual(errors,[]);console.log('PASS salary Settings route, no duplicate salary, immutable closing history, JSON download and reload at '+width+'px');
+
+  // Saldo afstemmen is administrative Settings functionality, not a dashboard action.
+  await nav('dashboard');assert.equal(await page.locator('#view-dashboard [data-account-reconcile]').count(),0);
+  assert(await page.locator('#view-dashboard .m9-account-align strong').first().isVisible());
+  const balanceBefore=await stored();
+  await nav('settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));
+  await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();
+  const account=page.locator('#ms-finance-balance [data-account-reconcile=personal]');
+  assert.equal(await page.locator('#ms-finance-balance [data-account-reconcile]').count(),3);
+  await account.click();await page.locator('#alignDate').fill('2026-10-27');await page.locator('#alignMinus').click();await page.locator('#alignActual').fill('350.25');
+  assert.equal(await page.locator('#alignMinus').getAttribute('aria-pressed'),'true');assert(await page.locator('[form=balanceAlignForm]').isEnabled());
+  await shot('negative-balance');await page.locator('[form=balanceAlignForm]').click();
+  const aligned=await stored();assert.equal(aligned.settings.balanceAnchors.find(a=>a.account==='personal'&&a.date==='2026-10-27').balance,-350.25);
+  assert.deepEqual(aligned.transactions,balanceBefore.transactions);assert.deepEqual(aligned.periodClosures,balanceBefore.periodClosures);
+  await account.click();await page.locator('[data-align-edit="2026-10-27"]').evaluate(el=>el.closest('details').open=true);await page.locator('[data-align-edit="2026-10-27"]').click();
+  assert.equal(await page.locator('#alignActual').inputValue(),'350.25');assert.equal(await page.locator('#alignMinus').getAttribute('aria-pressed'),'true');
+  await page.locator('#alignPlus').click();await page.locator('#alignActual').fill('0');assert(await page.locator('[form=balanceAlignForm]').isEnabled());await page.locator('#cancelAlign').click();assert.deepEqual(await stored(),aligned);
+  await page.reload();await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await require('./enter-app.cjs')(page);assert.equal((await stored()).settings.balanceAnchors.find(a=>a.account==='personal'&&a.date==='2026-10-27').balance,-350.25);
+  assert.deepEqual(errors,[]);console.log('PASS salary Settings route, no duplicate salary, immutable closing history, JSON download, negative balance and reload at '+width+'px');
  }finally{await ctx.close();}
 };
