@@ -15,3 +15,5 @@ Eerste implementatie op werkbranch: alle genoemde detailroutes aangepast, echte 
 Gerichte QA: werkelijke 393px schermen, assistant consent/import/undo, back-up acties en wachtwoordvenster, prullenbakrestore, periodekeuze/slider, categorie open/editor, periode segmenten en handmatige afsluiting/versiehistorie. Geen Android-release. Native specifieke schermen nog afzonderlijk te verifiëren.
 
 Run 52065810168: core and 393px journeys passed, 31 actual browser screenshots inspected. Residual legacy primary-button colors, gray password actions, nested restore panels and backup file chooser corrected; assistant preview uses labelled fields, subcategory editor at clicked row, native haptic merged with preferences. Additional native bridge simulation tests real JS/CSS but not physical Android security. Still no release.
+
+Loonperiodes: ook bevestigen salaris, review, historie en export nu inline in plaats van oude algemene modals. Bestaande datum-/transactie-/afsluitings-/exporthandlers en controleasserties behouden. Geen publicatie.

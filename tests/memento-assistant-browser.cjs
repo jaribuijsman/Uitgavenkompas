@@ -111,7 +111,7 @@ const server=http.createServer((req,res)=>{
      }
      if(id==='salary'){
       const host=page.locator('#mementoPeriodManager');assert.equal(await host.locator('[data-mp-mode]').count(),2);assert.equal(await host.locator('[data-mp-scope]').count(),3);assert.equal(await host.locator('select:visible').count(),0,'no permanent period dropdown');assert((await host.locator('.mp-hero').boundingBox()).height<220,'period hero too tall');
-      await host.locator('[data-mp=prev]').click();await shot('salary-previous');await host.locator('.mp-details summary').click();await shot('salary-details');await host.locator('.mp-details summary').click();await host.locator('[data-mp=salary]').click();await shot('salary-confirm');await page.locator('#closeModal').click();
+      await host.locator('[data-mp=prev]').click();await shot('salary-previous');await host.locator('.mp-details summary').click();await shot('salary-details');await host.locator('.mp-details summary').click();await host.locator('[data-mp=salary]').click();await shot('salary-confirm');await page.locator('[data-mp-panel=salary] [data-mp-close]').click();
      }
      await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] [data-ms-back]').click();
     }

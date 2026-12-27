@@ -41,3 +41,22 @@ html body #mementoPeriodManager .mp-compact-actions{display:block;gap:0}
 html body #mementoPeriodManager .mp-compact-actions button{width:100%;display:flex!important;justify-content:space-between;align-items:center;border:0!important;border-top:1px solid var(--ms-line,#385245)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ms-text,#e4ede3)!important;min-height:48px!important;font-size:14px!important;font-weight:500!important;padding:4px 0!important;text-align:left}
 .mp-compact-actions button:after{content:'›';color:#a6bdab;font-size:22px}
 html body #mementoPeriodManager .mp-actions .btn:not(.primary){background:transparent!important;border:1px solid #54745e!important;color:#d6e5d4!important;min-height:48px!important;font-size:14px!important;box-shadow:none!important}
+
+/* Approved inline continuation states: keep the guarded handlers and the user's context. */
+#mementoPeriodManager [hidden]{display:none!important}
+html body #mementoPeriodManager .mp-first-action button{border-top:0!important}
+html body #mementoPeriodManager .mp-action-group .mp-details{border-top:1px solid var(--ms-line,#385245)!important}
+.mp-inline-panel{padding:7px 0 9px;min-width:0}
+.mp-actions>.mp-inline-panel{padding:12px;background:var(--ms-surface,#1a3327);border:1px solid var(--ms-line,#385245);border-radius:14px}
+.mp-inline-body{display:grid;gap:7px;min-width:0}
+.mp-inline-body p{font-size:12px;line-height:1.45;margin:2px 0}
+.mp-inline-body .mp-check{min-height:44px;font-size:13px;gap:9px}
+.mp-inline-body .form-field{margin:0 0 6px}
+.mp-inline-body .form-field label{font-size:12px}
+.mp-inline-body .mp-summary{padding:9px 10px;border:0;background:#14291f}
+.mp-inline-body .mp-summary>div{padding:4px 0;font-size:12px}
+.mp-inline-body .mp-record{min-height:48px!important;margin:0!important;padding:4px 0!important;align-items:flex-start!important;display:flex!important;flex-direction:column;gap:2px}
+html body #mementoPeriodManager .mp-inline-footer{display:grid;gap:6px;padding-top:8px}
+html body #mementoPeriodManager .mp-inline-footer .btn.primary,html body #mementoPeriodManager .mp-inline-body .btn.primary{background:#c4d7ae!important;color:#14271a!important;border:0!important;border-radius:12px!important;font-size:14px!important;font-weight:650!important;min-height:48px!important}
+html body #mementoPeriodManager .mp-inline-footer .mp-inline-cancel{min-height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:#a6bdab!important}
+html body #mementoPeriodManager .mp-inline-panel .btn:after,html body #mementoPeriodManager .mp-inline-panel button:after{content:none!important}
