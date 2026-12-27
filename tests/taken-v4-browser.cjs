@@ -75,13 +75,17 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  assert.equal(await page.locator('#lifeTaskResults [data-task-timer]').count(),0,'No card timers');
  await page.locator('#lifeSearch').fill('Kattenbak');assert.equal(await page.locator('#lifeTaskResults .life-task').count(),1);await page.locator('#lifeSearch').fill('');
  await openEditor(page);await page.locator('#lifeTaskEstimate').fill('12');
+ assert(await page.locator('#lifeTaskForm .dl-duration-unit').isVisible());
+ assert(await page.locator('#lifeTaskForm').evaluate(form=>{const panel=form.closest('.life-dialog-panel'),head=panel.querySelector('.life-dialog-head').getBoundingClientRect(),body=panel.querySelector('.life-dialog-body'),foot=panel.querySelector('.life-dialog-footer').getBoundingClientRect(),r=body.getBoundingClientRect();return head.bottom<=r.top+1&&r.bottom<=foot.top+1&&body.scrollWidth<=body.clientWidth+1;}),'Editor regions must not overlap or overflow');
  const estimateSlider=page.locator('#lifeTaskForm [data-dl-range]');
  assert.equal(await estimateSlider.inputValue(),'12');
  await page.locator('#lifeTaskEstimate').fill('1440');assert.equal(await estimateSlider.getAttribute('max'),'1440');
  await page.locator('#lifeTaskEstimate').fill('12');await estimateSlider.focus();await estimateSlider.press('ArrowRight');
  assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'13');
  await page.locator('[data-dl-clear]').click();assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'');
- assert.equal(await page.locator('#lifeEstimateSource').innerText(),'Onbekend');
+ assert.equal(await page.locator('#lifeEstimateSource').textContent(),'Onbekend');
+ assert.equal(await page.locator('#lifeTaskForm .dl-duration-unit').isVisible(),false);
+ assert(await page.locator('#lifeTaskEstimate').evaluate(el=>el.clientWidth>=80),'Unknown duration has sufficient space');
  await page.locator('#lifeTaskEstimate').fill('12');
  await page.locator('.memento-step-order').nth(2).locator('summary').click();await page.locator('[data-task-step-move="2"][data-direction="-1"]').click();
  const handles=page.locator('.dl-step-menu > summary');

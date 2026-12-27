@@ -2,9 +2,9 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MementoLifePresentation=api;})(globalThis,()=>{
 'use strict';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function timerCard(t){
+function timerCard(t,summary='Tijdmeting'){
  if(!t?.id)return '<p class="life-footnote">Sla de taak op om optioneel tijd te meten.</p>';
- return '<details class="memento-task-timer"><summary>Tijdmeting</summary><div id="lifeTaskTimer"></div></details>';
+ return '<details class="memento-task-timer dl-task-fold"><summary>'+summary+'</summary><div id="lifeTaskTimer"></div></details>';
 }
 function timerElapsed(seconds){return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');}
 function timerControls(t,clockId){
@@ -34,8 +34,8 @@ function taskSteps(steps){
 function durationField(id,value,optional=false,source=''){
  const n=Number(value),known=value!==null&&value!==undefined&&value!==''&&Number.isInteger(n)&&n>=1&&n<=1440,max=Math.max(180,known?n:1);
  const label=optional?'Geschatte actieve tijd':'Duur';
- return '<section class="dl-duration" data-dl-duration="'+esc(id)+'"><div class="dl-duration-head"><label for="'+esc(id)+'">'+label+'</label><span><input id="'+esc(id)+'" type="number" min="1" max="1440" step="1"'+(optional?'':' required')+' value="'+(known?n:'')+'" placeholder="'+(optional?'Onbekend':'')+'" aria-label="'+label+' in minuten"> min</span></div>'+
-  '<div class="dl-duration-track"><input type="range" data-dl-range min="1" max="'+max+'" step="1" value="'+(known?n:1)+'" aria-label="'+label+' aanpassen">'+(optional?'<button type="button" data-dl-clear'+(known?'':' disabled')+'>Wissen</button>':'')+'</div>'+
+ return '<section class="dl-duration" data-dl-duration="'+esc(id)+'"><div class="dl-duration-head"><label for="'+esc(id)+'">'+label+'</label><span><input id="'+esc(id)+'" type="number" min="1" max="1440" step="1"'+(optional?'':' required')+' value="'+(known?n:'')+'" placeholder="'+(optional?'Onbekend':'')+'" aria-label="'+label+' in minuten"><span class="dl-duration-unit">min</span></span></div>'+
+  '<div class="dl-duration-track"><input type="range" data-dl-range min="1" max="'+max+'" step="1" value="'+(known?n:1)+'" style="--dl-duration-progress:'+((known?n-1:0)/(max-1)*100)+'%" aria-label="'+label+' aanpassen">'+(optional?'<button type="button" data-dl-clear'+(known?'':' disabled')+'>Wissen</button>':'')+'</div>'+
   '<div class="dl-duration-scale">'+(optional?'<small id="lifeEstimateSource">'+esc(source||'Onbekend')+'</small>':'<small>1 min</small>')+'<small data-dl-max>'+max+' min</small></div></section>';
 }
 return {timerCard,timerControls,timerElapsed,taskSteps,durationField};
