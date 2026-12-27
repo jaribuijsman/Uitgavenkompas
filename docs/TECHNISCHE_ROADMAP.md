@@ -8,6 +8,23 @@
 
 > **Doel:** Memento stapsgewijs technisch vereenvoudigen, de ontwikkeling via GPT/Codex/Work versnellen, de prototypefideliteit verhogen en de Android-PWA veiliger en overzichtelijker maken. **Geen herbouw van `main` en geen grootschalige automatische cleanup.** Dit is het **enige voortgangs- en overdrachtsbestand** voor deze roadmap. Het verwijst naar bestaande bronbestanden, maar creëert geen parallelle procesdocumentatie.
 
+## Actuele overdracht — Agent Engineering 2.0 (27 december 2026)
+
+**Doel:** het door Jari goedgekeurde 27-puntenpakket, primair voor ChatGPT GPT-6.2 via GitHub. De normatieve gedragsregels staan in AGENTS.md; de volledige Signature 2.0-verdieping is behouden in docs/product/02_DESIGN_SYSTEM.md §8. Deze samenvatting is voortgang, geen tweede instructiebron.
+
+**Werkpakket AE2-A:** documentatieconsolidatie — voorstel op afzonderlijke PR; bewijs/merge nog vast te stellen. Geen applicatiecode, tests, CI, dependencies of Android-publicatie gewijzigd. Uitgangscommit `fd5b70fc687b56535a7f3a1a21bd7c864ccedf84`. Eerdere roadmapstatussen en bewijzen hieronder zijn ongewijzigd en niet automatisch opnieuw geverifieerd.
+
+| Goedgekeurde punten | Waar vastgelegd / resterend werk |
+| --- | --- |
+| 1–5 Zelfstandigheid, overdracht, logging, kritisch denken, beslismotivatie | AGENTS §1–3; deze compacte overdracht bovenaan. |
+| 6–10 Compact hoofdcontract, gerichte skills, schone context, instructieconsolidatie, bestaande commando's | AGENTS §2/6; Signature-details inhoudelijk behouden in Design System §8; verdere skill- en commandoroutercontrole AE2-B. |
+| 11–16 Review, leren van fouten, technische handhaving, TDD, beschermde bestanden, samenwerking | AGENTS §3/5; daadwerkelijke reviewcapaciteit en technische bescherming/regressiepoorten toetsen in AE2-B. |
+| 17–20 Visuele feedback, goedgekeurde referenties, onverwachte gebruikerstests, herbruikbare routes | AGENTS §4 en Design System §8; appbrede technische dekking/referenties toetsen en aanvullen in AE2-C (aansluiten bij F3-B). |
+| 21–24 ADB/MCP, Maestro, WebView/Logcat, debug/release | AGENTS §5; haalbaarheid, rechten, behoefte en runtime eerst vaststellen in AE2-D; geen installaties of native bewijsclaim. |
+| 25–27 Parallel werken, doelmatige tests, eenvoud | AGENTS §2/3/5; alleen bestaande tooling en veilige scope, planner blijft leidend. |
+
+**Eerstvolgende actie:** verifieer AE2-A docdiff en behoud van het volledige ontwerpcontract; na expliciet geautoriseerde merge de feitelijke status/PR/head/CI in dit blok registreren. AE2-B (skills, onafhankelijke review, beschermde paden, regressiepreventie/commando's), AE2-C (visuele feedback en bestaande routes) en AE2-D (Android-haalbaarheid en gerichte releasecontrole) zijn **OPEN** en vereisen passende opdracht en bewijs. De historische G2-permissieblokkade en F3-B-referentietekorten blijven te verifiëren; geen claim van reeds technisch gerealiseerde 27/27.
+
 ## 1. Werking van dit ene bestand
 
 ### Bronhiërarchie en gebruik
