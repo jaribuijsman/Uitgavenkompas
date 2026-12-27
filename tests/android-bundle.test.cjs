@@ -197,7 +197,7 @@ test('wish cards and editor have one presentation owner',()=>{
  assert.doesNotMatch(layout,/'mlWish'|wish-properties/);
 });
 
-test('Android design publication gate is proportional and fails closed on material or stale evidence',()=>{
+test('Android design review verifies provenance and publication follows the simplified contract',()=>{
  const gate=require('../scripts/android-design-acceptance.cjs');
  const base='a'.repeat(40),sha='b'.repeat(40),digest='c'.repeat(64),reference='d'.repeat(64),image='e'.repeat(64);
  const label='life:notes/portal',record=gate.template();
@@ -252,8 +252,19 @@ test('Android design publication gate is proportional and fails closed on materi
  assert.deepEqual(Object.keys(actual.scopes).sort(),Object.keys(gate.scopes).sort());
  for(const [scope,states] of Object.entries(gate.scopes))assert.deepEqual(Object.keys(actual.scopes[scope]).sort(),[...states].sort());
  const workflow=fs.readFileSync(path.join(root,'..','.github/workflows/android-build.yml'),'utf8');
- assert(workflow.includes('node scripts/android-design-acceptance.cjs'));
- assert(workflow.indexOf('node scripts/android-design-acceptance.cjs')<workflow.indexOf('Explicitly approved widget-only hotfix'));
+ // The strict receipt verifier remains available for actual design reviews.
+ // Android publication follows the simplified, explicitly approved release contract.
+ const rejectionCheck='select(. != null and .status == "AFGEKEURD")';
+ assert(workflow.includes(rejectionCheck));
+ assert(workflow.indexOf(rejectionCheck)<workflow.indexOf('RUNS="$(gh api'));
+ assert(!workflow.includes('node scripts/android-design-acceptance.cjs'),'Missing historical receipts must not block publication');
+ assert(workflow.includes('["plan","preview","browser-qa","native-qa"]'),'Candidate reuse requires all mandatory jobs');
+ assert(workflow.includes('Validate migration and storage before build or browser QA'));
+ assert(workflow.includes('Matching candidate $ID did not pass'));
+ assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
+ assert(workflow.includes('CERT_OLD')&&workflow.includes('CERT_NEW'));
+ assert(workflow.includes('"$NEW" -gt "$OLD"'));
+ assert(!workflow.includes("needs.plan.outputs.mode == 'fast' && needs.preview.result == 'success'"),'No fast path bypassing required QA');
 });
 
 test('retired day and task decorators cannot return after direct render migration',()=>{
