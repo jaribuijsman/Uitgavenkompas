@@ -93,3 +93,9 @@
 
 - Jari trekt de opdracht tot volledige verwijdering in: bestaande functionaliteit, UI, code, tests en gegevens blijven volledig intact. Geen verwijdercommit uitgevoerd; geen nieuwe ontwerp- of implementatieactiviteiten voor Slim opvolgen in dit pakket. Latere herziening uitsluitend op nieuwe opdracht. Dit besluit vervangt de eerdere open ontwerpstap, maar wijzigt geen historische goedkeuringsreferenties.
 - Hervat integrale Daglijn 5.0-beoordeling: hoofdscherm (v05 richtinggevend, v20 zonder snelle invoer), volledige bewerkeditors en samenhang. Notitie-editor v21 blijft afzonderlijke ontwerpverdieping. Geen productie-implementatie, merge, versieverhoging of release zonder toepasselijke expliciete autorisatie.
+
+
+### Daglijn 5.0 — hoofdcompositie v20 akkoord (27 december 2026)
+
+- Jari: “Lea prima we gaan verder” op het getoonde hoofdscherm. Hoofdcompositie v20 zonder snelle invoer akkoord; Slim opvolgen blijft intact. Exacte HTML en het werkelijk getoonde browserbeeld bevroren in `Memento-Daglijn-hoofdscherm-akkoord-v20.zip` in [bibliotheek](https://chatgpt.com/library/d/6b30f6e7cbe88191a88207934a561d37), library ID `libfile_78cb29295fb08191a6f4eb3cb49c8766`, file ID `file_000000001fec91f4a8c1a77c4c5ea2be`, ZIP SHA-256 `69d224b3337afd2d95077a9ac8a64f2d1ef5ef6d719de6bed4d2577fd92b48ae`. Teruggehaalde ZIP byte-identiek, 3/3 manifestvermeldingen correct. HTML SHA-256 gelijk aan bestaand v20-archief. Screenshot SHA-256 `6598121fcc1061ba91c626f50f1dda60784079a02191f9f490213863ff913fb0`.
+- Volgende beoordeling: bestaande taakbewerking v22 als dezelfde schermvullende compositie van v20, met Opslaan i.p.v. Toevoegen, behoud goedgekeurde interne componenten. V22 nog niet goedgekeurd. Daarna afspraakbewerking en integrale samenhang. Geen productie-implementatie, merge, versieverhoging of release.
