@@ -5,13 +5,6 @@
  const fold=(nodes,title,open=false)=>window.MementoDisclosure.fold(nodes,title,{open});
  function decorate(){
   frame=0;
-  const today=$('#lifeApp[data-life-view=today] #lifeContent');
-  const hero=today?.querySelector('.flow-hero');if(hero&&!hero.closest('.mg-fold'))fold([hero],'Gedachte voor vandaag');
-  const tasks=$('#lifeApp[data-life-view=tasks] #lifeContent');
-  if(tasks){
-   const capture=tasks.querySelector('.memento-capture-card');
-   if(capture&&!capture.closest('.mg-fold'))fold([capture],'Snelle invoer · taak, notitie of dagboek');
-  }
   // Context and chips expose the real native financial filters; clicking clears that control.
   const tx=$('#view-transactions');if(tx){
    let chips=tx.querySelector('.mg-filter-chips');if(!chips){chips=document.createElement('div');chips.className='mg-filter-chips';chips.setAttribute('role','group');chips.setAttribute('aria-label','Actieve transactiefilters');tx.querySelector('#txList')?.before(chips);if(!chips.isConnected)tx.querySelector('.tx-filter-bar,.tx-toolbar')?.after(chips);}

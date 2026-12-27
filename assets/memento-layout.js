@@ -86,14 +86,7 @@
   });}
   // Central settings navigation owns the back-up entry; avoid a second card.
  }
- function life(){
-  const app=$('#lifeApp'),view=app?.dataset.lifeView,host=$('#lifeContent');if(!app||!host)return;
-  if(view==='today'){
-   for(const future of all('.memento-future-day:not(.life-overdue-group)',host)){const counts=$('[data-memento-total]',future);if(counts){let badge=$(':scope>summary .ml-future-count',future);if(!badge){badge=document.createElement('span');badge.className='ml-future-count';$(':scope>summary',future)?.append(badge);}text(badge,counts.textContent);}}
-  }
-
- }
- function refresh(){finance();life();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}
+ function refresh(){finance();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(['addGoal','addGoalInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('goals');
   if(['addBill','addBillInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('payments');

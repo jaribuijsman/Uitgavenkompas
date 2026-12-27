@@ -626,7 +626,6 @@ function paintTodayAppointments(){
    if(group){group.hidden=count+done.length===0;group.querySelector('[data-memento-done-count]').textContent=count+done.length;}
   }
   el.innerHTML+=window.MementoFitnessBridge?.dayHTML(iso,iso===today())||'';
- const count=root.querySelector('[data-memento-total="'+iso+'"]');if(count){const n=Number(count.dataset.tasks)||0;count.textContent=n+' '+(n===1?'taak':'taken')+' · '+open.length+' '+(open.length===1?'afspraak':'afspraken')}
  }
  if(view==='today')paintDayTimeline();
 }
