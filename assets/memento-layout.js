@@ -27,7 +27,6 @@
    });
    summary($('[data-ml-fold=transaction-filters]',tx),[$('#txTypeFilter'),$('#txAccountFilter'),$('#txCategoryFilter')]);
   }
-  for(const card of all('#view-transactions .tx-card'))once(card,'mlRow',()=>{const detail=$('.tx-card-detail',card),note=$('.tx-card-note',card),content=$('.tx-card-content',card),title=$('.tx-card-title',card),edit=$('[data-edit-tx]',card);if(title&&edit){const b=document.createElement('button');b.type='button';b.className='ml-tx-open';b.dataset.editTx=edit.dataset.editTx;b.textContent=title.textContent;title.replaceChildren(b);}const d=fold([detail,note],'Details','transaction-row');if(d){d.classList.add('ml-tx-details');content?.append(d);}});
   const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
   const budgets=$('#view-budgets');if(budgets){
    const stats=$('#budgetStats'),cards=stats?all(':scope>.stat-card',stats):[];

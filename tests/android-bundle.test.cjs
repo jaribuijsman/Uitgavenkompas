@@ -129,3 +129,13 @@ test('interactive finance layouts load before Glass without a parallel legacy st
  assert.ok(positions[0]<positions[1]&&positions[1]<positions[2],'Disclosure, Layout, Glass load in dependency order');
  for(const file of files.slice(1))assert.doesNotMatch(fs.readFileSync(path.join(root,'assets',file),'utf8'),/mg-(?:research|receipt)-steps/,'Legacy step strip must not have a second renderer or cleanup pass');
 });
+
+test('transaction cards render their existing interactive structure at the source',()=>{
+ const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const renderer=finance.split('\n').find(line=>line.includes("document.getElementById('txList').innerHTML=pageList.length"));
+ assert.ok(renderer,'Transaction list renderer must be present');
+ assert.match(renderer,/<button type="button" class="ml-tx-open" data-edit-tx=/);
+ assert.match(renderer,/<details class="mg-fold ml-fold ml-tx-details" data-ml-fold="transaction-row"><summary>Details<\/summary>/);
+ assert.doesNotMatch(layout,/mlRow|ml-tx-open|transaction-row/,'No second transaction card renderer');
+});
