@@ -1016,7 +1016,8 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
   let result=rows.map(item=>life.renderAppointmentItem(item.x,item.source,{carried:item.carried})).join('');
   if(message)result+='<p class="gcal-message" role="status">'+esc(message)+'</p>';
   if(!valid()&&!rows.length&&!message)result+='<p class="gcal-message">Geen lokale afspraken. Google Agenda is niet verbonden.</p>';
-  else if(!available)result+='<p class="gcal-message">Google-afspraken ophalen…</p>';
+  else if(!valid()&&!message)result+='<p class="gcal-message">Google Agenda is niet verbonden.</p>';
+  else if(valid()&&!available&&!message)result+='<p class="gcal-message">Google-afspraken ophalen…</p>';
   else if(!rows.length&&!message)result='<p class="gcal-message">Geen afspraken op deze dag.</p>';
   const shift=window.MementoFitnessCore?.duty?.(selectedDay);
   const dutyRow=shift?'<div class="memento-agenda-duty" role="note" aria-label="Ploegendienst"><span class="memento-agenda-duty-name">'+esc(shift.label)+'</span>'+

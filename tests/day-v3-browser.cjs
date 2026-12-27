@@ -2,14 +2,15 @@
 // Contract: docs/mijn-dag-v3-acceptance.md. Isolated data, no production accounts.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),out='/tmp/memento-day-v3';fs.mkdirSync(out,{recursive:true});
+const androidBundle=process.argv.includes('--android-bundle');
+const root=path.resolve(__dirname,'..',androidBundle?'www':'.'),out=androidBundle?'day-qa/android-bundle':'/tmp/memento-day-v3';fs.mkdirSync(out,{recursive:true});
 const reports=[];
 (async()=>{
  const fixture=await require('./helpers/visual-fixture.cjs').fixture();
  const {task}=require('./helpers/storage-fixture.cjs');
  const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
- for(const [width,count] of [[360,3],[393,3],[412,3],[1280,3],[393,0],[393,43]]){
+ for(const [width,count] of (androidBundle?[[393,3],[393,0],[393,43]]:[[360,3],[393,3],[412,3],[1280,3],[393,0],[393,43]])){
   const ctx=await browser.newContext({viewport:{width,height:852},isMobile:width<800,hasTouch:width<800,locale:'nl-NL',timezoneId:'Europe/Amsterdam',reducedMotion:'reduce',serviceWorkers:'block'});
   await ctx.route('https://**/*',route=>{
    const u=new URL(route.request().url());if(u.hostname!=='memento.test')return route.abort();
@@ -30,7 +31,7 @@ const reports=[];
   try{
    await page.goto('https://memento.test/manifest.json');
    await page.evaluate(d=>{localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));},data);
-   await page.goto('https://memento.test/');await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+   await page.goto('https://memento.test/');if(androidBundle)assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
    const goToday=async()=>{
     if(width<800)await page.locator('#mementoQuickNav [data-memento-dest="life:today"]').click();
     else await page.locator('#lifeNavigation [data-life-view="today"]').click();

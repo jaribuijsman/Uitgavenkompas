@@ -22,6 +22,7 @@ on:
       - 'tests/helpers/finance-periods-browser-checks.cjs'
       - 'tests/android-bundle.test.cjs'
       - 'tests/android-ui.spec.cjs'
+      - 'tests/day-v3-browser.cjs'
 permissions:
   contents: read
 concurrency:
@@ -46,6 +47,78 @@ jobs:
             exit 0
           fi
           echo "reuse=false" >> "$GITHUB_OUTPUT"
+          if git diff --name-only HEAD^ HEAD | grep -Eq '^(assets/memento-life-app\.js|assets/memento-glass\.js|tests/day-v3-browser\.cjs) --name-only HEAD^ HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs|\.github/workflows/settings-bundle-qa\.yml)$'; then
+            echo "navigation=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "navigation=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and existing finance/assistant core contracts
+        if: steps.scope.outputs.reuse != 'true'
+        run: |
+          for file in assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
+          node --check tests/memento-assistant-browser.cjs
+          node --check tests/helpers/finance-periods-browser-checks.cjs
+          node tests/finance-period-core.cjs
+          node tests/memento-assistant-core.cjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Actual generated Android bundle settings journeys at 393px
+        if: steps.scope.outputs.reuse != 'true'
+        run: node tests/memento-assistant-browser.cjs --android-bundle
+      - name: Existing Android bundle contracts and all main navigation routes (one viewport)
+        if: steps.scope.outputs.navigation == 'true'
+        run: |
+          if [ "${{ steps.scope.outputs.reuse }}" = "true" ]; then
+            node scripts/prepare-android-web.cjs
+          else
+            node --test tests/android-bundle.test.cjs
+          fi
+          # Playwright filters the complete title (project/file/test).
+          selection='mobile navigation and visual smoke audit$'
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Affected task, agenda and day contracts on generated Android bundle
+        if: steps.scope.outputs.day == 'true'
+        run: |
+          selection='task, appointment and checklist survive reload$'
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+          node tests/day-v3-browser.cjs --android-bundle
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.day == 'true'
+        with:
+          name: day-android-bundle-qa
+          path: day-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.reuse != 'true'
+        with:
+          name: settings-android-bundle-qa
+          path: settings-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.navigation == 'true'
+        with:
+          name: shared-navigation-qa
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+; then
+            echo "day=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "day=false" >> "$GITHUB_OUTPUT"
+          fi
           if git diff --name-only HEAD^ HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs|\.github/workflows/settings-bundle-qa\.yml)$'; then
             echo "navigation=true" >> "$GITHUB_OUTPUT"
           else

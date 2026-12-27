@@ -7,13 +7,6 @@
  function markForm(form){
   if(form.dataset.mgReady)return;form.dataset.mgReady='1';
   const grid=form.querySelector('.form-grid,.life-form-grid');
-  if(form.id==='lifeTaskForm'&&grid){
-   for(const id of ['lifeTaskTitle','lifeTaskDate','lifeTaskEstimate','lifeTaskSteps']){const n=field(form,id);if(n)grid.append(n);}
-   const timer=form.querySelector('.memento-task-timer')?.closest('.life-form-field');if(timer)grid.append(timer);
-   const nodes=['lifeTaskKind','lifeTaskCategory','lifeTaskRepeat','lifeTaskRepeatDays','lifeTaskRoom','lifeTaskPriority','lifeTaskNotes'].map(id=>field(form,id));
-   const summary=['lifeTaskKind','lifeTaskCategory','lifeTaskRoom'].map(id=>form.querySelector('#'+id)?.selectedOptions[0]?.textContent).filter(Boolean).join(' · ');
-   const d=fold(nodes,'Eigenschappen · '+summary);if(d){d.dataset.mgTaskProperties='1';d.classList.add('wide');grid.append(d);}
-  }
   if(form.id==='txForm'&&grid&&!form.querySelector('.memento-payment-details')){
    const primary=['txDescription','txAmount','txDate','txAccount','txCategory','txSubcategory','txPerson'];primary.forEach(id=>{const n=field(form,id);if(n)grid.append(n);});
    const d=fold(['txMerchant','txPaymentMethod','txNote'].map(id=>field(form,id)),'Meer details · betaling, winkel en notitie');if(d){d.classList.add('wide');grid.append(d);}
@@ -22,8 +15,7 @@
  }
  function decorate(){
   frame=0;
-  for(const form of document.querySelectorAll('#lifeTaskForm,#txForm'))markForm(form);
-  const taskProps=$('#lifeTaskForm [data-mg-task-properties]>summary');if(taskProps){const text=['lifeTaskKind','lifeTaskCategory','lifeTaskRoom','lifeTaskRepeat','lifeTaskPriority'].map(id=>$('#'+id)?.selectedOptions[0]?.textContent).filter(Boolean).join(' · ');if(taskProps.textContent!=='Eigenschappen · '+text)taskProps.textContent='Eigenschappen · '+text;}
+  for(const form of document.querySelectorAll('#txForm'))markForm(form);
   const today=$('#lifeApp[data-life-view=today] #lifeContent');
   const hero=today?.querySelector('.flow-hero');if(hero&&!hero.closest('.mg-fold'))fold([hero],'Gedachte voor vandaag');
   const tasks=$('#lifeApp[data-life-view=tasks] #lifeContent');
@@ -80,8 +72,8 @@
   for(const record of records){
    for(const node of [...record.addedNodes,...record.removedNodes])if(node.nodeType===1)structure=true;
    for(const node of record.addedNodes){if(node.nodeType!==1)continue;
-    if(node.matches('#lifeTaskForm,#txForm'))markForm(node);
-    for(const form of node.querySelectorAll('#lifeTaskForm,#txForm'))markForm(form);
+    if(node.matches('#txForm'))markForm(node);
+    for(const form of node.querySelectorAll('#txForm'))markForm(form);
    }
   }
   if(structure){releaseMenus();schedule();}
