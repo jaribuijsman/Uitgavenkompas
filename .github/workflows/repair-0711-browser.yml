@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Establish identical application source and original release evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE=b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f
-          test "$(git rev-parse HEAD^)" = "$BASE"
+          git merge-base --is-ancestor "$BASE" HEAD
           test "$(git rev-parse "$BASE^{tree}")" = "59395bfaf721d6ea88fe0438605b0257f887b6de"
           test "$(git diff --name-only "$BASE" HEAD)" = "$(printf '%s\n' '.github/workflows/repair-0711-browser.yml' 'tests/android-ui.spec.cjs')"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/feature%2Fandroid-apk" --jq .commit.sha)" = "$BASE"
@@ -33,10 +33,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/52063714494/jobs?filter=latest&per_page=100" > original-jobs.json
           jq -e '[.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","native-qa"] | all(. as $name | $ok | index($name)!=null)' original-jobs.json
           jq -e '[.jobs[]|select(.conclusion=="failure")|.name]==["browser-qa"] and any(.jobs[]; .name=="browser-qa" and .id==160982455875 and any(.steps[]; .name=="Mobile browser regression audit" and .conclusion=="failure"))' original-jobs.json
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/160982455875/logs" > original-browser.log
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/160982455875/logs" > original-browser.log
           python3 - <<'PY'
           import re
-          s=open('original-browser.log',encoding='utf-8').read()
+          s=re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', open('original-browser.log',encoding='utf-8').read())
           assert 'Running 30 tests' in s
           assert re.search(r'\b27 passed\b',s) and re.search(r'\b3 failed\b',s)
           failures=re.findall(r'✘\s+\d+ \[([^\]]+)\] › tests/android-ui\.spec\.cjs:\d+:\d+ › ([^\r\n]+)',s)
