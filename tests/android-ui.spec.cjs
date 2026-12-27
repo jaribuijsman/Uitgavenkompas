@@ -451,14 +451,27 @@ test('Health Connect and first meditation preserve the existing journal',async({
   for(let i=1;i<=8;i++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8}]});
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  };
- const firstCard=()=>tile('sub:sleep').boundingBox();
- let dayBox=await firstCard();
- await dragTouch(dayBox.x+dayBox.width-25,dayBox.y+dayBox.height/2,-150);
+ // Health Connect can refresh the entire overview between frames. Resolve a
+ // currently visible, hit-testable swipe origin atomically in the live DOM,
+ // rather than keeping a boundingBox from a node that can be detached.
+ const swipeOverview=async dx=>{
+  const origin=await page.waitForFunction(dx=>{
+   const card=document.querySelector('.mq-home [data-mq="sub:sleep"]');
+   if(!card||!card.isConnected)return false;
+   const rect=card.getBoundingClientRect();
+   if(rect.width<50||rect.height<44)return false;
+   const x=dx<0?rect.right-25:rect.left+25,y=rect.top+rect.height/2;
+   if(x<0||x>=innerWidth||x+dx<0||x+dx>=innerWidth||y<0||y>=innerHeight)return false;
+   const hit=document.elementFromPoint(x,y);
+   return hit&&card.contains(hit)?{x,y}:false;
+  },dx,{timeout:10000});
+  try{const {x,y}=await origin.jsonValue();await dragTouch(x,y,dx);}finally{await origin.dispose();}
+ };
+ await swipeOverview(-150);
  await expect(page.locator('.mq-day-title small')).toHaveText('GISTEREN');
  await expect(tile('sub:sleep')).toBeVisible();
  await measure('quality-yesterday',['[data-mq="overview-day:-1"]','[data-mq="overview-day:1"]']);
- dayBox=await firstCard();
- await dragTouch(dayBox.x+25,dayBox.y+dayBox.height/2,150);
+ await swipeOverview(150);
  await expect(page.locator('.mq-day-title small')).toHaveText('VANDAAG');
  await page.waitForTimeout(360);
  await measure('health-overview',['[data-mq="sub:physical"]','[data-mq="sub:mental"]','[data-mq="sub:selfcare"]']);
