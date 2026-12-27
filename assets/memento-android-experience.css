@@ -1,12 +1,11 @@
 /* Android Experience — presentation only, native bundle, compact portrait.
  * Material-inspired spacing; controls retain usable hit areas; no data writes. */
 @media(max-width:800px){
-html body #compassAreaBar{height:56px!important;min-height:56px!important;padding:4px 12px!important;gap:8px!important;box-shadow:none!important}
+html body #compassAreaBar{height:56px!important;min-height:56px!important;padding:4px 12px!important;box-shadow:none!important}
 html body #compassAreaBar .life-area-switch{padding:2px!important;gap:2px!important}
-html body #compassAreaBar .life-area-switch button{min-height:48px!important;padding:4px 12px!important;font-size:12px!important}
-html body #compassAreaBar .memento-life-brand img{max-width:112px!important;max-height:34px!important;object-fit:contain}
+html body #compassAreaBar .memento-life-brand img{max-height:34px!important}
 html body #mementoQuickNav{padding:4px 6px!important;gap:2px!important;box-shadow:none!important}
-html body #mementoQuickNav button{min-height:54px!important;padding:4px 1px!important;gap:3px!important;font-size:10px!important;border-radius:12px!important;white-space:normal!important;line-height:1.15!important}
+html body #mementoQuickNav button{padding:4px 1px!important;gap:3px!important;font-size:10px!important;border-radius:12px!important;white-space:normal!important;line-height:1.15!important}
 html body #mementoQuickNav button svg{width:21px!important;height:21px!important}
 html body #lifeApp .life-main{padding:10px 12px 76px!important}
 html body[data-compass-area=finance]>.app .main{padding-bottom:76px!important}
@@ -25,9 +24,6 @@ html body #mementoMenuGrid .ml-menu-label{grid-column:1/-1;margin:7px 2px 0!impo
 html body #mementoMenuGrid button{min-height:64px!important;padding:7px 3px!important;gap:4px!important;border-radius:11px!important;font-size:11px!important;justify-content:center!important;overflow-wrap:anywhere}
 html body #mementoMenuGrid button svg{width:24px!important;height:24px!important}
 html body #lifeApp[data-life-view=today] .d4-head{margin-bottom:8px!important}
-html body #lifeApp[data-life-view=today] .d4-head h1{font-size:25px!important}
-html body #lifeApp[data-life-view=today] .d4-day-controls{margin-bottom:7px!important}
-html body #lifeApp .memento-day-caption{margin-bottom:5px!important}
 html body #lifeApp .memento-day-task-label{margin-top:7px!important}
 html body #lifeApp .memento-day-appointments{margin:4px 0 8px!important}
 html body #lifeApp .life-list:has(>.life-task){gap:5px!important}
@@ -35,7 +31,7 @@ html body #lifeApp .life-list>.life-task{min-height:54px!important;padding:4px 4
 html body #lifeApp .life-task .life-task-title{font-size:14px!important;line-height:1.3!important}
 html body #lifeApp .life-task .life-task-meta{font-size:12px!important;line-height:1.35!important;margin-top:2px!important}
 html body #lifeApp[data-life-view=agenda] .memento-calendar-panel{padding:10px!important}
-html body #lifeApp[data-life-view=agenda] .memento-cal-grid{gap:1px!important;margin-inline:0!important}
+html body #lifeApp[data-life-view=agenda] .memento-cal-grid{margin-inline:0!important}
 html body #lifeApp[data-life-view=agenda] button.memento-cal-day{min-height:48px!important;height:auto!important;gap:1px!important;padding:2px 0!important;font-size:14px!important}
 html body #lifeApp[data-life-view=agenda] .memento-cal-toolbar{gap:4px!important}
 html body #lifeApp[data-life-view=agenda] .memento-cal-toolbar h3{font-size:18px!important}
@@ -71,7 +67,6 @@ html body #mementoStart .ms-hour b{font-size:19px!important}
 html body #mementoStart .ms-source{min-height:48px!important}
 html body #mementoStart .ms-weather-pages{height:48px!important}
 html body #mementoStart .ms-weather-pages button{width:48px!important;height:48px!important}
-html body #mementoStart .ms-quote-summary{padding:10px 11px!important}
 html body #mementoStart .ms-quote-thought{font-size:15px!important;line-height:1.35!important}
 html body #mementoStart .ms-thought .flow-avatar{width:32px!important;height:32px!important}
 html body #mementoStart .ms-quickbutton{min-height:48px!important;border-radius:11px!important}
@@ -103,7 +98,7 @@ html body #lifeApp .shopping-modebar{margin-block:5px!important;gap:6px!importan
 html body #lifeApp .shopping-row{min-height:48px!important;padding:2px 6px!important;gap:5px!important}
 html body #lifeApp .shopping-row-title{font-size:14px!important;line-height:1.35!important}
 html body #lifeApp .shopping-add{margin-block:6px!important}
-html body #lifeApp[data-life-view=wishes] .life-toolbar{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px!important;margin-block:6px!important}
+html body #lifeApp[data-life-view=wishes] .life-toolbar{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 html body #lifeApp[data-life-view=wishes] .life-toolbar label{min-width:0!important}
 html body #lifeApp[data-life-view=wishes] .life-toolbar :is(input,select){min-height:48px!important;width:100%!important;font-size:13px!important}
 html body #lifeApp[data-life-view=wishes] .life-card-actions{gap:6px!important;margin-top:8px!important}
@@ -114,13 +109,12 @@ html body #lifeApp .dr-list-card{padding:9px 10px!important;gap:5px!important;ma
 html body #lifeApp .dr-list-info strong{font-size:15px!important}
 html body #lifeApp .dr-list-info :is(small,.dr-list-meta){font-size:12px!important;line-height:1.35!important}
 html body #lifeApp .dr-list-open{min-height:48px!important;min-width:48px!important}
-html body #lifeApp .dr-progress{height:4px!important;margin-top:2px!important}
+html body #lifeApp .dr-progress{margin-top:2px!important}
 /* Finance: retain all filters and financial definitions; only change their presentation. */
 html body[data-compass-area=finance] .app .topbar{padding:4px 8px!important;gap:5px!important;min-height:54px!important}
 html body[data-compass-area=finance] .app .top-actions{gap:4px!important;min-width:0!important;flex:1}
 html body[data-compass-area=finance] .app .finance-global-period{flex:1;max-width:none!important;min-width:0!important;gap:4px!important}
 html body[data-compass-area=finance] .app .finance-global-period select{min-height:48px!important;font-size:12px!important;padding:5px!important}
-html body[data-compass-area=finance] .app #globalPeriodMode{flex:0 1 98px;max-width:98px!important}
 html body[data-compass-area=finance] .app #globalMonth{flex:1;max-width:none!important;width:100%!important}
 html body[data-compass-area=finance] .app .page-head{margin:8px 0!important;gap:6px!important}
 html body[data-compass-area=finance] .app .content{padding-inline:12px!important}

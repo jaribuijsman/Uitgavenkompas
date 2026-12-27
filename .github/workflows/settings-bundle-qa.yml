@@ -6,6 +6,8 @@ on:
       - '.github/workflows/settings-bundle-qa.yml'
       - 'assets/memento-settings.css'
       - 'assets/memento-android-experience.css'
+      - 'assets/memento-quality.css'
+      - 'assets/memento-ui.css'
       - 'assets/memento-android-experience.js'
       - 'assets/memento-android-security.js'
       - 'assets/memento-finance-periods.css'
@@ -82,7 +84,7 @@ jobs:
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
             echo "fitness=true" >> "$GITHUB_OUTPUT"
           fi
-          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|assets/memento-android-experience\.css|assets/memento-ui\.css|tests/day-v3-browser\.cjs)$'
+          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|assets/memento-android-experience\.css|assets/memento-ui\.css|assets/memento-quality\.css|tests/day-v3-browser\.cjs)$'
           if git diff --name-only "$base" HEAD | grep -Eq "$day_files"; then
             echo "day=true" >> "$GITHUB_OUTPUT"
           else

@@ -36,3 +36,88 @@ test('navigation source is copied byte-for-byte into Android bundle',()=>{
  const relative='assets/memento-unified-nav.js';
  assert.deepEqual(fs.readFileSync(path.join(root,relative)),fs.readFileSync(path.join(root,'..',relative)));
 });
+
+// Specific formerly shadowed native declarations: later approved values remain the owners.
+// This is a targeted structural regression guard, not a generic CSS parser or visual approval.
+function assertSingleNativeOwner(css,checks,assert){
+ const rules=[...css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+ for(const [selector,property] of checks){
+  const matching=rules.filter(rule=>rule[1].split(',').map(s=>s.trim()).includes(selector));
+  const declarations=matching.flatMap(rule=>rule[2].split(';').map(s=>s.trim()).filter(s=>s.startsWith(property+':')));
+  assert.equal(declarations.length,1,selector+' / '+property+' must have one native declaration; found '+declarations.join(', '));
+ }
+}
+test('formerly shadowed Android layout declarations have one owner',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/memento-android-experience.css'),'utf8');
+ const checks=[
+   [
+     "html body #compassAreaBar",
+     "gap"
+   ],
+   [
+     "html body #compassAreaBar .life-area-switch button",
+     "min-height"
+   ],
+   [
+     "html body #compassAreaBar .life-area-switch button",
+     "padding"
+   ],
+   [
+     "html body #compassAreaBar .life-area-switch button",
+     "font-size"
+   ],
+   [
+     "html body #compassAreaBar .memento-life-brand img",
+     "max-width"
+   ],
+   [
+     "html body #compassAreaBar .memento-life-brand img",
+     "object-fit"
+   ],
+   [
+     "html body #mementoQuickNav button",
+     "min-height"
+   ],
+   [
+     "html body #lifeApp[data-life-view=today] .d4-head h1",
+     "font-size"
+   ],
+   [
+     "html body #lifeApp[data-life-view=today] .d4-day-controls",
+     "margin-bottom"
+   ],
+   [
+     "html body #lifeApp .memento-day-caption",
+     "margin-bottom"
+   ],
+   [
+     "html body #lifeApp[data-life-view=agenda] .memento-cal-grid",
+     "gap"
+   ],
+   [
+     "html body #mementoStart .ms-quote-summary",
+     "padding"
+   ],
+   [
+     "html body #lifeApp[data-life-view=wishes] .life-toolbar",
+     "gap"
+   ],
+   [
+     "html body #lifeApp[data-life-view=wishes] .life-toolbar",
+     "margin-block"
+   ],
+   [
+     "html body #lifeApp .dr-progress",
+     "height"
+   ],
+   [
+     "html body[data-compass-area=finance] .app #globalPeriodMode",
+     "flex"
+   ],
+   [
+     "html body[data-compass-area=finance] .app #globalPeriodMode",
+     "max-width"
+   ]
+ ];
+ assertSingleNativeOwner(css,checks,assert);
+});
