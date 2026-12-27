@@ -515,3 +515,21 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(tile('metric-view:mood')).toHaveAttribute('aria-pressed','true');
  expect(errors).toEqual([]);
 });
+
+test('dated account reconciliation preserves transactions, gaps and balance after reload',async({page},info)=>{
+ await boot(page);await go(page,'finance','accounts');
+ const before=await readFinance(page),button=page.locator('[data-account-reconcile=personal]');
+ await button.click();await expect(page.locator('#modalTitle')).toHaveText('Saldo afstemmen');
+ await page.locator('#alignDate').fill('2026-01-02');await page.locator('#alignActual').fill('125.50');await page.locator('#alignMissing').fill('2026-01-01');
+ await expect(page.locator('#alignDifference')).not.toHaveText('—');
+ await page.screenshot({path:info.outputPath('balance-align-dialog.png'),animations:'disabled'});
+ await page.locator('#cancelAlign').click();expect((await readFinance(page)).settings?.balanceAnchors).toEqual(before.settings?.balanceAnchors);
+ await button.click();await page.locator('#alignDate').fill('2026-01-02');await page.locator('#alignActual').fill('125.50');await page.locator('#alignMissing').fill('2026-01-01');await save(page,'balanceAlignForm');
+ await expect.poll(async()=> (await readFinance(page)).settings?.balanceAnchors?.[0]?.balance).toBe(125.5);
+ const after=await readFinance(page);expect(after.transactions||[]).toEqual(before.transactions||[]);expect(after.settings.balanceAnchors[0].missingFrom).toBe('2026-01-01');
+ await page.reload();await page.waitForFunction(()=>!!window.MementoNavigation&&!!window.MementoSyncNav);if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();await go(page,'finance','accounts');
+ await expect.poll(async()=> (await readFinance(page)).settings?.balanceAnchors?.[0]?.balance).toBe(125.5);
+ await expect(page.locator('#accountCards .account-card').first()).toContainText('125,50');
+ await page.screenshot({path:info.outputPath('balance-align-saved.png'),animations:'disabled'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)).toBe(false);
+});

@@ -15,5 +15,28 @@ function range({mode='salary',key,payday=25,dates=[],today}){
  return {mode,key,start,end,endExclusive,observedEnd,isCurrent:start<=today&&today<endExclusive,startConfirmed:mode==='month'||confirmed.has(key),endConfirmed:mode==='month'||confirmed.has(next),status:mode==='month'||confirmed.has(key)&&confirmed.has(next)?'confirmed':'provisional'};
 }
 function currentSalaryKey({payday=25,dates=[],today}){const k=today.slice(0,7);return today<range({mode:'salary',key:k,payday,dates,today}).start?monthShift(k,-1):k}
-return {valid,shift,monthShift,range,currentSalaryKey};
+function anchors(state,id){return (state.settings?.balanceAnchors||[]).filter(a=>a.account===id).sort((a,b)=>a.date.localeCompare(b.date));}
+function balanceAt(state,id,before=null){
+ const latest=anchors(state,id).filter(a=>before===null||a.date<before).at(-1);
+ let value=latest?latest.balance:Number(state.settings?.accountOpening?.[id]??(id==='personal'?state.settings?.startBalance:0))||0;
+ for(const t of state.transactions||[]){
+  if(latest&&t.date<latest.date||before!==null&&t.date>=before)continue;
+  const amount=Math.abs(Number(t.amount)||0);
+  if(t.type==='transfer'){if(t.account===id)value+=id==='creditcard'?amount:-amount;if(t.transferToAccount===id)value+=id==='creditcard'?-amount:amount;continue;}
+  if((t.account||'personal')!==id)continue;
+  if(id==='creditcard'){if(t.type==='expense')value+=amount;else if(t.type==='refund'||t.type==='income')value-=amount;}
+  else{if(t.type==='income'||t.type==='refund')value+=amount;else if(t.type==='expense')value-=amount;}
+ }
+ return Math.round(value*100)/100;
+}
+function missing(state,from,to,ids=['personal','joint','creditcard']){
+ return !!from&&!!to&&(state.settings?.balanceAnchors||[]).some(a=>ids.includes(a.account)&&a.missingFrom&&a.missingFrom<=to&&a.date>from);
+}
+function upsertAnchor(state,{account,date,balance,missingFrom=null},today){
+ if(!['personal','joint','creditcard'].includes(account)||!valid(date)||date>today||typeof balance!=='number'||!Number.isSafeInteger(Math.round(balance*100))||Math.abs(balance*100-Math.round(balance*100))>0.00001||missingFrom!==null&&(!valid(missingFrom)||missingFrom>=date))throw Error('Kies een geldige peildatum, bedrag en eventuele ontbrekende periode.');
+ const existing=state.settings?.balanceAnchors||[];
+ const entry={account,date,balance,previousBalance:balanceAt(state,account,date),missingFrom};
+ return [...existing.filter(a=>a.account!==account||a.date!==date),entry].sort((a,b)=>a.date.localeCompare(b.date)||a.account.localeCompare(b.account));
+}
+return {valid,shift,monthShift,range,currentSalaryKey,anchors,balanceAt,missing,upsertAnchor};
 });

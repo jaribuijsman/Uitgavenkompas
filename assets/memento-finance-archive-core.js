@@ -17,12 +17,12 @@ function report(state,{period,scope='personalBundle',budget={categories:{},total
  const categories=Object.entries(cats).map(([category,v])=>({category,netExpenses:v/100})).sort((a,b)=>b.netExpenses-a.netExpenses||a.category.localeCompare(b.category));
  const subcategories=Object.entries(subs).map(([k,v])=>({category:JSON.parse(k)[0],subcategory:JSON.parse(k)[1],netExpenses:v/100})).sort((a,b)=>b.netExpenses-a.netExpenses);
  const total=Number(budget.total)||0,categoryBudgets=Object.entries(budget.categories||{}).map(([category,limit])=>({category,limit,actual:(cats[category]||0)/100,remaining:(Math.round(limit*100)-(cats[category]||0))/100}));
- const basis={period:{...clone(period),incomplete:period.observedEnd!==period.end,provisional:period.status!=='confirmed'},scope,accounts:[...ids],transactions:txs,budget:clone(budget)};
+ const basis={period:{...clone(period),incomplete:!!period.dataGap||period.observedEnd!==period.end,provisional:period.status!=='confirmed'},scope,accounts:[...ids],transactions:txs,budget:clone(budget)};
  return {format:'memento-period-analysis',schemaVersion:1,currency:'EUR',...basis,analysis:{count:txs.length,income:income/100,netExpenses:expense/100,result:(income-expense)/100,netCashFlow:(income-expense+transferIn-transferOut)/100,categories,subcategories,budget:{total,remaining:total?(Math.round(total*100)-expense)/100:null,categories:categoryBudgets},transfers:{incoming:transferIn/100,outgoing:transferOut/100,internal:internal/100},previous},signature:canonical(basis),rules:{period:'Start inclusief; volgend salaris exclusief. Alleen transacties t/m observedEnd.',result:'Inkomsten minus netto uitgaven; geen banksaldo.',refunds:'Negatieve uitgaven.',transfers:'Apart; interne overboekingen en creditcardaflossingen niet opnieuw als uitgave.',privacy:'Volledige transacties inclusief eventuele notities; deel het bestand zelf.'}};
 }
 function key(period,scope){return [period.mode,period.key,scope].join(':');}
 function latest(state,period,scope){return (state.periodClosures?.[key(period,scope)]||[]).at(-1)||null;}
-function closable(period,today){return period.status==='confirmed'&&period.end<today&&!!period.observedEnd;}
+function closable(period,today){return !period.dataGap&&period.status==='confirmed'&&period.end<today&&!!period.observedEnd;}
 function append(state,data,{today,id,closedAt}){if(!closable(data.period,today))throw Error('Alleen een afgelopen periode met bevestigde grenzen kan worden afgesloten.');const k=key(data.period,data.scope),records=state.periodClosures?.[k]||[],record={id,version:records.length+1,closedAt,report:clone(data)};return {...(state.periodClosures||{}),[k]:[...records,record]};}
 return {report,key,latest,closable,append,canonical,scopes};
 });

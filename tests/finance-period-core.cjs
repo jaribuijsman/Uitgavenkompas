@@ -25,3 +25,23 @@ assert(presentation.periodContext({...context,view:'transactions',extra:[],query
 console.log('PASS pure Finance period labels: scope, calendar/salary/custom ranges, exact filters/search text and immutable input');
 
 require('./finance-archive-core.cjs');
+
+{
+ const s={settings:{accountOpening:{personal:100,joint:50,creditcard:0}},transactions:[
+ {date:'2026-10-10',account:'personal',type:'expense',amount:20},
+ {date:'2026-10-25',account:'personal',type:'income',amount:300},
+ {date:'2026-10-26',account:'personal',type:'transfer',transferToAccount:'joint',amount:40},
+ {date:'2026-10-27',account:'creditcard',type:'expense',amount:10}]};
+ const before=JSON.stringify(s.transactions);assert.equal(p.balanceAt(s,'personal','2026-10-25'),80);
+ s.settings.balanceAnchors=p.upsertAnchor(s,{account:'personal',date:'2026-10-25',balance:60,missingFrom:'2026-10-11'},'2026-11-01');
+ assert.equal(p.balanceAt(s,'personal'),320);assert.equal(p.balanceAt(s,'joint'),90);assert.equal(p.balanceAt(s,'creditcard'),10);assert.equal(JSON.stringify(s.transactions),before);
+ assert.equal(p.missing(s,'2026-10-11','2026-10-24',['personal']),true);assert.equal(p.missing(s,'2026-10-25','2026-11-01',['personal']),false);assert.equal(p.missing(s,'2026-10-11','2026-10-24',['joint']),false);
+ s.transactions.push({date:'2026-10-15',account:'personal',type:'expense',amount:13});assert.equal(p.balanceAt(s,'personal'),320);
+ s.settings.balanceAnchors=p.upsertAnchor(s,{account:'personal',date:'2026-10-25',balance:65},'2026-11-01');assert.equal(s.settings.balanceAnchors.length,1);assert.equal(p.balanceAt(s,'personal'),325);
+ s.settings.balanceAnchors=p.upsertAnchor(s,{account:'personal',date:'2026-10-27',balance:-5},'2026-11-01');assert.equal(p.balanceAt(s,'personal'),-5);assert.equal(p.balanceAt(s,'personal','2026-10-27'),325);
+ s.settings.balanceAnchors=p.upsertAnchor(s,{account:'creditcard',date:'2026-10-27',balance:25},'2026-11-01');assert.equal(p.balanceAt(s,'creditcard'),35);
+ assert.throws(()=>p.upsertAnchor(s,{account:'personal',date:'2026-11-02',balance:1},'2026-11-01'));
+ assert.throws(()=>p.upsertAnchor(s,{account:'personal',date:'2026-10-25',balance:1,missingFrom:'2026-10-25'},'2026-11-01'));
+ assert.throws(()=>p.upsertAnchor(s,{account:'personal',date:'2026-10-25',balance:1.123},'2026-11-01'));
+ console.log('PASS dated balances, late history, salary on cutover, transfers, creditcard, missing scope and invalid input');
+}

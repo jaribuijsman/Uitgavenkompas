@@ -1,9 +1,9 @@
 {
   "name": "memento-android",
-  "version": "0.7.9",
+  "version": "0.7.10",
   "private": true,
   "scripts": {
-    "test:migration": "node --test tests/android-backup-encryption.test.cjs tests/android-storage-recovery.test.cjs tests/android-reminder-planner.test.cjs tests/android-integration-core.test.cjs tests/android-widget-resources.test.cjs tests/android-forest.test.cjs tests/android-signature-sounds.test.cjs tests/android-reflection.test.cjs tests/android-health-ritual.test.cjs",
+    "test:migration": "node --test tests/android-backup-encryption.test.cjs tests/android-storage-recovery.test.cjs tests/android-reminder-planner.test.cjs tests/android-integration-core.test.cjs tests/android-widget-resources.test.cjs tests/android-forest.test.cjs tests/android-signature-sounds.test.cjs tests/android-reflection.test.cjs tests/android-health-ritual.test.cjs && node tests/finance-period-core.cjs && node tests/finance-validation.cjs",
     "build:web": "node scripts/prepare-android-web.cjs",
     "android:sync": "npm run build:web && cap sync android"
   },

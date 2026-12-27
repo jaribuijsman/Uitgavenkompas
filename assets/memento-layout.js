@@ -46,7 +46,7 @@
     card.classList.add('ml-account-row');const accountId=$('[data-account-actual]',card)?.dataset.accountActual;
     const rest=all(':scope>*',card).filter(e=>!e.matches('.card-head,.balance-number,[data-account-transactions]'));
     const d=fold(rest,$('.card-title',card)?.textContent+' · instellingen','account-settings');if(d){let manage=$('#mlAccountSettings');if(!manage){manage=document.createElement('section');manage.id='mlAccountSettings';accounts.append(manage);}const id=$('[data-account-actual]',card)?.dataset.accountActual;for(const old of all('[data-ml-account]',manage))if(old.dataset.mlAccount===id)old.remove();d.dataset.mlAccount=id||'';manage.append(d);}
-    const actual=$('[data-account-actual]',card),b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.dataset.accountCheck=accountId||'';b.textContent='Saldo controleren';card.append(b);
+    const actual=$('[data-account-actual]',card),b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.dataset.accountCheck=accountId||'';b.textContent='Saldo afstemmen';b.dataset.accountReconcile=accountId||'';delete b.dataset.accountCheck;card.append(b);
    });
    fold([$('#accountReconciliation')?.closest('.card')],'Verschillen en controles','account-reconciliation');
   }
