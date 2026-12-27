@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
    if(width===393){
     await shot('settings-home');
     for(const id of ['appearance','backup','privacy','trash']){
-     await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);
+     await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);if(id==='appearance'){const positions=await page.locator('#mementoSettingsLife [data-ms-theme]').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)));assert.equal(new Set(positions).size,1,'theme choices must share one row');}
      await page.locator('#mementoSettingsLife [data-ms-page="'+id+'"] [data-ms-back]').click();
     }
    }
@@ -93,7 +93,7 @@ const server=http.createServer((req,res)=>{
     await shot('personal');
     await page.locator('#mementoSettingsFinance [data-ms-page=personal] [data-ms-back]').click();
     for(const id of ['finance','salary']){
-     await page.locator('#mementoSettingsFinance [data-ms-target="'+id+'"]').click();await shot(id);
+     await page.locator('#mementoSettingsFinance [data-ms-target="'+id+'"]').click();await page.waitForTimeout(100);await shot(id);assert(await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] h2').evaluate(el=>el.getBoundingClientRect().top>=0),'settings heading must be visible');
      await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] [data-ms-back]').click();
     }
    }

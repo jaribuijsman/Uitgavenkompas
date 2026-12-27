@@ -29,3 +29,5 @@ PIN-stappen via bestaande native change API; switches; periodepijlen en swipe, e
 - CSV-import/export verplaatst naar Transacties; categorie-invoer sluit na opslaan; dagwissel ook tijdens geopend scherm; backupdatum expliciet als klaargezette export. Assistent-browsertest aangepast aan daadwerkelijke nieuwe routes en toestemming.
 
 - Run 52063001571: opslag/migratie en assistent-core groen; browser stopte vóór instellingen op verouderde menurasterselector (instellingen staat in #mementoMenuSettings). Correctie test gebruikt echte knop, bewaart 393px schermen en behoudt toestemmings-/restoreasserties. Lokale Chromium-navigatie werd door containerbeleid geblokkeerd; browsercontrole via GitHub runner.
+
+- Run 52063230482 geslaagd. Werkelijke 393px schermen geïnspecteerd: drie themakeuzes stonden op twee rijen door oudere superdark-CSS; keuzetegels assistent liepen tegen de selectie-indicator; periodepagina kon met verborgen titel openen. Gerichte reparatie en geometrieasserties toegevoegd. Native PIN/haptiek niet bewezen met browserbeelden.

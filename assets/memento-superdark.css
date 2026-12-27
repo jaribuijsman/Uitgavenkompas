@@ -368,22 +368,6 @@ html[data-memento-theme="superdark"] .ms-row:active {background:#1e3325!importan
 html[data-memento-theme="superdark"] :is(.ms-theme-picker,.ms-info,.ms-list) {
   border-color:#3b5542;
 }
-.ms-theme-choice[data-ms-theme="superdark"] {
-  grid-column:1/-1;
-  display:grid;
-  grid-template-columns:minmax(0,40%) minmax(0,1fr);
-  grid-template-rows:auto auto;
-  align-items:center;
-  gap:5px 12px;
-  min-height:106px;
-}
-.ms-theme-choice[data-ms-theme="superdark"] .ms-theme-sample {
-  grid-row:1/3;
-  grid-column:1;
-  height:81px;
-}
-.ms-theme-choice[data-ms-theme="superdark"] strong {grid-column:2;align-self:end}
-.ms-theme-choice[data-ms-theme="superdark"] small {grid-column:2;align-self:start}
 .ms-theme-sample-superdark {
   background:
     radial-gradient(ellipse at 70% 18%,#d6c28970 0 2%,transparent 7%),
@@ -397,9 +381,6 @@ html[data-memento-theme="superdark"] :is(.ms-theme-picker,.ms-info,.ms-list) {
 html[data-memento-theme="superdark"] .ms-theme-choice[data-ms-theme="superdark"][aria-pressed="true"] {
   border-color:#dbc990!important;
   outline-color:#dbc990;
-}
-@media(max-width:360px) {
-  .ms-theme-choice[data-ms-theme="superdark"] {gap:5px 8px;grid-template-columns:minmax(0,38%) minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce) {
   html[data-memento-theme="superdark"] #pinLock .pin-forest-bg::after {opacity:.45}

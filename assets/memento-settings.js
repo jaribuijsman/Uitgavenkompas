@@ -98,8 +98,7 @@
   if(id){$('.ms-page[data-ms-page="'+id+'"] .ms-page-body',shell)?.dispatchEvent(new Event('ms-open'));$('.ms-page[data-ms-page="'+id+'"] h2',shell)?.focus({preventScroll:true});}
   else $('.ms-heading h1',shell)?.setAttribute('tabindex','-1');
   if(!id)$('.ms-heading h1',shell)?.focus({preventScroll:true});
-  const container=shell.closest('.life-main,.content')||document.scrollingElement;
-  container?.scrollTo?.({top:0,behavior:'instant'});
+  const resetScroll=()=>{for(let node=shell;node;node=node.parentElement){if(node.scrollTop)node.scrollTop=0;}window.scrollTo(0,0);};resetScroll();requestAnimationFrame(resetScroll);
  }
  function navigate(target){
   const [area,id]=target.split(':');

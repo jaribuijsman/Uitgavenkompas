@@ -87,3 +87,6 @@ body[data-compass-area=finance]:has(#view-settings.active) .main>.topbar{display
 /* Respect conditional settings controls even when older layout styles set display. */
 .ms-shell [hidden],#addCategoryForm[hidden]{display:none!important}
 .tx-csv-tools{margin:0 0 12px}.tx-csv-tools .ms-advanced{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Keep the three theme previews on one row and reserve room for the label. */
+.ms-shell .ms-theme-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.ms-shell .ms-theme-choice{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;gap:6px}.ms-shell .ms-theme-choice strong{white-space:normal;overflow-wrap:anywhere;text-align:center}.ms-shell .ms-category summary>span:nth-child(2),.ms-shell .ms-inline summary>span:first-child{flex:1 1 0;min-width:0}.ms-shell .ms-category summary>i,.ms-shell .ms-inline summary>i{margin-left:auto;flex:none}.ms-shell .ms-inline summary>strong{margin-left:auto}.ms-shell .ms-detail-head h2{color:#dfc58c!important}
