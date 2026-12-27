@@ -1,11 +1,19 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), http = require("node:http"), assert = require("node:assert/strict"), { chromium } = require("playwright");
+const portalMode = process.argv.includes("--portal");
 const root = path.resolve(process.env.MEMENTO_VISUAL_ROOT || path.join(__dirname, "..")), width = Number(process.env.MEMENTO_VISUAL_WIDTH || 393), phase = process.env.MEMENTO_VISUAL_PHASE || "after";
 const out = path.resolve(process.env.MEMENTO_VISUAL_OUT || "/tmp/memento-visual", phase, String(width)); fs.mkdirSync(out, { recursive: true });
 const data = JSON.parse(fs.readFileSync(process.env.MEMENTO_VISUAL_FIXTURE, "utf8")), diagnostics = [], checks = [], errors = [];
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   if (pathname === "/__seed__") { res.setHeader("Content-Type", "text/html"); res.end("<!doctype html><title>Isolated visual fixture</title>"); return; }
+  // Serve only the frozen comparison reference from the checkout. Never
+  // copy reference/test assets into the application bundle.
+  if (portalMode && pathname === "/docs/design-review/headquarters-approved-20261103.html") {
+    res.setHeader("Content-Type","text/html");
+    res.end(fs.readFileSync(path.resolve(__dirname,"..","docs/design-review/headquarters-approved-20261103.html")));
+    return;
+  }
   const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
   res.setHeader("Content-Type", ({ ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" })[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
@@ -56,7 +64,13 @@ async function shot(page, name, log = true) {
     await page.waitForFunction(() => window.MementoStorageGuard?.writable);
     if (pinDisabled) await shot(page, "direct-open", width === 393);
     checks.push((pinDisabled ? "Direct app opening" : "PIN unlocked") + "; fixture writer owns Web Lock");
-    await require('./helpers/knowledge-v2-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
+    if (portalMode) {
+      if (path.basename(root)==="www") assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require("../package.json").version,"generated Android bundle");
+      assert.equal(await page.evaluate(()=>typeof window.MementoKnowledgePortal?.mount),"function","current portal renderer must be available");
+      await require('./helpers/knowledge-portal-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
+    } else {
+      await require('./helpers/knowledge-v2-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
+    }
     for(const d of diagnostics)assert(d.scrollWidth<=width+1,"Horizontal overflow: "+d.name);
     const sheets = await page.evaluate(() => [...document.styleSheets].map(sheet => { let rules = []; try { rules = [...sheet.cssRules].map(r => r.cssText); } catch {} return { id: sheet.ownerNode?.id || "", href: sheet.href, rules }; }));
     fs.writeFileSync(path.join(out, "cssom.json"), JSON.stringify(sheets));

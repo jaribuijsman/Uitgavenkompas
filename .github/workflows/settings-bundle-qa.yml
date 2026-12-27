@@ -17,6 +17,9 @@ on:
       - 'assets/memento-knowledge.js'
       - 'assets/memento-fitness.js'
       - 'tests/fitness-browser.cjs'
+      - 'tests/knowledge-v2-browser.cjs'
+      - 'tests/helpers/knowledge-portal-browser-checks.cjs'
+      - 'assets/memento-knowledge-portal.js'
       - 'assets/memento-layout.js'
       - 'assets/memento-glass.js'
       - 'assets/memento-finance-periods.js'
@@ -43,6 +46,15 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
+          # Exact candidate: finance/health, settings, navigation and core passed
+          # in 52073587009; only knowledge and fitness remain. Changes are QA-only.
+          if [ "$(git rev-parse HEAD^)" = "9cd856d714121c59453d618babed0e20882a2048" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude)AGENTS.md' ':(exclude)tests/knowledge-v2-browser.cjs'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+            echo "knowledge=true" >> "$GITHUB_OUTPUT"
+            echo "fitness=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing completed checks from 52073587009 on identical application source."
+            exit 0
+          fi
           # Reuse only the exact application candidate whose prior checks passed.
           if [ "$(git rev-parse HEAD^)" = "cb0e84b9282bee6fe8b51decd621537a77660a11" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
             echo "reuse=true" >> "$GITHUB_OUTPUT"
@@ -60,6 +72,12 @@ jobs:
             echo "domains=true" >> "$GITHUB_OUTPUT"
           else
             echo "domains=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.js|tests/knowledge-v2-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
+            echo "knowledge=true" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
+            echo "fitness=true" >> "$GITHUB_OUTPUT"
           fi
           # A shared Glass change normally needs day coverage. This exact parent
           # already has an unresolved day geometry mismatch; this patch only
@@ -95,6 +113,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-memento-chromium-1.58.2
       - name: Browser dependencies
+        id: dependencies
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2
           npx playwright install --with-deps chromium
@@ -113,21 +132,27 @@ jobs:
           selection='mobile navigation and visual smoke audit$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
-      - name: Bundled finance, health and knowledge journeys on Android
+      - name: Bundled finance and health journeys on Android
         if: steps.scope.outputs.domains == 'true'
         run: |
           selection='(transaction creation and exact amount survive reload|dated account reconciliation preserves transactions, gaps and balance after reload|Meditation card opens, recovers from temporary storage busy and keeps safety guards|Health Connect and first meditation preserve the existing journal)$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Current Knowledge portal and approved geometry (Android bundle)
+        if: "!cancelled() && steps.scope.outputs.knowledge == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          node --check tests/knowledge-v2-browser.cjs
+          node --check tests/helpers/knowledge-portal-browser-checks.cjs
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
           node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
-          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs
+          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs --portal
       - name: Existing fitness storage and rest timer journey (web source)
-        if: steps.scope.outputs.domains == 'true'
+        if: "!cancelled() && steps.scope.outputs.fitness == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
           node tests/fitness-regression.cjs
           SCREENSHOT_DIR=domain-qa/fitness node tests/fitness-browser.cjs
       - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.domains == 'true'
+        if: "always() && (steps.scope.outputs.domains == 'true' || steps.scope.outputs.knowledge == 'true' || steps.scope.outputs.fitness == 'true')"
         with:
           name: bundled-domain-qa
           path: domain-qa/
