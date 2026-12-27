@@ -77,7 +77,8 @@ function entries(record,proof){
    if(!required.has(label))continue;
    if(!['GESLAAGD','ONGEWIJZIGD'].includes(row?.status)){missing.push(label);continue;}
    if(!nonempty(row.reviewer)||!nonempty(row.reviewedAt)||!Number.isFinite(Date.parse(row.reviewedAt)))throw Error('Missing traceable review: '+label);
-   if(row.viewport?.width!==393||![852,430].includes(row.viewport?.height)||(state==='short-editor'&&row.viewport.height!==430))throw Error('Wrong reviewed viewport: '+label);
+   const reviewHeights=(scope==='life:backup'||scope==='finance:settings')?[800,852,430]:[852,430];
+   if(row.viewport?.width!==393||!reviewHeights.includes(row.viewport?.height)||(state==='short-editor'&&row.viewport.height!==430))throw Error('Wrong reviewed viewport: '+label);
    candidate(row.candidate,label);shot(row.evidence,label);
    if(row.status==='GESLAAGD'){
     if(!nonempty(row.approval))throw Error('Missing traceable approval: '+label);

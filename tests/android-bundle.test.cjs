@@ -213,6 +213,14 @@ test('Android design publication gate is proportional and fails closed on materi
  assert.throws(()=>gate.verify(record,proof),/NIET GEVERIFIEERD: 1 /);
  record.scopes['life:notes'].portal=row;
  assert.deepEqual(gate.verify(record,proof),{accepted:1,equivalent:0,unaffected:gate.labels.length-1});
+ const settingsRecord=gate.template(),settingsLabel='finance:settings/salary';
+ settingsRecord.scopes['finance:settings'].salary={...row,viewport:{width:393,height:800}};
+ const settingsProof={...proof,runtime:(l,s)=>l===settingsLabel&&s===base?'old':'same'};
+ assert.equal(gate.verify(settingsRecord,settingsProof).accepted,1);
+ settingsRecord.scopes['finance:settings'].salary.viewport.height=799;
+ assert.throws(()=>gate.verify(settingsRecord,settingsProof),/Wrong reviewed viewport/);
+ const wrongDomain=structuredClone(record);wrongDomain.scopes['life:notes'].portal.viewport.height=800;
+ assert.throws(()=>gate.verify(wrongDomain,proof),/Wrong reviewed viewport/);
  assert.deepEqual(gate.verify(gate.template(),{...proof,runtime:()=> 'same'}),{accepted:0,equivalent:0,unaffected:gate.labels.length});
  for(const changed of [{runtime:(l,s)=>l===label?(s==='HEAD'?'changed':s===base?'old':'same'):'same'},{conditions:(l,s)=>s==='HEAD'?'changed':'fixture-v1'},{sourceDigest:()=> 'f'.repeat(64)},{qaFor:()=>false},{runFor:id=>({...proof.runFor(id),conclusion:'failure'})},{runFor:id=>({...proof.runFor(id),head_sha:base})},{referenceHashes:()=>({current:'f'.repeat(64),reviewed:reference})},{screenshotHash:()=>null}]){
   assert.throws(()=>gate.verify(record,{...proof,...changed}));
