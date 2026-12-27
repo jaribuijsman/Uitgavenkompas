@@ -74,7 +74,7 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  assert.equal(await readable.evaluate(e=>e.classList.contains('mg-cooking')),false);
  await page.locator('[data-mg-recipe-scale]').selectOption('2');
  assert.equal(await cooking.count(),1);
- assert((await page.locator('.mg-recipe-check').first().innerText()).includes('1200'));
+ assert.equal((await page.locator('.mg-recipe-check').first().innerText()).trim(),'Aardappels · 1.200 g','Double the original 600 g with Dutch number formatting');
  await page.locator('[data-mg-recipe-scale]').selectOption('1');
  assert.deepEqual((await read()).notes,beforeDetails.notes,'Reading notes and cooking mode do not alter saved notes');
  assert.deepEqual((await read()).groceries,beforeDetails.groceries,'No grocery writes before explicit confirmation');
