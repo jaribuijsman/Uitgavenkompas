@@ -38,14 +38,15 @@
  const fav={life:['today','tasks','agenda','quality'],finance:['dashboard','transactions','analysis','budgets']};
  const rendered=new WeakMap();
  let lastFocus=null,lastRoute=null;
- function writeMarkup(el,markup){
+ function writeMarkup(el,key,makeMarkup){
   if(!el)return;
-  const previous=rendered.get(el);
-  // A replaced node has no cache entry. Retain the identity and focus of
-  // unchanged controls; do not generate child-list mutations on each sync.
-  if(previous?.markup===markup&&el.firstChild===previous.first&&el.lastChild===previous.last)return;
-  el.innerHTML=markup;
-  rendered.set(el,{markup,first:el.firstChild,last:el.lastChild});
+  const previous=rendered.get(el),provider=window.MementoIllustratedIcons;
+  // Illustrative SVGs allocate unique gradient IDs on each call. Compare
+  // semantic inputs before generating markup, never the serialized SVG.
+  // Cache per destination node; sharing SVG strings would duplicate IDs.
+  if(previous?.key===key&&previous.provider===provider&&el.firstChild===previous.first&&el.lastChild===previous.last)return;
+  el.innerHTML=makeMarkup();
+  rendered.set(el,{key,provider,first:el.firstChild,last:el.lastChild});
  }
  function writeAttribute(el,name,value){if(el.getAttribute(name)!==value)el.setAttribute(name,value);}
  function writeText(el,value){if(el.textContent!==value)el.textContent=value;}
@@ -57,21 +58,20 @@
  const icon=name=>window.MementoIllustratedIcons?.svg(name)||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';
  function sync(){
   const a=area(),v=active(a),items=sets[a];
-  for(const [key,,symbol]of life){const span=document.querySelector('#lifeNavigation [data-life-view="'+key+'"] .life-nav-icon');if(span)writeMarkup(span,icon(symbol))}
-  for(const [key,,symbol]of finance){const span=document.querySelector('#sideNav [data-view="'+key+'"] .ico');if(span)writeMarkup(span,icon(symbol))}
-  const markup=fav[a].map(id=>{
+  for(const [key,,symbol]of life){const span=document.querySelector('#lifeNavigation [data-life-view="'+key+'"] .life-nav-icon');if(span)writeMarkup(span,symbol,()=>icon(symbol))}
+  for(const [key,,symbol]of finance){const span=document.querySelector('#sideNav [data-view="'+key+'"] .ico');if(span)writeMarkup(span,symbol,()=>icon(symbol))}
+  writeMarkup(quick,a+':'+v,()=>fav[a].map(id=>{
    const item=items.find(x=>x[0]===id);const current=id===v;
    return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(current?' aria-current="page"':'')+'>'+icon(item[2])+'<span>'+item[1]+'</span></button>';
-  }).join('')+'<button type="button" data-memento-menu="open" data-current-section="'+String(!fav[a].includes(v))+'" aria-label="Alle onderdelen'+(!fav[a].includes(v)?' · huidig: '+(items.find(x=>x[0]===v)?.[1]||''):'')+'" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>';
-  writeMarkup(quick,markup);
+  }).join('')+'<button type="button" data-memento-menu="open" data-current-section="'+String(!fav[a].includes(v))+'" aria-label="Alle onderdelen'+(!fav[a].includes(v)?' · huidig: '+(items.find(x=>x[0]===v)?.[1]||''):'')+'" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>');
   if(!layer.hidden)paintMenu();
   const route=a+':'+v;
   if(route!==lastRoute){lastRoute=route;window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));}
  }
  function paintMenu(){const a=area(),v=active(a);writeText(document.getElementById('mementoMenuTitle'),androidBundle?(a==='life'?'Meer · Leven':'Meer · Financiën'):(a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen'));
-  const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){writeAttribute(settingsButton,'data-memento-dest',a+':'+(a==='life'?'backup':'settings'));writeMarkup(settingsButton,icon('settings'));}
+  const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){writeAttribute(settingsButton,'data-memento-dest',a+':'+(a==='life'?'backup':'settings'));writeMarkup(settingsButton,'settings',()=>icon('settings'));}
   layer.querySelectorAll('[data-memento-switch]').forEach(b=>writeAttribute(b,'aria-pressed',String(b.dataset.mementoSwitch===a)));
-  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join(''));
+  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,a+':'+v,()=>groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join(''));
  }
  function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');const focus=lastFocus?.isConnected?lastFocus:quick.querySelector('[data-memento-menu="open"]');focus?.focus?.();lastFocus=null}
  function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}

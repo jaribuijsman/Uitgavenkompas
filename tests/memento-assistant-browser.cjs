@@ -63,6 +63,9 @@ const server=http.createServer((req,res)=>{
     const writes=observer.takeRecords().length;observer.disconnect();
     return {writes,identity:button===document.querySelector('#mementoMenuGrid [data-memento-dest="life:tasks"]'),focused:document.activeElement===button};
    });assert.deepEqual(menuIdle,{writes:0,identity:true,focused:true});
+   const gradients=await page.evaluate(()=>[...document.querySelectorAll('#mementoQuickNav svg defs [id],#mementoMenuLayer svg defs [id],#lifeNavigation svg defs [id],#sideNav svg defs [id]')].map(el=>el.id));
+   assert(gradients.length>0,'illustrative SVG gradient regression must exercise real icons');
+   assert.equal(new Set(gradients).size,gradients.length,'navigation SVG IDs must remain unique across rendered instances');
    await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
    const diagnostic=await page.evaluate(()=>({
     area:document.body.dataset.compassArea,
