@@ -31,3 +31,5 @@ PIN-stappen via bestaande native change API; switches; periodepijlen en swipe, e
 - Run 52063001571: opslag/migratie en assistent-core groen; browser stopte vóór instellingen op verouderde menurasterselector (instellingen staat in #mementoMenuSettings). Correctie test gebruikt echte knop, bewaart 393px schermen en behoudt toestemmings-/restoreasserties. Lokale Chromium-navigatie werd door containerbeleid geblokkeerd; browsercontrole via GitHub runner.
 
 - Run 52063230482 geslaagd. Werkelijke 393px schermen geïnspecteerd: drie themakeuzes stonden op twee rijen door oudere superdark-CSS; keuzetegels assistent liepen tegen de selectie-indicator; periodepagina kon met verborgen titel openen. Gerichte reparatie en geometrieasserties toegevoegd. Native PIN/haptiek niet bewezen met browserbeelden.
+
+- Run 52063529637: gerichte mobiele test en geometrieasserties groen; 393px schermbeelden daadwerkelijk opgehaald en bekeken, geconstateerde drie afwijkingen hersteld. Publicatie door Jari expliciet opgedragen. Reguliere Android releasecontrole inclusief migratie, browser en native QA blijft verplicht. Fysiek toestel niet gecontroleerd.
