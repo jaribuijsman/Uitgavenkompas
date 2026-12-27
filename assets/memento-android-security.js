@@ -1,5 +1,8 @@
 (()=>{'use strict';
 if(!window.Capacitor?.isNativePlatform?.()||window.Capacitor.getPlatform()!=='android')return;
+// One subscription per module; detached screens are not retained by window.
+const refreshers=new WeakMap();
+window.addEventListener('memento-pin-status',()=>document.querySelectorAll('[data-android-security]').forEach(section=>refreshers.get(section)?.()));
 function mount(){
 document.querySelectorAll('.ms-page[data-ms-page="privacy"] .ms-page-body').forEach(body=>{
 if(body.querySelector('[data-android-security]'))return;
@@ -32,7 +35,7 @@ edit.onclick=()=>{
 lock.onclick=()=>api()?.lock();
 select.onchange=()=>{try{if(!api()?.set(select.value))throw Error('Stel eerst een pincode in.');status.textContent='Instelling opgeslagen.';refresh();select.closest('details').open=false}catch(e){status.textContent=e.message;refresh()}};
 refresh();
-window.addEventListener('memento-pin-status',()=>{if(section.isConnected)refresh()});
+refreshers.set(section,refresh);
 const privacy=document.createElement('section');privacy.className='ms-content-panel ms-screen-privacy';
 privacy.innerHTML='<div class="ms-section-label">SCHERMPRIVACY</div><label class="ms-switch-row"><span>Screenshots toestaan</span><input type="checkbox" role="switch" data-screens disabled></label><label class="ms-switch-row"><span>Recente apps afschermen</span><input type="checkbox" role="switch" data-recents disabled></label><p data-privacy-status role="status">Instellingen laden…</p><details class="ms-inline"><summary>Over schermprivacy</summary><small>Bij geblokkeerde screenshots worden ook recente app-voorbeelden afgeschermd. Afzonderlijke afscherming vereist Android 13 of hoger. De pincode versleutelt lokale gegevens niet.</small></details>';
 const screens=privacy.querySelector('[data-screens]'),recents=privacy.querySelector('[data-recents]'),msg=privacy.querySelector('[data-privacy-status]');

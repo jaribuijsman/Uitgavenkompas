@@ -123,14 +123,12 @@
   const app=$('#lifeApp'),host=$('#lifeContent');
   if(!app||app.dataset.lifeView!=='backup'||!host||host.querySelector(':scope > .ms-shell')||!$('#mementoAssistant',host)||!$('[data-ms-backup-view]',host))return;
   const {shell,body}=create('life',host);
-  const panel=id=>$('#'+id,host)?.closest('.life-panel');
   move($('[data-ms-backup-view]',host),body('backup'));
   bindBackup(body('backup'));
   move($('#mementoAssistant',host),body('assistant'));
-  move($('[data-memento-pin-lock-now]',host)?.closest('.life-panel'),body('privacy'));
-  move(panel('lifeStorageStatus'),body('privacy'));
-  move(panel('lifeOpenPurgeTrash'),body('trash'));
-  enhancePrivacy(body('privacy'));
+  host.querySelectorAll('[data-ms-privacy-part]').forEach(node=>move(node,body('privacy')));
+  host.querySelectorAll('[data-ms-trash-part]').forEach(node=>move(node,body('trash')));
+  bindPrivacy(body('privacy'));
   mountTrash(body('trash'));
   if(selected.life)openPage(shell,selected.life);
  }
@@ -146,7 +144,7 @@
   const cards=[
    $('#settingsForm')?.closest('.settings-card'),
    $('#exportBackup')?.closest('.settings-card'),
-   $('#categorySettingsList')?.closest('.settings-card'),
+   $('[data-ms-category-view]',host),
    $('#clearAllData')?.closest('.settings-card'),
    $('#view-settings [data-memento-pin-lock-now]')?.closest('.settings-card')
   ];
@@ -155,14 +153,10 @@
   move(cards[0],body('personal'));
   move(cards[1],body('backup'));
   move(cards[2],body('finance'));
-  cards[2].classList.add('ms-category-container');cards[2].querySelector('h3')?.remove();cards[2].querySelector('p')?.remove();
   move(cards[3],body('privacy'));
   move(cards[4],body('privacy'));
   refreshFinanceTrash();
   bindPersonal(body('personal'));
- }
- function disclosure(label,content){
-  const d=document.createElement('details');d.className='ms-disclosure';const sum=document.createElement('summary');sum.textContent=label;d.append(sum,content);return d;
  }
  function bindPersonal(body){
   const form=$('#settingsForm',body);if(!form||form.dataset.signature)return;
@@ -194,19 +188,15 @@
   });
   showDomain('life');
  }
- function enhancePrivacy(body){
-  if(!body||body.dataset.signature)return;const storage=$('#lifeStorageStatus',body)?.closest('.life-panel');if(!storage)return;body.dataset.signature='1';
-  storage.querySelector('h2')?.remove();storage.className='ms-storage-detail';const previous=$('#lifeRestorePrevious',storage);if(previous)previous.hidden=true;
-  const danger=document.createElement('div');danger.className='ms-advanced';
-  const b=document.createElement('button');b.type='button';b.className='life-btn life-btn-danger';b.textContent='Alle financiële gegevens wissen';b.onclick=()=>document.getElementById('clearAllData')?.click();danger.append(b);
-  const fallback=$('[data-memento-pin-lock-now]',body)?.closest('.life-panel');if(fallback){fallback.classList.add('ms-security-fallback');const title=fallback.querySelector('h2');if(title)title.textContent='Appvergrendeling';fallback.querySelectorAll('p:not([data-memento-pin-status]):not(.life-footnote)').forEach(p=>p.remove());}
-  const dataPanel=document.createElement('section');dataPanel.className='ms-content-panel ms-data-panel';dataPanel.innerHTML='<div class="ms-data-row"><span>Lokale opslag</span><strong>Op dit apparaat</strong></div><div class="ms-data-row"><span>Synchronisatie</span><small>Niet beschikbaar</small></div>';
-  dataPanel.append(disclosure('Opslagdetails',storage));const label=document.createElement('div');label.className='ms-section-label';label.textContent='GEGEVENS';body.append(label,dataPanel,disclosure('Geavanceerde opties',danger));
+ function bindPrivacy(body){
+  if(!body||body.dataset.signature)return;body.dataset.signature='1';
+  const clear=$('[data-ms-forward="clearAllData"]',body);
+  if(clear)clear.onclick=()=>document.getElementById('clearAllData')?.click();
  }
  let trashFilter='all';
  function mountTrash(body){
   if(!body||!window.MementoLife?.trashEntries)return;
-  let section=$('[data-ms-trash]',body);if(!section){section=document.createElement('section');section.dataset.msTrash='1';section.className='ms-trash-list';body.prepend(section);const panel=$('#lifeOpenPurgeTrash',body)?.closest('.life-panel');if(panel){const button=$('#lifeOpenPurgeTrash',panel);button.textContent='Prullenbak leegmaken';panel.className='ms-trash-purge';panel.replaceChildren(button);}}
+  const section=$('[data-ms-trash]',body);if(!section)return;
   const entries=window.MementoLife.trashEntries(),shown=entries.filter(x=>trashFilter==='all'||x.domain===trashFilter);section.replaceChildren();const purge=$('#lifeOpenPurgeTrash',body);if(purge)purge.hidden=!entries.length;
   const intro=document.createElement('div');intro.className='ms-trash-intro';intro.innerHTML='<div class="ms-trash-art">'+svg('trash')+'</div><div><h3></h3><small>Verwijderde gegevens</small></div>';intro.querySelector('h3').textContent=entries.length+' '+(entries.length===1?'item':'items');section.append(intro);
   const filters=document.createElement('div');filters.className='ms-segments';for(const [id,label] of [['all','Alles'],['life','Leven'],['finance','Financiën']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(trashFilter===id));b.onclick=()=>{trashFilter=id;mountTrash(body)};filters.append(b)}section.append(filters);

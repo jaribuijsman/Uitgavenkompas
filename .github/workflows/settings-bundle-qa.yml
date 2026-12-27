@@ -6,6 +6,7 @@ on:
       - '.github/workflows/settings-bundle-qa.yml'
       - 'assets/memento-settings.css'
       - 'assets/memento-android-experience.css'
+      - 'assets/memento-android-security.js'
       - 'assets/memento-finance-periods.css'
       - 'index.html'
       - 'assets/memento-settings.js'
@@ -33,7 +34,7 @@ jobs:
           node-version: '22'
       - name: Syntax and existing finance/assistant core contracts
         run: |
-          for file in assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
+          for file in assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
           node --check tests/memento-assistant-browser.cjs
           node --check tests/helpers/finance-periods-browser-checks.cjs
           node tests/finance-period-core.cjs

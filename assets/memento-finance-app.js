@@ -347,13 +347,12 @@ function updateScenario(){const amount=Math.max(0,+document.getElementById('scen
 let categoryKind='expense',categorySearch='',categoryOpen=-1;
 function renderSettings(){
  document.getElementById('financeDefaultPeriodMode').value=state.settings.periodModeDefault==='month'?'month':'salary';document.getElementById('paydaySetting').value=state.settings.payday??25;document.getElementById('settingsForm').dispatchEvent(new Event('ms-personal-sync'));
- const list=document.getElementById('categorySettingsList'),form=document.getElementById('addCategoryForm');
- if(!document.getElementById('categoryToolbar')){
- const tool=document.createElement('div');tool.id='categoryToolbar';tool.innerHTML='<div class="ms-segments"><button type="button" data-category-kind="expense">Uitgaven</button><button type="button" data-category-kind="income">Inkomsten</button></div><div class="ms-category-search"><input type="search" id="categorySearch" placeholder="Categorie zoeken" aria-label="Categorie zoeken"><button type="button" id="categoryNew" class="btn" aria-label="Categorie toevoegen">＋</button></div>';list.before(tool);
+ const form=document.getElementById('addCategoryForm'),tool=document.getElementById('categoryToolbar');
+ if(!tool.dataset.bound){
+ tool.dataset.bound='1';
  tool.querySelectorAll('[data-category-kind]').forEach(b=>b.onclick=()=>{categoryKind=b.dataset.categoryKind;categoryOpen=-1;renderSettings()});
  tool.querySelector('#categorySearch').oninput=e=>{categorySearch=e.target.value;renderCategories()};
  tool.querySelector('#categoryNew').onclick=()=>{form.hidden=!form.hidden;if(!form.hidden)form.querySelector('input').focus()};
- form.hidden=true;list.before(form);
  }
  document.querySelectorAll('[data-category-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.categoryKind===categoryKind)));
  renderCategories();window.MementoFinancePeriods?.render();

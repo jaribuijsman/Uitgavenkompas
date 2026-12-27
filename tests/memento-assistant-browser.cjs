@@ -89,8 +89,23 @@ const server=http.createServer((req,res)=>{
       assert.deepEqual(await page.evaluate(()=>({life:JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks,finance:JSON.parse(localStorage.getItem('uitgavenkompas_v1')).transactions})),beforeVerify,'verification must not modify records');await host.locator('summary').filter({hasText:'Back-up controleren'}).click();
       await host.locator('#lifeExportEncryptedBackup').click();await page.locator('#mementoBackupPasswordTitle').waitFor();await shot('backup-password');await page.locator('dialog[open] [data-cancel]').click();
      }
+     if(id==='privacy'){
+      const host=page.locator('#ms-life-privacy');
+      assert.equal(await host.locator('[data-ms-privacy-part]').count(),4,'direct privacy composition');
+      assert.equal(await host.locator('.mg-fold').count(),0);
+      for(const id of ['lifeStorageStatus','lifeRequestPersistentStorage','lifeRestorePrevious'])assert.equal(await page.locator('#'+id).count(),1,'unique storage action '+id);
+      await host.getByText('Opslagdetails',{exact:true}).click();
+      assert(await host.locator('#lifeStorageStatus').isVisible());
+      assert(await host.locator('#lifeRequestPersistentStorage').isVisible());
+      assert(!(await host.locator('#lifeRestorePrevious').isVisible()));
+      await shot('privacy-storage');
+      await host.getByText('Opslagdetails',{exact:true}).click();
+      await host.getByText('Geavanceerde opties',{exact:true}).click();
+      assert(await host.locator('[data-ms-forward=clearAllData]').isVisible());
+      await host.getByText('Geavanceerde opties',{exact:true}).click();
+     }
      if(id==='trash'){
-      const host=page.locator('#ms-life-trash');assert(await host.getByText('Verwijderde testtaak',{exact:true}).isVisible());
+      const host=page.locator('#ms-life-trash');assert.equal(await host.locator('[data-ms-trash-part]').count(),2);assert.equal(await host.locator('#lifeOpenPurgeTrash').count(),1);assert(await host.getByText('Verwijderde testtaak',{exact:true}).isVisible());
       await host.locator('.ms-segments button').filter({hasText:'Financiën'}).click();assert.equal(await host.getByText('Verwijderde testtaak',{exact:true}).count(),0);
       await host.locator('.ms-segments button').filter({hasText:'Leven'}).click();await host.getByRole('button',{name:'Verwijderde testtaak herstellen'}).click();await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks.find(x=>x.id==='deleted-test').deletedAt);await shot('trash-restored');
      }
@@ -140,8 +155,8 @@ const server=http.createServer((req,res)=>{
     for(const id of ['finance','salary']){
      await page.locator('#mementoSettingsFinance [data-ms-target="'+id+'"]').click();await page.waitForTimeout(100);await shot(id);assert(await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] h2').evaluate(el=>el.getBoundingClientRect().top>=0),'settings heading must be visible');
      if(id==='finance'){
-      const host=page.locator('#ms-finance-finance');await host.locator('.ms-category summary').first().click();await shot('category-expanded');await host.locator('.ms-category[open] [data-cat-name]').click();await shot('category-editor');await host.locator('.ms-cat-edit [data-cancel]').click();
-      await host.locator('[data-category-kind=income]').click();await shot('categories-income');await host.locator('#categoryNew').click();await shot('category-new');
+      const host=page.locator('#ms-finance-finance');assert.equal(await host.locator('[data-ms-category-view]').count(),1);assert.equal(await page.locator('#categoryToolbar').count(),1);assert(!(await host.locator('#addCategoryForm').isVisible()));await host.locator('#categorySearch').fill('zzznietbestaandzzz');assert(await host.getByText('Geen categorieën gevonden',{exact:true}).isVisible());await host.locator('#categorySearch').fill('');await host.locator('.ms-category summary').first().click();await shot('category-expanded');await host.locator('.ms-category[open] [data-cat-name]').click();await shot('category-editor');await host.locator('.ms-cat-edit [data-cancel]').click();
+      await host.locator('[data-category-kind=income]').click();await shot('categories-income');await host.locator('#categoryNew').click();assert(await host.locator('#addCategoryForm').isVisible());await shot('category-new');await host.locator('#categoryNew').click();assert(!(await host.locator('#addCategoryForm').isVisible()));
      }
      if(id==='salary'){
       const host=page.locator('#mementoPeriodManager');assert.equal(await host.locator('[data-mp-mode]').count(),2);assert.equal(await host.locator('[data-mp-scope]').count(),3);assert.equal(await host.locator('select:visible').count(),0,'no permanent period dropdown');assert((await host.locator('.mp-hero').boundingBox()).height<220,'period hero too tall');
@@ -157,7 +172,7 @@ const server=http.createServer((req,res)=>{
    // early without a bridge; deliberately exercise their simulated path now.
    if(!androidBundle)await page.addStyleTag({url:origin+'/assets/memento-android-experience.css'});await page.addScriptTag({url:origin+'/assets/memento-android-experience.js'});await page.addScriptTag({url:origin+'/assets/memento-android-security.js'});
    await page.locator('#mementoSettingsFinance [data-ms-target=personal]').click();await page.locator('#ms-finance-personal [data-native-haptic-pref] input').waitFor();await shot('android-personal-simulated');await page.locator('#ms-finance-personal [data-native-haptic-pref] input').uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('memento_android_haptics_v1')),'off');await page.locator('#ms-finance-personal [data-ms-back]').click();
-   await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();await page.locator('#ms-life-privacy [data-android-security]').waitFor();await shot('android-privacy-simulated');const switchBounds=await page.locator('#ms-life-privacy .ms-screen-privacy label.ms-switch-row').evaluateAll(rows=>rows.map(r=>Math.abs(r.getBoundingClientRect().right-r.querySelector('input').getBoundingClientRect().right)));assert(switchBounds.every(x=>x<6),'privacy switches right aligned');await page.locator('#ms-life-privacy [data-android-security] summary').click();await shot('android-timeout-simulated');await page.locator('#ms-life-privacy [data-value="5"]').click();assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').innerText(),/5 minuten/);
+   await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();await page.locator('#ms-life-privacy [data-android-security]').waitFor();assert.equal(await page.locator('#ms-life-privacy [data-android-security]').count(),1);assert(!(await page.locator('#ms-life-privacy .ms-security-fallback').isVisible()));await page.evaluate(()=>window.dispatchEvent(new Event('memento-pin-status')));await shot('android-privacy-simulated');const switchBounds=await page.locator('#ms-life-privacy .ms-screen-privacy label.ms-switch-row').evaluateAll(rows=>rows.map(r=>Math.abs(r.getBoundingClientRect().right-r.querySelector('input').getBoundingClientRect().right)));assert(switchBounds.every(x=>x<6),'privacy switches right aligned');await page.locator('#ms-life-privacy [data-android-security] summary').click();await shot('android-timeout-simulated');await page.locator('#ms-life-privacy [data-value="5"]').click();assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').innerText(),/5 minuten/);
    await page.locator('#ms-life-privacy [data-pin-edit]').click();await page.locator('.ms-pin-dialog[open]').waitFor();await shot('android-pin-simulated');assert((await page.locator('.ms-pin-input').boundingBox()).height<=1,'no duplicate PIN field');for(const digit of '123456')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Nieuwe pincode/);for(const digit of '654321')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Bevestig pincode/);await shot('android-pin-repeat-simulated');await page.locator('.ms-pin-dialog [data-cancel]').click();
    await page.locator('#ms-life-privacy [data-screens]').uncheck();assert(await page.locator('#ms-life-privacy [data-recents]').isDisabled());await shot('android-screen-privacy-simulated');await page.locator('#ms-life-privacy [data-screens]').check();
    assert.equal(errors.length,0,'native presentation simulation: '+errors.join('; '));await context.close();
