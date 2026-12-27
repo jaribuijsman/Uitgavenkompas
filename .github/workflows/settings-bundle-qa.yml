@@ -55,14 +55,13 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
-          # Reuse only the green checks on the exact candidate from 52075623723.
-          # This repair may change these two failing test files and QA metadata,
-          # never the app, shared test helpers, dependencies or build inputs.
-          if [ "$(git rev-parse HEAD^)" = "e38f72bc734f9a235e807d19e752571c146853fa" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude)tests/storage-safety.cjs' ':(exclude)tests/storage-safety-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
+          # One-time test-only repair: product, dependencies, fixtures and other tests are identical
+          # to 52078648823, which passed settings, task/appointment/checklist reload and diagnostics.
+          if [ "$(git rev-parse HEAD^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
             echo "reuse=true" >> "$GITHUB_OUTPUT"
-            echo "storage=true" >> "$GITHUB_OUTPUT"
-            echo "storage_recovery_reused=true" >> "$GITHUB_OUTPUT"
-            echo "Reusing green settings, navigation, performance, encryption and recovery results from 52075623723."
+            echo "day=true" >> "$GITHUB_OUTPUT"
+            echo "day_reload_reused=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing green checks from 52078648823; rerun the incomplete day-v3 journey only."
             exit 0
           fi
           echo "reuse=false" >> "$GITHUB_OUTPUT"
@@ -158,11 +157,71 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Affected task, agenda and day contracts on generated Android bundle
-        if: steps.scope.outputs.day == 'true'
+        if: "!cancelled() && steps.scope.outputs.day == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
-          selection='task, appointment and checklist survive reload$'
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
+          node --check tests/day-v3-browser.cjs
+          if [ "${{ steps.scope.outputs.day_reload_reused }}" != "true" ]; then
+            selection='task, appointment and checklist survive reload
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.day == 'true'
+        with:
+          name: day-android-bundle-qa
+          path: day-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: App-wide accessibility and navigation performance diagnostics
+        if: "!cancelled() && steps.scope.outputs.performance == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
+          selection='accessibility and performance diagnostics on all main views$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Real browser storage safety (web source, native Web Locks and IndexedDB)
+        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          node --check tests/storage-safety-browser.cjs
+          node tests/storage-safety-browser.cjs
+      - uses: actions/setup-node@v4
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        with:
+          node-version: '24'
+      - name: Storage recovery, no-op writes, native lock lifetime and backup encryption
+        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.scope.outputs.storage_recovery_reused != 'true'"
+        run: |
+          node --check assets/memento-storage-guard.js
+          node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
+          node tests/storage-lock-native.cjs
+      - name: Full storage safety and migration contracts
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        run: |
+          node tests/storage-safety.cjs
+      - name: Independent trash, finance archive and day storage contracts
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        run: |
+          failed=0
+          for suite in trash-regression finance-archive-storage day-rhythm-storage; do
+            node "tests/$suite.cjs" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.reuse != 'true'
+        with:
+          name: settings-android-bundle-qa
+          path: settings-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: "always() && (steps.scope.outputs.navigation == 'true' || steps.scope.outputs.performance == 'true')"
+        with:
+          name: shared-navigation-qa
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+          fi
           node tests/day-v3-browser.cjs --android-bundle
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.day == 'true'
