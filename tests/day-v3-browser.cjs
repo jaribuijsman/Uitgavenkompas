@@ -57,6 +57,20 @@ const reports=[];
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
+   // V7's fixed action axis is owned by shared presentation CSS, including the actual Android bundle.
+   if(count===3){
+    const geometry=await page.locator('[data-life-day="2026-10-31"] [data-order-id="v3-task-1"]').evaluate(e=>{
+     const card=getComputedStyle(e),actions=getComputedStyle(e.querySelector('.memento-event-actions')),time=getComputedStyle(e.querySelector('.d5-time-action'));
+     return {radius:card.borderRadius,columns:card.gridTemplateColumns.split(/\s+/),actionDisplay:actions.display,actionColumns:actions.gridTemplateColumns.split(/\s+/),actionWidth:actions.width,timeWidth:time.width};
+    });
+    reports.push({tag,label:'quiet-card-v7-owner',...geometry});
+    assert.equal(geometry.radius,'12px','V7 card radius; native layer must not override shared presentation');
+    assert.equal(geometry.columns.length,3,'V7 card has exactly three grid columns');
+    assert.equal(geometry.columns[0],'44px','V7 completion column');assert.equal(geometry.columns[2],'100px','V7 fixed action column');
+    assert.equal(geometry.actionDisplay,'grid','V7 action axis must not become flex');
+    assert.deepEqual(geometry.actionColumns,['56px','44px'],'V7 planning/menu columns');
+    assert.equal(geometry.actionWidth,'100px');assert.equal(geometry.timeWidth,'56px');
+   }
    if(count===3){const card=page.locator('[data-order-id="v3-task-1"]');const v=await card.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),a=e.querySelector('.d5-time-action').getBoundingClientRect();return {height:r.height,radius:s.borderRadius,bg:s.backgroundColor,action:[a.width,a.height],controls:e.querySelectorAll('.d5-time-action').length}});assert(v.height<=88,'Short task card must remain compact: '+JSON.stringify(v));assert.equal(v.radius,'12px');assert.notEqual(v.bg,'rgba(0, 0, 0, 0)');assert(v.action.every(x=>x>=44));assert.equal(v.controls,1);assert.equal(await card.locator('.life-task-meta').count(),0,'Ordinary day task has no organizational metadata');assert.equal(await card.locator('.life-task-title').count(),1);assert.deepEqual(await stored(),original,'Rendering quiet cards must not change task storage');
    const geometry=await page.evaluate(()=>{
     const rect=e=>e.getBoundingClientRect();const sample=id=>{const el=document.querySelector('[data-order-id="'+id+'"]'),r=rect(el),title=rect(el.querySelector('.life-task-title')),action=rect(el.querySelector('.d5-time-action'));return {titleX:title.x-r.x,titleWidth:title.width,dy:title.y+title.height/2-r.y-r.height/2,actionX:action.x-r.x,actionDy:action.y+action.height/2-r.y-r.height/2,notes:el.querySelectorAll('.memento-day-note').length};};return [sample('v3-task-0'),sample('v3-task-1')];});

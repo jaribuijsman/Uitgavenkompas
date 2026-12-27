@@ -34,13 +34,6 @@ html body #lifeApp .life-list:has(>.life-task){gap:5px!important}
 html body #lifeApp .life-list>.life-task{min-height:54px!important;padding:4px 4px!important;gap:3px!important;border-radius:12px!important}
 html body #lifeApp .life-task .life-task-title{font-size:14px!important;line-height:1.3!important}
 html body #lifeApp .life-task .life-task-meta{font-size:12px!important;line-height:1.35!important;margin-top:2px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card{grid-template-columns:48px minmax(0,1fr) auto!important;min-height:54px!important;padding:3px 4px!important;column-gap:2px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card .memento-event-actions{display:flex!important;width:auto!important;min-width:48px!important;gap:0!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card .memento-event-complete,html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card :is(.memento-v3-menu,.memento-day-note)>summary,html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card .d5-time-action{width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task:has(.d5-meta){min-height:58px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task .life-task-title{font-size:14px!important;line-height:18px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task .life-task-body{gap:2px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task .d5-meta{font-size:11.5px!important;line-height:15px!important}
 html body #lifeApp[data-life-view=agenda] .memento-calendar-panel{padding:10px!important}
 html body #lifeApp[data-life-view=agenda] .memento-cal-grid{gap:1px!important;margin-inline:0!important}
 html body #lifeApp[data-life-view=agenda] button.memento-cal-day{min-height:48px!important;height:auto!important;gap:1px!important;padding:2px 0!important;font-size:14px!important}
@@ -99,9 +92,6 @@ html body #mementoMenuGrid .ml-menu-label:last-of-type{margin-top:5px!important}
 html body #lifeApp[data-life-view=today] .d4-head h1{font-size:23px!important}
 html body #lifeApp[data-life-view=today] .d4-day-controls{margin-bottom:4px!important}
 html body #lifeApp .memento-day-caption{margin-bottom:3px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d5-card{min-height:48px!important;padding:0 3px!important;border-radius:10px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task:has(.d5-meta){min-height:54px!important;padding-block:3px!important}
-html body #lifeApp[data-life-view=today] #lifeDayTrack .d7-task .life-task-body{gap:1px!important}
 html body #mementoStart .ms-weather-slider{align-items:flex-start!important}
 html body #mementoStart .ms-weather-slider>.ms-weather{height:auto!important;min-height:0!important}
 html body #mementoStart .ms-forecast-days{flex:0 1 auto!important}
