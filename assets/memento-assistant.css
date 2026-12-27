@@ -50,3 +50,11 @@
 #lifeApp .ms-page .ma-question textarea{min-height:54px!important}
 #lifeApp .ms-page .ma-consent{font-size:13px!important}
 #lifeApp .ms-page .ma-privacy{margin:8px 0 0;font-size:11px!important}
+
+html body #lifeApp .ms-page .ma-panel button.ma-main{background:#c4d7ae!important;color:#14271a!important;border:0!important;box-shadow:none!important}
+#lifeApp .ms-page .ma-question>summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:3px 4px;color:#c5d6c6}
+#lifeApp .ms-page .ma-question>summary:after{content:'⌄'}
+.ma-preview-content{max-height:320px;overflow:auto;padding:6px 0;color:#d4e4d3;font-size:12px}
+.ma-preview-record{padding:6px 0;border-top:1px solid #385245}
+.ma-preview-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:start;padding:4px 0;overflow-wrap:anywhere}
+.ma-preview-field span:first-child{color:#a6bdab}.ma-preview-field span:last-child{text-align:right}

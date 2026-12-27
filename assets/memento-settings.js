@@ -201,19 +201,25 @@
   for(const [label,id] of [['Alleen financiën exporteren','exportFinanceOnly'],['Financiële JSON herstellen','importBackupBtn'],['Vorige financiële versie','restoreAutoBackup'],['Vorige Leven-versie','lifeRestorePrevious']]){
    const b=document.createElement('button');b.type='button';b.className='life-btn';b.textContent=label;b.onclick=()=>document.getElementById(id)?.click();advanced.append(b);
   }
-  restorePanel.querySelector('h2')?.remove();verifyPanel.querySelector('h2')?.remove();
-  const verify=document.createElement('div');verify.className='ms-advanced';const vf=$('#lifeVerifyFile',verifyPanel);const vl=verifyPanel.querySelector('label[for=lifeVerifyFile]');const vs=$('#lifeVerifyStatus',verifyPanel);verify.append(vl,vf,vs);
+  restorePanel.querySelector('h2')?.remove();verifyPanel.querySelector('h2')?.remove();restorePanel.className='ms-backup-detail';verifyPanel.className='ms-backup-detail';
+  const verify=document.createElement('div');verify.className='ms-backup-detail';const vf=$('#lifeVerifyFile',verifyPanel);const vl=verifyPanel.querySelector('label[for=lifeVerifyFile]');const vs=$('#lifeVerifyStatus',verifyPanel);verify.append(vf,vs);vl?.remove();
+  const fileButton=(input,label)=>{const b=document.createElement('button');b.type='button';b.className='ms-file-button';b.textContent=label;b.onclick=()=>input.click();input.hidden=true;input.before(b);};
+  fileButton($('#lifeImportFile',restorePanel),'Back-up kiezen');fileButton(vf,'Bestand controleren');
+  const copy=restorePanel.querySelector('p');if(copy)copy.remove();
+  const safety=restorePanel.querySelector('.life-footnote');if(safety)safety.textContent='Een volledige back-up herstelt Leven én Financiën na bevestiging. Oude JSON bevat geen bijlagen.';
+  const legacyToggle=$('#lifeRestoreFinance',restorePanel)?.closest('label');if(legacyToggle){const advanced=disclosure('Oude JSON-opties',legacyToggle);restorePanel.append(advanced);}
   const list=document.createElement('section');list.className='ms-content-panel ms-backup-actions';
   const restore=disclosure('Back-up herstellen',restorePanel),check=disclosure('Back-up controleren',verify),recovery=disclosure('Lokale herstelpunten',verifyPanel);
   const recoveryButtons=[...verifyPanel.querySelectorAll('[data-life-recovery-domain]')];const choices=document.createElement('div');choices.className='ms-segments';let selectedDomain='life';const sync=()=>{choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.domain===selectedDomain)));recoveryButtons.forEach(b=>b.hidden=b.dataset.lifeRecoveryDomain!==selectedDomain);empty.hidden=recoveryButtons.some(b=>b.dataset.lifeRecoveryDomain===selectedDomain)};for(const [id,label] of [['life','Leven'],['finance','Financiën']]){const b=document.createElement('button');b.type='button';b.dataset.domain=id;b.textContent=label;b.onclick=()=>{selectedDomain=id;sync()};choices.append(b)}
-  verifyPanel.querySelectorAll('h3').forEach(h=>h.remove());verifyPanel.querySelectorAll('p.life-footnote').forEach(p=>{if(p.textContent==='Nog geen herstelpunten.')p.remove()});const empty=document.createElement('p');empty.className='ms-empty';empty.textContent='Nog geen herstelpunten';verifyPanel.prepend(choices);verifyPanel.append(empty);sync();
+  const info=verifyPanel.querySelector('p.life-footnote');if(info)info.textContent='Maximaal 3 dagelijkse herstelpunten per domein, tot 7 dagen. Bewaar ook een externe back-up.';verifyPanel.querySelectorAll('h3').forEach(h=>h.remove());verifyPanel.querySelectorAll('p.life-footnote').forEach(p=>{if(p.textContent==='Nog geen herstelpunten.')p.remove()});const empty=document.createElement('p');empty.className='ms-empty';empty.textContent='Nog geen herstelpunten';verifyPanel.prepend(choices);verifyPanel.append(empty);sync();
   list.append(restore,check,recovery);const extra=disclosure('Geavanceerde opties',advanced);extra.classList.add('ms-muted-disclosure');body.replaceChildren(hero,list,extra);
  }
  function enhancePrivacy(body){
   if(!body||body.dataset.signature)return;const storage=$('#lifeStorageStatus',body)?.closest('.life-panel');if(!storage)return;body.dataset.signature='1';
-  storage.querySelector('h2')?.remove();const previous=$('#lifeRestorePrevious',storage);if(previous)previous.hidden=true;
+  storage.querySelector('h2')?.remove();storage.className='ms-storage-detail';const previous=$('#lifeRestorePrevious',storage);if(previous)previous.hidden=true;
   const danger=document.createElement('div');danger.className='ms-advanced';
   const b=document.createElement('button');b.type='button';b.className='life-btn life-btn-danger';b.textContent='Alle financiële gegevens wissen';b.onclick=()=>document.getElementById('clearAllData')?.click();danger.append(b);
+  const fallback=$('[data-memento-pin-lock-now]',body)?.closest('.life-panel');if(fallback){fallback.classList.add('ms-security-fallback');const title=fallback.querySelector('h2');if(title)title.textContent='Appvergrendeling';fallback.querySelectorAll('p:not([data-memento-pin-status]):not(.life-footnote)').forEach(p=>p.remove());}
   const dataPanel=document.createElement('section');dataPanel.className='ms-content-panel ms-data-panel';dataPanel.innerHTML='<div class="ms-data-row"><span>Lokale opslag</span><strong>Op dit apparaat</strong></div><div class="ms-data-row"><span>Synchronisatie</span><small>Niet beschikbaar</small></div>';
   dataPanel.append(disclosure('Opslagdetails',storage));const label=document.createElement('div');label.className='ms-section-label';label.textContent='GEGEVENS';body.append(label,dataPanel,disclosure('Geavanceerde opties',danger));
  }

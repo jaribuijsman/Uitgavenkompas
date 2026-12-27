@@ -164,3 +164,30 @@ html body .ms-shell .ms-page .ms-theme-choice{min-height:100px!important;padding
 .ms-shell .ms-page .ms-theme-choice strong{font-size:12px!important}
 .ms-shell .ms-page .ms-theme-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 @media(prefers-reduced-motion:no-preference){.ms-shell .ms-page details[open]>*:not(summary){animation:ms-unfold .18s ease-out}@keyframes ms-unfold{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}}
+
+/* Actual 393px review corrections, including opened backup and PIN states. */
+html body #lifeApp .ms-shell .ms-page .ms-detail-head h2{color:var(--ms-gold)!important}
+html body #lifeApp .ms-shell .ms-page .ms-backup-hero button.ms-primary{background:var(--ms-primary)!important;color:#14271a!important;border:0!important;box-shadow:none!important}
+html body #lifeApp .ms-shell .ms-page .ms-trash-purge .life-btn{color:#e3a79a!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.ms-backup-detail,.ms-storage-detail{display:grid;gap:7px;min-width:0;padding:4px 0 10px}
+.ms-backup-detail p,.ms-storage-detail p{font-size:12px!important;line-height:1.45!important;margin:4px 0!important;color:var(--ms-muted)}
+.ms-backup-detail [role=status]:empty{display:none}
+.ms-backup-detail .ms-file-button{width:100%;min-height:44px;background:var(--ms-select);border:1px solid var(--ms-line);border-radius:11px;color:var(--ms-text);font-size:13px;font-weight:600;cursor:pointer}
+.ms-backup-detail [data-life-recovery-domain]{min-height:44px!important;width:100%;font-size:13px!important}
+.ms-backup-detail label.life-checkbox-label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+.ms-backup-detail .ms-disclosure>summary{font-size:12px!important;color:var(--ms-muted)!important}
+.ms-haptic-inline{border-bottom:1px solid var(--ms-line)}
+html body #lifeApp .ms-shell .ms-page .ms-security-fallback{padding:12px!important;background:var(--ms-hero)!important;border-radius:16px!important;box-shadow:none!important}
+.ms-security-fallback h2{font-size:17px!important}
+.ms-security-fallback p{font-size:12px!important;margin:4px 0!important;line-height:1.4!important}
+dialog.ms-backup-password{width:min(360px,calc(100% - 24px));max-height:88dvh;overflow:auto;background:#203d2d;color:#e4ede3;border:1px solid #789880;border-radius:20px;padding:18px;box-shadow:0 12px 40px #0006}
+dialog.ms-backup-password::backdrop{background:#0009}
+dialog.ms-backup-password h2{margin:0 0 8px;font-size:20px;color:#dfc58c!important}
+dialog.ms-backup-password p{font-size:13px;line-height:1.45;margin:6px 0 12px}
+dialog.ms-backup-password label{display:grid;gap:5px;font-size:13px;margin:9px 0;color:#b9d1ba}
+dialog.ms-backup-password input{display:block;width:100%;min-height:48px;background:#13291f;border:1px solid #587961;border-radius:10px;color:#edf4e9;padding:9px}
+dialog.ms-backup-password .ms-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+dialog.ms-backup-password button{min-height:48px;background:#2c4b38;border:1px solid #53775d;border-radius:10px;font-weight:650;font-size:13px;color:#e4ede3}
+dialog.ms-backup-password button[type=submit]{background:#c4d7ae;color:#14271a;border:0}
+dialog.ms-backup-password [data-error]{color:#e8ada1}
+dialog.ms-backup-password [data-error]:empty{display:none}

@@ -1,4 +1,4 @@
-name: Settings 0.7.12 focused verification
+name: Settings 0.7.12 reviewed states verification
 on:
   push:
     branches: ['work/memento-0.7.12']

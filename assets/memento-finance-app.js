@@ -367,7 +367,7 @@ function renderCategories(){
 }
 function inlineCategoryEditor(button){
  const sub=button.dataset.catSub?.split(':').map(Number),i=sub?sub[0]:Number(button.dataset.catName),j=sub?sub[1]:-2,c=state.categories[i];
- if(!c)return;const host=button.closest('.ms-category').querySelector('.ms-category-editor'),current=j===-2?c.name:j===-1?'':c.subcategories[j];
+ if(!c)return;const detail=button.closest('.ms-category');const host=detail.querySelector('.ms-category-editor');document.querySelectorAll('.ms-category-editor').forEach(el=>{if(el!==host)el.replaceChildren()});(button.closest('.ms-sub-row')||button).after(host);const current=j===-2?c.name:j===-1?'':c.subcategories[j];
  host.innerHTML='<form class="ms-cat-edit"><label>'+ (j===-2?'Categorienaam':'Subcategorie')+'<input maxlength="100" required value="'+esc(current)+'"></label><div class="ms-segments"><button type="button" data-cancel>Annuleren</button>'+(j>=0?'<button type="button" data-remove>Verwijderen</button>':'')+'<button type="submit">Opslaan</button></div></form>';
  const form=host.querySelector('form'),input=form.querySelector('input');input.focus();form.querySelector('[data-cancel]').onclick=()=>host.replaceChildren();
  const commit=(remove=false)=>{const value=input.value.trim(),subs=(c.subcategories||[]).slice();let name=c.name;if(j===-2)name=value;else if(remove)subs.splice(j,1);else if(j===-1)subs.push(value);else subs[j]=value;if(!remove&&!value)return;if(updateCategory(i,name,subs)){categoryOpen=i;renderSettings();toast('Categorie bijgewerkt.')}};

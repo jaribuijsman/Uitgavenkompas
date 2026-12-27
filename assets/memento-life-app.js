@@ -1641,7 +1641,7 @@ async function performPermanentTrashPurge(){
   return false;
  }finally{if(token)storageGuard.endOperation(token);if(button.isConnected)button.disabled=false}
 }
-function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return d.toLocaleString('nl-NL')+' · export klaargezet, opslag elders niet bevestigd.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
+function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen export geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return d.toLocaleString('nl-NL')+' · export klaargezet, opslag elders niet bevestigd.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
 function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
 function recoveryCenter(){
@@ -1816,9 +1816,9 @@ function requestBackupPassword(create=false){
  return new Promise(resolve=>{
   const dialog=document.createElement('dialog');
   dialog.setAttribute('aria-labelledby','mementoBackupPasswordTitle');
-  dialog.style.cssText='max-width:min(420px,90vw);width:90%;box-sizing:border-box;border:1px solid #53675b;border-radius:16px;padding:20px;background:#17251e;color:#eef4ee;';
+  dialog.className='ms-backup-password';
   const form=document.createElement('form');
-  form.innerHTML='<h2 id="mementoBackupPasswordTitle">'+(create?'Back-up beveiligen':'Back-up ontgrendelen')+'</h2><p>'+(create?'Kies een uniek wachtwoord van minimaal 12 tekens. Bewaar het apart.':'Voer het wachtwoord van dit bestand in.')+'</p><label>Wachtwoord <input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" style="display:block;width:100%;box-sizing:border-box"></label>'+(create?'<label>Herhaal wachtwoord <input name="repeat" type="password" required autocomplete="new-password" style="display:block;width:100%;box-sizing:border-box"></label>':'')+'<p role="alert" data-error></p><button type="button" class="life-btn" data-cancel>Annuleren</button> <button type="submit" class="life-btn life-btn-primary">Doorgaan</button>';
+  form.innerHTML='<h2 id="mementoBackupPasswordTitle">'+(create?'Back-up beveiligen':'Back-up ontgrendelen')+'</h2><p>'+(create?'Kies een uniek wachtwoord van minimaal 12 tekens. Bewaar het apart.':'Voer het wachtwoord van dit bestand in.')+'</p><label>Wachtwoord <input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" style="display:block;width:100%;box-sizing:border-box"></label>'+(create?'<label>Herhaal wachtwoord <input name="repeat" type="password" required autocomplete="new-password" style="display:block;width:100%;box-sizing:border-box"></label>':'')+'<p role="alert" data-error></p><div class="ms-dialog-actions"><button type="button" class="life-btn" data-cancel>Annuleren</button><button type="submit" class="life-btn life-btn-primary">Doorgaan</button></div>';
   dialog.append(form);document.body.append(dialog);
   const input=form.elements.namedItem('password'),repeat=form.elements.namedItem('repeat');
   let finished=false;

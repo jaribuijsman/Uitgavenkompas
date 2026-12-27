@@ -117,8 +117,15 @@ const server=http.createServer((req,res)=>{
     }
    }
    assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
-   await context.close();
-   console.log('PASS settings and assistant at '+width+'px');
+   // Exercise the actual Android-only UI modules with explicitly simulated bridge responses.
+   await page.evaluate(()=>{let timeout='off',privacy={screenshots:true,hideRecents:true,recentsSupported:true};window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{MementoPrivacy:{get:async()=>({...privacy}),set:async patch=>{Object.assign(privacy,patch);return {...privacy}}},MementoExperience:{haptic:async()=>{},connectivity:async()=>({validated:true}),peekShare:async()=>null}}};window.MementoAndroidPin={configured:()=>true,locked:()=>false,get:()=>timeout,set:v=>{timeout=v;return true},change:async(old,next)=>{if(old!=='123456')throw Error('Onjuiste pincode');},lock:()=>{}}});
+   await page.addStyleTag({url:origin+'/assets/memento-android-experience.css'});await page.addScriptTag({url:origin+'/assets/memento-android-experience.js'});await page.addScriptTag({url:origin+'/assets/memento-android-security.js'});
+   await page.locator('#mementoSettingsFinance [data-ms-target=personal]').click();await page.locator('#ms-finance-personal [data-native-haptic-pref] input').waitFor();await shot('android-personal-simulated');await page.locator('#ms-finance-personal [data-native-haptic-pref] input').uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('memento_android_haptics_v1')),'off');await page.locator('#ms-finance-personal [data-ms-back]').click();
+   await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();await page.locator('#ms-life-privacy [data-android-security]').waitFor();await shot('android-privacy-simulated');await page.locator('#ms-life-privacy [data-android-security] summary').click();await shot('android-timeout-simulated');await page.locator('#ms-life-privacy [data-value="5"]').click();assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').innerText(),/5 minuten/);
+   await page.locator('#ms-life-privacy [data-pin-edit]').click();await page.locator('.ms-pin-dialog[open]').waitFor();await shot('android-pin-simulated');await page.locator('.ms-pin-dialog [data-cancel]').click();
+   await page.locator('#ms-life-privacy [data-screens]').uncheck();assert(await page.locator('#ms-life-privacy [data-recents]').isDisabled());await shot('android-screen-privacy-simulated');await page.locator('#ms-life-privacy [data-screens]').check();
+   assert.equal(errors.length,0,'native presentation simulation: '+errors.join('; '));await context.close();
+   console.log('PASS settings, assistant and simulated Android presentation at '+width+'px');
   }
   await require('./helpers/finance-periods-browser-checks.cjs')(browser,origin,393);
  }finally{await browser?.close();await new Promise(done=>server.close(done));}
