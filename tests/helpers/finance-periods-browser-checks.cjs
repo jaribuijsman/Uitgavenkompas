@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-module.exports=async function financePeriods(browser,origin,width=393){
- const out='settings-qa/periods';fs.mkdirSync(out,{recursive:true});
+module.exports=async function financePeriods(browser,origin,width=393,outputRoot='settings-qa'){
+ const out=path.join(outputRoot,'periods');fs.mkdirSync(out,{recursive:true});
  const data=await require('./visual-fixture.cjs').fixture();
  data.finance.transactions=[
  {id:'salary-sep',type:'income',date:'2026-09-25',description:'Fictief salaris',amount:3520,account:'personal',category:'Salaris'},

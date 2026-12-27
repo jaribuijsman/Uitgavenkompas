@@ -2,7 +2,14 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{task}=require('./helpers/storage-fixture.cjs');
-const root=path.resolve(__dirname,'..');
+const sourceRoot=path.resolve(__dirname,'..');
+const androidBundle=process.argv.includes('--android-bundle');
+const root=androidBundle?path.join(sourceRoot,'www'):sourceRoot;
+const outputRoot=androidBundle?'settings-qa/android-bundle':'settings-qa';
+// Exercise the generated asset tree, not the web-source approximation.
+if(androidBundle){
+ require('node:child_process').execFileSync(process.execPath,[path.join(sourceRoot,'scripts','prepare-android-web.cjs')],{cwd:sourceRoot,stdio:'inherit'});
+}
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  if(pathname==='/__seed__'){res.end('<!doctype html><title>Fixture</title>');return;}
@@ -12,7 +19,7 @@ const server=http.createServer((req,res)=>{
  res.end(fs.readFileSync(file));
 });
 (async()=>{
- fs.mkdirSync('settings-qa',{recursive:true});
+ fs.mkdirSync(outputRoot,{recursive:true});
  let browser;
  try{
   await new Promise((done,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',done);});
@@ -27,6 +34,10 @@ const server=http.createServer((req,res)=>{
    await page.goto(origin+'/__seed__');
    await page.evaluate(data=>{localStorage.setItem('compass_life_preview_v1',JSON.stringify(data.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(data.finance));},fixture);
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+   if(androidBundle){
+    assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version,'wrong generated Android version');
+    assert.equal(await page.evaluate(()=>[...document.styleSheets].filter(s=>s.href?.includes('/assets/memento-android-experience.css')).length),1,'generated Android stylesheet must already be loaded');
+   }
    await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
    // Navigate through the same mobile controls used by the user.
    await page.locator('#ms-continue').click();
@@ -45,7 +56,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(diagnostic.area,'life',JSON.stringify(diagnostic));
    assert.equal(diagnostic.view,'backup',JSON.stringify(diagnostic));
    assert.equal(diagnostic.pinLocked,false,JSON.stringify(diagnostic));
-   const shot=async name=>{await page.screenshot({path:'settings-qa/'+width+'-'+name+'.png',animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};const tap=async sel=>{await page.locator(sel).click()};
+   const shot=async name=>{await page.screenshot({path:path.join(outputRoot,width+'-'+name+'.png'),animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};const tap=async sel=>{await page.locator(sel).click()};
    if(width===393){
     await shot('settings-home');
     for(const id of ['appearance','backup','privacy','trash']){
@@ -119,14 +130,16 @@ const server=http.createServer((req,res)=>{
    assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
    // Exercise the actual Android-only UI modules with explicitly simulated bridge responses.
    await page.evaluate(()=>{let timeout='off',privacy={screenshots:true,hideRecents:true,recentsSupported:true};window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{MementoPrivacy:{get:async()=>({...privacy}),set:async patch=>{Object.assign(privacy,patch);return {...privacy}}},MementoExperience:{haptic:async()=>{},connectivity:async()=>({validated:true}),peekShare:async()=>null}}};window.MementoAndroidPin={configured:()=>true,locked:()=>false,get:()=>timeout,set:v=>{timeout=v;return true},change:async(old,next)=>{if(old!=='123456')throw Error('Onjuiste pincode');},lock:()=>{}}});
-   await page.addStyleTag({url:origin+'/assets/memento-android-experience.css'});await page.addScriptTag({url:origin+'/assets/memento-android-experience.js'});await page.addScriptTag({url:origin+'/assets/memento-android-security.js'});
+   // In generated www, native CSS is already present. Native scripts returned
+   // early without a bridge; deliberately exercise their simulated path now.
+   if(!androidBundle)await page.addStyleTag({url:origin+'/assets/memento-android-experience.css'});await page.addScriptTag({url:origin+'/assets/memento-android-experience.js'});await page.addScriptTag({url:origin+'/assets/memento-android-security.js'});
    await page.locator('#mementoSettingsFinance [data-ms-target=personal]').click();await page.locator('#ms-finance-personal [data-native-haptic-pref] input').waitFor();await shot('android-personal-simulated');await page.locator('#ms-finance-personal [data-native-haptic-pref] input').uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('memento_android_haptics_v1')),'off');await page.locator('#ms-finance-personal [data-ms-back]').click();
    await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();await page.locator('#ms-life-privacy [data-android-security]').waitFor();await shot('android-privacy-simulated');const switchBounds=await page.locator('#ms-life-privacy .ms-screen-privacy label.ms-switch-row').evaluateAll(rows=>rows.map(r=>Math.abs(r.getBoundingClientRect().right-r.querySelector('input').getBoundingClientRect().right)));assert(switchBounds.every(x=>x<6),'privacy switches right aligned');await page.locator('#ms-life-privacy [data-android-security] summary').click();await shot('android-timeout-simulated');await page.locator('#ms-life-privacy [data-value="5"]').click();assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').innerText(),/5 minuten/);
    await page.locator('#ms-life-privacy [data-pin-edit]').click();await page.locator('.ms-pin-dialog[open]').waitFor();await shot('android-pin-simulated');assert((await page.locator('.ms-pin-input').boundingBox()).height<=1,'no duplicate PIN field');for(const digit of '123456')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Nieuwe pincode/);for(const digit of '654321')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Bevestig pincode/);await shot('android-pin-repeat-simulated');await page.locator('.ms-pin-dialog [data-cancel]').click();
    await page.locator('#ms-life-privacy [data-screens]').uncheck();assert(await page.locator('#ms-life-privacy [data-recents]').isDisabled());await shot('android-screen-privacy-simulated');await page.locator('#ms-life-privacy [data-screens]').check();
    assert.equal(errors.length,0,'native presentation simulation: '+errors.join('; '));await context.close();
-   console.log('PASS settings, assistant and simulated Android presentation at '+width+'px');
+   console.log('PASS '+(androidBundle?'generated Android bundle':'web source')+' settings, assistant and simulated Android presentation at '+width+'px');
   }
-  await require('./helpers/finance-periods-browser-checks.cjs')(browser,origin,393);
+  await require('./helpers/finance-periods-browser-checks.cjs')(browser,origin,393,outputRoot);
  }finally{await browser?.close();await new Promise(done=>server.close(done));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
