@@ -31,3 +31,8 @@ test('native notification integration is bundled and parses',()=>{
   new vm.Script(fs.readFileSync(path.join(root,'assets',file),'utf8'),{filename:file});
  }
 });
+
+test('navigation source is copied byte-for-byte into Android bundle',()=>{
+ const relative='assets/memento-unified-nav.js';
+ assert.deepEqual(fs.readFileSync(path.join(root,relative)),fs.readFileSync(path.join(root,'..',relative)));
+});

@@ -15,9 +15,12 @@ on:
       - 'assets/memento-layout.js'
       - 'assets/memento-glass.js'
       - 'assets/memento-finance-periods.js'
+      - 'assets/memento-unified-nav.js'
       - 'scripts/prepare-android-web.cjs'
       - 'tests/memento-assistant-browser.cjs'
       - 'tests/helpers/finance-periods-browser-checks.cjs'
+      - 'tests/android-bundle.test.cjs'
+      - 'tests/android-ui.spec.cjs'
 permissions:
   contents: read
 concurrency:
@@ -29,12 +32,22 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Determine shared navigation scope
+        id: scope
+        run: |
+          if git diff --name-only HEAD^ HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs)$'; then
+            echo "navigation=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "navigation=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Syntax and existing finance/assistant core contracts
         run: |
-          for file in assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
+          for file in assets/memento-unified-nav.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
           node --check tests/memento-assistant-browser.cjs
           node --check tests/helpers/finance-periods-browser-checks.cjs
           node tests/finance-period-core.cjs
@@ -49,10 +62,22 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Actual generated Android bundle settings journeys at 393px
         run: node tests/memento-assistant-browser.cjs --android-bundle
+      - name: Existing Android bundle contracts and all main navigation routes (one viewport)
+        if: steps.scope.outputs.navigation == 'true'
+        run: |
+          node --test tests/android-bundle.test.cjs
+          npx playwright test --project=standard-411 --grep '^mobile navigation and visual smoke audit$'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: settings-android-bundle-qa
           path: settings-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.navigation == 'true'
+        with:
+          name: shared-navigation-qa
+          path: test-results/
           if-no-files-found: warn
           retention-days: 14

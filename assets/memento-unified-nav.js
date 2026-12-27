@@ -29,11 +29,26 @@
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
  };
- const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen','backup']];
+ // The generated bundle identifies itself before navigation loads. Keep menu
+ // configuration in this source instead of rewriting JavaScript during packaging.
+ const androidBundle=typeof window.MementoAndroidVersion==='string';
+ const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen',androidBundle?'settings':'backup']];
  const finance=[['dashboard','Overzicht','dashboard'],['transactions','Transacties','transactions'],['analysis','Analyse','analysis'],['budgets','Budgetten','budgets'],['accounts','Rekeningen','accounts'],['planning','Planning','planning'],['smartbuy','Slim Kopen','smartbuy'],['moneycoach','Geldcoach','moneycoach'],['receipts','Bonnetjes','receipts'],['settings','Instellingen','settings']];
  const sets={life,finance};
  const fav={life:['today','tasks','agenda','quality'],finance:['dashboard','transactions','analysis','budgets']};
- let lastFocus=null;
+ const rendered=new WeakMap();
+ let lastFocus=null,lastRoute=null;
+ function writeMarkup(el,markup){
+  if(!el)return;
+  const previous=rendered.get(el);
+  // A replaced node has no cache entry. Retain the identity and focus of
+  // unchanged controls; do not generate child-list mutations on each sync.
+  if(previous?.markup===markup&&el.firstChild===previous.first&&el.lastChild===previous.last)return;
+  el.innerHTML=markup;
+  rendered.set(el,{markup,first:el.firstChild,last:el.lastChild});
+ }
+ function writeAttribute(el,name,value){if(el.getAttribute(name)!==value)el.setAttribute(name,value);}
+ function writeText(el,value){if(el.textContent!==value)el.textContent=value;}
  const area=()=>document.body.dataset.compassArea==='finance'?'finance':'life';
  const active=a=>{
    if(a==='life')return document.querySelector('#lifeNavigation button[aria-current="page"]')?.dataset.lifeView||'today';
@@ -42,23 +57,24 @@
  const icon=name=>window.MementoIllustratedIcons?.svg(name)||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';
  function sync(){
   const a=area(),v=active(a),items=sets[a];
-  for(const [key,,symbol]of life){const span=document.querySelector('#lifeNavigation [data-life-view="'+key+'"] .life-nav-icon');if(span)span.innerHTML=icon(symbol)}
-  for(const [key,,symbol]of finance){const span=document.querySelector('#sideNav [data-view="'+key+'"] .ico');if(span)span.innerHTML=icon(symbol)}
+  for(const [key,,symbol]of life){const span=document.querySelector('#lifeNavigation [data-life-view="'+key+'"] .life-nav-icon');if(span)writeMarkup(span,icon(symbol))}
+  for(const [key,,symbol]of finance){const span=document.querySelector('#sideNav [data-view="'+key+'"] .ico');if(span)writeMarkup(span,icon(symbol))}
   const markup=fav[a].map(id=>{
    const item=items.find(x=>x[0]===id);const current=id===v;
    return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(current?' aria-current="page"':'')+'>'+icon(item[2])+'<span>'+item[1]+'</span></button>';
   }).join('')+'<button type="button" data-memento-menu="open" data-current-section="'+String(!fav[a].includes(v))+'" aria-label="Alle onderdelen'+(!fav[a].includes(v)?' · huidig: '+(items.find(x=>x[0]===v)?.[1]||''):'')+'" aria-haspopup="dialog">'+icon('menu')+'<span>Meer</span></button>';
-  if(quick.dataset.mementoMarkup!==markup){quick.innerHTML=markup;quick.dataset.mementoMarkup=markup;}
+  writeMarkup(quick,markup);
   if(!layer.hidden)paintMenu();
-  window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));
+  const route=a+':'+v;
+  if(route!==lastRoute){lastRoute=route;window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));}
  }
- function paintMenu(){const a=area(),v=active(a);document.getElementById('mementoMenuTitle').textContent=a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen';
-  const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){settingsButton.dataset.mementoDest=a+':'+(a==='life'?'backup':'settings');settingsButton.innerHTML=icon('settings');}
-  layer.querySelectorAll('[data-memento-switch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mementoSwitch===a)));
-  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];grid.innerHTML=groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join('');
+ function paintMenu(){const a=area(),v=active(a);writeText(document.getElementById('mementoMenuTitle'),androidBundle?(a==='life'?'Meer · Leven':'Meer · Financiën'):(a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen'));
+  const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){writeAttribute(settingsButton,'data-memento-dest',a+':'+(a==='life'?'backup':'settings'));writeMarkup(settingsButton,icon('settings'));}
+  layer.querySelectorAll('[data-memento-switch]').forEach(b=>writeAttribute(b,'aria-pressed',String(b.dataset.mementoSwitch===a)));
+  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join(''));
  }
- function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');lastFocus?.focus?.();lastFocus=null}
- function open(){if(document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
+ function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');const focus=lastFocus?.isConnected?lastFocus:quick.querySelector('[data-memento-menu="open"]');focus?.focus?.();lastFocus=null}
+ function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
  function goto(target){const [a,id]=target.split(':');if(!sets[a]?.some(x=>x[0]===id))return false;
   close();if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return false;
   if(a==='life'){if(window.MementoNavigation?.setView(id)!==true)return false;}
@@ -68,7 +84,7 @@
  function onClick(e){const b=e.target.closest('[data-memento-dest],[data-memento-menu],[data-memento-switch],#mementoMenuClose,#mementoMenuBackdrop');if(!b)return;
   if(b.dataset.mementoDest){goto(b.dataset.mementoDest);return}
   if(b.dataset.mementoMenu==='open'){open();return}
-  if(b.dataset.mementoSwitch){const a=b.dataset.mementoSwitch;if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return;paintMenu();sync();return}
+  if(b.dataset.mementoSwitch){const a=b.dataset.mementoSwitch;if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return;sync();return}
   if(b.id==='mementoMenuClose'||b.id==='mementoMenuBackdrop')close()
  }
  document.addEventListener('click',onClick);

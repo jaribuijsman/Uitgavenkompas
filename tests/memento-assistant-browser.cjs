@@ -41,9 +41,28 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
    // Navigate through the same mobile controls used by the user.
    await page.locator('#ms-continue').click();
+   // Navigation sync should be idempotent and preserve focus/node identity.
+   const idle=await page.evaluate(()=>{
+    let events=0;const listener=()=>events++;window.addEventListener('memento-route-change',listener);
+    const nav=document.getElementById('mementoQuickNav'),button=nav.querySelector('[data-memento-menu="open"]');
+    button.focus();for(let i=0;i<5;i++)window.MementoSyncNav();
+    window.removeEventListener('memento-route-change',listener);
+    return {events,identity:button===nav.querySelector('[data-memento-menu="open"]'),focused:document.activeElement===button};
+   });assert.deepEqual(idle,{events:0,identity:true,focused:true});
    await page.locator('[data-memento-menu="open"]').click();
    if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')
     await page.locator('[data-memento-switch="life"]').click();
+   if(androidBundle){
+    assert.equal(await page.locator('#mementoMenuTitle').innerText(),'Meer · Leven');
+    assert(await page.locator('#mementoMenuGrid h3').filter({hasText:'Persoonlijk'}).isVisible());
+   }
+   const menuIdle=await page.evaluate(()=>{
+    const button=document.querySelector('#mementoMenuGrid [data-memento-dest="life:tasks"]');
+    button.focus();const observer=new MutationObserver(()=>{});observer.observe(document.getElementById('mementoMenuLayer'),{subtree:true,childList:true,attributes:true});
+    for(let i=0;i<5;i++)window.MementoSyncNav();
+    const writes=observer.takeRecords().length;observer.disconnect();
+    return {writes,identity:button===document.querySelector('#mementoMenuGrid [data-memento-dest="life:tasks"]'),focused:document.activeElement===button};
+   });assert.deepEqual(menuIdle,{writes:0,identity:true,focused:true});
    await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
    const diagnostic=await page.evaluate(()=>({
     area:document.body.dataset.compassArea,
