@@ -71,7 +71,11 @@ async function shot(page, name, log = true) {
     } else {
       await require('./helpers/knowledge-v2-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
     }
-    for(const d of diagnostics)assert(d.scrollWidth<=width+1,"Horizontal overflow: "+d.name);
+    // Each diagnostic is captured at its own viewport (portal tests resize).
+    for(const d of diagnostics) {
+      assert(Number.isFinite(d.clientWidth)&&d.clientWidth>0,"Missing measured viewport: "+d.name);
+      assert(d.scrollWidth<=d.clientWidth+1,`Horizontal overflow: ${d.name}: ${d.scrollWidth}px at ${d.clientWidth}px`);
+    }
     const sheets = await page.evaluate(() => [...document.styleSheets].map(sheet => { let rules = []; try { rules = [...sheet.cssRules].map(r => r.cssText); } catch {} return { id: sheet.ownerNode?.id || "", href: sheet.href, rules }; }));
     fs.writeFileSync(path.join(out, "cssom.json"), JSON.stringify(sheets));
     fs.writeFileSync(path.join(out, "report.json"), JSON.stringify({ phase, width, diagnostics, checks, errors }, null, 2)); assert.deepEqual(errors, []);

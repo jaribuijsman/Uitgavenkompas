@@ -46,6 +46,15 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
+          # Previous run reached both current journeys; the application is
+          # unchanged. Recheck only corrected measurement and Fitness journey.
+          if [ "$(git rev-parse HEAD^)" = "ec98e5c31bb5605ba59259edcde0e00f27915877" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude)tests/knowledge-v2-browser.cjs' ':(exclude)tests/fitness-browser.cjs'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+            echo "knowledge=true" >> "$GITHUB_OUTPUT"
+            echo "fitness=true" >> "$GITHUB_OUTPUT"
+            echo "fitness_core_reused=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Exact candidate: finance/health, settings, navigation and core passed
           # in 52073587009; only knowledge and fitness remain. Changes are QA-only.
           if [ "$(git rev-parse HEAD^)" = "9cd856d714121c59453d618babed0e20882a2048" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude)AGENTS.md' ':(exclude)tests/knowledge-v2-browser.cjs'; then
@@ -149,7 +158,8 @@ jobs:
       - name: Existing fitness storage and rest timer journey (web source)
         if: "!cancelled() && steps.scope.outputs.fitness == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
-          node tests/fitness-regression.cjs
+          node --check tests/fitness-browser.cjs
+          if [ "${{ steps.scope.outputs.fitness_core_reused }}" != "true" ]; then node tests/fitness-regression.cjs; fi
           SCREENSHOT_DIR=domain-qa/fitness node tests/fitness-browser.cjs
       - uses: actions/upload-artifact@v4
         if: "always() && (steps.scope.outputs.domains == 'true' || steps.scope.outputs.knowledge == 'true' || steps.scope.outputs.fitness == 'true')"

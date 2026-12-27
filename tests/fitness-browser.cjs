@@ -82,14 +82,28 @@ const server = http.createServer((req, res) => {
       .click();
     assert.equal(await page.locator("#lifeTitle").textContent(), "Fitness");
     checks.push("Real PIN setup and menu navigation");
+    // The current Performance migration installs Iron Series on first mount.
+    await page.locator('#mementoFitness .ft-perf-brand').waitFor();
+    const initial=(await stored()).fitness;
+    assert.equal(initial.performance.cleanSlate,true);
+    assert.equal(initial.performance.routineIds.length,4);
+    assert.equal(initial.routines.length,4);
+    assert.deepEqual(initial.routines.map(r=>r.id),initial.performance.routineIds);
+    assert.deepEqual(initial.routineCycle,[]);
+    assert.equal(initial.sessions.length,0);
+    assert.equal(initial.active,null);
+    assert.deepEqual(initial.routines.map(r=>r.name),["IRON · Chest & Triceps","IRON · Back & Biceps","IRON · Legs & Core","IRON · Shoulders & Arms"]);
+    await click("tab","plan");
     await click("profile");
-    await page.locator("#fitnessDialog [name=starter]").check();
+    await page.locator("#fitnessDialog [name=target]").fill("4");
     await page.locator("#fitnessDialog button[type=submit]").click();
-    assert.equal((await stored()).fitness.routines.length, 3);
-    assert.equal((await stored()).fitness.routineCycle.length, 3);
-    checks.push("Explicit setup creates three split routines without demo results");
-    const rid = (await stored()).fitness.routines[0].id;
+    assert.deepEqual((await stored()).fitness.performance.routineIds,initial.performance.routineIds);
+    assert.equal((await stored()).fitness.profile.target,4);
+    checks.push("Current four Iron routines, real Program preferences and no demo results");
+    const rid = initial.performance.routineIds[0];
     await click("plan-new");
+    await page.locator("#fitnessDialog [name=routineId]").selectOption(rid);
+    await page.locator("#fitnessDialog [name=date]").fill(await page.evaluate(()=>window.MementoFitnessCore.date()));
     await page.locator("#fitnessDialog [name=time]").fill("17:00");
     await page.locator("#fitnessDialog button[type=submit]").click();
     const bid = (await stored()).fitness.bookings[0].id;
@@ -117,11 +131,17 @@ const server = http.createServer((req, res) => {
     await page.locator("#fitnessDialog [data-fit=start-booking]").click();
     await page.locator("#fitnessDialog button[type=submit]").click();
     checks.push("Today and Agenda open the same booking");
-    assert.equal(await page.locator("#mementoFitness .ft-muscle-icon").count(), 4);
-    const secondId = (await stored()).fitness.active.exercises[1].id;
-    await page.locator('#mementoFitness [data-fit="guide"]').first().click();
+    const active=(await stored()).fitness.active;
+    assert.equal(active.bookingId,bid);
+    assert.equal(active.routineId,rid);
+    assert.equal(active.exercises.length,initial.routines[0].exercises.length);
+    assert.equal(await page.locator("#mementoFitness .ft-perf-ex-nav button").count(),active.exercises.length);
+    assert.equal(await page.locator("#mementoFitness .ft-muscle-icon:visible").count(),1);
+    const secondId = active.exercises[1].id;
+    await page.locator('#mementoFitness [data-fit="guide"]:visible').click();
     assert.equal(await page.locator('#fitnessDialog a[href*="strengthlog.com"]').count(), 1);
     await page.locator('#fitnessDialog [data-fit="close"]').first().click();
+    await click("focus-exercise",secondId);
     await require('./helpers/reveal.cjs')(page,'#mementoFitness [data-fit="alternatives"][data-id="' + secondId + '"]');
     await page.locator('#mementoFitness [data-fit="alternatives"][data-id="' + secondId + '"]').click();
     await page.locator('#fitnessDialog [data-fit="replace-with"]').first().click();
@@ -129,6 +149,7 @@ const server = http.createServer((req, res) => {
     assert.equal((await stored()).fitness.routines[0].exercises[1].id, secondId);
     checks.push("Inline exercise help and one-workout alternative preserve the template");
     const eid = (await stored()).fitness.active.exercises[0].id;
+    await click("focus-exercise",eid);
     await require("./helpers/reveal.cjs")(page,page.locator(`[data-ex="${eid}"][data-field=weight]`).first());
     await page
       .locator(`[data-ex="${eid}"][data-field=weight]`)
@@ -162,6 +183,7 @@ const server = http.createServer((req, res) => {
     await page.reload({ waitUntil: "domcontentloaded" });
     if (await page.locator("#ms-continue").isVisible()) await page.locator("#ms-continue").click();
     await page.evaluate(() => window.MementoFitnessBridge.open());
+    await click("tab","train");
     assert.equal(
       await page.locator("[data-session-note]").inputValue(),
       "Eigen notitie behouden",
@@ -216,8 +238,9 @@ const server = http.createServer((req, res) => {
     assert.equal((await stored()).fitness.active, null);
     assert.equal((await stored()).fitness.sessions.length, 1);
     assert.equal((await stored()).fitness.bookings[0].status, "completed");
-    assert.notEqual((await stored()).fitness.nextRoutineId, rid);
-    checks.push("Partial completion and rotation advance");
+    assert.equal((await stored()).fitness.nextRoutineId,"");
+    assert.notEqual(await page.evaluate(()=>window.MementoFitnessCore.performanceNext(window.MementoFitnessBridge.read()).id),rid);
+    checks.push("Partial completion and least-recently-trained Iron routine advance");
     await click("tab", "plan");
     await click("routine-edit", rid);
     await page.locator("#fitnessDialog [name=name]").fill("Mijn eigen schema");
@@ -265,6 +288,7 @@ const server = http.createServer((req, res) => {
 
     await page.evaluate(() => window.MementoLife.openBackup());
     await page.locator("#mementoSettingsLife [data-ms-target=backup]").click();
+    await page.locator('#ms-life-backup summary').filter({hasText:'Geavanceerde opties'}).click();
     const dl = page.waitForEvent("download");
     await page.locator("#lifeExportBackup").click();
     const download = await dl;
@@ -287,7 +311,8 @@ const server = http.createServer((req, res) => {
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(older)),
       });
-    assert.equal((await stored()).fitness.sessions.length, 1);
+    await page.locator('#lifeMessage').filter({hasText:'Back-up hersteld.'}).waitFor();
+    assert.deepEqual((await stored()).fitness,backup.lifeState.fitness);
     checks.push("Older backup preserves existing fitness");
     const invalid = JSON.parse(JSON.stringify(backup));
     invalid.lifeState.fitness.sessions[0].date = "2026-02-31";
@@ -298,7 +323,8 @@ const server = http.createServer((req, res) => {
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(invalid)),
       });
-    assert.equal((await stored()).fitness.sessions.length, 1);
+    await page.locator('#lifeMessage[role=alert]').waitFor();
+    assert.deepEqual((await stored()).fitness,backup.lifeState.fitness);
     checks.push("Invalid fitness import rejected");
     await page
       .locator("#lifeImportFile")
@@ -307,6 +333,7 @@ const server = http.createServer((req, res) => {
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(backup)),
       });
+    await page.locator('#lifeMessage').filter({hasText:'Back-up hersteld.'}).waitFor();
     assert.deepEqual((await stored()).fitness, backup.lifeState.fitness);
     checks.push("Backup restores exact fitness data");
     await page.evaluate(async () => {
@@ -320,6 +347,7 @@ const server = http.createServer((req, res) => {
     if (await page.locator("#ms-continue").isVisible()) await page.locator("#ms-continue").click();
     await page.evaluate(() => window.MementoFitnessBridge.open());
     assert.equal(await page.locator("#mementoFitness").count(), 1);
+    await click("tab","today");
     await click("start");
     await page.locator("#fitnessDialog button[type=submit]").click();
     assert.ok((await stored()).fitness.active);
