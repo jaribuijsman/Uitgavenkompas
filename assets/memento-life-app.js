@@ -106,7 +106,7 @@ function taskTimerAction(action){
   if(timerCommit(()=>{t.timing.measurements.push({id:s.id,taskId:t.id,occurrenceId:s.occurrenceId,source:'timer',activeSeconds:Math.round(minutes*60),confirmedAt:new Date().toISOString(),needsReview:false});delete t.timing.session})){
    taskClock=null;
    const estimate=Math.max(1,Math.ceil(minutes));
-   if(confirm(minutes+' min gemeten — gebruiken als geschatte duur ('+estimate+' min)? De schatting wordt bewaard met Opslaan.')){$('lifeTaskEstimate').value=estimate;modal.estimateSource='measurement';$('lifeEstimateSource').textContent='Gebaseerd op één meting';}
+   if(confirm(minutes+' min gemeten — gebruiken als geschatte duur ('+estimate+' min)? De schatting wordt bewaard met Opslaan.')){$('lifeTaskEstimate').value=estimate;syncDaglijnDuration($('lifeTaskEstimate'));modal.estimateSource='measurement';$('lifeEstimateSource').textContent='Gebaseerd op één meting';}
   }else return; // Keep the corrected minutes and editor draft after a failed save.
  }
  watchTaskClock();paintTaskTimer();
@@ -1054,6 +1054,17 @@ function dayPlanSuggestions(t,date,minutes){
  const result=[];for(let m=Math.max(7*60,earliest);m+minutes<=22*60&&result.length<6;m+=30){const time=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');if(!taskSlotOverlaps(t.id,date,time,minutes))result.push(time);}
  return result;
 }
+function syncDaglijnDuration(input){
+ const host=input?.closest('[data-dl-duration]');if(!host||host.dataset.dlDuration!==input.id)return;
+ const range=host.querySelector('[data-dl-range]'),n=Number(input.value),known=input.value!==''&&Number.isInteger(n)&&n>=1&&n<=1440;
+ if(!known&&input.value!=='')return;
+ range.max=String(Math.max(180,known?n:1,Number(range.max)||180));range.value=String(known?n:1);
+ host.querySelector('[data-dl-max]').textContent=range.max+' min';
+}
+function changeDaglijnDuration(host,value){
+ const input=$(host.dataset.dlDuration);if(!input||!host.contains(input))return;
+ input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+}
 function refreshDayPlanSuggestions(){
  if(modal?.mode!=='day-plan')return;
  const t=state.tasks.find(x=>x.id===$('drPlanTask')?.value),date=$('drPlanDate')?.value,minutes=Number($('drPlanMinutes')?.value),target=$('d4PlanSuggestions');if(!target)return;
@@ -1069,7 +1080,7 @@ function planTask(id,day=dayKeysForPlan(),suggested='',end=''){
  const defaults=taskTimelineSlot(selected),minutes=defaults?.minutes||selected.planning?.estimateMinutes||30,date=defaults?.date>=today()?defaults.date:day;
  modal={mode:'day-plan',id:selected.id,day};
  showDialog('Tijd inplannen',selected.title,
- '<form id="drPlanForm" class="d4-plan-form"><input id="drPlanTask" type="hidden" value="'+esc(selected.id)+'"><div class="d4-plan-caption"><strong>Beschikbare suggesties</strong><small>Op basis van bekende afspraken en taken · '+minutes+' min</small></div><div id="d4PlanSuggestions" class="d4-slot-grid"></div><label class="life-form-field">Andere begintijd<input id="drPlanTime" type="time" required value="'+esc(suggested||defaults?.time||'')+'"></label><details class="d4-plan-options"><summary>Dag en duur aanpassen</summary><label class="life-form-field">Dag<input id="drPlanDate" type="date" required value="'+esc(date)+'"></label><label class="life-form-field">Duur in minuten<input id="drPlanMinutes" type="number" min="1" max="1440" required value="'+esc(minutes)+'"></label></details><p class="life-footnote">De oorspronkelijke plandatum blijft behouden.</p><p id="drPlanError" role="alert"></p></form>',
+ '<form id="drPlanForm" class="d4-plan-form"><input id="drPlanTask" type="hidden" value="'+esc(selected.id)+'"><div class="dl-plan-top"><label class="life-form-field">Uitvoeringsdag<input id="drPlanDate" type="date" required value="'+esc(date)+'"></label><label class="life-form-field">Begintijd<input id="drPlanTime" type="time" required value="'+esc(suggested||defaults?.time||'')+'"></label></div>'+presentation.durationField('drPlanMinutes',minutes)+'<div class="d4-plan-caption"><strong>Beschikbare tijdvakken</strong><small class="dl-plan-sr">Op basis van bekende afspraken en taken · '+minutes+' min</small></div><div id="d4PlanSuggestions" class="d4-slot-grid"></div><p class="life-footnote">Deadline: '+esc(selected.date===today()?'Vandaag':selected.date?fmt(selected.date):'Geen datum')+'</p><p id="drPlanError" role="alert"></p></form>',
  '<button type="button" class="life-btn" data-life-close>Annuleren</button>'+(defaults?'<button type="button" class="life-btn" data-dr-unplan="'+esc(selected.id)+'">Tijd weghalen</button>':'')+'<button type="submit" form="drPlanForm" class="life-btn life-btn-primary">Inplannen</button>');
  refreshDayPlanSuggestions();
 }
@@ -1781,7 +1792,7 @@ function editTask(id=null,fromTemplate=null,asTemplate=false){const old=(asTempl
   field('<label for="lifeTaskTime">Tijdstip (optioneel)</label>','<input id="lifeTaskTime" type="time" value="'+esc(t.daySlot?.time||'')+'"><small>Laat leeg om zonder tijd in te plannen.</small>')+
   field('<label for="lifeTaskTitle">Omschrijving *</label>','<input id="lifeTaskTitle" required maxlength="180" value="'+esc(t.title)+'">'+(window.MementoDictation?.button?.("lifeTaskTitle")||"")+'',true)+
   field('<label for="lifeTaskDate">Plandatum (optioneel)</label>','<input id="lifeTaskDate" type="date" value="'+esc(t.date||'')+'">')+
-  field('<label for="lifeTaskEstimate">Geschatte actieve tijd (minuten, optioneel)</label>','<input id="lifeTaskEstimate" type="number" min="1" max="1440" step="1" value="'+esc(t.planning?.estimateMinutes??'')+'"><small id="lifeEstimateSource">'+(t.planning?.estimateSource==='measurement'?'Gebaseerd op één meting':t.planning?.estimateMinutes?'Zelf ingesteld':'Onbekend')+'</small>',true)+
+  field('',presentation.durationField('lifeTaskEstimate',t.planning?.estimateMinutes,true,t.planning?.estimateSource==='measurement'?'Gebaseerd op één meting':t.planning?.estimateMinutes?'Zelf ingesteld':'Onbekend'),true)+
   field('','<details class="mx-task-checklist"'+(t.steps.length?' open':'')+'><summary>'+(t.steps.length?'Checklist ('+t.steps.length+')':'＋ Checklist toevoegen')+'</summary><label for="lifeTaskSteps">Checklistitems — één per regel</label><textarea id="lifeTaskSteps" rows="3" maxlength="3000" placeholder="Bijvoorbeeld: spullen klaarleggen">'+esc(t.steps.map(x=>x.text).join('\n'))+'</textarea><div id="lifeTaskStepOrder"></div></details>',true)+
   (asTemplate?'':field('',presentation.timerCard(old),true))+
   '<details class="mg-fold wide" data-mg-task-properties="1"><summary>Eigenschappen</summary><div class="mg-fold-body">'+
@@ -2145,6 +2156,7 @@ root.addEventListener('change',e=>{
 });
 root.addEventListener('submit',e=>{if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.id!=='lifeQuickForm')return;e.preventDefault();submitQuickCapture()});
 dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-dl-clear')){const host=b.closest('[data-dl-duration]');if(host)changeDaglijnDuration(host,'');return;}
  if(modal?.mode==='checklist'&&(b.dataset.drStepAdd!==undefined||b.dataset.drStepMove||b.dataset.drStepRemove)){
   syncChecklistEditorSteps();
   if(b.dataset.drStepAdd!==undefined)modal.checklistSteps.push({id:uid(),text:''});
@@ -2164,7 +2176,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[dat
  if(b.dataset.mementoExpandNotes!==undefined){const field=$('mementoEventNotesField'),expanded=field.classList.toggle('memento-appt-note-expanded');b.setAttribute('aria-expanded',String(expanded));b.setAttribute('aria-label',expanded?'Notitie verkleinen':'Notitie vergroten');$('mementoEventNotes').focus();return;}
  if(b.dataset.mementoDeleteEvent){deleteAppointment(b.dataset.mementoDeleteEvent,$('mementoEventScope')?.value||'series');return;
  }if(b.dataset.lifeSourceNote){if(setView("notes"))window.MementoKnowledge?.showNote?.(b.dataset.lifeSourceNote);return}if(b.dataset.lifeDetailComplete){if(completeTask(b.dataset.lifeDetailComplete))detail(b.dataset.lifeDetailComplete);return}if(b.dataset.lifeDuplicate){if(duplicateTask(b.dataset.lifeDuplicate))closeDialog();return}if(b.dataset.lifeTaskDelete){if(removeTask(b.dataset.lifeTaskDelete))closeDialog();return}if(b.dataset.lifeTaskRestore){if(restoreTask(b.dataset.lifeTaskRestore))closeDialog();return}if(b.dataset.lifeNoteDelete){if(removeNote(b.dataset.lifeNoteDelete))closeDialog();return}if(b.dataset.lifeSaveTemplate){const t=state.tasks.find(x=>x.id===b.dataset.lifeSaveTemplate);if(mutate(()=>storeTemplate(t),'Taak bewaard in je bibliotheek.'))b.textContent='✓ Bewaard in bibliotheek';return}if(b.dataset.lifeEdit){editTask(b.dataset.lifeEdit);return}if(b.dataset.lifeArchive){const t=state.tasks.find(x=>x.id===b.dataset.lifeArchive);if(t?.timing?.session){status('Bevestig of verwerp eerst de tijdmeting.',false,true);return}if(mutate(()=>{t.archived=!t.archived},t.archived?'Taak teruggezet.':'Taak naar het archief verplaatst.',true))closeDialog()}});
-dialog.addEventListener('input',e=>{if(e.target.id==='lifeTaskSteps')syncTaskSteps();if(e.target.id==='lifeTaskEstimate'&&modal){modal.estimateSource='manual';$('lifeEstimateSource').textContent='Zelf ingesteld'}});
+dialog.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-dl-range]')){const host=el.closest('[data-dl-duration]');if(host)changeDaglijnDuration(host,el.value);return;}if(el.closest('[data-dl-duration]'))syncDaglijnDuration(el);if(el.id==='lifeTaskSteps')syncTaskSteps();if(el.id==='lifeTaskEstimate'&&modal){modal.estimateSource='manual';$('lifeEstimateSource').textContent=el.value===''?'Onbekend':'Zelf ingesteld';}if(el.id==='drPlanMinutes')refreshDayPlanSuggestions();});
 dialog.addEventListener('change',e=>{if(modal?.mode==='day-plan'&&['drPlanDate','drPlanMinutes'].includes(e.target.id)){refreshDayPlanSuggestions();return;}if(e.target.id==='mementoEventScope'){editAppointment(modal.id,today(),'','',e.target.value);return}if(modal?.mode==='quick-options'){
   const el=e.target;
   if(el.id==='lifeQuickCollection')quickCollectionId=el.value;

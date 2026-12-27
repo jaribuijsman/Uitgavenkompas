@@ -21,5 +21,10 @@ function timerControls(t,clockId){
 function taskSteps(steps){
  return steps.map((s,i)=>'<div class="memento-step-order"><label><input type="checkbox" data-task-step-check="'+i+'"'+(s.done?' checked':'')+'><span>'+esc(s.text)+'</span></label><button type="button" class="life-btn" data-task-step-move="'+i+'" data-direction="-1" aria-label="Stap '+(i+1)+' omhoog"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="life-btn" data-task-step-move="'+i+'" data-direction="1" aria-label="Stap '+(i+1)+' omlaag"'+(i===steps.length-1?' disabled':'')+'>↓</button></div>').join('');
 }
-return {timerCard,timerControls,taskSteps};
+function durationField(id,value,optional=false,source=''){
+ const n=Number(value),known=value!==null&&value!==undefined&&value!==''&&Number.isInteger(n)&&n>=1&&n<=1440,max=Math.max(180,known?n:1);
+ const label=optional?'Geschatte actieve tijd':'Duur';
+ return '<section class="dl-duration" data-dl-duration="'+esc(id)+'"><div class="dl-duration-head"><label for="'+esc(id)+'">'+label+'</label><span><input id="'+esc(id)+'" type="number" min="1" max="1440" step="1"'+(optional?'':' required')+' value="'+(known?n:'')+'" placeholder="'+(optional?'Onbekend':'')+'" aria-label="'+label+' in minuten"> min</span></div><input type="range" data-dl-range min="1" max="'+max+'" step="1" value="'+(known?n:1)+'" aria-label="'+label+' aanpassen"><div class="dl-duration-scale"><small>1 min</small><small data-dl-max>'+max+' min</small></div>'+(optional?'<div class="dl-duration-meta"><small id="lifeEstimateSource">'+esc(source||'Onbekend')+'</small><button type="button" data-dl-clear>Onbekend</button></div>':'')+'</section>';
+}
+return {timerCard,timerControls,taskSteps,durationField};
 });

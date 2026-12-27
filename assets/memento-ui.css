@@ -461,3 +461,21 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 #lifeApp .dr-timeline{display:grid;gap:8px;border-left:2px solid #a1bda2;margin:8px 0 14px 9px;padding-left:13px}
 #lifeApp .dr-timeline:empty{display:none}
 
+
+/* Daglijn 5.0 — shared duration control and v24 planning composition. */
+#lifeDialog .dl-plan-top{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;align-items:end}
+#lifeDialog .dl-plan-top>*{min-width:0}
+#lifeDialog .dl-plan-top input{width:100%;min-width:0;min-height:44px}
+#lifeDialog .dl-duration{display:grid;gap:2px;min-width:0;padding:8px 12px;border:1px solid var(--m-line);border-radius:16px;background:color-mix(in srgb,var(--m-surface-raised) 40%,transparent)}
+#lifeDialog .dl-duration-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+#lifeDialog .dl-duration-head label{margin:0;color:var(--m-muted);font-size:12px;min-width:0}
+#lifeDialog .dl-duration-head>span{display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:12px;color:var(--m-muted)}
+#lifeDialog .dl-duration-head input[type=number]{width:96px;min-height:44px;text-align:right;padding:8px 10px;margin:0;font-variant-numeric:tabular-nums}
+#lifeDialog .dl-duration input[type=range]{width:100%;min-width:0;min-height:44px;accent-color:#d6c38d;border:0;padding:0;background:transparent;margin:0;box-shadow:none}
+#lifeDialog .dl-duration-scale,#lifeDialog .dl-duration-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--m-muted);font-size:12px}
+#lifeDialog .dl-duration-meta button{min-height:44px;border:0;background:transparent;color:var(--m-muted);font:inherit;padding:0 6px}
+#lifeDialog .dl-plan-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#lifeDialog #drPlanForm .d4-plan-caption{margin-top:12px}
+#lifeDialog #drPlanForm .d4-plan-caption strong{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#d6c38d;font-weight:600}
+#lifeDialog #drPlanForm .d4-slot-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#lifeDialog #drPlanForm .d4-slot{min-height:44px;min-width:0;border-radius:12px}

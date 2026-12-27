@@ -52,3 +52,13 @@ for(const status of ['running','paused','stopped','needsReview']){
  assert.equal(JSON.stringify(task),before);
 }
 console.log('PASS pure Life presentation: escaped duplicate steps, boundary actions, timer lifecycle states and immutable inputs');
+
+// Daglijn v09/v24: shared duration presentation, exact and unknown values.
+const durationMarkup=presentation.durationField('lifeTaskEstimate',1440,true,'Zelf ingesteld');
+assert.match(durationMarkup,/id="lifeTaskEstimate" type="number" min="1" max="1440" step="1" value="1440"/);
+assert.match(durationMarkup,/type="range" data-dl-range min="1" max="1440" step="1" value="1440"/);
+assert.match(presentation.durationField('lifeTaskEstimate',null,true),/value="" placeholder="Onbekend"/);
+assert.match(presentation.durationField('drPlanMinutes',30),/required value="30"/);
+assert.doesNotMatch(presentation.durationField('drPlanMinutes',30),/data-dl-clear/);
+assert.match(presentation.durationField('lifeTaskEstimate',1441,true),/value="" placeholder="Onbekend"/);
+console.log('PASS Daglijn duration presentation');

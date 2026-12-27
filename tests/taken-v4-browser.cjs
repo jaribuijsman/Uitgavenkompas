@@ -71,6 +71,14 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  assert.equal(await page.locator('#lifeTaskResults [data-task-timer]').count(),0,'No card timers');
  await page.locator('#lifeSearch').fill('Kattenbak');assert.equal(await page.locator('#lifeTaskResults .life-task').count(),1);await page.locator('#lifeSearch').fill('');
  await openEditor(page);await page.locator('#lifeTaskEstimate').fill('12');
+ const estimateSlider=page.locator('#lifeTaskForm [data-dl-range]');
+ assert.equal(await estimateSlider.inputValue(),'12');
+ await page.locator('#lifeTaskEstimate').fill('1440');assert.equal(await estimateSlider.getAttribute('max'),'1440');
+ await page.locator('#lifeTaskEstimate').fill('12');await estimateSlider.focus();await estimateSlider.press('ArrowRight');
+ assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'13');
+ await page.locator('[data-dl-clear]').click();assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'');
+ assert.equal(await page.locator('#lifeEstimateSource').innerText(),'Onbekend');
+ await page.locator('#lifeTaskEstimate').fill('12');
  await page.locator('[data-task-step-move="2"][data-direction="-1"]').click();await page.locator('[form="lifeTaskForm"]').click();
  let task=await getTask();assert.equal(task.planning.estimateMinutes,12);assert.deepEqual(task.steps.map(s=>[s.text,s.done,s.custom]),[['Voorbereiden',true,'a'],['Voorbereiden',false,'b'],['Uitvoeren',false,undefined]]);assert(task.extra.preserve);
  await openEditor(page);await page.locator('.memento-task-timer summary').click();await page.locator('[data-task-timer="start"]').click();await page.waitForTimeout(1100);await page.locator('[data-task-timer="pause"]').click();assert((await getTask()).timing.session.activeSeconds>=1);
