@@ -153,8 +153,8 @@ const reports=[];
       assert.equal(b.free,String(b.expected),'Roster status for '+b.date);
       assert.equal(b.label.endsWith(', vrije dag'),b.expected);
       if(b.selected)assert.equal(b.background,'rgb(215, 197, 140)','Selection remains gold');
-      else if(b.expected)assert.equal(b.background,'rgb(49, 91, 67)','Free day receives green background');
-      else assert.notEqual(b.background,'rgb(49, 91, 67)','Work day is not highlighted');
+      else if(b.expected)assert.equal(b.background,'rgb(169, 196, 155)','Free day receives light green background');
+      else assert.equal(b.background,'rgb(22, 56, 42)','Work day receives dark green background');
      }
      return cells.map(b=>b.date);
     };
