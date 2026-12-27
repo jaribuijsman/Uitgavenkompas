@@ -309,6 +309,13 @@ De bindende bronhiërarchie blijft `docs/product/README.md`. F3-A betreft alleen
 
 ---
 
+
+### 0.7.13 — consolidatie en technische ontwerpacceptatiepoort
+
+De gerichte 0.7.13-saneringen (Mijn dag, CSS, Financiën, Fitness, Kenniscentrum en Aankoopwensen) hebben afzonderlijk groene CI; zie het bestaande werkpakketlog voor exacte run-ID's en de laatste broncorrecties. De actuele Android-werkbranch bevat nu een expliciete technische publicatiepoort in de bestaande Android-workflow. Het [machineleesbare acceptatiebewijs](design-review/android-acceptance.json) is geen nieuw planbestand: het is de uitvoerbare, standaard oningevulde bewijsregistratie voor de huidige 19 navigatieroutes plus Start/PIN en relevante interactiestaten. `node scripts/android-design-acceptance.cjs --template` genereert de vereiste staten; `--digest` toont de productfingerprint. Een geaccepteerde staat bevat status GESLAAGD, reviewer, approval (traceerbare exacte goedkeuringsbron), reviewedAt, viewport, references [{path,sha256}] van alle bevroren visuele referentiebestanden en evidence {artifactId,path,sha256} van een werkelijk beoordeeld screenshot. De candidate bevat sha, sourceDigest en runId van de succesvolle geïntegreerde kandidaat-QA. De gate controleert werkelijke referentie-/screenshotbytes en exacte runtime-productidentiteit; dit vervangt geen zelfstandige visuele beoordeling. Niet-gecontroleerde en afgekeurde staten blijven geblokkeerd. Historische auditbestanden blijven onveranderd.
+
+De nieuwe gate draait alleen bij expliciete publicatie, ook bij kandidaatpromotie; normale ontwikkel-/candidate-QA blijft mogelijk. De laatste geïntegreerde workpackage-run is een technische 393px-controle zonder APK. Volledige release-/nativecontrole, exact goedgekeurde referenties voor de nog ontbrekende routes en appbrede beeldacceptatie blijven open. Geen release/merge geautoriseerd. Bekende extra repo-referenties: Hoofdkwartieren `design-review/headquarters-approved-20261103.html` (blob fe4c4725b315cc1353fcadcef9abc20a6caec68d, bestaande geometrieproef), salarisperiode `design-review/salary-period-approved-20261123/` (index-blob 886147592fa7d44bb9ad54dcf8eff16161f6b528; exacte actuele vergelijking niet uitgevoerd). Behoud het oudere KC-editorcontract en de bestaande F3-B2/B3-blokkade totdat de werkelijk goedgekeurde bronnen voor die scope zijn hersteld.
+
 ## 3. Vaste overdracht naar een nieuwe GPT-, Codex- of Work-chat
 
 Kopieer onderstaande opdracht en vervang uitsluitend de werkpakket-ID. `docs/TECHNISCHE_ROADMAP.md` in de repository is de live bron; lokale bestanden en chatbijlagen zijn tijdsopnames.

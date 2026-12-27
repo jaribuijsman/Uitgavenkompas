@@ -17,6 +17,10 @@ on:
       - 'assets/memento-finance-app.js'
       - 'assets/memento-quality.js'
       - 'assets/memento-knowledge.js'
+      - 'assets/memento-knowledge.css'
+      - 'scripts/android-design-acceptance.cjs'
+      - '.github/workflows/android-build.yml'
+      - 'playwright.config.cjs'
       - 'assets/memento-fitness.js'
       - 'tests/fitness-browser.cjs'
       - 'tests/knowledge-v2-browser.cjs'
@@ -49,7 +53,7 @@ concurrency:
 jobs:
   focused-settings:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +61,14 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
+          # Run the existing independent journeys together once for the integrated workpackage.
+          # A full 393px Playwright project already covers the individual smoke/domain/diagnostic tests.
+          if [ "$(git log -1 --format=%s)" = "Validate integrated Android workpackage 0.7.13" ]; then
+            for key in final storage performance domains knowledge fitness day navigation; do echo "$key=true" >> "$GITHUB_OUTPUT"; done
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+            echo "Integrated workpackage verification at 393px; no APK or publication."
+            exit 0
+          fi
           # Reuse only independently successful checks from 52078648823.
           if [ "$(git rev-parse HEAD^)" = "4fbd62aac55a10c1ea7d0cb60aad47e33550f132" ] && [ "$(git rev-parse HEAD^^^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^^^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
             echo "reuse=true" >> "$GITHUB_OUTPUT"
@@ -78,7 +90,7 @@ jobs:
           else
             echo "domains=false" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.js|tests/knowledge-v2-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.(js|css)|tests/knowledge-v2-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
             echo "knowledge=true" >> "$GITHUB_OUTPUT"
           fi
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
@@ -90,7 +102,7 @@ jobs:
           else
             echo "day=false" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs|\.github/workflows/settings-bundle-qa\.yml)$'; then
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|scripts/android-design-acceptance\.cjs|playwright\.config\.cjs|\.github/workflows/android-build\.yml|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs|\.github/workflows/settings-bundle-qa\.yml)$'; then
             echo "navigation=true" >> "$GITHUB_OUTPUT"
           else
             echo "navigation=false" >> "$GITHUB_OUTPUT"
@@ -126,12 +138,18 @@ jobs:
           else
             node --test tests/android-bundle.test.cjs
           fi
-          # Playwright filters the complete title (project/file/test).
-          selection='mobile navigation and visual smoke audit$'
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+          if [ "${{ steps.scope.outputs.final }}" = "true" ]; then
+            export MEMENTO_WORKPACKAGE_393=1
+            npx playwright test tests/android-ui.spec.cjs --project=workpackage-393 --list
+            npx playwright test tests/android-ui.spec.cjs --project=workpackage-393
+          else
+            # Playwright filters the complete title (project/file/test).
+            selection='mobile navigation and visual smoke audit$'
+            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+          fi
       - name: Bundled finance and health journeys on Android
-        if: steps.scope.outputs.domains == 'true'
+        if: steps.scope.outputs.domains == 'true' && steps.scope.outputs.final != 'true'
         run: |
           selection='(transaction creation and exact amount survive reload|dated account reconciliation preserves transactions, gaps and balance after reload|Meditation card opens, recovers from temporary storage busy and keeps safety guards|Health Connect and first meditation preserve the existing journal)$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
@@ -162,7 +180,7 @@ jobs:
         run: |
           if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
           node --check tests/day-v3-browser.cjs
-          if [ "${{ steps.scope.outputs.day_reload_reused }}" != "true" ]; then
+          if [ "${{ steps.scope.outputs.day_reload_reused }}" != "true" ] && [ "${{ steps.scope.outputs.final }}" != "true" ]; then
             selection='task, appointment and checklist survive reload$'
             npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
             npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
@@ -176,12 +194,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: App-wide accessibility and navigation performance diagnostics
-        if: "!cancelled() && steps.scope.outputs.performance == 'true' && steps.dependencies.conclusion == 'success'"
+        if: "!cancelled() && steps.scope.outputs.performance == 'true' && steps.scope.outputs.final != 'true' && steps.dependencies.conclusion == 'success'"
         run: |
           if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
           selection='accessibility and performance diagnostics on all main views$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Integrated Android workpackage migration and core verification
+        if: "!cancelled() && steps.scope.outputs.final == 'true'"
+        run: npm run test:migration
       - name: Real browser storage safety (web source, native Web Locks and IndexedDB)
         if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.dependencies.conclusion == 'success'"
         run: |

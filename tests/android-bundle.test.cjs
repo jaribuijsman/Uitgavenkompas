@@ -225,3 +225,14 @@ test('Android design publication gate requires complete exact visual evidence',(
  assert(workflow.includes('node scripts/android-design-acceptance.cjs'));
  assert(workflow.indexOf('node scripts/android-design-acceptance.cjs')<workflow.indexOf('Explicitly approved widget-only hotfix'));
 });
+
+test('retired day and task decorators cannot return after direct render migration',()=>{
+ const life=fs.readFileSync(path.join(root,'assets/memento-life-app.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ assert.doesNotMatch(glass,/Gedachte voor vandaag|Snelle invoer · taak, notitie of dagboek/);
+ assert.doesNotMatch(layout,/ml-future-count|data-memento-total/);
+ assert.doesNotMatch(life,/data-memento-total/);
+ assert.match(life,/id="d4CapturePanel"[\s\S]*?\+quickForm\(\)\+/);
+ assert.match(life,/memento-overdue-count/);
+});

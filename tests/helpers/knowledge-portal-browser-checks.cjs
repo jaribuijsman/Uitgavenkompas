@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await navigate(page,'life','notes');await page.locator('#memento-hq-preview').waitFor();
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')));
+ const touchTarget=async locator=>{
+  const box=await locator.boundingBox();assert(box&&box.width>=44&&box.height>=44,'Touch target must be at least 44px: '+JSON.stringify(box));
+ };
  const original=await read(),notes=JSON.stringify(original.notes),finance=await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'));
  assert.equal(await page.locator('.kc-local-tabs,.kc-workspace-shortcuts,.kc-workspace-widgets,.kc-capture,.kc-compact-fold').count(),0,'No retired Notes UI');
  const transparent=await page.locator('#memento-hq-preview,.mm-phone').evaluateAll(xs=>xs.every(x=>getComputedStyle(x).backgroundColor==='rgba(0, 0, 0, 0)'));assert(transparent,'Portal containers must expose the shared forest background');
@@ -16,6 +19,7 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  const geometry=async p=>p.locator('#mm-screen').evaluate(el=>{const top=el.querySelector('h2').getBoundingClientRect().top;return [...el.querySelectorAll('h2,p,.mm-inbox,.mm-row,.mm-hq,.mm-open strong,.mm-more')].map(x=>{const r=x.getBoundingClientRect(),s=getComputedStyle(x);return {text:x.matches('.mm-open strong')?x.textContent:null,w:r.width,h:r.height,y:r.top-top,font:s.fontSize}})});
  const expected=await geometry(ref),actual=await geometry(page);assert.equal(actual.length,expected.length);
  for(let i=0;i<expected.length;i++){assert.equal(actual[i].text,expected[i].text);assert.equal(actual[i].font,expected[i].font);for(const k of ['w','h','y'])assert(Math.abs(actual[i][k]-expected[i][k])<3,`Prototype geometry ${i} ${k}: ${actual[i][k]} vs ${expected[i][k]}`);}
+ await shot(ref,'portal-approved-reference',false);
  await ref.close();checks.push('Exact approved portal reference: ten titles, hierarchy, typography and relative geometry');
  for(const testWidth of [360,412,1280]){await page.setViewportSize({width:testWidth,height:852});await shot(page,'portal-width-'+testWidth,false);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await page.setViewportSize({width,height:852});
  await page.locator('[data-action=manage]').click();const ids=()=>page.locator('[data-order-id]').evaluateAll(xs=>xs.map(x=>x.dataset.orderId));const before=await ids();
@@ -26,6 +30,8 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await page.locator('[data-action=manage]').click();assert.deepEqual(await ids(),before);await page.locator('.mm-drag').first().press('ArrowDown');const ordered=await ids();await page.locator('[data-action=save-order]').click();assert.deepEqual((await read()).knowledge.portal.cards.map(c=>String(c.id)),ordered);
  await page.locator('[data-edit="1"]').click();await shot(page,'portal-edit');
  assert.equal(await page.locator('#mm-form select[name=cover],.kc-cover-modes,.kc-cover-library').count(),0,'Only the original custom pixel art workflow, no preset selection');
+ await touchTarget(page.locator('.kc-cover-ai summary'));
+ await touchTarget(page.locator('#kc-cover-focus'));
  await page.locator('.kc-cover-ai summary').click();
  const originalPrompt=await page.locator('#kc-cover-prompt').inputValue();
  assert(originalPrompt.includes('pixel-artachtergrond')&&originalPrompt.includes('3:1'),'Original pixel art prompt is available');
@@ -49,6 +55,7 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await page.evaluate(()=>window.MementoKnowledge.showNote('visual-note'));
  const directEditor=page.locator('.kc-direct-editor');
  await directEditor.waitFor({state:'visible'});
+ await touchTarget(page.locator('.kc-v3-passage>summary'));
  const optional=directEditor.locator(':scope>details.mg-fold');
  assert.equal(await optional.count(),1);
  assert.equal(await optional.locator('summary').innerText(),'Titel en tags · optioneel');
@@ -64,6 +71,8 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await cooking.waitFor({state:'visible'});
  assert.equal(await cooking.count(),1);
  assert.equal(await page.locator('.kc-recipe [data-mg-cook]').count(),3);
+ for(const row of await page.locator('.kc-recipe .mg-recipe-check').all())await touchTarget(row);
+ await touchTarget(page.locator('.kc-v3-passage>summary'));
  await cooking.click();
  assert.equal(await cooking.innerText(),'Normale weergave');
  assert.equal(await readable.evaluate(e=>e.classList.contains('mg-cooking')),true);
