@@ -38,5 +38,18 @@ function upsertAnchor(state,{account,date,balance,missingFrom=null},today){
  const entry={account,date,balance,previousBalance:balanceAt(state,account,date),missingFrom};
  return [...existing.filter(a=>a.account!==account||a.date!==date),entry].sort((a,b)=>a.date.localeCompare(b.date)||a.account.localeCompare(b.account));
 }
-return {valid,shift,monthShift,range,currentSalaryKey,anchors,balanceAt,missing,upsertAnchor};
+
+function automaticSalary(state,today){
+ if(!valid(today))return null;const month=today.slice(0,7);
+ if((state.settings?.salaryPayDates||[]).some(d=>d.slice(0,7)===month))return null;
+ const matches=(state.transactions||[]).filter(t=>t.type==='income'&&(t.account||'personal')==='personal'&&t.category==='Salaris'&&valid(t.date)&&t.date.slice(0,7)===month&&t.date<=today);
+ return matches.length===1?{date:matches[0].date,transactionId:matches[0].id}:null;
+}
+function autoCloseEligible(state,period,ids,today){
+ if(!valid(today)||period.status!=='confirmed'||period.end>=today||period.observedEnd!==period.end||!ids.length||missing(state,period.start,period.end,ids))return false;
+ // An aligned, matching bank balance at the next period boundary is affirmative evidence;
+ // no unknown/estimated balance, no inferred missing registration, no automatic reclosure.
+ return ids.every(id=>{const a=anchors(state,id).find(x=>x.date===period.endExclusive);return a&&a.missingFrom===null&&a.previousBalance===a.balance&&balanceAt(state,id,period.endExclusive)===a.balance;});
+}
+return {valid,shift,monthShift,range,currentSalaryKey,anchors,balanceAt,missing,upsertAnchor,automaticSalary,autoCloseEligible};
 });

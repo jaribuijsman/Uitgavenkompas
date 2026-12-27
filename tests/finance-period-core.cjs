@@ -45,3 +45,16 @@ require('./finance-archive-core.cjs');
  assert.throws(()=>p.upsertAnchor(s,{account:'personal',date:'2026-10-25',balance:1.123},'2026-11-01'));
  console.log('PASS dated balances, late history, salary on cutover, transfers, creditcard, missing scope and invalid input');
 }
+
+{
+ const assert=require('node:assert/strict'),P=require('../assets/memento-finance-period-core.js');
+ const state={settings:{salaryPayDates:['2026-09-25'],accountOpening:{personal:100},balanceAnchors:[{account:'personal',date:'2026-10-25',balance:120,previousBalance:120,missingFrom:null}]},transactions:[{id:'salary',type:'income',category:'Salaris',account:'personal',date:'2026-10-25',amount:100},{id:'old',type:'income',account:'personal',date:'2026-10-01',amount:20}]};
+ assert.deepEqual(P.automaticSalary(state,'2026-10-26'),{date:'2026-10-25',transactionId:'salary'});
+ assert.equal(P.automaticSalary({...state,transactions:[...state.transactions,{...state.transactions[0],id:'other'}]},'2026-10-26'),null);
+ const period=P.range({mode:'salary',key:'2026-09',payday:25,dates:['2026-09-25','2026-10-25'],today:'2026-10-26'});
+ assert.equal(P.autoCloseEligible(state,period,['personal'],'2026-10-26'),true);
+ assert.equal(P.autoCloseEligible(state,period,['personal','joint'],'2026-10-26'),false);
+ assert.equal(P.autoCloseEligible({...state,settings:{...state.settings,balanceAnchors:[{...state.settings.balanceAnchors[0],missingFrom:'2026-10-01'}]}},period,['personal'],'2026-10-26'),false);
+ assert.equal(P.autoCloseEligible({...state,transactions:[...state.transactions,{id:'late',type:'expense',account:'personal',date:'2026-10-03',amount:1}]},period,['personal'],'2026-10-26'),false);
+ console.log('PASS automatic salary recognition and guarded reconciliation-based closure');
+}

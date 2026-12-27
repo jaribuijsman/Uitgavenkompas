@@ -39,6 +39,7 @@ function save(){
  if(financeStorageBlocked){setSaveStatus('Herstel eerst een back-up',true);toast('De financiële opslag is niet leesbaar en blijft behouden. Herstel een back-up via Instellingen & data.','error');return false}
  try{
   if(!storageGuard)throw Error('Veilige opslag is niet geladen. Vernieuw Memento voordat je wijzigingen opslaat.');
+  applyAutomaticPeriods();
   const raw=JSON.stringify(state);storageGuard.commit({finance:raw});
   lastSavedFinance=raw;setSaveStatus('Alle wijzigingen opgeslagen');window.MementoNativeExperience?.saved?.();return true;
  }catch(e){
@@ -884,6 +885,29 @@ function periodAnalysis(scope,key=selectedMonth){
  let previous=null;if(core.closable(range,dateNow())&&core.closable(prevRange,dateNow())&&!missingRange(prevRange,ids)){const p=core.report(state,{period:prevRange,scope,budget:budgetRecord(previousKey,scope),parts:txParts});if(p.transactions.length)previous={period:prevRange,count:p.analysis.count,income:p.analysis.income,netExpenses:p.analysis.netExpenses,result:p.analysis.result};}
  return core.report(state,{period:range,scope,budget:budgetRecord(key,scope),parts:txParts,previous});
 }
+function applyAutomaticPeriods(){
+ const core=window.MementoFinanceArchiveCore;if(!core||financeStorageBlocked||demoStateBackup!==null||!storageGuard?.writable)return false;
+ const today=dateNow(),oldKey=salaryKeyToday(),salary=periodCore.automaticSalary(state,today);let changed=false;
+ if(salary){const month=salary.date.slice(0,7);state.settings.salaryPayDates=[...(state.settings.salaryPayDates||[]),salary.date].sort();state.settings.salarySources={...(state.settings.salarySources||{}),[month]:salary};changed=true;if(dashboardPeriodMode==='salary'&&selectedMonth===oldKey)selectedMonth=salaryKeyToday();}
+ for(const mode of ['salary','month']){
+  const current=mode==='salary'?salaryKeyToday():today.slice(0,7),key=periodCore.monthShift(current,-1),period=financeRange(key,mode);
+  for(const [scope,ids] of Object.entries(core.scopes)){
+   if(core.latest(state,period,scope)||!periodCore.autoCloseEligible(state,period,ids,today))continue;
+   const budget=mode==='salary'?state.salaryBudgets?.[key]?.[scope]:state.budgetMonths?.[key]?.[scope]||(scope==='all'?{categories:{...(state.budgets||{})},total:Number(state.totalBudget)||0}:null);
+   const report=core.report(state,{period,scope,budget:budget||{categories:{},total:0},parts:txParts});
+   if(!report.transactions.length)continue;
+   state.periodClosures=core.append(state,report,{today,id:uid(),closedAt:new Date().toISOString()});changed=true;
+  }
+ }
+ return changed;
+}
+let lastPeriodDay=dateNow();
+function refreshAutomaticPeriod(){
+ if(financeStorageBlocked||demoStateBackup!==null||!storageGuard?.writable)return;
+ const now=dateNow();if(now!==lastPeriodDay){const former=dashboardPeriodMode==='salary'?periodCore.currentSalaryKey({payday:state.settings.payday,dates:confirmedSalaryDates(),today:lastPeriodDay}):lastPeriodDay.slice(0,7);if(selectedMonth===former)selectedMonth=dashboardPeriodMode==='salary'?salaryKeyToday():now.slice(0,7);lastPeriodDay=now;renderAll();}
+ if(applyAutomaticPeriods()){if(save())renderAll();}
+}
+
 function confirmPeriodSalary(date,transactionId=null){
  if(!periodCore.valid(date)||date>dateNow())throw Error('Kies een geldige ontvangstdatum, uiterlijk vandaag.');
  if(transactionId){const t=state.transactions.find(t=>t.id===transactionId);if(!t||t.type!=='income'||t.date!==date||(t.account||'personal')!=='personal')throw Error('De salarisboeking is veranderd. Kies de bestaande inkomst opnieuw.');}
@@ -892,7 +916,7 @@ function confirmPeriodSalary(date,transactionId=null){
  state.settings.salaryPayDates=[...(state.settings.salaryPayDates||[]).filter(d=>d.slice(0,7)!==month),date].sort();
  state.settings.salarySources={...(state.settings.salarySources||{}),[month]:{date,transactionId}};
  if(!save())return false;
- dashboardPeriodMode='salary';selectedMonth=periodCore.monthShift(month,-1);renderAll();return true;
+ dashboardPeriodMode='salary';selectedMonth=salaryKeyToday();renderAll();return true;
 }
 function closeFinancialPeriod(scope,expectedSignature){
  const core=window.MementoFinanceArchiveCore,data=periodAnalysis(scope);
@@ -907,6 +931,7 @@ window.MementoFinancePeriodBridge={state:()=>state,month:()=>selectedMonth,mode:
  preferences:()=>window.MementoSettings?.open('finance','personal'),
  addSalary:()=>transactionModal(null,{type:'income',category:'Salaris',description:'Salaris',account:'personal'}),
  accounts:()=>changeView('accounts'),
+ currentKey:()=>dashboardPeriodMode==='salary'?salaryKeyToday():monthKey(new Date()),
  restoreTrash:(kind,id)=>restoreFinance(kind,id)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-period-manager]')){changeView('settings');window.MementoSettings?.open('finance','salary')}});
 
@@ -942,7 +967,7 @@ window.MementoFinanceBridgeV9={
  subscribe:callback=>{const original=renderDashboard;renderDashboard=function(...args){const result=original.apply(this,args);callback();return result;};}
 };
 
-function init(){(storageGuard?.ready||Promise.resolve(false)).then(()=>{if(dashboardPeriodMode==='salary')selectedMonth=salaryKeyToday();bindEvents();renderAll();setSaveStatus(financeStorageBlocked?'Herstel eerst een back-up':'Lokale opslag actief',financeStorageBlocked);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPinLock,{once:true});else initPinLock();});}
+function init(){(storageGuard?.ready||Promise.resolve(false)).then(()=>{if(dashboardPeriodMode==='salary')selectedMonth=salaryKeyToday();bindEvents();refreshAutomaticPeriod();renderAll();window.addEventListener('focus',refreshAutomaticPeriod);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAutomaticPeriod()});setSaveStatus(financeStorageBlocked?'Herstel eerst een back-up':'Lokale opslag actief',financeStorageBlocked);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPinLock,{once:true});else initPinLock();});}
 // MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.
 init();
 })();
