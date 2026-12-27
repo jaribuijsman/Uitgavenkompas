@@ -1200,7 +1200,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopClock();else tick()});
   window.addEventListener("memento-route-change",event=>{if(event.detail?.area!=="life"||event.detail?.view!=="fitness")stopClock()});
   function restorePosition(){const s=data().active,target=C.nextWorkSet(s);if(!s||tab!=="train")return;const id=focusExercise||target?.exerciseId||s.resumeExerciseId;if(id)requestAnimationFrame(()=>{const el=document.getElementById("ft-exercise-"+id);if(!el||el.hidden)return;const row=target&&id===target.exerciseId?Array.from(el.querySelectorAll("[data-set-row]")).find(x=>x.dataset.setRow===target.logId):null;(row||el).scrollIntoView({block:"center"});});}
-  function dayHTML(f, date, carry = false) {
+  function dayHTML(f, date, carry = false, {showTime = true} = {}) {
     if (!f) return "";
     const resume =
       f.active && date === C.date()
@@ -1210,6 +1210,7 @@
       (b) =>
         b.status === "planned" && (b.date === date || (carry && b.date < date)),
     );
+    if (!showTime) return b.map(booking => `<div class="dl-training-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9v6m3-8v10m12-10v10m3-8v6M6 12h12"/></svg><div><strong>${esc(routineLabel(f, booking.routineId))}</strong><small>Training</small></div><button type="button" data-fitness-booking="${esc(booking.id)}" aria-label="Training openen">⋮</button></div>`).join("");
     return (
       resume +
       (b.length

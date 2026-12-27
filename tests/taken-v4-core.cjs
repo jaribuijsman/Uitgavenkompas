@@ -48,7 +48,7 @@ for(const status of ['running','paused','stopped','needsReview']){
  assert.equal(html.includes('data-task-timer="pause"'),status==='running');
  assert.equal(html.includes('data-task-timer="resume"'),status==='paused');
  assert.equal(html.includes('id="lifeMeasuredMinutes"'),['stopped','needsReview'].includes(status));
- if(status==='running')assert(presentation.timerControls(task,'other-clock').includes('Controle nodig'));
+ if(status==='running')assert(presentation.timerControls(task,'other-clock').includes('Meting controleren'));
  assert.equal(JSON.stringify(task),before);
 }
 console.log('PASS pure Life presentation: escaped duplicate steps, boundary actions, timer lifecycle states and immutable inputs');

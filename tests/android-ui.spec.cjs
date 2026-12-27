@@ -111,7 +111,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await page.locator('#lifeAdd').click();
  await expect(page.locator('#lifeTaskTitle')).toBeVisible();
  expect((await page.locator('#lifeTaskTitle').boundingBox()).height).toBeGreaterThanOrEqual(48);
- await expect(page.locator('label[for=lifeTaskTitle]')).toHaveCSS('font-size','13px');
+ await expect(page.locator('#lifeTaskTitle')).toHaveAccessibleName('Omschrijving');
  await page.locator('#lifeTaskTitle').fill('QA fictieve taak');
  const taskForm=page.locator('#lifeTaskForm'),properties=taskForm.locator('[data-mg-task-properties]');
  await expect(properties).toHaveCount(1);
@@ -145,7 +145,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await page.locator('#lifeAdd').click();
  await page.locator('#lifeTaskTitle').fill('QA fictieve checklist');
  await page.locator('.mx-task-checklist summary').click();
- await page.locator('#lifeTaskSteps').fill('Teststap');
+ await require('./helpers/task-editor-steps.cjs')(page,['Teststap']);
  await save(page,'lifeTaskForm');
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA fictieve checklist'&&t.steps[0]?.text==='Teststap')).toBe(true);
  await page.reload();
@@ -317,7 +317,7 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  await page.locator('#lifeAdd').click();
  await page.locator('#lifeTaskTitle').fill('QA kaart openen');
  await page.locator('.mx-task-checklist summary').click();
- await page.locator('#lifeTaskSteps').fill('QA stap');
+ await require('./helpers/task-editor-steps.cjs')(page,['QA stap']);
  await save(page,'lifeTaskForm');
  const group=page.locator('[data-task-group="Persoonlijk"]');
  await group.locator('summary').first().click();

@@ -60,6 +60,15 @@ async function main(){
  await evaluate("document.querySelector('#lifeAdd').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),'Task not saved');
  await screenshot('native-task');
+ const beforeWidgetDrafts=await evaluate("localStorage.getItem('compass_life_preview_v1')");
+ for(const [route,form,field] of [['newtask','lifeTaskForm','lifeTaskTitle'],['newappointment','mementoAppointmentForm','mementoEventTitle']]){
+  adb('shell','am','start','-W','-f','0x24000000','-n',pkg+'/.MainActivity','-a',pkg+'.OPEN_INTEGRATION','-d','memento://widget/1/'+route,'--es','mementoRoute',route);
+  await until(()=>evaluate("Boolean(document.querySelector('#lifeDialog.open[data-life-dialog-variant=editor] #"+form+"'))"),'Widget did not open the '+route+' editor');
+  await evaluate("document.getElementById('"+field+"').value='Fictief widgetconcept'");
+  await screenshot('native-'+route+'-editor');
+  await evaluate("document.querySelector('#lifeDialog .life-dialog-footer [data-life-close]').click()");
+  assert.equal(await evaluate("localStorage.getItem('compass_life_preview_v1')"),beforeWidgetDrafts,'Cancelling a widget draft preserves stored Life records');
+ }
  await until(()=>evaluate("window.MementoAndroidIntegration?.state().lastPublished>0"),'Native integration projection not published',45000);
  const integration=await evaluate("(async()=>{const p=window.Capacitor.Plugins.MementoIntegration;const s=await p.getNotificationState();return {history:Array.isArray(s.history),planned:Array.isArray(s.planned),permission:typeof s.permission}})()");
  assert.deepEqual(integration,{history:true,planned:true,permission:'boolean'});

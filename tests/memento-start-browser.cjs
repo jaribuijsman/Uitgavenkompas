@@ -167,7 +167,7 @@ const server=http.createServer((req,res)=>{
     const before=await page.evaluate(()=>({life:localStorage.getItem('compass_life_preview_v1'),finance:localStorage.getItem('uitgavenkompas_v1')}));
     await page.locator('[data-ms-create="task"]').click();
     await page.locator('#lifeTaskForm').waitFor({state:'visible'});
-    for(const id of ['lifeTaskTitle','lifeTaskKind','lifeTaskCategory','lifeTaskDate','lifeTaskRepeat','lifeTaskRoom','lifeTaskPriority','lifeTaskNotes','lifeTaskSteps'])assert.equal(await page.locator('#'+id).count(),1);
+    for(const id of ['lifeTaskTitle','lifeTaskKind','lifeTaskCategory','lifeTaskDate','lifeTaskRepeat','lifeTaskRoom','lifeTaskPriority','lifeTaskNotes','lifeTaskStepOrder'])assert.equal(await page.locator('#'+id).count(),1);
     await page.locator('[data-life-close]').first().click();
     await page.evaluate(()=>window.MementoStart.showWelcome());
     await page.locator('[data-ms-create="note"]').click();

@@ -9,9 +9,11 @@ const key='compass_life_preview_v1',errors=[],evidence=[];
 let browser,url;
 async function nav(page,view){
  if(page.viewportSize().width>800){if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')await page.locator('#compassAreaBar [data-compass-area="life"]').click();await page.locator('#lifeNavigation [data-life-view="'+view+'"]').click();return}
- await page.locator('[data-memento-menu="open"]').click();if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')await page.locator('[data-memento-switch="life"]').click();await page.locator('#mementoMenuGrid [data-memento-dest="life:'+view+'"]').click();
+ await page.locator('[data-memento-menu="open"]').click();if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')await page.locator('[data-memento-switch="life"]').click();
+ const menuTarget=view==='backup'?'#mementoMenuSettings':'#mementoMenuGrid [data-memento-dest="life:'+view+'"]';
+ await page.locator(menuTarget).click();
 }
-async function openEditor(page,id='v4-routine'){await require('./helpers/expand-task-group.cjs')(page,'[data-order-id="'+id+'"]');await page.locator('[data-order-id="'+id+'"] .life-task-menu summary').click();await page.locator('[data-life-edit-task="'+id+'"]').click();await page.locator('#lifeTaskForm[data-mg-ready]').waitFor()}
+async function openEditor(page,id='v4-routine'){await require('./helpers/expand-task-group.cjs')(page,'[data-order-id="'+id+'"]');await page.locator('[data-order-id="'+id+'"] .life-task-menu summary').click();await page.locator('[data-life-edit-task="'+id+'"]').click();await page.locator('#lifeDialog.open #lifeTaskForm').waitFor()}
 async function geometry(page,label){
  const box=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,first:document.querySelector('#lifeTaskResults .life-task')?.getBoundingClientRect().toJSON(),menu:document.querySelector('.life-task-menu[open] .life-task-actions')?.getBoundingClientRect().toJSON(),footer:document.querySelector('#lifeDialog:not([hidden]) .life-dialog-footer')?.getBoundingClientRect().toJSON()}));
  assert(box.scroll<=box.width+1,label+' document overflow');
@@ -21,6 +23,8 @@ async function geometry(page,label){
 }
 async function launchFixture(width,count=43,delayAutofocus=false){
  const data=await fixture(),base=structuredClone(data.life.tasks.find(t=>t.id==='kitchen'));
+ // This fixture counts only the tasks below. The shared legacy checklist migrates into an extra task.
+ data.life.checklists=[];
  data.life.tasks=Array.from({length:count},(_,i)=>({...structuredClone(base),id:i===0?'v4-routine':'v4-'+i,title:i===0?'Kattenbak schoonmaken — lange titel om afbreken op mobiel te controleren':'Geïsoleerde testtaak '+i,category:i<3?'Huishouden':i%2?'Werk':'Persoonlijk',repeat:i===0?'custom':'none',repeatDays:4,kind:i===0?'routine':'task',date:'2026-11-01',priority:i===0,notes:'Bewaar deze notitie',sourceLabel:'Testbron',extra:{preserve:true},steps:i===0?[{text:'Voorbereiden',done:true,custom:'a'},{text:'Uitvoeren',done:false},{text:'Voorbereiden',done:false,custom:'b'}]:[],history:i===0?[{date:'2026-10-28',legacy:true}]:[]}));
  const context=await browser.newContext({viewport:{width,height:852},hasTouch:true,locale:'nl-NL',timezoneId:'Europe/Amsterdam',reducedMotion:'reduce'});
  await context.route('https://**/*',r=>r.abort());
@@ -42,11 +46,11 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
   assert.equal(await page.locator('#lifeTaskResults .life-task').count(),43);
   assert.equal(await page.locator('.memento-task-category[open]').count(),baseline?4:0,'Task groups default collapsed');await require('./helpers/expand-task-group.cjs')(page,'[data-order-id="v4-routine"]');await geometry(page,width+' list');await page.screenshot({path:out+'/'+width+'-list.png'});
   await page.locator('[data-order-id="v4-routine"] .life-task-menu summary').click();await page.waitForFunction(()=>document.querySelector('.life-task-menu[open] .life-task-actions')?.style.left);await geometry(page,width+' menu');await page.screenshot({path:out+'/'+width+'-menu.png'});
-  await page.locator('[data-life-edit-task="v4-routine"]').click();await page.locator('#lifeTaskForm[data-mg-ready]').waitFor();
+  await page.locator('[data-life-edit-task="v4-routine"]').click();await page.locator('#lifeDialog.open #lifeTaskForm').waitFor();
   await geometry(page,width+' editor');await page.screenshot({path:out+'/'+width+'-editor.png'});
   if(!baseline){
    assert.equal(await page.locator('#lifeTaskTimer').count(),1);
-   const controls=await page.locator('.memento-step-order button').evaluateAll(nodes=>nodes.map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height})));
+   const controls=await page.locator('.memento-step-order summary').evaluateAll(nodes=>nodes.map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height})));
    assert(controls.every(c=>c.width>=44&&c.height>=44),'Step touch targets');
    await page.setViewportSize({width,height:480});await page.locator('#lifeTaskEstimate').focus();await page.waitForFunction(()=>{const input=document.querySelector('#lifeTaskEstimate').getBoundingClientRect(),body=document.querySelector('.life-dialog-body').getBoundingClientRect(),footer=document.querySelector('.life-dialog-footer').getBoundingClientRect();return footer.bottom<=innerHeight+1&&input.top>=body.top&&input.bottom<=body.bottom+1});await geometry(page,width+' keyboard-height');await page.screenshot({path:out+'/'+width+'-short.png'});
   }
@@ -79,32 +83,45 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  await page.locator('[data-dl-clear]').click();assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'');
  assert.equal(await page.locator('#lifeEstimateSource').innerText(),'Onbekend');
  await page.locator('#lifeTaskEstimate').fill('12');
- await page.locator('[data-task-step-move="2"][data-direction="-1"]').click();await page.locator('[form="lifeTaskForm"]').click();
+ await page.locator('.memento-step-order').nth(2).locator('summary').click();await page.locator('[data-task-step-move="2"][data-direction="-1"]').click();
+ const handles=page.locator('.dl-step-menu > summary');
+ await handles.nth(1).click();await handles.nth(2).scrollIntoViewIfNeeded();
+ const start=await handles.nth(1).boundingBox(),end=await handles.nth(2).boundingBox();
+ const touch=await context.newCDPSession(page),x=start.x+start.width/2,y=start.y+start.height/2;
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ for(let i=1;i<=8;i++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+(end.y+end.height-y-4)*i/8}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touch.detach();
+ assert.equal(await page.locator('[data-task-step-text="1"]').inputValue(),'Uitvoeren','Touch drag reorders the checklist');
+ await handles.nth(2).focus();await page.keyboard.press('ArrowUp');
+ await page.waitForFunction(()=>document.activeElement?.closest('[data-order-id]')?.dataset.orderId==='1');
+ await page.locator('[form="lifeTaskForm"]').click();
  let task=await getTask();assert.equal(task.planning.estimateMinutes,12);assert.deepEqual(task.steps.map(s=>[s.text,s.done,s.custom]),[['Voorbereiden',true,'a'],['Voorbereiden',false,'b'],['Uitvoeren',false,undefined]]);assert(task.extra.preserve);
- await openEditor(page);await page.locator('.memento-task-timer summary').click();await page.locator('[data-task-timer="start"]').click();await page.waitForTimeout(1100);await page.locator('[data-task-timer="pause"]').click();assert((await getTask()).timing.session.activeSeconds>=1);
+ await openEditor(page);await page.locator('.memento-task-timer > summary').click();await page.locator('[data-task-timer="start"]').click();await page.waitForTimeout(1100);await page.locator('[data-task-timer="pause"]').click();assert((await getTask()).timing.session.activeSeconds>=1);
  await page.locator('[data-task-timer="resume"]').click();await page.locator('[data-task-timer="stop"]').click();await page.locator('#lifeMeasuredMinutes').fill('12');await page.locator('[data-task-timer="confirm"]').scrollIntoViewIfNeeded();await geometry(page,'393 timer review');await page.screenshot({path:out+'/393-timer-review.png'});await page.locator('[data-task-timer="confirm"]').click();
  assert.equal((await getTask()).timing.measurements.length,1);assert.equal((await getTask()).done,false);await page.locator('[form="lifeTaskForm"]').click();
  task=await getTask();const measured=structuredClone(task.timing.measurements),oldOccurrence=task.timing.occurrenceId;assert.equal(task.planning.estimateSource,'measurement');
  // A second session is independent and background time is not silently counted.
- await openEditor(page);await page.locator('.memento-task-timer summary').click();await page.locator('[data-task-timer="start"]').click();
+ await openEditor(page);await page.locator('.memento-task-timer > summary').click();await page.locator('[data-task-timer="start"]').click();
  await page.evaluate(()=>document.dispatchEvent(new Event('freeze')));assert.equal((await getTask()).timing.session.status,'needsReview');
- await page.reload({waitUntil:'domcontentloaded'});await enter(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'tasks');await openEditor(page);await page.locator('.memento-task-timer summary').click();assert(await page.locator('#lifeMeasuredMinutes').isVisible());
+ await page.reload({waitUntil:'domcontentloaded'});await enter(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'tasks');await openEditor(page);await page.locator('.memento-task-timer > summary').click();assert(await page.locator('#lifeMeasuredMinutes').isVisible());
  await page.locator('#lifeMeasuredMinutes').fill('2');await page.locator('[data-task-timer="confirm"]').click();await page.locator('[form="lifeTaskForm"]').click();
  task=await getTask();assert.equal(task.timing.measurements.length,2);assert.equal(task.timing.measurements[0].occurrenceId,task.timing.measurements[1].occurrenceId);
  // A failed measurement commit must keep both stored history and the editor.
- await openEditor(page);await page.locator('.memento-task-timer summary').click();await page.locator('[data-task-timer="start"]').click();await page.locator('[data-task-timer="stop"]').click();await page.locator('#lifeMeasuredMinutes').fill('3');
+ await openEditor(page);await page.locator('.memento-task-timer > summary').click();await page.locator('[data-task-timer="start"]').click();await page.locator('[data-task-timer="stop"]').click();await page.locator('#lifeMeasuredMinutes').fill('3');
  const beforeFailure=await life(page);
  await page.evaluate(k=>{const native=Storage.prototype.setItem;let fail=true;window.__restoreV4Storage=()=>{Storage.prototype.setItem=native};Storage.prototype.setItem=function(key,value){if(key===k&&fail){fail=false;throw new DOMException('Isolated quota failure','QuotaExceededError')}return native.call(this,key,value)}},key);
  await page.locator('[data-task-timer="confirm"]').click();assert.deepEqual(await life(page),beforeFailure);assert.equal(await page.locator('#lifeMeasuredMinutes').inputValue(),'3');
  await page.evaluate(()=>window.__restoreV4Storage());await page.locator('[data-task-timer="confirm"]').click();assert.equal((await getTask()).timing.measurements.length,3);await page.locator('[form="lifeTaskForm"]').click();
  // Declining the estimate must still save the confirmed measurement separately.
- await openEditor(page);await page.locator('.memento-task-timer summary').click();await page.locator('[data-task-timer="start"]').click();await page.locator('[data-task-timer="stop"]').click();await page.locator('#lifeMeasuredMinutes').fill('8');
- page.removeAllListeners('dialog');page.on('dialog',d=>d.message().includes('gebruiken als geschatte duur')?d.dismiss():d.accept());
+ await openEditor(page);await page.locator('.memento-task-timer > summary').click();await page.locator('[data-task-timer="start"]').click();await page.locator('[data-task-timer="stop"]').click();await page.locator('#lifeMeasuredMinutes').fill('8');
+ await page.locator('#lifeUseMeasuredEstimate').uncheck();
  await page.locator('[data-task-timer="confirm"]').click();assert.equal((await getTask()).timing.measurements.length,4);assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'3');await page.locator('[form="lifeTaskForm"]').click();assert.equal((await getTask()).planning.estimateMinutes,3);
  // Existing ZIP format preserves every new field and the original binary file.
  const zip=await page.evaluate(async k=>{const life=JSON.parse(localStorage.getItem(k)),finance=JSON.parse(localStorage.getItem('uitgavenkompas_v1'));const archive=await window.MementoCompleteBackup.createArchive({life,finance},window.MementoKnowledgeStore);const restored=await window.MementoCompleteBackup.prepareArchive(archive.blob,window.MementoKnowledgeStore);return {life:restored.life,files:restored.manifest.files}},key);
  assert.deepEqual(zip.life,await life(page));assert(zip.files.length>0);
  const savedJSON=await life(page);await nav(page,'backup');
+ await page.locator('#mementoSettingsLife [data-ms-target=backup]').click();
+ await page.locator('#ms-life-backup summary').filter({hasText:'Geavanceerde opties'}).click();
  const invalidJSON=structuredClone(savedJSON);invalidJSON.tasks.find(t=>t.id==='v4-routine').planning.estimateMinutes=0;
  await page.locator('#lifeImportFile').setInputFiles({name:'invalid-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'compass-life-backup',version:1,lifeState:invalidJSON}))});await page.waitForFunction(()=>document.querySelector('#lifeMessage').textContent.includes('Ongeldige geschatte taakduur'));assert.deepEqual(await life(page),savedJSON);
  await page.locator('#lifeImportFile').setInputFiles({name:'isolated-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'compass-life-backup',version:1,lifeState:savedJSON}))});await page.waitForFunction(()=>document.querySelector('#lifeMessage').textContent.includes('Back-up hersteld'));assert.deepEqual(await life(page),savedJSON);await nav(page,'tasks');

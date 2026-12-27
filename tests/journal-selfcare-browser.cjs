@@ -16,17 +16,13 @@ const server=http.createServer((req,res)=>{
   await page.goto("http://127.0.0.1:"+server.address().port,{waitUntil:"domcontentloaded"});
   await require("./helpers/enter-app.cjs")(page,true);
   await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
-  await page.locator("#lifeQuickForm").waitFor({state:"attached"});
-  // Dagboek remains reachable through Notities, but was deliberately removed
-  // from the quick-entry card in the approved Notitie / Afspraak / Taak design.
-  assert.equal(await page.locator(".memento-diary-shortcut").count(),0);
-  assert.deepEqual(await page.locator("[data-life-quick-kind]").allTextContents(),["Notitie","Afspraak","Taak"]);
-  if(!await page.locator('#lifeQuickForm').isVisible())await page.locator('[data-d4-capture]').click();
+  await page.locator("#lifeDayTrack").waitFor({state:"attached"});
+  assert.equal(await page.locator(".memento-diary-shortcut,#lifeQuickForm,[data-d4-capture]").count(),0);
   const rects=await page.evaluate(()=>({
-   widths:[...document.querySelectorAll(".memento-capture-kinds button")].map(b=>b.getBoundingClientRect().width),
+   widths:[...document.querySelectorAll(".dl-day-hero button")].map(button=>button.getBoundingClientRect().width),
    scroll:document.documentElement.scrollWidth,inner:innerWidth
   }));
-  assert(rects.widths.every(w=>w>=44),"Quick-entry touch targets must remain usable: "+JSON.stringify(rects));
+  assert(rects.widths.length&&rects.widths.every(width=>width>=44),"Daglijn touch targets must remain usable");
   assert(rects.scroll<=rects.inner+1,"Horizontal overflow: "+JSON.stringify(rects));
   const openDiary=async()=>{
    await page.locator('[data-memento-menu="open"]').click();
@@ -55,7 +51,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>{const life=JSON.parse(localStorage.getItem("compass_life_preview_v1")||"{}");return life.notes?.some(n=>n.body==="Dagboek zonder persoonlijke verzorging"&&!n.journal?.selfCare);});
   await page.reload({waitUntil:"domcontentloaded"});
   await require("./helpers/enter-app.cjs")(page,true);
-  await page.locator("#lifeQuickForm").waitFor({state:"attached"});
+  await page.locator("#lifeDayTrack").waitFor({state:"attached"});
   await openDiary();
   assert.equal(await page.locator(".kc-diary-selfcare").count(),0);
   assert.equal(await page.locator("#kc-body").inputValue(),"Dagboek zonder persoonlijke verzorging");
@@ -91,7 +87,7 @@ const server=http.createServer((req,res)=>{
   await page.reload({waitUntil:"domcontentloaded"});
   await require("./helpers/enter-app.cjs")(page,true);
   // De notitiemodule wordt pas gemount nadat de Leven-weergave is geopend.
-  await page.locator("#lifeQuickForm").waitFor({state:"attached"});
+  await page.locator("#lifeDayTrack").waitFor({state:"attached"});
   await openDiary();
   await page.evaluate(()=>window.MementoKnowledge.showJournal("2026-10-28"));
   await page.locator('[data-kc="quality-journal-tool"][data-id="health"]').click();

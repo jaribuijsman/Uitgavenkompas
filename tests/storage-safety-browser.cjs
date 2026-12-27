@@ -69,14 +69,17 @@ async function addTransaction(page, description) {
     let stored = await a.evaluate(() => JSON.parse(localStorage.getItem("uitgavenkompas_v1")));
     assert(stored.transactions.some(t => t.description === "Transactie A")); assert(!stored.transactions.some(t => t.description === "Concept B"));
     checks.push("Native two-tab transaction conflict preserves A and B's unsaved form");
-    await b.locator("#cancelTx").click(); await navigate(a, "life", "today");
-    await require("./helpers/reveal.cjs")(a,"#lifeQuickTitle");await a.locator('[data-life-quick-kind="task"]').click();await a.locator("#lifeQuickTitle").fill("Taak A"); await a.locator("#lifeQuickForm button[type=submit]").click();
-    await require("./helpers/reveal.cjs")(a,'[data-life-quick-kind="note"]');await a.locator('[data-life-quick-kind="note"]').click(); await a.locator("#lifeQuickTitle").fill("Notitie A"); await a.locator("#lifeQuickForm button[type=submit]").click();
+    await b.locator("#cancelTx").click(); await navigate(a, "life", "tasks");
+    await a.locator('#lifeAdd').click();await a.locator('#lifeTaskTitle').fill('Taak A');await a.locator('[form="lifeTaskForm"]').click();
+    await navigate(a,'life','notes');await a.locator('[data-action=inbox]').first().click();
+    await a.locator('#kc-quick-text').fill('Notitie A');await a.locator('#mm-note-form button').click();
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).notes.some(n=>n.title==="Notitie A"));
-    await navigate(b, "life", "today"); await require("./helpers/reveal.cjs")(b,"#lifeQuickTitle");await b.locator('[data-life-quick-kind="task"]').click();await b.locator("#lifeQuickTitle").fill("Taakconcept B"); await b.locator("#lifeQuickForm button[type=submit]").click();
-    assert.equal(await b.locator("#lifeQuickTitle").inputValue(), "Taakconcept B");
+    await navigate(b,"life","tasks");await b.locator('#lifeAdd').click();
+    await b.locator('#lifeTaskTitle').fill('Taakconcept B');await b.locator('[form="lifeTaskForm"]').click();
+    assert.equal(await b.locator('#lifeTaskTitle').inputValue(),'Taakconcept B');
     assert((await a.evaluate(() => JSON.parse(localStorage.getItem("compass_life_preview_v1")))).tasks.some(t => t.title === "Taak A"));
-    checks.push("Two-tab Life conflict preserves saved task and quick-capture input");
+    checks.push('Two-tab Life conflict preserves the saved task and rejected editor draft');
+    await b.locator('#lifeDialog .life-dialog-footer [data-life-close]').click();
     // The visible storage notice overlays the menu header. Dismiss it by
     // the real user action, then prove this does NOT grant write access.
     const notice=b.locator('#mementoStorageNotice');
@@ -96,9 +99,11 @@ async function addTransaction(page, description) {
     checks.push('Read-only portal Inbox retains a rejected note draft');
     // A real storage fault on a writable page must keep the DOM input for retry.
     await a.evaluate(() => { window.originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === "compass_life_preview_v1") throw Error("Quota fixture"); return window.originalSetItem.call(this, key, value); }; });
-    await require("./helpers/reveal.cjs")(a,'[data-life-quick-kind="task"]');await a.locator('[data-life-quick-kind="task"]').click();
-    await a.locator("#lifeQuickTitle").fill("Quotaconcept"); await a.locator("#lifeQuickForm button[type=submit]").click(); assert.equal(await a.locator("#lifeQuickTitle").inputValue(), "Quotaconcept");
-    await a.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; }); await a.locator("#lifeQuickForm button[type=submit]").click();
+    await navigate(a,'life','tasks');await a.locator('#lifeAdd').click();
+    await a.locator('#lifeTaskTitle').fill('Quotaconcept');await a.locator('[form="lifeTaskForm"]').click();
+    assert.equal(await a.locator('#lifeTaskTitle').inputValue(),'Quotaconcept');
+    await a.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; });
+    await a.locator('[form="lifeTaskForm"]').click();
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).tasks.some(t=>t.title==="Quotaconcept"));
     checks.push("Writable-tab quota failure preserves input and retry saves it");
     await a.close(); await b.close(); const c = await context.newPage(); await c.goto(url, { waitUntil: "domcontentloaded" }); await unlock(c); await until(c, () => window.MementoStorageGuard?.writable);

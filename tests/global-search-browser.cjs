@@ -43,7 +43,7 @@ async function navigationDrafts(page){
  await page.locator('[data-memento-menu="open"]').click();await page.locator('[data-memento-switch="finance"]').click();
  assert.deepEqual(await location(),{area:'life',view:'notes'});
  assert.match(await page.locator('#mementoMenuTitle').textContent(),/Leven/);
- await page.locator('#mementoMenuGrid [data-memento-dest="life:backup"]').click();
+ await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
  assert.deepEqual(await location(),{area:'life',view:'notes'});
  await menu(page,'life','notes');
  assert(await page.evaluate(()=>window.__navigationDraftField===document.getElementById('kc-quick-text')),'Selecting current view preserves the draft DOM');

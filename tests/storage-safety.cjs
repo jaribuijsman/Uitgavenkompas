@@ -47,9 +47,9 @@ async function test(name, run) { await run(); passed++; console.log("PASS", name
     const setter = s.localStorage.setItem; s.localStorage.setItem = () => { throw Error("QuotaExceededError"); };
     s.fin.state.transactions.push(tx("unsaved")); s.get("txDescription").value = "Concept"; assert.equal(s.fin.save(), false);
     assert.equal(s.storage.get(Guard.KEYS.finance), before); assert.equal(s.fin.state.transactions.length, 1); assert.equal(s.get("txDescription").value, "Concept");
-    s.get("lifeQuickTitle").value = "Taakconcept"; s.life.quickKind = "task"; s.get("lifeQuickDate").value = "";
-    assert.equal(s.life.submitQuickCapture(), false); assert.equal(s.get("lifeQuickTitle").value, "Taakconcept");
-    s.localStorage.setItem = setter; assert(s.life.mutate(() => s.life.state.tasks.push(task("normal-retry")))); s.MementoStorageGuard.close();
+    s.life.editTask();s.get("lifeTaskTitle").value = "Taakconcept";
+    assert.equal(s.life.saveTaskEditor(), false); assert.equal(s.get("lifeTaskTitle").value, "Taakconcept");
+    s.localStorage.setItem = setter; assert(s.life.saveTaskEditor()); assert.equal(s.life.state.tasks.filter(task=>task.title==='Taakconcept').length,1); s.MementoStorageGuard.close();
   });
   await test("cross-domain write failure restores both originals and preserves recovery snapshots", async () => {
     const s = await tab(); assert(s.fin.save()); assert(s.life.save());

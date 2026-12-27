@@ -23,7 +23,6 @@ html body #mementoMenuGrid{gap:6px!important;grid-template-columns:repeat(3,minm
 html body #mementoMenuGrid .ml-menu-label{grid-column:1/-1;margin:7px 2px 0!important;padding:0!important;font-size:12px!important;line-height:1.3}
 html body #mementoMenuGrid button{min-height:64px!important;padding:7px 3px!important;gap:4px!important;border-radius:11px!important;font-size:11px!important;justify-content:center!important;overflow-wrap:anywhere}
 html body #mementoMenuGrid button svg{width:24px!important;height:24px!important}
-html body #lifeApp[data-life-view=today] .d4-head{margin-bottom:8px!important}
 html body #lifeApp .memento-day-task-label{margin-top:7px!important}
 html body #lifeApp .memento-day-appointments{margin:4px 0 8px!important}
 html body #lifeApp .life-list:has(>.life-task){gap:5px!important}
@@ -84,7 +83,6 @@ html body #mementoMenuPanel .memento-menu-head p{display:none!important}
 html body #mementoMenuPanel .memento-menu-switch{margin-bottom:4px!important}
 html body #mementoMenuGrid button[data-memento-dest$=":backup"],html body #mementoMenuGrid button[data-memento-dest$=":settings"]{grid-column:1/-1;flex-direction:row;justify-content:flex-start!important;min-height:48px!important;padding:6px 12px!important;gap:12px!important}
 html body #mementoMenuGrid .ml-menu-label:last-of-type{margin-top:5px!important}
-html body #lifeApp[data-life-view=today] .d4-head h1{font-size:23px!important}
 html body #lifeApp[data-life-view=today] .d4-day-controls{margin-bottom:4px!important}
 html body #lifeApp .memento-day-caption{margin-bottom:3px!important}
 html body #mementoStart .ms-weather-slider{align-items:flex-start!important}
@@ -238,11 +236,11 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
  }
  /* Shared forms: larger readable labels, less dead space between fields.
     Do not alter native dialog positioning or the sticky footer. */
- html body #lifeDialog .life-dialog-head,
+ html body #lifeDialog:not([data-life-dialog-variant]) .life-dialog-head,
  html body #modalContent .modal-head{
   gap:var(--mx-gap)!important;margin-bottom:12px!important;align-items:flex-start!important;
  }
- html body #lifeDialog .life-dialog-head h2,
+ html body #lifeDialog:not([data-life-dialog-variant]) .life-dialog-head h2,
  html body #modalContent .modal-head h2{
   font-size:20px!important;line-height:1.25!important;overflow-wrap:anywhere;
  }
@@ -251,7 +249,7 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
   font-size:var(--mx-meta)!important;line-height:1.4!important;margin-top:3px!important;
  }
  html body #lifeDialog .life-dialog-description:empty{display:none!important}
- html body #lifeDialog .life-close,
+ html body #lifeDialog:not([data-life-dialog-variant]) .life-close,
  html body #modalContent .close-btn{
   width:var(--mx-touch)!important;height:var(--mx-touch)!important;min-width:var(--mx-touch)!important;flex-shrink:0;
  }
@@ -269,7 +267,7 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
  }
  html body #lifeDialog .life-form-field textarea,
  html body #modalContent .form-field textarea{font-size:var(--mx-body)!important;line-height:1.5!important;border-radius:var(--mx-control-radius)!important}
- html body #lifeDialog .life-dialog-footer button,
+ html body #lifeDialog:not([data-life-dialog-variant]) .life-dialog-footer button,
  html body #modalContent .modal-footer .btn{
   min-height:var(--mx-touch)!important;border-radius:var(--mx-control-radius)!important;white-space:normal;
  }

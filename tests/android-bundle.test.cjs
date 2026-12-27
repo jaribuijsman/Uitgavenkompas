@@ -79,10 +79,6 @@ test('formerly shadowed Android layout declarations have one owner',()=>{
      "min-height"
    ],
    [
-     "html body #lifeApp[data-life-view=today] .d4-head h1",
-     "font-size"
-   ],
-   [
      "html body #lifeApp[data-life-view=today] .d4-day-controls",
      "margin-bottom"
    ],
@@ -267,6 +263,7 @@ test('retired day and task decorators cannot return after direct render migratio
  assert.doesNotMatch(glass,/Gedachte voor vandaag|Snelle invoer · taak, notitie of dagboek/);
  assert.doesNotMatch(layout,/ml-future-count|data-memento-total/);
  assert.doesNotMatch(life,/data-memento-total/);
- assert.match(life,/id="d4CapturePanel"[\s\S]*?\+quickForm\(\)\+/);
+ assert.doesNotMatch(life,/d4CapturePanel|lifeQuickForm|submitQuickCapture/);
+ assert.match(life,/dl-day-hero/);
  assert.match(life,/memento-overdue-count/);
 });
