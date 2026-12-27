@@ -161,7 +161,6 @@ const reports=[];
     const originalWeek=await verifyRoster();
     await picker.locator('[data-dl-pick="next"]').tap();assert.notDeepEqual(await verifyRoster(),originalWeek);
     await picker.locator('[data-dl-pick="prev"]').tap();assert.deepEqual(await verifyRoster(),originalWeek);
-    await weekDays.filter({has:page.locator('small')}).first().waitFor();
     await picker.locator('.dl-date-days button[data-dl-free=true]').first().tap();await verifyRoster();
     assert.equal(await date.inputValue(),previous,'Free day selection does not commit draft');
     assert.deepEqual(await stored(),baseline,'Roster is read-only');
