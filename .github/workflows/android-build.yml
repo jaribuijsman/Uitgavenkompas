@@ -80,7 +80,7 @@ jobs:
             fi
             jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null || { echo "::error::Matching candidate $ID did not pass; resolve its failed checks."; exit 1; }
             JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e '[.jobs[] | select(.conclusion=="success") | .name] as $ok | ["plan","preview","browser-qa","native-qa"] | all(. as $name | $ok | index($name)!=null)' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
+            jq -e '([.jobs[] | select(.conclusion=="success") | .name] as $ok | ["plan","preview","browser-qa","native-qa"] | all(. as $name | $ok | index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
             ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
             jq -e '[.artifacts[] | select(.name=="memento-android-release" and .expired==false)] | length==1' <<< "$ARTIFACTS" >/dev/null || continue
             echo "mode=reuse" >> "$GITHUB_OUTPUT"
