@@ -55,6 +55,16 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
+          # Reuse only the green checks on the exact candidate from 52075623723.
+          # This repair may change these two failing test files and QA metadata,
+          # never the app, shared test helpers, dependencies or build inputs.
+          if [ "$(git rev-parse HEAD^)" = "e38f72bc734f9a235e807d19e752571c146853fa" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude)tests/storage-safety.cjs' ':(exclude)tests/storage-safety-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+            echo "storage=true" >> "$GITHUB_OUTPUT"
+            echo "storage_recovery_reused=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing green settings, navigation, performance, encryption and recovery results from 52075623723."
+            exit 0
+          fi
           echo "reuse=false" >> "$GITHUB_OUTPUT"
           base=HEAD^
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-(storage-guard|backup)\.js|tests/(android-storage-recovery\.test|android-backup-encryption\.test|storage-safety(-browser)?|storage-lock-native)\.cjs|tests/helpers/(storage-fixture|reveal)\.cjs)$'; then
@@ -178,7 +188,7 @@ jobs:
         with:
           node-version: '24'
       - name: Storage recovery, no-op writes, native lock lifetime and backup encryption
-        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.scope.outputs.storage_recovery_reused != 'true'"
         run: |
           node --check assets/memento-storage-guard.js
           node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
@@ -187,9 +197,14 @@ jobs:
         if: "!cancelled() && steps.scope.outputs.storage == 'true'"
         run: |
           node tests/storage-safety.cjs
-          node tests/trash-regression.cjs
-          node tests/finance-archive-storage.cjs
-          node tests/day-rhythm-storage.cjs
+      - name: Independent trash, finance archive and day storage contracts
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        run: |
+          failed=0
+          for suite in trash-regression finance-archive-storage day-rhythm-storage; do
+            node "tests/$suite.cjs" || failed=1
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.reuse != 'true'
         with:

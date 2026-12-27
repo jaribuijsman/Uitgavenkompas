@@ -66,7 +66,23 @@ async function test(name, run) { await run(); passed++; console.log("PASS", name
     assert.throws(() => s.MementoStorageGuard.commit({ finance: JSON.stringify({ ...s.fin.state, transactions: [tx("new")] }), life: JSON.stringify({ ...s.life.state, tasks: [task("new")] }) }), /niet volledig/);
     const journal = JSON.parse(s.storage.get(Guard.JOURNAL)); assert.equal(journal.entries[0].before, oldFinance); assert.equal(journal.entries[1].before, oldLife);
     assert.equal(s.MementoStorageGuard.writable, false); s.MementoStorageGuard.close();
-    const restarted = await tab(s.storage); assert.equal(restarted.MementoStorageGuard.writable, false); assert.equal(restarted.fin.save(), false); assert(restarted.storage.has(Guard.JOURNAL));
+    // A restart without the injected quota failure can safely roll back.
+    // The first document must still refuse writes and reload its stale state.
+    const restarted = await tab(s.storage);
+    assert.equal(restarted.MementoStorageGuard.writable, false);
+    assert.equal(restarted.reloaded, true);
+    assert.equal(restarted.storage.get(Guard.KEYS.finance), oldFinance);
+    assert.equal(restarted.storage.get(Guard.KEYS.life), oldLife);
+    assert.equal(restarted.storage.has(Guard.JOURNAL), false);
+    assert.equal(restarted.fin.save(), false);
+    assert.equal(restarted.storage.get(Guard.KEYS.finance), oldFinance);
+    assert.equal(restarted.storage.get(Guard.KEYS.life), oldLife);
+    restarted.MementoStorageGuard.close();
+    const recovered = await tab(s.storage);
+    assert.equal(recovered.MementoStorageGuard.writable,true);
+    assert.equal(recovered.MementoStorageGuard.snapshot('finance'),oldFinance);
+    assert.equal(recovered.MementoStorageGuard.snapshot('life'),oldLife);
+    recovered.MementoStorageGuard.close();
   });
   await test("unavailable locks, insecure origins and rejected requests fail closed", async () => {
     for (const options of [{ supported: false }, { secure: false }]) {

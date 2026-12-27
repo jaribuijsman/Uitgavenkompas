@@ -77,6 +77,13 @@ async function addTransaction(page, description) {
     assert.equal(await b.locator("#lifeQuickTitle").inputValue(), "Taakconcept B");
     assert((await a.evaluate(() => JSON.parse(localStorage.getItem("compass_life_preview_v1")))).tasks.some(t => t.title === "Taak A"));
     checks.push("Two-tab Life conflict preserves saved task and quick-capture input");
+    // The visible storage notice overlays the menu header. Dismiss it by
+    // the real user action, then prove this does NOT grant write access.
+    const notice=b.locator('#mementoStorageNotice');
+    await notice.waitFor({state:'visible'});
+    await notice.locator('[data-storage-dismiss]').click();
+    await notice.waitFor({state:'hidden'});
+    assert.equal(await b.evaluate(()=>window.MementoStorageGuard.writable),false);
     await navigate(b, "life", "backup"); await b.locator("#mementoSettingsLife [data-ms-target=trash]").click(); await require("./helpers/reveal.cjs")(b,"#lifeOpenPurgeTrash");await b.locator("#lifeOpenPurgeTrash").click(); await b.locator("#lifePurgeWord").fill("VERWIJDEREN"); await b.locator("#lifePurgeExecute").click();
     assert.match(await b.locator("#lifePurgeFeedback").textContent(), /Geen items definitief verwijderd/);
     assert((await a.evaluate(() => JSON.parse(localStorage.getItem("compass_life_preview_v1")))).tasks.some(t => t.title === "Taak A"));
@@ -97,6 +104,9 @@ async function addTransaction(page, description) {
     await a.close(); await b.close(); const c = await context.newPage(); await c.goto(url, { waitUntil: "domcontentloaded" }); await unlock(c); await until(c, () => window.MementoStorageGuard?.writable);
     await navigate(c, "life", "notes"); await c.evaluate(()=>window.MementoKnowledge.newNote()); // Legacy attachment engine remains for backup compatibility.
     await c.locator("#kc-title").fill("Fictieve PDF"); await c.locator("#kc-body").fill("Bijlagefixture");
+    // The current editor owns its attachment sheet; exercise that real path.
+    await c.locator('[data-kc="editor-attachments"]').click();
+    await c.locator('#kc-v3-attachments-sheet[open]').waitFor();
     await c.locator("#kc-file-input").setInputFiles({ name: "fictief.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nFictieve integriteitsbytes\n%%EOF") });
     await until(c, () => JSON.parse(localStorage.getItem("compass_life_preview_v1")).notes.some(n => n.attachments?.length));
     const binary = await c.evaluate(async () => { const all = (await window.MementoKnowledgeStore.all()).filter(r => r.noteId !== "kc-system-snapshot"); const attached=all.find(r=>r.name==="fictief.pdf"); return { count: all.length, text: attached?await attached.blob.text():"", meta: attached?.id }; });
