@@ -157,3 +157,14 @@ test('budget figures and explicit account confirmation are rendered at their sou
  assert.match(glass,/if\(b\.dataset\.mgConfirmBalance\)/);
  assert.match(finance,/if\(ac\.dataset\.mgExplicit&&!ac\.dataset\.mgConfirm\)return/);
 });
+
+test('Fitness Insights owns its cards without retired routine or proposal decorators',()=>{
+ const fitness=fs.readFileSync(path.join(root,'assets/memento-fitness.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ assert.match(fitness,/const insightFold=/);
+ assert.match(fitness,/selected\?strengthPanel\+frequencyPanel:frequencyPanel\+strengthPanel/);
+ assert.doesNotMatch(glass,/ft-routine-heading|mgRoutineJump|Spieropbouw · jouw huidige niveau|const progress=fitness\.querySelector/);
+ assert.doesNotMatch(layout,/fitness-proposal|Spieropbouw · jouw huidige niveau/);
+ assert.match(glass,/openedExercises\.has\(panel\.id\)/,'Keep active training exercise behavior');
+});

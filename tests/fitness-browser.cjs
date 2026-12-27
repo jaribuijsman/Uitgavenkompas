@@ -93,6 +93,13 @@ const server = http.createServer((req, res) => {
     assert.equal(initial.sessions.length,0);
     assert.equal(initial.active,null);
     assert.deepEqual(initial.routines.map(r=>r.name),["IRON · Chest & Triceps","IRON · Back & Biceps","IRON · Legs & Core","IRON · Shoulders & Arms"]);
+    await click("tab","progress");
+    const emptyInsights=page.locator("#mementoFitness");
+    await emptyInsights.locator(".ft-week-bars").waitFor();
+    assert.equal(await emptyInsights.locator("#ft-progress-select").count(),0);
+    assert.deepEqual(await emptyInsights.locator(":scope>.ft-panel h2").allTextContents(),["Trainingsfrequentie","Sterker worden per oefening","Spieropbouw · voeding en gewicht","Werksets per hoofdspiergroep · 7 dagen","Lichaamsmetingen","Trainingshistorie"]);
+    assert.equal(await emptyInsights.locator(".mg-cycle-strip").count(),0);
+    assert.deepEqual((await stored()).fitness,initial,"Empty Insights navigation must not write fitness state");
     await click("tab","plan");
     await click("profile");
     await page.locator("#fitnessDialog [name=target]").fill("4");
@@ -261,7 +268,23 @@ const server = http.createServer((req, res) => {
     await click("tab", "progress");
     assert.equal(await page.locator("#mementoFitness .ft-week-bars").count(), 1);
     assert.equal(await page.locator("#mementoFitness .ft-chart svg[role=img]").count(), 1);
+    const insights=page.locator("#mementoFitness");
+    const beforeInsights=(await stored()).fitness;
+    const directPanels=insights.locator(":scope>.ft-panel");
+    assert.equal(await directPanels.first().locator("h2").textContent(),"Sterker worden per oefening");
+    const folds=insights.locator(":scope>details.mg-fold");
+    assert.deepEqual(await folds.locator(":scope>summary").allTextContents(),["Trainingsfrequentie","Spieropbouw · voeding en gewicht","Werksets per hoofdspiergroep · 7 dagen","Lichaamsmetingen"]);
+    for(const fold of await folds.all()){
+      assert.equal(await fold.evaluate(e=>e.open),false);
+      await fold.locator(":scope>summary").click();
+      assert.equal(await fold.locator(".ft-panel").isVisible(),true);
+      await fold.locator(":scope>summary").click();
+      assert.equal(await fold.locator(".ft-panel").isVisible(),false);
+    }
+    assert.deepEqual((await stored()).fitness,beforeInsights,"Reading Insights must not mutate fitness data");
+    assert.equal(await insights.locator(".mg-cycle-strip,[data-ml-fold=fitness-proposal]").count(),0);
     checks.push("Charts show real logged records without placeholder data");
+    checks.push("Insights has one presentation owner and preserves data on disclosure toggles");
     await click("measurement");
     await page.locator("#fitnessDialog [name=weight]").fill("80.5");
     await page.locator("#fitnessDialog button[type=submit]").click();

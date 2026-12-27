@@ -370,14 +370,14 @@
         Math.max(n ? 10 : 3, n * 84 / maxWeek).toFixed(1) + 'px"></div>' +
         '<span>' + n + '</span><small>' + (i === 5 ? "Nu" : "-" + (5 - i) + "w") +
         '</small></div>').join("") + '</div>';
-    return (
-      '<header class="ft-perf-header"><span class="ft-kicker">TRAINING INTELLIGENCE</span><h1>Insights.</h1><p>Jouw echte prestaties, stap voor stap.</p></header><div class="ft-stats"><div><strong>' + sessions.length +
-      '</strong><span>Trainingen totaal</span></div><div><strong>' +
-      sessions.filter((s) => {const n=C.days(s.date,C.date());return n>=0&&n<7}).length +
-      '</strong><span>Laatste 7 dagen</span></div></div>' +
-      panel("Trainingsfrequentie", weekGraph +
-        '<p class="ft-hint">Aantal afgeronde trainingen per periode van zeven dagen.</p>') +
-      panel("Sterker worden per oefening",
+    // The existing Insights presentation is owned by this renderer, including empty states.
+    const insightFold=(title,body,actions="")=>{
+      const content=panel(title,body,actions);
+      return selected?'<details class="mg-fold"><summary>'+esc(title)+'</summary><div class="mg-fold-body">'+content+'</div></details>':content;
+    };
+    const frequencyPanel=insightFold("Trainingsfrequentie", weekGraph +
+        '<p class="ft-hint">Aantal afgeronde trainingen per periode van zeven dagen.</p>');
+    const strengthPanel=panel("Sterker worden per oefening",
         (selected ? '<label class="ft-field">Kies oefening en apparaat<select id="ft-progress-select" aria-label="Kies oefening">' +
           sorted.map(([key, x]) => '<option value="' + esc(key) + '"' +
             (key === selected[0] ? ' selected' : '') + '>' + esc(x.name + ' · ' + x.equipment + ' · ' +
@@ -392,18 +392,24 @@
             (bodyOnly ? Math.max(...points.map((p) => p.reps)) + ' herh.' :
               Math.max(...points.map((p) => p.weight)) + ' kg') + '</strong></span></div>' +
           '<p class="ft-hint">Beste uitgevoerde set per sessie; dit is geen voorspelling van je maximale kracht.</p>' + (delta===null ? '' : '<p class="ft-change">Verschil met vorige training: <strong>'+(delta>0?'+':'')+delta.toLocaleString('nl-NL')+(bodyOnly?' herhalingen':' kg')+'</strong> · zelfde oefening, apparaat en locatie. Eén meting is geen trend.</p>')
-        : '<p>Na je eerste afgeronde training verschijnt hier een grafiek. Er worden geen voorbeeldmetingen toegevoegd.</p>')) +
-      panel("Spieropbouw · voeding en gewicht",
+        : '<p>Na je eerste afgeronde training verschijnt hier een grafiek. Er worden geen voorbeeldmetingen toegevoegd.</p>'));
+    return (
+      '<header class="ft-perf-header"><span class="ft-kicker">TRAINING INTELLIGENCE</span><h1>Insights.</h1><p>Jouw echte prestaties, stap voor stap.</p></header><div class="ft-stats"><div><strong>' + sessions.length +
+      '</strong><span>Trainingen totaal</span></div><div><strong>' +
+      sessions.filter((s) => {const n=C.days(s.date,C.date());return n>=0&&n<7}).length +
+      '</strong><span>Laatste 7 dagen</span></div></div>' +
+      (selected?strengthPanel+frequencyPanel:frequencyPanel+strengthPanel) +
+      insightFold("Spieropbouw · voeding en gewicht",
         '<p>Bij een stabiel gewicht kan een klein calorieoverschot een startpunt voor spieropbouw zijn. Pas eiwitten aan je actuele lichaamsgewicht aan. Vergelijk je gemiddelde ochtendgewicht per week. Als het na 2–3 weken niet stijgt, overweeg circa 100–150 kcal extra.</p>' +
         '<p class="ft-hint">Dit zijn richtwaarden, geen berekende caloriebehoefte. Er wordt niets automatisch bijgehouden of naar een externe dienst verstuurd.</p>') +
-      panel("Werksets per hoofdspiergroep · 7 dagen",
+      insightFold("Werksets per hoofdspiergroep · 7 dagen",
         Object.keys(muscleSets).length ? Object.entries(muscleSets)
           .sort((a,b)=>b[1]-a[1]).map(([m,n]) =>
             '<div class="ft-row"><span>' + esc(m) + '</span><strong>' + n +
             ' werksets</strong></div>').join("") +
             '<p class="ft-hint">Dit is geregistreerde belasting, geen herstelmeting.</p>' :
           '<p>In deze periode zijn nog geen werksets geregistreerd.</p>') +
-      panel("Lichaamsmetingen",
+      insightFold("Lichaamsmetingen",
         (measures.length > 1 ? smallChart(measures, "kg", "Lichaamsgewicht in kg") : "") +
         (f.measurements.length ? f.measurements.slice().sort((a,b) => b.date.localeCompare(a.date))
           .slice(0, 10).map((m) =>
