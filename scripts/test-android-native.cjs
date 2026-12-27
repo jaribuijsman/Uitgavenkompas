@@ -1,7 +1,19 @@
 // Runs only against a fresh debug APK on a disposable Android emulator.
 const {execFileSync}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert/strict');
 const pkg='nl.memento.personal',out='native-qa';fs.mkdirSync(out,{recursive:true});
-const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();
+const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground}=require('../tests/helpers/android-native-evidence.cjs');
+let serial;
+const rawAdb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();
+function selectDisposableDevice(){
+ if(process.env.GITHUB_ACTIONS!=='true'&&!process.argv.includes('--disposable-emulator'))throw Error('Native QA resets the debug app: pass --disposable-emulator only for a throwaway local emulator');
+ const target=selectEmulator(rawAdb('devices','-l'));
+ const avd=rawAdb('-s',target,'emu','avd','name');
+ if(!/(?:^|\r?\n)OK\s*$/.test(avd)||!avd.split(/\r?\n/)[0].trim()||avd==='OK')throw Error('Could not verify local Android emulator console');
+ serial=target;
+}
+const adb=(...args)=>{if(!serial)throw Error('No verified disposable emulator');return rawAdb('-s',serial,...args);};
+const readFocus=()=>focusComponent(adb('shell','dumpsys','window','displays'));
+const readPng=()=>{if(!serial)throw Error('No verified disposable emulator');return execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:16000000});};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=30000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await delay(400)}throw Error(label+(last?': '+last.message:''))}
 let ws,id=0;
@@ -14,9 +26,23 @@ async function connect(){
 async function evaluate(expression){const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ws.removeEventListener('message',on);reject(Error('CDP timeout: '+expression.slice(0,100)))},15000);function on(event){const x=JSON.parse(event.data);if(x.id!==n)return;clearTimeout(timer);ws.removeEventListener('message',on);if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));else resolve(x.result.result.value)}ws.addEventListener('message',on);ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}))})}
 const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
 const ready=()=>until(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),'Native runtime not ready',45000);
-function screenshot(name){fs.writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{timeout:15000,maxBuffer:16000000}))}
+const evidence=[];
+const evidenceState=()=>evaluate("({visible:!document.hidden,focused:document.hasFocus(),pinLocked:document.body.classList.contains('pin-locked'),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,area:document.body.dataset.compassArea||'',lifeView:document.querySelector('#lifeApp')?.dataset.lifeView||'',version:window.MementoAndroidVersion||''})");
+function writeEvidence(){fs.writeFileSync(out+'/native-evidence.json',JSON.stringify(evidence,null,2));}
+async function screenshot(name){
+ const file=out+'/'+name+'.png';fs.rmSync(file,{force:true});
+ const result=await until(()=>captureForeground({readFocus,readState:evidenceState,readPng,settle:()=>delay(350),pinLocked:name==='native-pin-locked'?true:undefined}),'Native screenshot foreground/state not verified: '+name,20000);
+ fs.writeFileSync(file,result.bytes);
+ evidence.push({name,focus:result.focus,state:result.state,pixels:result.size,at:new Date().toISOString()});writeEvidence();
+}
+function diagnosticScreenshot(name){
+ if(!serial)return;
+ try{const before=readFocus(),bytes=readPng(),pixels=pngSize(bytes),after=readFocus();fs.writeFileSync(out+'/'+name+'.png',bytes);fs.writeFileSync(out+'/'+name+'.json',JSON.stringify({name,focusBefore:before,focusAfter:after,pixels,at:new Date().toISOString(),verified:false},null,2));}
+ catch(error){console.warn('Native failure capture unavailable: '+error.message);}
+}
 async function dismiss(){await evaluate("(()=>{const e=document.querySelector('#ms-continue');if(e&&e.getBoundingClientRect().width)e.click();return true})()")}
 async function main(){
+ selectDisposableDevice();writeEvidence();
  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');adb('shell','pm','clear',pkg);
  launch();await connect();await ready();await dismiss();
  assert.equal(await evaluate('window.MementoAndroidVersion'),require('../package.json').version);
@@ -33,7 +59,7 @@ async function main(){
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('tasks')");
  await evaluate("document.querySelector('#lifeAdd').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),'Task not saved');
- screenshot('native-task');
+ await screenshot('native-task');
  await until(()=>evaluate("window.MementoAndroidIntegration?.state().lastPublished>0"),'Native integration projection not published',45000);
  const integration=await evaluate("(async()=>{const p=window.Capacitor.Plugins.MementoIntegration;const s=await p.getNotificationState();return {history:Array.isArray(s.history),planned:Array.isArray(s.planned),permission:typeof s.permission}})()");
  assert.deepEqual(integration,{history:true,planned:true,permission:'boolean'});
@@ -51,7 +77,7 @@ async function main(){
  await until(()=>evaluate("!!document.querySelector('#mementoNotificationCenter[open] [data-nc-tab=planned]')"),'Notification center missing');
  await evaluate("document.querySelector('#mementoNotificationCenter [data-nc-tab=settings]').click()");
  await until(()=>evaluate("!!document.querySelector('#mementoNotificationCenter [data-nc-settings]')"),'Notification preferences missing');
- screenshot('native-notification-settings');
+ await screenshot('native-notification-settings');
  assert.equal(await evaluate("Array.from(document.querySelector('[name=tasks_sound]').options).some(x=>x.value==='cashmere')&&Array.from(document.querySelector('[name=tasks_sound]').options).some(x=>x.value==='prism')"),true);
  await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'cashmere'})");
  await evaluate("window.Capacitor.Plugins.MementoIntegration.previewSound({sound:'prism'})");
@@ -62,22 +88,20 @@ async function main(){
  // Reassert the foreground and wait for Android itself, not just DOM focus.
  launch();await ready();await dismiss();
  // Android 15 reports the focused window in its display dump.
- await until(()=>adb('shell','dumpsys','window','displays').split('\n')
-  .some(line=>line.includes('mCurrentFocus=')&&line.includes(pkg+'/')&&line.includes('MainActivity')),
-  'Android Activity window not focused',30000);
+ await until(()=>appFocused(readFocus()),'Android Activity window not focused',30000);
  await delay(500);
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]') && document.hasFocus() && !document.hidden"),'Mindfulness view not available or activity not focused');
  await evaluate("document.querySelector('[data-mind-duration]').value='1';document.querySelector('[data-mind-duration]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-mind-start]').click()");
- try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");screenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);try{const logs=adb('logcat','-d','-t','1500','MementoMindfulness:V','*:S');fs.writeFileSync(out+'/mindfulness-logcat.txt',logs);console.error(logs);}catch(logError){console.warn('Native log unavailable',logError.message);}throw e;}
- screenshot('native-mindfulness');
+ try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");diagnosticScreenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);try{const logs=adb('logcat','-d','-t','1500','MementoMindfulness:V','*:S');fs.writeFileSync(out+'/mindfulness-logcat.txt',logs);console.error(logs);}catch(logError){console.warn('Native log unavailable',logError.message);}throw e;}
+ await screenshot('native-mindfulness');
  // Real elapsed minute in the native foreground service, while the WebView is backgrounded.
  adb('shell','input','keyevent','KEYCODE_HOME');await delay(65000);launch();await ready();await dismiss();
  await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
  assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
  await evaluate("window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('[data-mind-daily-score]')"),'Post-meditation daily check-in did not open');
- screenshot('native-daily-checkin');
+ await screenshot('native-daily-checkin');
  await evaluate("document.querySelector('[data-mind-daily-score]').value='7';document.querySelector('[data-mind-daily-score]').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-mind-daily-save]').click()");
  for(let step=1;step<8;step++){
   await until(async()=>await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step")===step,'Check-in progress not saved');
@@ -91,7 +115,7 @@ async function main(){
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].reflection?.step===4"),'Reflection was not stored');
  await evaluate("document.querySelector('[data-mind-report]').click()");
  await until(()=>evaluate("document.querySelector('[data-mind-report-text]')?.value.includes('QA moment')"),'Weekly report omitted journal note');
- screenshot('native-week-reflection');
+ await screenshot('native-week-reflection');
  await evaluate("document.querySelector('#mementoMindfulness[open]')?.close()");
  console.log('Native mindfulness QA: selected sound preview, one real background session and idempotent guarded receipt');
  const providerDump=adb('shell','dumpsys','appwidget')+' '+adb('shell','dumpsys','package',pkg);
@@ -105,7 +129,7 @@ async function main(){
  assert.equal(await evaluate("window.MementoAndroidPin.set('0')"),true);
  adb('shell','input','keyevent','KEYCODE_HOME');await delay(1200);launch();
  await until(()=>evaluate("document.body.classList.contains('pin-locked')"),'Background lock did not activate');
- screenshot('native-pin-locked');
+ await screenshot('native-pin-locked');
  await evaluate("document.querySelector('#pinInput').value='000000';document.querySelector('#pinForm').requestSubmit()");
  await until(()=>evaluate("!!document.querySelector('#pinError').textContent.trim()"),'Incorrect PIN not rejected');
  await evaluate("document.querySelector('#pinInput').value='123456';document.querySelector('#pinForm').requestSubmit()");
@@ -128,7 +152,7 @@ async function main(){
  assert.equal(await evaluate("window.MementoAndroidPin.configured()"),true);
  assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off');
  const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
- screenshot('native-restarted');
+ await screenshot('native-restarted');
  await until(()=>evaluate("!!window.MementoNativeExperience"),'Native experience bridge not ready');
  const metrics=await evaluate("window.MementoNativeExperience.metrics()");assert.ok(metrics.processPssKb>0);assert.ok(metrics.activityUptimeMs>0);
  fs.writeFileSync(out+'/native-performance.json',JSON.stringify(metrics,null,2));console.log('Native process metrics '+JSON.stringify(metrics));
@@ -148,8 +172,13 @@ async function main(){
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').wishes?.some(w=>w.title==='QA native share'&&w.url==='https://example.com/qa-native-share')"),'Confirmed share not saved');
  await until(()=>evaluate("!document.querySelector('#mementoNativeShare[open]')"),'Share confirmation remained open');
  assert.equal(await evaluate("window.Capacitor.Plugins.MementoExperience.peekShare().then(x=>!!x.id)"),false);
- screenshot('native-share-saved');
+ await screenshot('native-share-saved');
  console.log('Native experience QA passed: back navigation, connectivity and haptic bridges, confirmed share, metrics');
  console.log('Native QA passed: APK launch, bridge/version, task persistence, theme, privacy settings, PIN rejection/unlock, background lock and process restart');
 }
-main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{try{ws?.close()}catch{}try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['logcat','-d','-t','12000'],{timeout:15000,maxBuffer:8000000}))}catch{}});
+main().catch(e=>{console.error(e);process.exitCode=1;diagnosticScreenshot('native-failure');}).finally(()=>{
+ try{ws?.close()}catch{}
+ if(!serial)return;
+ try{fs.writeFileSync(out+'/logcat.txt',execFileSync('adb',['-s',serial,'logcat','-d','-t','12000'],{timeout:15000,maxBuffer:8000000}));}catch(e){console.warn('Native system log unavailable: '+e.message);}
+ try{const pid=adb('shell','pidof',pkg).split(/\s+/)[0];if(/^\d+$/.test(pid))fs.writeFileSync(out+'/native-app-logcat.txt',adb('logcat','-d','--pid='+pid,'-t','1500'));}catch(e){console.warn('Native app log unavailable: '+e.message);}
+});

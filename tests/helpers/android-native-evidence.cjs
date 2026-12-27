@@ -1,0 +1,38 @@
+'use strict';
+// Native QA evidence for disposable emulators only. No app data or dependencies.
+const pkg='nl.memento.personal';
+function selectEmulator(output){
+ const lines=String(output).split(/\r?\n/),start=lines.findIndex(l=>l.trim()==='List of devices attached');
+ const rows=start<0?[]:lines.slice(start+1).map(l=>l.trim()).filter(Boolean);
+ const match=rows.length===1&&/^(emulator-\d+)\s+device(?:\s|$)/.exec(rows[0]);
+ if(!match)throw Error('Native QA requires exactly one online disposable Android emulator; refusing device changes');
+ return match[1];
+}
+function focusComponent(output){
+ const rows=String(output).split(/\r?\n/).filter(l=>/^\s*mCurrentFocus=/.test(l));
+ if(!rows.length)return null;
+ const components=rows.map(l=>l.match(/\b([\w.]+)\/([.\w$]+)(?=[\s}]|$)/)?.slice(1).join('/')||null);
+ return components.every(c=>c&&c===components[0])?components[0]:null;
+}
+function appFocused(component){return component===pkg+'/.MainActivity'||component===pkg+'/'+pkg+'.MainActivity';}
+function pngSize(bytes){
+ if(!Buffer.isBuffer(bytes)||bytes.length<24||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(8)!==13)throw Error('Invalid PNG screenshot');
+ const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+ if(!width||!height)throw Error('Invalid PNG dimensions');
+ return {width,height};
+}
+function validState(state,pinLocked){
+ return state?.visible===true&&state.focused===true&&Number.isFinite(state.width)&&state.width>0&&Number.isFinite(state.height)&&state.height>0&&Number.isFinite(state.dpr)&&state.dpr>0&&(pinLocked===undefined||state.pinLocked===pinLocked);
+}
+async function captureForeground({readFocus,readState,readPng,settle,pinLocked}){
+ const sample=async()=>{const focus=await readFocus();return {focus,state:appFocused(focus)?await readState():null};};
+ const valid=s=>appFocused(s.focus)&&validState(s.state,pinLocked);
+ const same=(a,b)=>a.focus===b.focus&&JSON.stringify(a.state)===JSON.stringify(b.state);
+ const before=await sample();if(!valid(before))return null;
+ await settle();
+ const stable=await sample();if(!valid(stable)||!same(before,stable))return null;
+ const bytes=await readPng(),size=pngSize(bytes);
+ const after=await sample();if(!valid(after)||!same(stable,after))return null;
+ return {bytes,focus:after.focus,state:after.state,size};
+}
+module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground};

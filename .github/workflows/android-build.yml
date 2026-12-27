@@ -374,6 +374,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate native evidence and disposable-device guard
+        run: node --test tests/android-native-evidence.test.cjs
       - uses: actions/download-artifact@v4
         with:
           name: memento-android-debug
