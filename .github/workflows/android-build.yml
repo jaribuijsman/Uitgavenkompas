@@ -260,18 +260,25 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-memento-npm-
       - name: Prepare local web bundle
+        id: android_web_bundle
         run: npm run build:web
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-memento-chromium-1.58.2
       - name: Install browser QA runner
+        id: browser_dependencies
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Mobile browser regression audit
+        id: mobile_audit
         run: npx playwright test
+      - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
+        if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
+        run: node tests/day-v3-browser.cjs --android-bundle
       - name: Verify current screenshot coverage
+        if: "!cancelled() && steps.mobile_audit.conclusion == 'success'"
         run: node scripts/compare-android-visuals.cjs --verify test-results
       - name: Find recent successful visual reference
         id: baseline
@@ -317,6 +324,7 @@ jobs:
             playwright-report/
             test-results/
             visual-diffs/
+            day-qa/android-bundle/
           if-no-files-found: warn
           retention-days: 14
 
