@@ -1641,7 +1641,7 @@ async function performPermanentTrashPurge(){
   return false;
  }finally{if(token)storageGuard.endOperation(token);if(button.isConnected)button.disabled=false}
 }
-function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return 'Laatste klaargezette back-upexport: '+d.toLocaleString('nl-NL')+'. Dit is geen bevestiging dat het bestand veilig elders staat.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
+function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen exportactie op dit apparaat geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return d.toLocaleString('nl-NL')+' · export klaargezet, opslag elders niet bevestigd.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
 function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
 function recoveryCenter(){

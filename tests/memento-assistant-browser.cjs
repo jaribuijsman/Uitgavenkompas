@@ -12,6 +12,7 @@ const server=http.createServer((req,res)=>{
  res.end(fs.readFileSync(file));
 });
 (async()=>{
+ fs.mkdirSync('settings-qa',{recursive:true});
  let browser;
  try{
   await new Promise((done,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',done);});
@@ -44,33 +45,36 @@ const server=http.createServer((req,res)=>{
    assert.equal(diagnostic.area,'life',JSON.stringify(diagnostic));
    assert.equal(diagnostic.view,'backup',JSON.stringify(diagnostic));
    assert.equal(diagnostic.pinLocked,false,JSON.stringify(diagnostic));
-   // The glass layer intentionally folds administration cards. Open the real summary,
-   // rather than expecting private controls to be exposed by default.
    await page.locator("#mementoSettingsLife [data-ms-target=assistant]").click();
    const assistant=page.locator('#mementoAssistant');
-   const unfold=async()=>{
-    await page.waitForFunction(()=>Boolean(document.querySelector('#mementoAssistant')?.closest('details.mg-fold')));
-    const details=assistant.locator('xpath=ancestor::details[contains(@class,"mg-fold")][1]');
-    await details.locator(':scope > summary').click();
-    await assistant.waitFor({state:'visible',timeout:12000});
-   };
-   await unfold();
-   assert.equal(await page.locator('#mementoAssistant').count(),1);
+   await assistant.waitFor({state:'visible'});
+   assert.equal(await assistant.count(),1);
+   await page.locator('[data-ma-purpose="Weekreflectie"]').click();
+   assert.equal(await page.locator('[data-ma-part="journal"]').isChecked(),false);
+   await page.locator('[data-ma="preview"]').click();
    await page.locator('[data-ma="export"]').click();
    assert.match(await page.locator('#ma-status').innerText(),/Bevestig eerst/);
    await page.locator('#ma-consent').check();
    const download=page.waitForEvent('download');
    await page.locator('[data-ma="export"]').click();
-   assert.match((await download).suggestedFilename(),/memento-leven-analyse/);
+   const file=await download;
+   assert.match(file.suggestedFilename(),/memento-analyse/);
+   const payload=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+   assert.ok(payload.instruction);
+   assert.ok(!Object.hasOwn(payload.data||{},'journal'));
+   await page.locator('[data-ma-view="preview"] [data-ma-open="compose"]').first().click();
+   await page.locator('[data-ma-view="compose"] [data-ma-open="home"]').click();
+   await page.locator('[data-ma-open="import"]').click();
    const proposal={format:'memento-life-assistant-proposal',version:1,changes:[{type:'task',id:'assistant-t1',set:{category:'Huishouden',kind:'routine',repeat:'weekly'},expected:{category:'Persoonlijk',kind:'task',repeat:'none'},reason:'Regelmatig onderhoud'}]};
    await page.locator('#ma-file').setInputFiles({name:'advies.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(proposal))});
    await page.getByRole('button',{name:/Geselecteerde wijzigingen verwerken/}).click();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks[0].category==='Huishouden');
    assert.equal(await page.locator('#mementoAssistant').count(),1);
+   await page.locator('[data-ma-view="import"] [data-ma-open="home"]').click().catch(()=>{});
    await page.locator('#ma-undo').click();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks[0].category==='Persoonlijk');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   await page.locator('#mementoAssistant').screenshot({path:'/tmp/memento-assistant-'+width+'.png'});
+   await page.screenshot({path:'settings-qa/assistant-'+width+'.png'});
    assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
    await context.close();
    console.log('PASS assistant at '+width+'px');

@@ -27,7 +27,7 @@
  window.MementoTheme={get:()=>validTheme(document.documentElement.dataset.mementoTheme),set:theme=>applyTheme(theme,true)};
 
  const selected={life:null,finance:null};
- const pages=['appearance','personal','assistant','backup','privacy','trash','life','finance','salary'];
+ const pages=['appearance','personal','assistant','backup','privacy','trash','finance','salary'];
  const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',salary:'Loonperiodes'};
  const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',salary:'Salaris bevestigen, afsluiten en downloaden'};
  const symbols={
@@ -60,15 +60,15 @@
    '<div class="ms-theme-label"><strong>Thema</strong><span data-ms-theme-name></span></div><div class="ms-theme-choices" role="group" aria-label="Kaartstijl kiezen">'+
    ['forest','glass','superdark'].map((id,i)=>'<button type="button" class="ms-theme-choice" data-ms-theme="'+id+'" aria-pressed="false"><span class="ms-theme-sample ms-theme-sample-'+id+'" aria-hidden="true"><i></i><span></span><b></b><em></em></span><strong>'+['Bosgroen','Glas','Super Dark'][i]+'</strong></button>').join('')+'</div>';
   body('appearance').append(themePicker);
-  message('life','Jouw Leven-onderdelen','Open een onderdeel direct via de bestaande navigatie. Je gegevens en instellingen blijven behouden.');
+
 
   if(area==='life'){
-   message('personal','Financiële voorkeuren','Valuta, standaardperiode en salarisdag zijn te beheren onder Financiën.');
+   message('personal','Financiële voorkeuren','Standaardperiode en salarisdag zijn te beheren onder Financiën.');
   }else{
    message('assistant','Assistent voor Leven','De bestaande Memento-assistent is beschikbaar bij Leven.');
   }
   const appendLinks=(id,arr)=>{const nav=document.createElement('nav');nav.className='ms-shortcuts';nav.setAttribute('aria-label','Gerelateerde onderdelen');nav.innerHTML=arr.map(([label,to])=>'<button type="button" class="ms-shortcut" data-ms-go="'+to+'">'+label+'<span aria-hidden="true">›</span></button>').join('');body(id).append(nav);};
-  appendLinks('life',[['Mijn dag','life:today'],['Taken','life:tasks'],['Agenda','life:agenda'],['Notities','life:notes']]);
+
   if(area==='life'){appendLinks('personal',[['Open financiële voorkeuren','finance:personal']]);appendLinks('finance',[['Open financiële instellingen','finance:finance']]);}
   else{appendLinks('assistant',[['Open Memento-assistent','life:assistant']]);}
   shell.addEventListener('click',e=>{
@@ -193,7 +193,7 @@
   if(!exportPanel||!restorePanel||!verifyPanel)return;body.dataset.signature='1';
   const last=$('#lifeBackupStatus',exportPanel),encrypted=$('#lifeExportEncryptedBackup',exportPanel),plain=$('#lifeExportBackup',exportPanel),legacy=$('#lifeExportLegacyBackup',exportPanel);
   const hero=document.createElement('section');hero.className='ms-backup-hero';hero.innerHTML='<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3L59 14V35Q59 55 32 69Q5 55 5 35V14Z" fill="#365b42" stroke="#cfb87e" stroke-width="1.5"/><path d="M20 35l8 8 17-17" stroke="#e9d5a5" stroke-width="4" fill="none" stroke-linecap="round"/></svg><small>Laatste back-upexport</small>';
-  hero.append(last);encrypted.textContent='Back-up maken';hero.append(encrypted);
+  hero.append(last);encrypted.textContent='Versleutelde back-up maken';hero.append(encrypted);const hint=document.createElement('small');hint.textContent='Bewaar het wachtwoord apart en het bestand buiten dit apparaat.';hero.append(hint);
   const advanced=document.createElement('div');advanced.className='ms-advanced';plain.textContent='Onversleutelde ZIP';legacy.textContent='Oude JSON-export';advanced.append(plain,legacy);
   for(const [label,id] of [['Alleen financiën exporteren','exportFinanceOnly'],['Financiële JSON herstellen','importBackupBtn'],['Vorige financiële versie','restoreAutoBackup'],['Vorige Leven-versie','lifeRestorePrevious']]){
    const b=document.createElement('button');b.type='button';b.className='life-btn';b.textContent=label;b.onclick=()=>document.getElementById(id)?.click();advanced.append(b);

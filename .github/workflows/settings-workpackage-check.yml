@@ -1,0 +1,40 @@
+name: Settings workpackage verification
+on:
+  push:
+    branches: ['work/memento-0.7.11']
+    paths: ['.github/workflows/settings-workpackage-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Save exact candidate source for local QA
+        run: git archive --format=zip --output=settings-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings-source
+          path: settings-source.zip
+          retention-days: 7
+      - name: Storage migration and safety
+        run: npm run test:migration
+      - name: Assistant core
+        run: node tests/memento-assistant-core.cjs
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Assistant mobile test
+        run: node tests/memento-assistant-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-qa
+          path: settings-qa/
+          if-no-files-found: warn
+          retention-days: 7

@@ -25,3 +25,5 @@ Home met Weekreflectie/Vrije analyse/Organiseren, tijdselectie, domeinkeuze, exa
 
 ### Privacy en periodes
 PIN-stappen via bestaande native change API; switches; periodepijlen en swipe, echte verhouding inkomsten/netto-uitgaven, behoud bestaande salarisboeking/handmatige review/export/versies. Automatische herkenning uitsluitend unieke geboekte categorie Salaris op persoonlijke rekening in actuele maand; bestaande bevestigingen blijven staan. Automatische afsluiting uitsluitend afgelopen bevestigde periode met alle scope-rekeningen aantoonbaar op de eindgrens afgestemd en overeenkomend, geen ontbrekende periode; geen automatische hersluiting. Handmatige controle blijft. Syntax en pure veiligheidsgevallen geslaagd. Browser-, echte native- en prototypeverificatie nog open.
+
+- CSV-import/export verplaatst naar Transacties; categorie-invoer sluit na opslaan; dagwissel ook tijdens geopend scherm; backupdatum expliciet als klaargezette export. Assistent-browsertest aangepast aan daadwerkelijke nieuwe routes en toestemming.
