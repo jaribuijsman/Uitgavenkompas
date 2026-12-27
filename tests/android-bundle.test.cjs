@@ -200,3 +200,28 @@ test('wish cards and editor have one presentation owner',()=>{
  assert.doesNotMatch(glass,/card\.dataset\.mgWish/);
  assert.doesNotMatch(layout,/'mlWish'|wish-properties/);
 });
+
+test('Android design publication gate requires complete exact visual evidence',()=>{
+ const gate=require('../scripts/android-design-acceptance.cjs');
+ const record=gate.template(),candidate={sha:'a'.repeat(40),sourceDigest:'b'.repeat(64),runId:1};
+ record.candidate=candidate;
+ let count=0;
+ for(const group of Object.values(record.scopes))for(const state of Object.keys(group)){
+  group[state]={status:'GESLAAGD',reviewer:'Fictieve testreviewer',approval:'Fictief testbesluit',reviewedAt:'2026-01-01T00:00:00Z',viewport:{width:393,height:state==='short-editor'?430:852},references:[{path:'docs/design-review/fictief.html',sha256:'c'.repeat(64)}],evidence:{artifactId:2,path:'state-'+(++count)+'.png',sha256:'d'.repeat(64)}};
+ }
+ const proof={currentDigest:candidate.sourceDigest,reviewedDigest:candidate.sourceDigest,repository:'test/repo',run:{id:1,head_sha:candidate.sha,conclusion:'success',head_repository:{full_name:'test/repo'},path:'.github/workflows/settings-bundle-qa.yml'},integratedQA:true,referenceHashes:()=>({current:'c'.repeat(64),reviewed:'c'.repeat(64)}),screenshotHash:()=>'d'.repeat(64)};
+ assert.equal(gate.verify(record,proof),count);
+ assert.throws(()=>gate.verify(gate.template(),proof),/NIET GEVERIFIEERD/);
+ for(const changed of [{currentDigest:'e'.repeat(64)},{reviewedDigest:'e'.repeat(64)},{integratedQA:false},{run:{...proof.run,conclusion:'failure'}},{run:{...proof.run,head_sha:'f'.repeat(40)}},{referenceHashes:()=>({current:'e'.repeat(64),reviewed:'c'.repeat(64)})},{screenshotHash:()=>null}]){
+  assert.throws(()=>gate.verify(record,{...proof,...changed}));
+ }
+ for(const change of [r=>delete r.scopes['life:today'].menu,r=>r.scopes['life:today'].menu.status='AFGEKEURD',r=>r.scopes['life:today'].menu.viewport.width=411,r=>r.scopes['life:today'].menu.evidence.path='../outside.png',r=>r.scopes['life:today'].menu.evidence=r.scopes['life:today'].overview.evidence,r=>r.scopes['life:today'].menu.references=[]]){
+  const altered=structuredClone(record);change(altered);assert.throws(()=>gate.verify(altered,proof));
+ }
+ const actual=JSON.parse(fs.readFileSync(path.join(root,'..','docs/design-review/android-acceptance.json'),'utf8'));
+ assert.deepEqual(Object.keys(actual.scopes).sort(),Object.keys(gate.scopes).sort());
+ for(const [scope,states] of Object.entries(gate.scopes))assert.deepEqual(Object.keys(actual.scopes[scope]).sort(),[...states].sort());
+ const workflow=fs.readFileSync(path.join(root,'..','.github/workflows/android-build.yml'),'utf8');
+ assert(workflow.includes('node scripts/android-design-acceptance.cjs'));
+ assert(workflow.indexOf('node scripts/android-design-acceptance.cjs')<workflow.indexOf('Explicitly approved widget-only hotfix'));
+});

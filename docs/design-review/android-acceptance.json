@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "candidate": null,
+  "scopes": {
+    "start:welcome": {
+      "overview": null,
+      "actions": null
+    },
+    "start:pin": {
+      "locked": null,
+      "error": null
+    },
+    "life:today": {
+      "overview": null,
+      "empty": null,
+      "many": null,
+      "menu": null,
+      "note": null,
+      "capture": null,
+      "editor": null
+    },
+    "life:tasks": {
+      "overview": null,
+      "filter": null,
+      "menu": null,
+      "editor": null,
+      "checklist": null,
+      "timer": null
+    },
+    "life:agenda": {
+      "overview": null,
+      "menu": null,
+      "editor": null,
+      "short-editor": null
+    },
+    "life:groceries": {
+      "overview": null,
+      "purchases": null,
+      "editor": null
+    },
+    "life:wishes": {
+      "overview": null,
+      "manage": null,
+      "editor": null,
+      "trash": null
+    },
+    "life:notes": {
+      "portal": null,
+      "sort": null,
+      "portal-editor": null,
+      "cover": null,
+      "note-editor": null,
+      "recipe": null,
+      "followup": null
+    },
+    "life:fitness": {
+      "overview": null,
+      "program": null,
+      "active": null,
+      "rest": null,
+      "insights": null,
+      "editor": null
+    },
+    "life:quality": {
+      "overview": null,
+      "sleep": null,
+      "mental": null,
+      "physical": null,
+      "meditation": null,
+      "selfcare": null,
+      "food": null,
+      "sport": null,
+      "journal": null,
+      "journal-options": null
+    },
+    "life:backup": {
+      "overview": null,
+      "personal": null,
+      "privacy": null,
+      "appearance": null,
+      "backup": null,
+      "restore": null,
+      "trash": null,
+      "assistant": null
+    },
+    "finance:dashboard": {
+      "overview": null,
+      "chart": null,
+      "detail": null
+    },
+    "finance:transactions": {
+      "overview": null,
+      "filters": null,
+      "empty": null,
+      "editor": null,
+      "details": null
+    },
+    "finance:analysis": {
+      "overview": null,
+      "filters": null,
+      "detail": null
+    },
+    "finance:budgets": {
+      "overview": null,
+      "controls": null,
+      "editor": null
+    },
+    "finance:accounts": {
+      "overview": null,
+      "settings": null,
+      "reconcile": null
+    },
+    "finance:planning": {
+      "payments": null,
+      "goals": null,
+      "editor": null,
+      "scenario": null
+    },
+    "finance:smartbuy": {
+      "question": null,
+      "requirements": null,
+      "compare": null,
+      "choice": null
+    },
+    "finance:moneycoach": {
+      "overview": null,
+      "context": null,
+      "result": null
+    },
+    "finance:receipts": {
+      "input": null,
+      "check": null,
+      "link": null,
+      "import-error": null
+    },
+    "finance:settings": {
+      "overview": null,
+      "personal": null,
+      "categories": null,
+      "salary": null,
+      "salary-confirm": null,
+      "privacy": null,
+      "backup": null
+    }
+  }
+}

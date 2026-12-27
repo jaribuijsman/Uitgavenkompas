@@ -52,6 +52,8 @@ jobs:
             if [[ "$CANDIDATE" == true ]]; then echo "mode=full" >> "$GITHUB_OUTPUT"; else echo "mode=quick" >> "$GITHUB_OUTPUT"; fi
             exit 0
           fi
+          # Signature 2.0: publication (including candidate reuse) requires actual accepted reference and screenshot provenance.
+          node scripts/android-design-acceptance.cjs
           # Explicitly approved widget-only hotfix; no general bypass for later versions.
           if [[ "$(node -p "require('./package.json').version")" == "0.7.2" && "$(git log -1 --format=%s)" == "Release Android 0.7.2 - Quick widget icon hotfix" ]]; then
             echo "mode=fast" >> "$GITHUB_OUTPUT"
@@ -277,6 +279,11 @@ jobs:
       - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
         if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
         run: node tests/day-v3-browser.cjs --android-bundle
+      - name: Required approved Knowledge portal geometry on Android bundle
+        if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
+        run: |
+          node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
+          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs --portal
       - name: Verify current screenshot coverage
         if: "!cancelled() && steps.mobile_audit.conclusion == 'success'"
         run: node scripts/compare-android-visuals.cjs --verify test-results
@@ -325,6 +332,7 @@ jobs:
             test-results/
             visual-diffs/
             day-qa/android-bundle/
+            domain-qa/knowledge/
           if-no-files-found: warn
           retention-days: 14
 
