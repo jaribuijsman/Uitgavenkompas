@@ -3,8 +3,8 @@ if(!window.Capacitor?.isNativePlatform?.()||window.Capacitor.getPlatform()!=='an
 // One subscription per module; detached screens are not retained by window.
 const refreshers=new WeakMap();
 window.addEventListener('memento-pin-status',()=>document.querySelectorAll('[data-android-security]').forEach(section=>refreshers.get(section)?.()));
-function mount(){
-document.querySelectorAll('.ms-page[data-ms-page="privacy"] .ms-page-body').forEach(body=>{
+function mount(root=document){
+root.querySelectorAll('.ms-page[data-ms-page="privacy"] .ms-page-body').forEach(body=>{
 if(body.querySelector('[data-android-security]'))return;
 const section=document.createElement('section');section.className='ms-security-stack';section.dataset.androidSecurity='';
 section.innerHTML='<div class="ms-security-hero"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3L59 14V35Q59 55 32 69Q5 55 5 35V14Z" fill="#365b42" stroke="#cfb87e" stroke-width="1.5"/><rect x="20" y="29" width="24" height="22" rx="4" fill="#d2bd87"/><path d="M25 29V22a7 7 0 0 1 14 0v7" fill="none" stroke="#d2bd87" stroke-width="3"/><circle cx="32" cy="38" r="3" fill="#365b42"/></svg><div><h3>Appvergrendeling</h3><p data-pin-state role="status"></p><button type="button" class="ms-inline-action" data-pin-lock>Nu vergrendelen</button></div></div><details class="ms-inline"><summary><span>Automatisch vergrendelen</span><strong data-pin-timeout></strong><i>⌄</i></summary><select aria-label="Automatische vergrendeling"><option value="off">Handmatig</option><option value="0">Direct</option><option value="1">1 minuut</option><option value="5">5 minuten</option><option value="15">15 minuten</option><option value="30">30 minuten</option></select></details><button type="button" class="ms-pin-edit-row" data-pin-edit></button><p data-pin-message role="status"></p>';
@@ -47,5 +47,7 @@ screens.onchange=()=>save('screenshots',screens.checked);recents.onchange=()=>sa
 body.querySelectorAll('[data-memento-pin-lock-now]').forEach(b=>{const panel=b.closest('.life-panel,.settings-card');if(panel){const wrapper=panel.closest('details');(wrapper&&body.contains(wrapper)?wrapper:panel).hidden=true;(wrapper&&body.contains(wrapper)?wrapper:panel).style.display='none'}});body.prepend(privacy);body.prepend(section);load();
 });
 }
-new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});mount();
+// Initial mount handles shells created before this native module loads;
+// subsequent mounts are announced by the settings owner, not every DOM edit.
+window.addEventListener('memento-settings-mounted',event=>{const shell=event.detail?.shell;if(shell?.isConnected)mount(shell)});mount();
 })();

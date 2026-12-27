@@ -250,9 +250,31 @@ function openLifeView(next){return setArea('life')&&setView(next)}
 window.MementoNavigation={setArea,setView};
 
 function renderNav(){
- const activeToday=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&(t.focusDate===today()||t.date&&t.date<=today())).length;
- $('lifeNavigation').innerHTML=views.map(([id,icon,label])=>'<button type="button" data-life-view="'+id+'"'+(id==='checklists'?' hidden':'')+(id===view?' aria-current="page"':'')+'><span class="life-nav-icon" aria-hidden="true">'+(window.MementoIllustratedIcons?.svg(id)||icon)+'</span><span>'+label+'</span>'+(id==='today'&&activeToday?'<span class="life-nav-count">'+activeToday+'</span>':'')+'</button>').join('');
- $('lifeMobileView').innerHTML=views.filter(([id])=>id!=='checklists'||view==='checklists').map(([id,icon,label])=>'<option value="'+id+'"'+(id===view?' selected':'')+'>'+label+'</option>').join('');
+ const now=today(),activeToday=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done&&(t.focusDate===now||t.date&&t.date<=now)).length;
+ const nav=$('lifeNavigation'),mobile=$('lifeMobileView');
+ // These destinations are static. Only the active state and live count change.
+ // Rebuilding them on every data render discards focus and regenerates SVGs.
+ if(nav.dataset.destinations!=='1'||nav.children.length!==views.length){
+  nav.innerHTML=views.map(([id,icon,label])=>'<button type="button" data-life-view="'+id+'"'+(id==='checklists'?' hidden':'')+'><span class="life-nav-icon" aria-hidden="true">'+(window.MementoIllustratedIcons?.svg(id)||icon)+'</span><span>'+label+'</span></button>').join('');
+  nav.dataset.destinations='1';
+ }
+ for(const button of nav.children){
+  if(button.dataset.lifeView===view){if(button.getAttribute('aria-current')!=='page')button.setAttribute('aria-current','page')}
+  else if(button.hasAttribute('aria-current'))button.removeAttribute('aria-current');
+ }
+ const todayButton=nav.querySelector('[data-life-view="today"]');
+ let count=todayButton.querySelector('.life-nav-count');
+ if(activeToday){
+  if(!count){count=document.createElement('span');count.className='life-nav-count';todayButton.append(count)}
+  if(count.textContent!==String(activeToday))count.textContent=String(activeToday);
+ }else count?.remove();
+ const includeChecklist=view==='checklists',options=views.filter(([id])=>id!=='checklists'||includeChecklist);
+ const optionKey=String(includeChecklist);
+ if(mobile.dataset.destinations!==optionKey||mobile.options.length!==options.length){
+  mobile.innerHTML=options.map(([id,icon,label])=>'<option value="'+id+'">'+label+'</option>').join('');
+  mobile.dataset.destinations=optionKey;
+ }
+ if(mobile.value!==view)mobile.value=view;
  window.MementoSyncNav?.();
 }
 function option(values,current){return values.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(l)+'</option>').join('')}

@@ -131,6 +131,7 @@
   bindPrivacy(body('privacy'));
   mountTrash(body('trash'));
   if(selected.life)openPage(shell,selected.life);
+  window.dispatchEvent(new CustomEvent('memento-settings-mounted',{detail:{shell,area:'life'}}));
  }
  function refreshFinanceTrash(){
   const shell=$('#mementoSettingsFinance'),trash=$('#mementoFinanceTrash');
@@ -149,7 +150,7 @@
    $('#view-settings [data-memento-pin-lock-now]')?.closest('.settings-card')
   ];
   if(cards.some(card=>!card))return;
-  const {body}=create('finance',host);
+  const {shell,body}=create('finance',host);
   move(cards[0],body('personal'));
   move(cards[1],body('backup'));
   move(cards[2],body('finance'));
@@ -157,6 +158,7 @@
   move(cards[4],body('privacy'));
   refreshFinanceTrash();
   bindPersonal(body('personal'));
+  window.dispatchEvent(new CustomEvent('memento-settings-mounted',{detail:{shell,area:'finance'}}));
  }
  function bindPersonal(body){
   const form=$('#settingsForm',body);if(!form||form.dataset.signature)return;

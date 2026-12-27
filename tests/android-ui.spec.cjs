@@ -9,6 +9,7 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
  const start=page.locator('#ms-continue');
  if(await start.isVisible()){await page.screenshot({path:info.outputPath('start.png')});await start.click()}
  await expect(page.locator('#mementoQuickNav')).toBeVisible();
+ await page.evaluate(()=>{window.__lifeNavAudit=[...document.querySelectorAll('#lifeNavigation button')]});
  for(const [area,views] of [['life',life],['finance',finance]]){
   for(const view of views){
    await page.locator('#mementoQuickNav [data-memento-menu=open]').click();
@@ -17,8 +18,15 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    await page.locator('#mementoMenuPanel [data-memento-dest="'+area+':'+view+'"]').click();
    await expect(page.locator('#mementoMenuLayer')).toBeHidden();
    await expect(page.locator('body')).toHaveAttribute('data-compass-area',area);
-   if(area==='life')await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view',view);
-   else await expect(page.locator('#view-'+view)).toBeVisible();
+   if(area==='life'){
+    await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view',view);
+    await expect(page.locator('#lifeMobileView')).toHaveValue(view);
+    await expect(page.locator('#lifeNavigation [aria-current=page]')).toHaveAttribute('data-life-view',view);
+   }else await expect(page.locator('#view-'+view)).toBeVisible();
+   expect(await page.evaluate(()=>{
+    const current=[...document.querySelectorAll('#lifeNavigation button')];
+    return current.length===window.__lifeNavAudit.length&&current.every((node,i)=>node===window.__lifeNavAudit[i]);
+   }),area+':'+view+' Life destinations remain mounted').toBe(true);
    const favorite=(area==='life'?['today','tasks','agenda','quality']:['dashboard','transactions','analysis','budgets']).includes(view);
    await expect(page.locator('#mementoQuickNav [data-memento-menu=open]')).toHaveAttribute('data-current-section',String(!favorite));
    if(favorite)await expect(page.locator('#mementoQuickNav [aria-current=page]')).toHaveAttribute('data-memento-dest',area+':'+view);

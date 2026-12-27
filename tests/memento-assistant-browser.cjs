@@ -197,6 +197,28 @@ const server=http.createServer((req,res)=>{
    await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();await page.locator('#ms-life-privacy [data-android-security]').waitFor();assert.equal(await page.locator('#ms-life-privacy [data-android-security]').count(),1);assert(!(await page.locator('#ms-life-privacy .ms-security-fallback').isVisible()));await page.evaluate(()=>window.dispatchEvent(new Event('memento-pin-status')));await shot('android-privacy-simulated');const switchBounds=await page.locator('#ms-life-privacy .ms-screen-privacy label.ms-switch-row').evaluateAll(rows=>rows.map(r=>Math.abs(r.getBoundingClientRect().right-r.querySelector('input').getBoundingClientRect().right)));assert(switchBounds.every(x=>x<6),'privacy switches right aligned');await page.locator('#ms-life-privacy [data-android-security] summary').click();await shot('android-timeout-simulated');await page.locator('#ms-life-privacy [data-value="5"]').click();assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').innerText(),/5 minuten/);
    await page.locator('#ms-life-privacy [data-pin-edit]').click();await page.locator('.ms-pin-dialog[open]').waitFor();await shot('android-pin-simulated');assert((await page.locator('.ms-pin-input').boundingBox()).height<=1,'no duplicate PIN field');for(const digit of '123456')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Nieuwe pincode/);for(const digit of '654321')await page.locator('.ms-pin-pad [data-pin-digit="'+digit+'"]').click();assert.match(await page.locator('[data-pin-title]').innerText(),/Bevestig pincode/);await shot('android-pin-repeat-simulated');await page.locator('.ms-pin-dialog [data-cancel]').click();
    await page.locator('#ms-life-privacy [data-screens]').uncheck();assert(await page.locator('#ms-life-privacy [data-recents]').isDisabled());await shot('android-screen-privacy-simulated');await page.locator('#ms-life-privacy [data-screens]').check();
+   // A real Life shell replacement must mount both native settings modules
+   // exactly once and keep the values provided by the native bridges.
+   await page.evaluate(()=>{
+    window.__settingsMounts=[];
+    window.addEventListener('memento-settings-mounted',e=>window.__settingsMounts.push(e.detail.area));
+    window.__oldSettingsShell=document.getElementById('mementoSettingsLife');
+   });
+   await page.locator('#mementoQuickNav [data-memento-dest="life:today"]').click();
+   await page.waitForFunction(()=>document.querySelector('#lifeApp')?.dataset.lifeView==='today'&&!document.getElementById('mementoSettingsLife'));
+   assert.deepEqual(await page.evaluate(()=>window.__settingsMounts),[]);
+   await page.locator('#mementoQuickNav [data-memento-menu="open"]').click();
+   await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
+   await page.locator('#ms-life-privacy [data-android-security]').waitFor({state:'attached'});
+   await page.locator('#ms-life-personal [data-native-haptic-pref]').waitFor({state:'attached'});
+   assert.deepEqual(await page.evaluate(()=>window.__settingsMounts),['life']);
+   assert(await page.evaluate(()=>!window.__oldSettingsShell.isConnected&&window.__oldSettingsShell!==document.getElementById('mementoSettingsLife')));
+   assert.equal(await page.locator('#ms-life-privacy [data-android-security]').count(),1);
+   assert.equal(await page.locator('#ms-life-personal [data-native-haptic-pref]').count(),1);
+   assert.match(await page.locator('#ms-life-privacy [data-pin-timeout]').textContent(),/5 minuten/);
+   assert.equal(await page.locator('#ms-life-personal [data-native-haptic-pref] input').isChecked(),false);
+   await page.evaluate(()=>{window.MementoSettings.mountLife();window.MementoSettings.mountFinance()});
+   assert.deepEqual(await page.evaluate(()=>window.__settingsMounts),['life'],'idempotent mount must not announce an existing shell');
    assert.equal(errors.length,0,'native presentation simulation: '+errors.join('; '));await context.close();
    console.log('PASS '+(androidBundle?'generated Android bundle':'web source')+' settings, assistant and simulated Android presentation at '+width+'px');
   }
