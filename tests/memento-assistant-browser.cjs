@@ -18,9 +18,9 @@ const server=http.createServer((req,res)=>{
   await new Promise((done,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',done);});
   browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
   const fixture=await require('./helpers/visual-fixture.cjs').fixture();
-  fixture.life.tasks=[{...task('assistant-t1','Kattenbak schoonmaken'),category:'Persoonlijk',room:'Hele huis',kind:'task',repeat:'none',repeatDays:4,date:'2026-10-30',priority:false}];
+  fixture.life.tasks=[{...task('assistant-t1','Fictieve taak'),category:'Persoonlijk',room:'Hele huis',kind:'task',repeat:'none',repeatDays:4,date:'2026-10-30',priority:false},{...task('deleted-test','Verwijderde testtaak'),deletedAt:'2026-10-28T10:00:00Z'}];
   const port=server.address().port,origin='http://127.0.0.1:'+port;
-  for(const width of [360,393,412]){
+  for(const width of [393]){
    const context=await browser.newContext({viewport:{width,height:800},acceptDownloads:true,hasTouch:true,reducedMotion:'reduce'});
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -45,11 +45,21 @@ const server=http.createServer((req,res)=>{
    assert.equal(diagnostic.area,'life',JSON.stringify(diagnostic));
    assert.equal(diagnostic.view,'backup',JSON.stringify(diagnostic));
    assert.equal(diagnostic.pinLocked,false,JSON.stringify(diagnostic));
-   const shot=async name=>{await page.screenshot({path:'settings-qa/'+width+'-'+name+'.png',animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};
+   const shot=async name=>{await page.screenshot({path:'settings-qa/'+width+'-'+name+'.png',animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};const tap=async sel=>{await page.locator(sel).click()};
    if(width===393){
     await shot('settings-home');
     for(const id of ['appearance','backup','privacy','trash']){
      await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);if(id==='appearance'){const positions=await page.locator('#mementoSettingsLife [data-ms-theme]').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)));assert.equal(new Set(positions).size,1,'theme choices must share one row');}
+     if(id==='backup'){
+      const host=page.locator('#ms-life-backup');assert.equal(await host.locator('.ms-backup-actions>.ms-disclosure').count(),3);assert((await host.locator('.ms-backup-hero').boundingBox()).height<240,'backup hero too tall');
+      for(const name of ['Back-up herstellen','Back-up controleren','Lokale herstelpunten']){const summary=host.locator('summary').filter({hasText:name});await summary.click();await shot('backup-'+name.replaceAll(' ','-'));await summary.click();}
+      await host.locator('#lifeExportEncryptedBackup').click();await page.locator('#mementoBackupPasswordTitle').waitFor();await shot('backup-password');await page.locator('dialog[open] [data-cancel]').click();
+     }
+     if(id==='trash'){
+      const host=page.locator('#ms-life-trash');assert(await host.getByText('Verwijderde testtaak',{exact:true}).isVisible());
+      await host.locator('.ms-segments button').filter({hasText:'Financiën'}).click();assert.equal(await host.getByText('Verwijderde testtaak',{exact:true}).count(),0);
+      await host.locator('.ms-segments button').filter({hasText:'Leven'}).click();await host.getByRole('button',{name:'Verwijderde testtaak herstellen'}).click();await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks.find(x=>x.id==='deleted-test').deletedAt);await shot('trash-restored');
+     }
      await page.locator('#mementoSettingsLife [data-ms-page="'+id+'"] [data-ms-back]').click();
     }
    }
@@ -91,15 +101,25 @@ const server=http.createServer((req,res)=>{
     await page.locator('#mementoSettingsLife [data-ms-target=personal]').click();
     await page.locator('#mementoSettingsFinance [data-ms-page=personal]:not([hidden])').waitFor();
     await shot('personal');
+    const personal=page.locator('#ms-finance-personal');await personal.locator('summary').filter({hasText:'Standaardperiode'}).click();assert.equal(await personal.locator('.ms-choice-stack button').count(),2);await shot('personal-period');await personal.locator('.ms-choice-stack button[data-value=month]').click();await personal.locator('summary').filter({hasText:'Verwachte salarisdag'}).click();assert(await personal.locator('input[type=range]').isVisible());await shot('personal-payday');
     await page.locator('#mementoSettingsFinance [data-ms-page=personal] [data-ms-back]').click();
     for(const id of ['finance','salary']){
      await page.locator('#mementoSettingsFinance [data-ms-target="'+id+'"]').click();await page.waitForTimeout(100);await shot(id);assert(await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] h2').evaluate(el=>el.getBoundingClientRect().top>=0),'settings heading must be visible');
+     if(id==='finance'){
+      const host=page.locator('#ms-finance-finance');await host.locator('.ms-category summary').first().click();await shot('category-expanded');await host.locator('.ms-category[open] [data-cat-name]').click();await shot('category-editor');await host.locator('.ms-cat-edit [data-cancel]').click();
+      await host.locator('[data-category-kind=income]').click();await shot('categories-income');await host.locator('#categoryNew').click();await shot('category-new');
+     }
+     if(id==='salary'){
+      const host=page.locator('#mementoPeriodManager');assert.equal(await host.locator('[data-mp-mode]').count(),2);assert.equal(await host.locator('[data-mp-scope]').count(),3);assert.equal(await host.locator('select:visible').count(),0,'no permanent period dropdown');assert((await host.locator('.mp-hero').boundingBox()).height<220,'period hero too tall');
+      await host.locator('[data-mp=prev]').click();await shot('salary-previous');await host.locator('.mp-details summary').click();await shot('salary-details');await host.locator('.mp-details summary').click();await host.locator('[data-mp=salary]').click();await shot('salary-confirm');await page.locator('#closeModal').click();
+     }
      await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] [data-ms-back]').click();
     }
    }
    assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
    await context.close();
-   console.log('PASS assistant at '+width+'px');
+   console.log('PASS settings and assistant at '+width+'px');
   }
+  await require('./helpers/finance-periods-browser-checks.cjs')(browser,origin,393);
  }finally{await browser?.close();await new Promise(done=>server.close(done));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

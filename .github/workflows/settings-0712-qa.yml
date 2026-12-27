@@ -1,0 +1,38 @@
+name: Settings 0.7.12 focused verification
+on:
+  push:
+    branches: ['work/memento-0.7.12']
+    paths: ['.github/workflows/settings-0712-qa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate changed modules
+        run: |
+          for f in assets/memento-settings.js assets/memento-finance-periods.js assets/memento-android-security.js assets/memento-android-experience.js tests/memento-assistant-browser.cjs tests/helpers/finance-periods-browser-checks.cjs; do node --check "$f"; done
+          node tests/finance-period-core.cjs
+          node tests/memento-assistant-core.cjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Focused settings journeys at 393px
+        run: node tests/memento-assistant-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-0712-qa
+          path: settings-qa/
+          if-no-files-found: warn
+          retention-days: 14
