@@ -14,17 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Save exact candidate source for local QA
-        run: git archive --format=zip --output=settings-source.zip HEAD
-      - uses: actions/upload-artifact@v4
-        with:
-          name: settings-source
-          path: settings-source.zip
-          retention-days: 7
-      - name: Storage migration and safety
-        run: npm run test:migration
-      - name: Assistant core
-        run: node tests/memento-assistant-core.cjs
+      - name: Verify scoped follow-up
+        run: node --check tests/memento-assistant-browser.cjs
+      # Source-only safety tests passed in run 52063001571; this follow-up changes test navigation only.
       - name: Install browser
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2

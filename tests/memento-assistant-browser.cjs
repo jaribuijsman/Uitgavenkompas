@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('[data-memento-menu="open"]').click();
    if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')
     await page.locator('[data-memento-switch="life"]').click();
-   await page.locator('#mementoMenuGrid [data-memento-dest="life:backup"]').click();
+   await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
    const diagnostic=await page.evaluate(()=>({
     area:document.body.dataset.compassArea,
     view:document.querySelector('#lifeApp')?.dataset.lifeView,
@@ -45,13 +45,24 @@ const server=http.createServer((req,res)=>{
    assert.equal(diagnostic.area,'life',JSON.stringify(diagnostic));
    assert.equal(diagnostic.view,'backup',JSON.stringify(diagnostic));
    assert.equal(diagnostic.pinLocked,false,JSON.stringify(diagnostic));
+   const shot=async name=>{await page.screenshot({path:'settings-qa/'+width+'-'+name+'.png',animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};
+   if(width===393){
+    await shot('settings-home');
+    for(const id of ['appearance','backup','privacy','trash']){
+     await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);
+     await page.locator('#mementoSettingsLife [data-ms-page="'+id+'"] [data-ms-back]').click();
+    }
+   }
    await page.locator("#mementoSettingsLife [data-ms-target=assistant]").click();
+   await shot('assistant-home');
    const assistant=page.locator('#mementoAssistant');
    await assistant.waitFor({state:'visible'});
    assert.equal(await assistant.count(),1);
    await page.locator('[data-ma-purpose="Weekreflectie"]').click();
    assert.equal(await page.locator('[data-ma-part="journal"]').isChecked(),false);
+   if(width===393)await shot('assistant-selection');
    await page.locator('[data-ma="preview"]').click();
+   if(width===393)await shot('assistant-preview');
    await page.locator('[data-ma="export"]').click();
    assert.match(await page.locator('#ma-status').innerText(),/Bevestig eerst/);
    await page.locator('#ma-consent').check();
@@ -70,11 +81,22 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:/Geselecteerde wijzigingen verwerken/}).click();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks[0].category==='Huishouden');
    assert.equal(await page.locator('#mementoAssistant').count(),1);
-   await page.locator('[data-ma-view="import"] [data-ma-open="home"]').click().catch(()=>{});
+   if(await page.locator('[data-ma-view="import"]').isVisible())await page.locator('[data-ma-view="import"] [data-ma-open="home"]').click();
    await page.locator('#ma-undo').click();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).tasks[0].category==='Persoonlijk');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   await page.screenshot({path:'settings-qa/assistant-'+width+'.png'});
+   await shot('assistant-restored');
+   if(width===393){
+    await page.locator('#mementoSettingsLife [data-ms-page=assistant] [data-ms-back]').click();
+    await page.locator('#mementoSettingsLife [data-ms-target=personal]').click();
+    await page.locator('#mementoSettingsFinance [data-ms-page=personal]:not([hidden])').waitFor();
+    await shot('personal');
+    await page.locator('#mementoSettingsFinance [data-ms-page=personal] [data-ms-back]').click();
+    for(const id of ['finance','salary']){
+     await page.locator('#mementoSettingsFinance [data-ms-target="'+id+'"]').click();await shot(id);
+     await page.locator('#mementoSettingsFinance [data-ms-page="'+id+'"] [data-ms-back]').click();
+    }
+   }
    assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
    await context.close();
    console.log('PASS assistant at '+width+'px');
