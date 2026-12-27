@@ -3,19 +3,8 @@
  const $=s=>document.querySelector(s);
  const openedExercises=new Set();let frame=0;
  const fold=(nodes,title,open=false)=>window.MementoDisclosure.fold(nodes,title,{open});
- function field(form,id){const el=form.querySelector('#'+id);return el?.closest('.form-field,.life-form-field')||el?.closest('label');}
- function markForm(form){
-  if(form.dataset.mgReady)return;form.dataset.mgReady='1';
-  const grid=form.querySelector('.form-grid,.life-form-grid');
-  if(form.id==='txForm'&&grid&&!form.querySelector('.memento-payment-details')){
-   const primary=['txDescription','txAmount','txDate','txAccount','txCategory','txSubcategory','txPerson'];primary.forEach(id=>{const n=field(form,id);if(n)grid.append(n);});
-   const d=fold(['txMerchant','txPaymentMethod','txNote'].map(id=>field(form,id)),'Meer details · betaling, winkel en notitie');if(d){d.classList.add('wide');grid.append(d);}
-   // The existing split editor remains independently available, including legacy split metadata.
-  }
- }
  function decorate(){
   frame=0;
-  for(const form of document.querySelectorAll('#txForm'))markForm(form);
   const today=$('#lifeApp[data-life-view=today] #lifeContent');
   const hero=today?.querySelector('.flow-hero');if(hero&&!hero.closest('.mg-fold'))fold([hero],'Gedachte voor vandaag');
   const tasks=$('#lifeApp[data-life-view=tasks] #lifeContent');
@@ -66,15 +55,11 @@
  document.addEventListener('invalid',e=>{let n=e.target.parentElement;while(n){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}},true);
  document.addEventListener('change',schedule);document.addEventListener('input',e=>{if(e.target.id==='txSearch')schedule();});
  // Text updates (including the training clock) do not change the control structure.
- // Observe app/modal roots, and synchronously prepare only newly inserted forms.
+ // Observe app/modal roots for remaining structural decorators.
  const observer=new MutationObserver(records=>{
   let structure=false;
   for(const record of records){
    for(const node of [...record.addedNodes,...record.removedNodes])if(node.nodeType===1)structure=true;
-   for(const node of record.addedNodes){if(node.nodeType!==1)continue;
-    if(node.matches('#txForm'))markForm(node);
-    for(const form of node.querySelectorAll('#txForm'))markForm(form);
-   }
   }
   if(structure){releaseMenus();schedule();}
  });

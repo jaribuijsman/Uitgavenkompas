@@ -116,13 +116,23 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  await expect(page.locator('label[for=txDescription]')).toHaveCSS('font-size','13px');
  await page.locator('#txDescription').fill('QA fictieve uitgave');
  await page.locator('#txAmount').fill('12.34');
+ const details=page.locator('#txForm details.mg-fold');
+ await expect(details).toHaveCount(1);
+ await expect(page.locator('#txMerchant')).toBeHidden();
+ await details.locator('summary').click();
+ await page.locator('#txMerchant').fill('QA winkel');
+ await page.locator('#txNote').fill('QA notitie');
+ await details.locator('summary').click();
  await save(page,'txForm');
  await expect.poll(async()=> (await readFinance(page)).transactions?.some(t=>t.description==='QA fictieve uitgave'&&Number(t.amount)===12.34&&t.type==='expense')).toBe(true);
  await page.screenshot({path:info.outputPath('qa-transaction.png')});
  await page.reload();
  const state=await readFinance(page);
  expect(state.transactions.filter(t=>t.description==='QA fictieve uitgave')).toHaveLength(1);
- expect(Number(state.transactions.find(t=>t.description==='QA fictieve uitgave').amount)).toBe(12.34);
+ const saved=state.transactions.find(t=>t.description==='QA fictieve uitgave');
+ expect(Number(saved.amount)).toBe(12.34);
+ expect(saved.merchant).toBe('QA winkel');
+ expect(saved.note).toBe('QA notitie');
 });
 
 test('all themes and critical control geometry',async({page},info)=>{

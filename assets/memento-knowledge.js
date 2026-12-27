@@ -1240,15 +1240,17 @@ function mountQualityJournal(container,b,day,onExit){
  collectionId=c.id;openJournal(journalFilter);return true;
 }
 
+let knowledgeMountGeneration=0;
 function mount(container,b){
  if(journalHome&&!detachQualityJournal())return;
  if(root.MementoKnowledgePortal?.hasPending?.()&&container.querySelector('#mm-screen'))return;
  host=container;bridge=b;
+ const generation=++knowledgeMountGeneration;
  if(!bridge?.read||!bridge?.write){host.innerHTML='<p>Notities kan niet met Leven verbinden.</p>';return;}
  if(editing&&dirty&&screen==="edit"&&host.querySelector("#kc-body"))return;
  tryMigration();if(screen!=='home')activateWorkspace();
  const guard=root.MementoStorageGuard;
- if((!read().knowledge?.hierarchyVersion||!workspaceReady())&&guard?.ready)guard.ready.then(()=>{if(host&&document.body.contains(host)&&!editing&&!colDraft){if(screen!=='home'){tryMigration();activateWorkspace();}render();}});
+ if((!read().knowledge?.hierarchyVersion||!workspaceReady())&&guard?.ready)guard.ready.then(()=>{if(generation===knowledgeMountGeneration&&host===container&&container.isConnected&&(!container.closest('#lifeApp')||container.closest('#lifeApp').dataset.lifeView==='notes')&&!journalHome&&!editing&&!colDraft){if(screen!=='home'){tryMigration();activateWorkspace();}render();}});
  render();
  if(!recoveryChecked){recoveryChecked=true;recoverDraft();}
 }

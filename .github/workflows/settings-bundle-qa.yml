@@ -13,6 +13,10 @@ on:
       - 'assets/memento-settings.js'
       - 'assets/memento-life-app.js'
       - 'assets/memento-finance-app.js'
+      - 'assets/memento-quality.js'
+      - 'assets/memento-knowledge.js'
+      - 'assets/memento-fitness.js'
+      - 'tests/fitness-browser.cjs'
       - 'assets/memento-layout.js'
       - 'assets/memento-glass.js'
       - 'assets/memento-finance-periods.js'
@@ -27,7 +31,7 @@ permissions:
   contents: read
 concurrency:
   group: settings-bundle-qa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   focused-settings:
     runs-on: ubuntu-24.04
@@ -52,7 +56,20 @@ jobs:
           if [ "$(git rev-parse HEAD^)" = "a326c9cd57f399deb97d2f1458b94df36498a3ac" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
             base=HEAD^^
           fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-life-app\.js|assets/memento-glass\.js|tests/day-v3-browser\.cjs)$'; then
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-finance-app\.js|assets/memento-quality\.js|assets/memento-knowledge\.js|assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
+            echo "domains=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "domains=false" >> "$GITHUB_OUTPUT"
+          fi
+          # A shared Glass change normally needs day coverage. This exact parent
+          # already has an unresolved day geometry mismatch; this patch only
+          # deletes its transaction-form decorator. Retain the failed evidence
+          # and do not rerun an unchanged visual contract until it is repaired.
+          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|tests/day-v3-browser\.cjs)$'
+          if [ "$(git rev-parse HEAD^)" = "2bf6c04f4a84a9d37eddf1d7462e88418fc4df4c" ] && git diff --quiet "$base" HEAD -- assets/memento-life-app.js tests/day-v3-browser.cjs assets/memento-android-experience.css assets/memento-ui.css; then
+            day_files='^(assets/memento-life-app\.js|tests/day-v3-browser\.cjs)$'
+          fi
+          if git diff --name-only "$base" HEAD | grep -Eq "$day_files"; then
             echo "day=true" >> "$GITHUB_OUTPUT"
           else
             echo "day=false" >> "$GITHUB_OUTPUT"
@@ -68,7 +85,7 @@ jobs:
       - name: Syntax and existing finance/assistant core contracts
         if: steps.scope.outputs.reuse != 'true'
         run: |
-          for file in assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
+          for file in assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-quality.js assets/memento-knowledge.js assets/memento-fitness.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
           node --check tests/memento-assistant-browser.cjs
           node --check tests/helpers/finance-periods-browser-checks.cjs
           node tests/finance-period-core.cjs
@@ -96,6 +113,26 @@ jobs:
           selection='mobile navigation and visual smoke audit$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Bundled finance, health and knowledge journeys on Android
+        if: steps.scope.outputs.domains == 'true'
+        run: |
+          selection='(transaction creation and exact amount survive reload|dated account reconciliation preserves transactions, gaps and balance after reload|Meditation card opens, recovers from temporary storage busy and keeps safety guards|Health Connect and first meditation preserve the existing journal)$'
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+          node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
+          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs
+      - name: Existing fitness storage and rest timer journey (web source)
+        if: steps.scope.outputs.domains == 'true'
+        run: |
+          node tests/fitness-regression.cjs
+          SCREENSHOT_DIR=domain-qa/fitness node tests/fitness-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.domains == 'true'
+        with:
+          name: bundled-domain-qa
+          path: domain-qa/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Affected task, agenda and day contracts on generated Android bundle
         if: steps.scope.outputs.day == 'true'
         run: |

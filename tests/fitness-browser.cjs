@@ -46,6 +46,13 @@ const server = http.createServer((req, res) => {
     viewport: { width: 390, height: 844 },
     acceptDownloads: true,
   });
+  // Track only the fitness rest-clock callback, leaving every other timer intact.
+  await context.addInitScript(()=>{
+    const set=window.setInterval.bind(window),clear=window.clearInterval.bind(window),active=new Set();
+    window.setInterval=(callback,...args)=>{const id=set(callback,...args);if(callback?.name==="tick")active.add(id);return id};
+    window.clearInterval=id=>{active.delete(id);return clear(id)};
+    window.__qaFitnessClocks=()=>active.size;
+  });
   const page = await context.newPage(),
     errors = [],
     checks = [];
@@ -143,6 +150,14 @@ const server = http.createServer((req, res) => {
     );
     assert.ok((await stored()).fitness.active.restUntil > Date.now());
     checks.push("Set autosave and rest deadline");
+    assert.equal(await page.evaluate(()=>window.__qaFitnessClocks()),1,"one active rest clock");
+    const deadline=(await stored()).fitness.active.restUntil;
+    await page.locator('#mementoQuickNav [data-memento-dest="life:today"]').click();
+    assert.equal(await page.evaluate(()=>window.__qaFitnessClocks()),0,"no rest interval off Fitness");
+    await page.evaluate(()=>{if(window.MementoFitnessBridge.open())window.MementoFitness.resume()});
+    assert.equal((await stored()).fitness.active.restUntil,deadline,"rest deadline is not reset");
+    assert.equal(await page.evaluate(()=>window.__qaFitnessClocks()),1,"resume one rest clock");
+    checks.push("Rest clock follows screen lifecycle without altering saved deadline");
     await page.locator("[data-session-note]").fill("Eigen notitie behouden");
     await page.reload({ waitUntil: "domcontentloaded" });
     if (await page.locator("#ms-continue").isVisible()) await page.locator("#ms-continue").click();

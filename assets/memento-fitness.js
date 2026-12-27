@@ -15,8 +15,9 @@
           "'": "&#39;",
         })[c],
     );
+  const dayFormat = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" });
   const fmt = (d) =>
-    new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" }).format(
+    dayFormat.format(
       new Date(d + "T12:00:00"),
     );
   const button = (label, action, value = "", primary = false) =>
@@ -1173,18 +1174,25 @@
         host.querySelector("#ft-notice")?.textContent ||
         "Controleer je invoer.";
   }
+  function stopClock(){if(clock!==null){clearInterval(clock);clock=null}}
   function tick() {
-    const el = document.getElementById("ft-clock");
-    if (!el || !bridge) return;
+    const el = host?.querySelector("#ft-clock");
+    if (!el || !el.isConnected || !bridge || document.hidden){stopClock();return}
     const t = data().active?.restUntil || 0,
       n = Math.max(0, Math.ceil((t - Date.now()) / 1000));
-    el.closest(".ft-timer").hidden=n===0;
-    el.textContent = n
+    const timer=el.closest(".ft-timer");
+    if(timer.hidden!==(n===0))timer.hidden=n===0;
+    const label = n
       ? `Rust · ${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`
       : t
         ? "Rust voorbij · klaar voor je volgende set"
         : "Rust begint na het afvinken";
+    if(el.textContent!==label)el.textContent=label;
+    if(n>0&&clock===null)clock=setInterval(tick,1000);
+    if(n===0)stopClock();
   }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopClock();else tick()});
+  window.addEventListener("memento-route-change",event=>{if(event.detail?.area!=="life"||event.detail?.view!=="fitness")stopClock()});
   function restorePosition(){const s=data().active,target=C.nextWorkSet(s);if(!s||tab!=="train")return;const id=focusExercise||target?.exerciseId||s.resumeExerciseId;if(id)requestAnimationFrame(()=>{const el=document.getElementById("ft-exercise-"+id);if(!el||el.hidden)return;const row=target&&id===target.exerciseId?Array.from(el.querySelectorAll("[data-set-row]")).find(x=>x.dataset.setRow===target.logId):null;(row||el).scrollIntoView({block:"center"});});}
   function dayHTML(f, date, carry = false) {
     if (!f) return "";
@@ -1209,7 +1217,6 @@
       bridge = b;
       if(!pending&&!data().performance?.cleanSlate)commit(C.replaceLegacyPerformance);
       render();
-      if (!clock) clock = setInterval(tick, 1000);
     },
     dayHTML,
     dayCount: (f, d) =>
