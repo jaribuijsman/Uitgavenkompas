@@ -144,6 +144,28 @@ const reports=[];
     await field.tap();await picker.locator('[data-dl-clock="Uur"]').fill('12');await picker.locator('[data-dl-clock="Minuut"]').fill('15');
     await picker.locator('[data-dl-pick="save"]').tap();assert.equal(await field.inputValue(),'12:15');assert.deepEqual(await stored(),baseline,'Picker confirmation only updates draft');
     const date=page.locator('#mementoEventDate'),previous=await date.inputValue();await date.tap();assert.equal(await picker.locator('.dl-date-days button').count(),7);
+    const weekDays=picker.locator('.dl-date-days button');
+    const verifyRoster=async()=>{
+     const cells=await weekDays.evaluateAll(nodes=>nodes.map(b=>({date:b.dataset.dlDay,free:b.dataset.dlFree,expected:window.MementoFitnessCore.duty(b.dataset.dlDay).code==='V',label:b.getAttribute('aria-label'),selected:b.getAttribute('aria-pressed')==='true',background:getComputedStyle(b).backgroundColor})));
+     assert.equal(cells.length,7);
+     assert(cells.some(b=>b.expected)&&cells.some(b=>!b.expected),'Both work and free days in every roster week');
+     for(const b of cells){
+      assert.equal(b.free,String(b.expected),'Roster status for '+b.date);
+      assert.equal(b.label.endsWith(', vrije dag'),b.expected);
+      if(b.selected)assert.equal(b.background,'rgb(215, 197, 140)','Selection remains gold');
+      else if(b.expected)assert.equal(b.background,'rgb(49, 91, 67)','Free day receives green background');
+      else assert.notEqual(b.background,'rgb(49, 91, 67)','Work day is not highlighted');
+     }
+     return cells.map(b=>b.date);
+    };
+    const originalWeek=await verifyRoster();
+    await picker.locator('[data-dl-pick="next"]').tap();assert.notDeepEqual(await verifyRoster(),originalWeek);
+    await picker.locator('[data-dl-pick="prev"]').tap();assert.deepEqual(await verifyRoster(),originalWeek);
+    await weekDays.filter({has:page.locator('small')}).first().waitFor();
+    await picker.locator('.dl-date-days button[data-dl-free=true]').first().tap();await verifyRoster();
+    assert.equal(await date.inputValue(),previous,'Free day selection does not commit draft');
+    assert.deepEqual(await stored(),baseline,'Roster is read-only');
+    await shot('free-days');
     await picker.locator('[data-dl-pick="exact"]').tap();await picker.locator('[data-dl-exact]').fill('31-02-2027');await picker.locator('[data-dl-pick="save"]').tap();
     assert(await picker.locator('.dl-pick-error').isVisible());assert.equal(await date.inputValue(),previous);
     await picker.locator('[data-dl-pick="cancel"]').last().tap();assert.equal(await date.inputValue(),previous);assert.deepEqual(await stored(),baseline);
