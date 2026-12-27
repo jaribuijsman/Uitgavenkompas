@@ -51,12 +51,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Determine shared navigation scope
         id: scope
         run: |
           # Reuse only independently successful checks from 52078648823.
-          if [ "$(git rev-parse HEAD^)" = "05158a4afa4ef42287d326e4b1a130a4a0c8ee5b" ] && [ "$(git rev-parse HEAD^^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
+          if [ "$(git rev-parse HEAD^)" = "4fbd62aac55a10c1ea7d0cb60aad47e33550f132" ] && [ "$(git rev-parse HEAD^^^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^^^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
             echo "reuse=true" >> "$GITHUB_OUTPUT"
             echo "day=true" >> "$GITHUB_OUTPUT"
             echo "day_reload_reused=true" >> "$GITHUB_OUTPUT"
