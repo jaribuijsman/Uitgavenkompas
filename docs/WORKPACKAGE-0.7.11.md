@@ -13,3 +13,6 @@ Basis: f489b057beaace3393604f5ca6ea2006c9f2188c (gepubliceerde Android 0.7.10). 
 
 ## Status
 Ontwerp goedgekeurd; implementatie en echte 393px scherm-/interactieverificatie nog open. Volledige app niet publiceren zolang acceptatiecriteria ontbreken. Geen persoonlijke data gebruikt. Werkbranch zonder automatische Android-release.
+
+### Eerste implementatietranche
+Weergave live preview, compacte instellingenrouting, voorkeuren (inkomensraming verwijderd), categorieën inline met bestaande referentiebeveiliging, directe rekeningactie dashboard, compacte back-up/privacypresentatie. Syntax gecontroleerd in JS-isolate. Centrale prullenbak-bridge, privacy PIN-bediening, uitgebreide assistent, salarisautomatisering en echte browserverificatie nog open. Niet publiceren.
