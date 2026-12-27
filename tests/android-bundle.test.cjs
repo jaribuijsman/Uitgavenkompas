@@ -168,3 +168,21 @@ test('Fitness Insights owns its cards without retired routine or proposal decora
  assert.doesNotMatch(layout,/fitness-proposal|Spieropbouw · jouw huidige niveau/);
  assert.match(glass,/openedExercises\.has\(panel\.id\)/,'Keep active training exercise behavior');
 });
+
+test('Knowledge owns optional fields and the cooking button without generic DOM reconstruction',()=>{
+ const knowledge=fs.readFileSync(path.join(root,'assets/memento-knowledge.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ const journal=knowledge.split('\n').find(line=>line.includes('<section class="kc-diary-write">'));
+ const direct=knowledge.split('\n').find(line=>line.includes('kc-editor-fields kc-direct-editor'));
+ const recipe=knowledge.split('\n').find(line=>line.includes('Testnotities')&&line.includes('r?.notes'));
+ assert.ok(journal&&direct&&recipe);
+ for(const line of [journal,direct])assert.match(line,/<details class="mg-fold"><summary>Titel en tags · optioneel<\/summary><div class="mg-fold-body"><label>Titel · optioneel/);
+ assert.match(journal,/data-kc-edit="tags"/);
+ assert.match(recipe,/<button type="button" class="kc-btn" data-mg-cooking="">Kookstand<\/button>/);
+ assert.doesNotMatch(glass,/editor\.dataset\.mgReady|const cooking=\$\('\.kc-recipe'\)/);
+ assert.match(glass,/if\(b\.dataset\.mgCooking!==undefined\)/);
+ assert.match(glass,/if\(b\.dataset\.mgNextStep!==undefined\)/);
+ const v4=knowledge.slice(knowledge.indexOf('function renderQualityJournalEditor()'),knowledge.indexOf('function qualityJournalHistory()'));
+ assert.match(v4,/id="j4-options"/);
+ assert.doesNotMatch(v4,/Titel en tags · optioneel/);
+});

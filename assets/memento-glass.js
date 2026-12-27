@@ -20,8 +20,6 @@
     const key=controls.map(id=>$("#"+id)?.value||'').join('|');if(chips.dataset.mgValue!==key){chips.dataset.mgValue=key;chips.replaceChildren();for(const id of controls){const input=$("#"+id);if(!input||!input.value||input.value==='all')continue;const b=document.createElement('button');b.type='button';b.dataset.mgClearFinance=id;b.textContent=input.selectedOptions?.[0]?.textContent||input.value;b.setAttribute('aria-label',b.textContent+' wissen');chips.append(b);}}
    }
   }
-  for(const editor of document.querySelectorAll('.kc-direct-editor,.kc-diary-write')){if(editor.dataset.mgReady)continue;editor.dataset.mgReady='1';const nodes=[editor.querySelector('#kc-title')?.closest('label'),editor.querySelector('[data-kc-edit="tags"]')?.closest('label')].filter(Boolean);const d=fold(nodes,'Titel en tags · optioneel');if(d)editor.append(d);}
-  const cooking=$('.kc-recipe');if(cooking&&!cooking.querySelector('[data-mg-cooking]')){const b=document.createElement('button');b.type='button';b.className='kc-btn';b.dataset.mgCooking='';b.textContent='Kookstand';cooking.append(b);}
   const fitness=$('#mementoFitness');
   if(fitness){const panels=[...fitness.querySelectorAll('.ft-exercise-panel')];panels.forEach((panel,i)=>{if(panel.closest('.mg-exercise-fold'))return;const d=document.createElement('details');d.className='life-panel ft-panel mg-exercise-fold';d.open=openedExercises.has(panel.id)||(!openedExercises.size&&i===0);const head=document.createElement('summary');head.textContent=panel.querySelector('h2')?.textContent||'Oefening '+(i+1);d.append(head);panel.before(d);d.append(panel);d.addEventListener('toggle',()=>{if(d.open)openedExercises.add(panel.id);else openedExercises.delete(panel.id);});});
   }
