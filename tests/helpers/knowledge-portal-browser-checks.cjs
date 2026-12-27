@@ -17,6 +17,10 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  const actualWidth=await page.locator('.mm-phone').evaluate(e=>e.getBoundingClientRect().width);
  await ref.addStyleTag({content:`body{margin:0}#memento-hq-preview{padding:0;width:${actualWidth}px}#memento-hq-preview .mm-phone{padding:0!important;border-radius:0;box-shadow:none}#memento-hq-preview .mm-top{display:none}`});
  const geometry=async p=>p.locator('#mm-screen').evaluate(el=>{const top=el.querySelector('h2').getBoundingClientRect().top;return [...el.querySelectorAll('h2,p,.mm-inbox,.mm-row,.mm-hq,.mm-open strong,.mm-more')].map(x=>{const r=x.getBoundingClientRect(),s=getComputedStyle(x);return {text:x.matches('.mm-open strong')?x.textContent:null,w:r.width,h:r.height,y:r.top-top,font:s.fontSize}})});
+ // Default cards must retain the exact approved artwork, not hide it under an automatic collection scene.
+ const backgrounds=p=>p.locator('.mm-hq').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+ assert.deepEqual(await backgrounds(page),await backgrounds(ref),'Original approved cover images and gradient');
+ assert.equal(await page.locator('.mm-hq .mm-art').count(),0,'Default fixture must not have automatically generated overlays');
  const expected=await geometry(ref),actual=await geometry(page);assert.equal(actual.length,expected.length);
  for(let i=0;i<expected.length;i++){assert.equal(actual[i].text,expected[i].text);assert.equal(actual[i].font,expected[i].font);for(const k of ['w','h','y'])assert(Math.abs(actual[i][k]-expected[i][k])<3,`Prototype geometry ${i} ${k}: ${actual[i][k]} vs ${expected[i][k]}`);}
  await shot(ref,'portal-approved-reference',false);
@@ -45,6 +49,8 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await page.locator('[name=link]').fill('https://app.notion.com/p/Recepten-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?source=copy_link');await page.locator('#mm-form [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#mm-form')===null);assert.equal(await page.locator('a.mm-open[href="https://www.notion.so/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?source=copy_link"]').count(),1);
  const savedBanner=(await read()).knowledge.portal.cards.find(c=>c.id===1);assert.equal(savedBanner.coverFile?.type,'image/png');assert.equal(savedBanner.coverFile?.name,'fictieve-pixelart.png');
  await page.waitForFunction(()=>document.querySelector('.mm-hq .kc-cover-custom[data-kc-cover-file]')?.src.startsWith('blob:'));
+ assert.equal(await page.locator('.mm-hq .mm-art').count(),1,'Only the explicitly saved custom image overlays the original');
+ assert.equal(await page.locator('.mm-hq .kc-cover-custom').getAttribute('data-kc-cover-file'),savedBanner.coverFile.id);
  await page.locator('[data-edit="1"]').click();assert.equal(await page.locator('.kc-cover-file-label .kc-muted').count(),0);assert.equal(await page.locator('.kc-cover-preview .kc-cover-custom').count(),1);await page.locator('#kc-cover-file-input').setInputFiles({name:'vervanging.png',mimeType:'image/png',buffer:png});await page.locator('.kc-cover-pending').waitFor();await page.locator('[data-action=home]').click();assert.equal((await read()).knowledge.portal.cards.find(c=>c.id===1).coverFile.id,savedBanner.coverFile.id,'Cancel keeps previously saved pixel art');
  await page.locator('[data-action=inbox]').first().click();await page.locator('[name=note]').fill('Fictieve snelle inboxnotitie');await page.locator('#mm-note-form button').click();assert((await read()).notes.some(n=>n.body==='Fictieve snelle inboxnotitie'));await page.locator('[data-action=home]').click();
  await page.reload();await require('./enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await navigate(page,'life','notes');assert.equal((await read()).knowledge.portal.cards[0].id,Number(ordered[0]));

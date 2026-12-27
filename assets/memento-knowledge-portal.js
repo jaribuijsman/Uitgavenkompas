@@ -22,7 +22,7 @@ let items=C.clone(bridge.read().knowledge?.portal?.cards||seed());
 for(const card of items)if(card.name==='Recepten'&&C.notionPageId(card.link)==='02f6147c45b14e00b240b02e69536903')card.link=recipeTarget;
 
 function persist(next){try{if(!bridge.write(life=>{C.ensure(life);life.knowledge.portal={version:1,cards:C.clone(next)};C.validate(life);}))throw Error('Opslaan mislukt. Je invoer blijft behouden.');return true;}catch(e){say(e.message);return false;}}
-function artwork(x){const source=x.coverFile?{name:x.name,coverFile:x.coverFile,coverFocus:x.coverFocus}:sources[x.cover];return source?'<span class="mm-art">'+Art.cards(source)+'</span>':'';}
+function artwork(x){const source=x.coverFile?{name:x.name,coverFile:x.coverFile,coverFocus:x.coverFocus}:sources[x.cover];return source&&(source.coverFile||source.coverId)?'<span class="mm-art">'+Art.cards(source)+'</span>':'';}
 
 let notes=bridge.read().notes.filter(n=>!n.deletedAt&&!n.archived&&C.collectionOf(bridge.read(),n)==='inbox');let nextId=Math.max(10,...items.map(x=>x.id))+1;let pickedCover=0;
 let draft=null;let dragging=null;let coverDraft=null;
