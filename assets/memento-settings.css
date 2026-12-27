@@ -169,6 +169,7 @@ html body .ms-shell .ms-page .ms-theme-choice{min-height:100px!important;padding
 html body #lifeApp .ms-shell .ms-page .ms-detail-head h2{color:var(--ms-gold)!important}
 html body #lifeApp .ms-shell .ms-page .ms-backup-hero button.ms-primary{background:var(--ms-primary)!important;color:#14271a!important;border:0!important;box-shadow:none!important}
 html body #lifeApp .ms-shell .ms-page .ms-trash-purge .life-btn{color:#e3a79a!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.ms-backup-view{display:grid;gap:10px;min-width:0}
 .ms-backup-detail,.ms-storage-detail{display:grid;gap:7px;min-width:0;padding:4px 0 10px}
 .ms-backup-detail p,.ms-storage-detail p{font-size:12px!important;line-height:1.45!important;margin:4px 0!important;color:var(--ms-muted)}
 .ms-backup-detail [role=status]:empty{display:none}

@@ -103,10 +103,6 @@
   });
   const wishForm=$('#lifeWishForm');if(wishForm){const nodes=['lifeWishBudget','lifeWishStatus','lifeWishNotes'].map(id=>$('#'+id)?.closest('.life-form-field'));const d=fold(nodes,'Budget, status en notitie','wish-properties');if(d&&d.parentElement!==$('.life-form-grid',wishForm))$('.life-form-grid',wishForm)?.append(d);}
 
-  if(view==='backup'){
-   const zip=$('#lifeExportBackup')?.closest('.life-panel');if(zip)once(zip,'mlZip',()=>{const info=all(':scope>p',zip).filter(p=>p.id!=='lifeBackupStatus');fold(info,'Inhoud en veilig bewaren','backup-info');});
-   const legacy=$('#lifeExportLegacyBackup');if(legacy){const d=fold([legacy],'Oude JSON-export zonder bijlagen','backup-legacy');const main=legacy.closest('.life-panel');if(d&&main)main.after(d);}
-  }
   if(view==='fitness'){
    const fitness=$('#mementoFitness');if(fitness){const session=$('.ft-exercise-panel',fitness);if(!session){for(const card of all('.ft-panel',fitness)){const title=$('h2',card)?.textContent||'';if(/Spieropbouw · jouw huidige niveau/.test(title))fold([card],'Trainingsvoorstel','fitness-proposal');}}}
   }

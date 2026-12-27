@@ -121,18 +121,15 @@
  function move(node,container){if(node&&container&&!container.contains(node))container.append(node);}
  function mountLife(){
   const app=$('#lifeApp'),host=$('#lifeContent');
-  if(!app||app.dataset.lifeView!=='backup'||!host||host.querySelector(':scope > .ms-shell')||!$('#mementoAssistant',host)||!$('#lifeExportBackup',host))return;
+  if(!app||app.dataset.lifeView!=='backup'||!host||host.querySelector(':scope > .ms-shell')||!$('#mementoAssistant',host)||!$('[data-ms-backup-view]',host))return;
   const {shell,body}=create('life',host);
   const panel=id=>$('#'+id,host)?.closest('.life-panel');
-  move(panel('lifeExportBackup'),body('backup'));
-  move(panel('lifeImportFile'),body('backup'));
-  move(panel('lifeVerifyFile'),body('backup'));
+  move($('[data-ms-backup-view]',host),body('backup'));
+  bindBackup(body('backup'));
   move($('#mementoAssistant',host),body('assistant'));
   move($('[data-memento-pin-lock-now]',host)?.closest('.life-panel'),body('privacy'));
   move(panel('lifeStorageStatus'),body('privacy'));
   move(panel('lifeOpenPurgeTrash'),body('trash'));
-  host.querySelector('.life-grid:empty')?.remove();
-  enhanceBackup(body('backup'));
   enhancePrivacy(body('privacy'));
   mountTrash(body('trash'));
   if(selected.life)openPage(shell,selected.life);
@@ -162,57 +159,40 @@
   move(cards[3],body('privacy'));
   move(cards[4],body('privacy'));
   refreshFinanceTrash();
-  enhancePersonal(body('personal'));
+  bindPersonal(body('personal'));
  }
  function disclosure(label,content){
   const d=document.createElement('details');d.className='ms-disclosure';const sum=document.createElement('summary');sum.textContent=label;d.append(sum,content);return d;
  }
- function compactRow(label,control){
-  const d=document.createElement('details');d.className='ms-inline';const summary=document.createElement('summary');summary.innerHTML='<span></span><strong></strong><i aria-hidden="true">⌄</i>';summary.firstElementChild.textContent=label;d.append(summary,control);return d;
- }
- function enhancePersonal(body){
-  const form=$('#settingsForm',body);if(!form||form.dataset.signature)return;form.dataset.signature='1';
+ function bindPersonal(body){
+  const form=$('#settingsForm',body);if(!form||form.dataset.signature)return;
   const period=$('#financeDefaultPeriodMode',form),day=$('#paydaySetting',form);
-  if(!period||!day)return;
-  form.closest('.settings-card').querySelector('h3')?.remove();form.closest('.settings-card').querySelector('p')?.remove();
-  const dayField=day.closest('.form-field'),periodField=period.closest('.form-field');
-  form.closest('.settings-card').classList.add('ms-content-panel');
-  day.type='range';day.min='1';day.max='31';day.step='1';
-  periodField.querySelector('label')?.remove();periodField.querySelector('small')?.remove();period.setAttribute('aria-label','Standaardperiode');
-  dayField.querySelector('label')?.remove();day.setAttribute('aria-label','Verwachte salarisdag');const out=document.createElement('output');out.className='ms-day-value';dayField.prepend(out);
-  const scale=document.createElement('div');scale.className='ms-scale';scale.innerHTML='<span>1</span><span>15</span><span>31</span>';dayField.append(scale);
-  const choices=document.createElement('div');choices.className='ms-choice-stack';period.hidden=true;for(const opt of period.options){const b=document.createElement('button');b.type='button';b.dataset.value=opt.value;b.textContent=opt.textContent;b.onclick=()=>{period.value=opt.value;period.dispatchEvent(new Event('change',{bubbles:true}))};choices.append(b)}periodField.append(choices);
-  const pRow=compactRow('Standaardperiode',periodField),dRow=compactRow('Verwachte salarisdag',dayField);
+  const pRow=$('[data-ms-personal-period]',form),dRow=$('[data-ms-personal-payday]',form);
+  if(!period||!day||!pRow||!dRow)return;
+  const out=$('output',dRow),choices=$('.ms-choice-stack',pRow);if(!out||!choices)return;
+  form.dataset.signature='1';
   const sync=()=>{pRow.querySelector('strong').textContent=period.value==='month'?'Kalendermaand':'Loonperiode';dRow.querySelector('strong').textContent=day.value+'e';out.textContent=day.value;choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===period.value)));};
-  const submit=form.querySelector('button');submit.hidden=true;form.replaceChildren(pRow,dRow,submit);
+  choices.addEventListener('click',event=>{const b=event.target.closest('button[data-value]');if(!b||!['salary','month'].includes(b.dataset.value))return;period.value=b.dataset.value;period.dispatchEvent(new Event('change',{bubbles:true}));});
   period.addEventListener('change',()=>{form.requestSubmit();sync();pRow.open=false});
   day.addEventListener('input',sync);day.addEventListener('change',()=>{form.requestSubmit();sync();dRow.open=false});
-  form.addEventListener('reset',()=>requestAnimationFrame(sync));body.addEventListener('ms-open',sync);sync();
+  form.addEventListener('reset',()=>requestAnimationFrame(sync));form.addEventListener('ms-personal-sync',sync);body.addEventListener('ms-open',sync);sync();
  }
- function enhanceBackup(body){
-  if(!body||body.dataset.signature)return;const exportPanel=$('#lifeExportBackup',body)?.closest('.life-panel'),restorePanel=$('#lifeImportFile',body)?.closest('.life-panel'),verifyPanel=$('#lifeVerifyFile',body)?.closest('.life-panel');
-  if(!exportPanel||!restorePanel||!verifyPanel)return;body.dataset.signature='1';
-  const last=$('#lifeBackupStatus',exportPanel),encrypted=$('#lifeExportEncryptedBackup',exportPanel),plain=$('#lifeExportBackup',exportPanel),legacy=$('#lifeExportLegacyBackup',exportPanel);
-  const hero=document.createElement('section');hero.className='ms-backup-hero';hero.innerHTML='<div class="ms-backup-summary"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3L59 14V35Q59 55 32 69Q5 55 5 35V14Z" fill="#365b42" stroke="#cfb87e" stroke-width="1.5"/><path d="M20 35l8 8 17-17" stroke="#e9d5a5" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div><small>Laatste back-upexport</small><div data-backup-status-host></div><small>Leven &amp; Financiën</small></div></div>';
-  hero.querySelector('[data-backup-status-host]').append(last);
-  encrypted.textContent='Back-up maken';encrypted.classList.add('ms-primary');hero.append(encrypted);
-  const hint=document.createElement('small');hint.className='ms-backup-encrypted';hint.textContent='Versleuteld · handmatig';hero.append(hint);
-  const advanced=document.createElement('div');advanced.className='ms-advanced';plain.textContent='Onversleutelde ZIP';legacy.textContent='Oude JSON-export';advanced.append(plain,legacy);
-  for(const [label,id] of [['Alleen financiën exporteren','exportFinanceOnly'],['Financiële JSON herstellen','importBackupBtn'],['Vorige financiële versie','restoreAutoBackup'],['Vorige Leven-versie','lifeRestorePrevious']]){
-   const b=document.createElement('button');b.type='button';b.className='life-btn';b.textContent=label;b.onclick=()=>document.getElementById(id)?.click();advanced.append(b);
-  }
-  restorePanel.querySelector('h2')?.remove();verifyPanel.querySelector('h2')?.remove();restorePanel.className='ms-backup-detail';verifyPanel.className='ms-backup-detail';
-  const verify=document.createElement('div');verify.className='ms-backup-detail';const vf=$('#lifeVerifyFile',verifyPanel);const vl=verifyPanel.querySelector('label[for=lifeVerifyFile]');const vs=$('#lifeVerifyStatus',verifyPanel);verify.append(vf,vs);vl?.remove();
-  const fileButton=(input,label)=>{const b=document.createElement('button');b.type='button';b.className='ms-file-button';b.textContent=label;b.onclick=()=>input.click();input.hidden=true;input.before(b);};
-  fileButton($('#lifeImportFile',restorePanel),'Back-up kiezen');fileButton(vf,'Bestand controleren');
-  const copy=restorePanel.querySelector('p');if(copy)copy.remove();
-  const safety=restorePanel.querySelector('.life-footnote');if(safety)safety.textContent='Een volledige back-up herstelt Leven én Financiën na bevestiging. Oude JSON bevat geen bijlagen.';
-  const legacyToggle=$('#lifeRestoreFinance',restorePanel)?.closest('label');if(legacyToggle){const advanced=disclosure('Oude JSON-opties',legacyToggle);restorePanel.append(advanced);}
-  const list=document.createElement('section');list.className='ms-content-panel ms-backup-actions';
-  const restore=disclosure('Back-up herstellen',restorePanel),check=disclosure('Back-up controleren',verify),recovery=disclosure('Lokale herstelpunten',verifyPanel);
-  const recoveryButtons=[...verifyPanel.querySelectorAll('[data-life-recovery-domain]')];const choices=document.createElement('div');choices.className='ms-segments';let selectedDomain='life';const sync=()=>{choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.domain===selectedDomain)));recoveryButtons.forEach(b=>b.hidden=b.dataset.lifeRecoveryDomain!==selectedDomain);empty.hidden=recoveryButtons.some(b=>b.dataset.lifeRecoveryDomain===selectedDomain)};for(const [id,label] of [['life','Leven'],['finance','Financiën']]){const b=document.createElement('button');b.type='button';b.dataset.domain=id;b.textContent=label;b.onclick=()=>{selectedDomain=id;sync()};choices.append(b)}
-  const info=verifyPanel.querySelector('p.life-footnote');if(info)info.textContent='Maximaal 3 dagelijkse herstelpunten per domein, tot 7 dagen. Bewaar ook een externe back-up.';verifyPanel.querySelectorAll('h3').forEach(h=>h.remove());verifyPanel.querySelectorAll('p.life-footnote').forEach(p=>{if(p.textContent==='Nog geen herstelpunten.')p.remove()});const empty=document.createElement('p');empty.className='ms-empty';empty.textContent='Nog geen herstelpunten';verifyPanel.prepend(choices);verifyPanel.append(empty);sync();
-  list.append(restore,check,recovery);const extra=disclosure('Geavanceerde opties',advanced);extra.classList.add('ms-muted-disclosure');body.replaceChildren(hero,list,extra);
+ function bindBackup(body){
+  const view=$('[data-ms-backup-view]',body);if(!view||view.dataset.signature)return;
+  const recovery=$('[data-ms-recovery]',view);if(!recovery)return;view.dataset.signature='1';
+  const showDomain=domain=>{
+   if(!['life','finance'].includes(domain))return;
+   recovery.querySelectorAll('[data-ms-recovery-domain]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.msRecoveryDomain===domain)));
+   const buttons=[...recovery.querySelectorAll('[data-life-recovery-domain]')];buttons.forEach(b=>b.hidden=b.dataset.lifeRecoveryDomain!==domain);
+   $('[data-ms-recovery-empty]',recovery).hidden=buttons.some(b=>b.dataset.lifeRecoveryDomain===domain);
+  };
+  view.addEventListener('click',event=>{
+   const b=event.target.closest('button');if(!b)return;
+   if(['lifeImportFile','lifeVerifyFile'].includes(b.dataset.msFile))document.getElementById(b.dataset.msFile)?.click();
+   else if(['exportFinanceOnly','importBackupBtn','restoreAutoBackup','lifeRestorePrevious'].includes(b.dataset.msForward))document.getElementById(b.dataset.msForward)?.click();
+   else if(b.dataset.msRecoveryDomain)showDomain(b.dataset.msRecoveryDomain);
+  });
+  showDomain('life');
  }
  function enhancePrivacy(body){
   if(!body||body.dataset.signature)return;const storage=$('#lifeStorageStatus',body)?.closest('.life-panel');if(!storage)return;body.dataset.signature='1';
