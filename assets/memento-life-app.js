@@ -11,6 +11,7 @@ const seed=JSON.parse(document.getElementById('compassLifeSeed').textContent);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const root=document.getElementById('lifeApp'),content=document.getElementById('lifeContent'),dialog=document.getElementById('lifeDialog');
 const $=id=>document.getElementById(id);
+let daglijnPicker=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
@@ -489,9 +490,9 @@ function editAppointment(id=null,date=today(),prefillTitle='',prefillNotes='',sc
  '<div class="life-form-field wide"><label for="mementoEventTitle">Afspraak *</label><div class="memento-appt-inline"><input id="mementoEventTitle" required maxlength="180" value="'+esc(event.title||'')+'">'+(window.MementoDictation?.button?.("mementoEventTitle")||"")+'</div></div>'+
  (resolved?.key?'<div class="life-form-field wide"><label for="mementoEventScope">Wijzigen of verwijderen</label><select id="mementoEventScope">'+option([['occurrence','Alleen dit voorkomen'],['series','Hele reeks']],scope)+'</select></div>':'')+
  '<div class="memento-appt-section wide">Wanneer</div>'+
- '<div class="life-form-field wide"><label for="mementoEventDate">Datum *</label><input id="mementoEventDate" type="date" required value="'+esc(event.date||today())+'"></div>'+
- '<div class="memento-appt-times wide"><div class="life-form-field"><label for="mementoEventTime">Begintijd</label><input id="mementoEventTime" type="time" value="'+esc(event.time||'09:00')+'"'+disabled+'></div>'+
- '<div class="life-form-field"><label for="mementoEventEnd">Eindtijd (optioneel)</label><input id="mementoEventEnd" type="time" value="'+esc(event.endTime||'')+'"'+disabled+'></div></div>'+
+ '<div class="life-form-field wide"><label for="mementoEventDate">Datum *</label><input id="mementoEventDate" type="date" data-dl-picker="date" data-dl-label="Datum" aria-haspopup="dialog" aria-expanded="false" data-dl-required required value="'+esc(event.date||today())+'"></div>'+
+ '<div class="memento-appt-times wide"><div class="life-form-field"><label for="mementoEventTime">Begintijd</label><input id="mementoEventTime" type="time" data-dl-picker="time" data-dl-label="Begintijd" aria-haspopup="dialog" aria-expanded="false" data-dl-required value="'+esc(event.time||'09:00')+'"'+disabled+'></div>'+
+ '<div class="life-form-field"><label for="mementoEventEnd">Eindtijd (optioneel)</label><input id="mementoEventEnd" type="time" data-dl-picker="time" data-dl-label="Eindtijd" aria-haspopup="dialog" aria-expanded="false" value="'+esc(event.endTime||'')+'"'+disabled+'></div></div>'+
  '<label class="memento-appt-check wide"><input id="mementoEventAllDay" type="checkbox" '+(event.allDay?'checked':'')+'><span>Hele dag</span></label>'+
  '<div class="life-form-field wide"><label for="mementoEventRecurrence">Herhalen</label><select id="mementoEventRecurrence"'+(resolved?.key&&scope!=='series'?' disabled':'')+'>'+option([['none','Niet herhalen'],['weekly','Wekelijks'],['monthly','Maandelijks'],['yearly','Jaarlijks']],event.recurrence||'none')+'</select></div>'+
  (nativeAndroid()?'<div class="life-form-field wide"><label for="mementoEventReminderMinutes">Herinneringen vooraf (minuten, komma gescheiden)</label><input id="mementoEventReminderMinutes" placeholder="Standaard · 1440,30,5" maxlength="60" value="'+esc(Array.isArray(event.nativeReminderMinutes)?event.nativeReminderMinutes.join(','):'')+'"><small>Leeg = standaard; uit = geen herinneringen.</small></div>':'')+
@@ -1080,7 +1081,7 @@ function planTask(id,day=dayKeysForPlan(),suggested='',end=''){
  const defaults=taskTimelineSlot(selected),minutes=defaults?.minutes||selected.planning?.estimateMinutes||30,date=defaults?.date>=today()?defaults.date:day;
  modal={mode:'day-plan',id:selected.id,day};
  showDialog('Tijd inplannen',selected.title,
- '<form id="drPlanForm" class="d4-plan-form"><input id="drPlanTask" type="hidden" value="'+esc(selected.id)+'"><div class="dl-plan-top"><label class="life-form-field">Uitvoeringsdag<input id="drPlanDate" type="date" required value="'+esc(date)+'"></label><label class="life-form-field">Begintijd<input id="drPlanTime" type="time" required value="'+esc(suggested||defaults?.time||'')+'"></label></div>'+presentation.durationField('drPlanMinutes',minutes)+'<div class="d4-plan-caption"><strong>Beschikbare tijdvakken</strong><small class="dl-plan-sr">Op basis van bekende afspraken en taken · '+minutes+' min</small></div><div id="d4PlanSuggestions" class="d4-slot-grid"></div><p class="life-footnote">Deadline: '+esc(selected.date===today()?'Vandaag':selected.date?fmt(selected.date):'Geen datum')+'</p><p id="drPlanError" role="alert"></p></form>',
+ '<form id="drPlanForm" class="d4-plan-form"><input id="drPlanTask" type="hidden" value="'+esc(selected.id)+'"><div class="dl-plan-top"><label class="life-form-field">Uitvoeringsdag<input id="drPlanDate" type="date" data-dl-picker="date" data-dl-label="Uitvoeringsdag" aria-haspopup="dialog" aria-expanded="false" data-dl-required required value="'+esc(date)+'"></label><label class="life-form-field">Begintijd<input id="drPlanTime" type="time" data-dl-picker="time" data-dl-label="Begintijd" aria-haspopup="dialog" aria-expanded="false" data-dl-required required value="'+esc(suggested||defaults?.time||'')+'"></label></div>'+presentation.durationField('drPlanMinutes',minutes)+'<div class="d4-plan-caption"><strong>Beschikbare tijdvakken</strong><small class="dl-plan-sr">Op basis van bekende afspraken en taken · '+minutes+' min</small></div><div id="d4PlanSuggestions" class="d4-slot-grid"></div><p class="life-footnote">Deadline: '+esc(selected.date===today()?'Vandaag':selected.date?fmt(selected.date):'Geen datum')+'</p><p id="drPlanError" role="alert"></p></form>',
  '<button type="button" class="life-btn" data-life-close>Annuleren</button>'+(defaults?'<button type="button" class="life-btn" data-dr-unplan="'+esc(selected.id)+'">Tijd weghalen</button>':'')+'<button type="submit" form="drPlanForm" class="life-btn life-btn-primary">Inplannen</button>');
  refreshDayPlanSuggestions();
 }
@@ -1769,14 +1770,89 @@ function render(){
  }
  if(view==='agenda')renderAgenda();if(view==='backup'){renderBackup();window.MementoAssistant?.mount(content,window.MementoAssistantBridge)}
 }
-function showDialog(title,description,body,footer){previousFocus=document.activeElement?.closest?.(".life-task-menu,.memento-day-note")?.querySelector("summary")||document.activeElement;closeLifePopovers();$('lifeDialogPanel').innerHTML='<div class="life-dialog-head"><div><h2 id="lifeDialogTitle">'+esc(title)+'</h2><p class="life-dialog-description">'+esc(description)+'</p></div><button type="button" class="life-close" data-life-close aria-label="Sluiten">×</button></div><div class="life-dialog-body">'+body+'</div><div class="life-dialog-footer">'+footer+'</div>';dialog.hidden=false;dialog.classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{if(dialog.classList.contains('open')&&!dialog.contains(document.activeElement))$('lifeDialogPanel').querySelector('input,textarea,select,button')?.focus()},20)}
-function closeDialog(){if(!dialog.classList.contains('open'))return true;if(timerTask()?.timing.session.status==='running'&&!timerCheckpoint('needsReview'))return false;dialog.hidden=true;dialog.classList.remove('open');document.body.style.overflow='';modal=null;if(previousFocus?.isConnected)previousFocus.focus();return true}
+// Shared Daglijn v08/v12 picker. The existing form control owns the draft;
+// confirming a picker never calls a storage function directly.
+function attachDaglijnPicker(root){
+ let active=null;
+ const pad=n=>String(n).padStart(2,'0');
+ const dateText=(iso,options)=>new Intl.DateTimeFormat('nl-NL',options).format(parseDate(iso));
+ const addDays=(iso,n)=>{const d=parseDate(iso);d.setDate(d.getDate()+n);return formatISO(d)};
+ const weekOf=iso=>addDays(iso,-((parseDate(iso).getDay()+6)%7));
+ const button=(action,label,extra='')=>'<button type="button" data-dl-pick="'+action+'" '+extra+'>'+label+'</button>';
+ const required=field=>field.required||field.hasAttribute('data-dl-required');
+ function dispose(p,restore=true){
+  if(active!==p)return;
+  active=null;p.field.setAttribute('aria-expanded','false');
+  if(p.layer.open)p.layer.close();p.layer.remove();
+  if(restore&&p.field.isConnected&&!p.field.disabled)p.field.focus({preventScroll:true});
+ }
+ function close(restore=false){if(active)dispose(active,restore)}
+ function commit(p,value){
+  if(active!==p||!p.field.isConnected||p.field.disabled){dispose(p,false);return;}
+  if(required(p.field)&&!value)return;
+  const field=p.field;dispose(p);field.value=value;
+  field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ function renderDate(p,focus=''){
+  const s=p.selected,t=today(),label=dateText(p.week,{day:'numeric',month:'short'})+' – '+dateText(addDays(p.week,6),{day:'numeric',month:'short',year:'numeric'});
+  const day=(v,text,extra='')=>button('day',text,'data-dl-day="'+esc(v)+'" aria-pressed="'+(s===v)+'" '+extra);
+  const days=Array.from({length:7},(_,i)=>{const v=addDays(p.week,i);return day(v,'<small>'+esc(dateText(v,{weekday:'short'}))+'</small><b>'+parseDate(v).getDate()+'</b>','aria-label="'+esc(dateText(v,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'" data-today="'+(v===t)+'"')}).join('');
+  p.layer.innerHTML='<header class="dl-pick-head"><div><small>Planning</small><h2 id="dl-pick-title">'+esc(p.label)+'</h2></div>'+button('cancel','×','aria-label="Sluiten"')+'</header><p class="dl-date-current">'+(s?esc(dateText(s,{weekday:'long',day:'numeric',month:'long'})):'Geen datum')+'<small>'+esc(s===t?'Vandaag':s===addDays(t,1)?'Morgen':s?dateText(s,{year:'numeric'}):'Ongepland')+'</small></p><div class="dl-date-shortcuts">'+day(t,'Vandaag')+day(addDays(t,1),'Morgen')+(required(p.field)?'':button('empty','Geen datum','aria-pressed="'+(!s)+'"'))+'</div><div class="dl-date-week">'+button('prev','‹','aria-label="Vorige week"')+'<strong>'+esc(label)+'</strong>'+button('next','›','aria-label="Volgende week"')+'</div><div class="dl-date-days">'+days+'</div>'+button('exact','Exacte datum <span aria-hidden="true">'+(p.exact?'−':'+')+'</span>','class="dl-date-toggle" aria-expanded="'+p.exact+'"')+'<div class="dl-date-exact"'+(p.exact?'':' hidden')+'><input data-dl-exact type="text" inputmode="numeric" maxlength="10" aria-label="Exacte datum (dd-mm-jjjj)" placeholder="dd-mm-jjjj" value="'+esc(s?s.split('-').reverse().join('-'):'')+'">'+button('apply','Kies')+'</div><p class="dl-pick-error" role="alert" hidden></p><div class="dl-pick-actions">'+button('cancel','Annuleren')+button('save','Bevestig','class="dl-pick-primary"')+'</div>';
+  if(focus)p.layer.querySelector(focus)?.focus({preventScroll:true});
+ }
+ function renderTime(p){
+  const v=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.field.value)?p.field.value:'09:00';
+  const col=(unit,up,down,value)=>'<div class="dl-time-col">'+button(up,'⌃','aria-label="'+(unit==='Uur'?'Uur':'Vijf minuten')+' vooruit"')+'<input type="text" inputmode="numeric" maxlength="2" aria-label="'+unit+'" data-dl-clock="'+unit+'" value="'+value+'">'+button(down,'⌄','aria-label="'+(unit==='Uur'?'Uur':'Vijf minuten')+' terug"')+'<small>'+unit+'</small></div>';
+  p.layer.innerHTML='<header class="dl-pick-head"><h2 id="dl-pick-title">'+esc(p.label)+'</h2><span aria-hidden="true">◷</span></header><div class="dl-time-dials">'+col('Uur','h+','h-',v.slice(0,2))+'<span>:</span>'+col('Minuut','m+','m-',v.slice(3))+'</div><p class="dl-pick-error" role="alert" hidden></p><div class="dl-pick-actions">'+button('cancel','Annuleren')+(required(p.field)?'':button('empty','Geen tijd'))+button('save','Bevestig','class="dl-pick-primary"')+'</div>';
+ }
+ function error(p,message){const el=p.layer.querySelector('.dl-pick-error');el.textContent=message;el.hidden=!message;}
+ function exact(p){const v=p.layer.querySelector('[data-dl-exact]').value.trim(),m=v.match(/^(\d{2})[-/.]?(\d{2})[-/.]?(\d{4})$/),iso=m?m[3]+'-'+m[2]+'-'+m[1]:'';if(!iso||!validDate(iso)){error(p,'Kies een geldige datum (dd-mm-jjjj).');return null;}return iso;}
+ function act(p,a,b){
+  if(a==='cancel'){dispose(p);return;}
+  if(p.kind==='date'){
+   if(a==='day'){p.selected=b.dataset.dlDay;p.week=weekOf(p.selected);renderDate(p,'[data-dl-day="'+p.selected+'"]');return;}
+   if(a==='prev'||a==='next'){const v=addDays(p.week,a==='prev'?-7:7);if(validDate(v)){p.week=v;renderDate(p,'[data-dl-pick="'+a+'"]');}return;}
+   if(a==='empty'&&!required(p.field)){p.selected='';p.exact=false;renderDate(p,'[data-dl-pick="empty"]');return;}
+   if(a==='exact'){p.exact=!p.exact;renderDate(p,p.exact?'[data-dl-exact]':'[data-dl-pick="exact"]');return;}
+   if(a==='apply'||a==='save'){if(p.exact){const v=exact(p);if(!v)return;p.selected=v;p.week=weekOf(v);p.exact=false;if(a==='apply'){renderDate(p,'[data-dl-pick="save"]');return;}}
+    if(required(p.field)&&!p.selected){error(p,'Kies een datum.');return;}commit(p,p.selected);}
+   return;
+  }
+  if(a==='empty'){if(!required(p.field))commit(p,'');return;}
+  const hour=p.layer.querySelector('[data-dl-clock="Uur"]'),minute=p.layer.querySelector('[data-dl-clock="Minuut"]');
+  if(!/^\d{1,2}$/.test(hour.value)||!/^\d{1,2}$/.test(minute.value)||+hour.value>23||+minute.value>59){error(p,'Controleer uur en minuut.');return;}
+  let h=+hour.value,m=+minute.value;error(p,'');
+  if(a==='save'){commit(p,pad(h)+':'+pad(m));return;}
+  if(a==='h+'||a==='h-')h=(h+(a==='h+'?1:23))%24;
+  else if(a==='m+'||a==='m-'){const total=(h*60+m+(a==='m+'?5:1435))%1440;h=Math.floor(total/60);m=total%60;}
+  hour.value=pad(h);minute.value=pad(m);
+ }
+ function open(field){
+  if(field.disabled||active?.field===field)return;
+  close();const kind=field.dataset.dlPicker,layer=document.createElement('dialog');layer.className='dl-picker-dialog';layer.setAttribute('aria-labelledby','dl-pick-title');
+  const label=field.dataset.dlLabel||'Kies '+(kind==='date'?'datum':'tijd'),selected=kind==='date'&&validDate(field.value)?field.value:'';
+  const p={layer,field,kind,label,selected,week:weekOf(selected||today()),exact:false};active=p;field.setAttribute('aria-expanded','true');
+  if(kind==='date')renderDate(p);else renderTime(p);
+  layer.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-dl-pick]');if(b){act(p,b.dataset.dlPick,b);return;}if(e.target===layer){const r=layer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dispose(p);}});
+  layer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dispose(p);}else if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.stopPropagation();act(p,p.kind==='date'?'apply':'save',null);}});
+  layer.addEventListener('input',e=>{e.stopPropagation();error(p,'');});layer.addEventListener('change',e=>e.stopPropagation());layer.addEventListener('cancel',e=>{e.preventDefault();dispose(p);});layer.addEventListener('close',()=>dispose(p));
+  root.append(layer);layer.showModal();layer.querySelector(kind==='date'?'[data-dl-day][aria-pressed="true"], [data-dl-pick="day"]':'[data-dl-pick="h+"]')?.focus({preventScroll:true});
+ }
+ const target=e=>e.target.closest?.('input[data-dl-picker]');
+ root.addEventListener('pointerdown',e=>{if(target(e)&&!target(e).disabled)e.preventDefault();},true);
+ root.addEventListener('click',e=>{const field=target(e);if(field&&!field.disabled){e.preventDefault();e.stopPropagation();open(field);}},true);
+ root.addEventListener('keydown',e=>{const field=target(e);if(field&&!field.disabled&&(['Enter',' ','F4'].includes(e.key)||(e.altKey&&e.key==='ArrowDown'))){e.preventDefault();e.stopPropagation();open(field);}},true);
+ return {close,isOpen:()=>Boolean(active)};
+}
+
+function showDialog(title,description,body,footer){daglijnPicker?.close();previousFocus=document.activeElement?.closest?.(".life-task-menu,.memento-day-note")?.querySelector("summary")||document.activeElement;closeLifePopovers();$('lifeDialogPanel').innerHTML='<div class="life-dialog-head"><div><h2 id="lifeDialogTitle">'+esc(title)+'</h2><p class="life-dialog-description">'+esc(description)+'</p></div><button type="button" class="life-close" data-life-close aria-label="Sluiten">×</button></div><div class="life-dialog-body">'+body+'</div><div class="life-dialog-footer">'+footer+'</div>';dialog.hidden=false;dialog.classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{if(dialog.classList.contains('open')&&!dialog.contains(document.activeElement))$('lifeDialogPanel').querySelector('input,textarea,select,button')?.focus()},20)}
+function closeDialog(){daglijnPicker?.close();if(!dialog.classList.contains('open'))return true;if(timerTask()?.timing.session.status==='running'&&!timerCheckpoint('needsReview'))return false;dialog.hidden=true;dialog.classList.remove('open');document.body.style.overflow='';modal=null;if(previousFocus?.isConnected)previousFocus.focus();return true}
 function detail(id){
  const t=state.tasks.find(x=>x.id===id);if(!t)return;modal={mode:'detail',id};
  const disabled=t.deletedAt?' disabled':'';
  showDialog(t.title,t.done?'Afgerond':t.archived?'Gearchiveerd':t.kind==='routine'?'Schoonmaakroutine':'Open taak',
  '<div class="life-detail-summary">'+esc(t.category)+(t.room?' · '+esc(t.room):'')+(t.kind==='routine'?'<br>Herhaling: '+esc(repeatLabel(t)):'')+'</div>'+
- '<form id="lifeTaskDetailForm"><label class="life-form-field">Deadline / plandatum<input id="lifeDetailDate" type="date" value="'+esc(t.date||'')+'"'+disabled+'></label><label class="life-form-field">Tijdstip (optioneel)<input id="lifeDetailTime" type="time" value="'+esc(t.daySlot?.time||'')+'"'+disabled+'></label>'+
+ '<form id="lifeTaskDetailForm"><label class="life-form-field">Deadline / plandatum<input id="lifeDetailDate" type="date" data-dl-picker="date" data-dl-label="Deadline / plandatum" aria-haspopup="dialog" aria-expanded="false" value="'+esc(t.date||'')+'"'+disabled+'></label><label class="life-form-field">Tijdstip (optioneel)<input id="lifeDetailTime" type="time" data-dl-picker="time" data-dl-label="Uitvoeringstijd" aria-haspopup="dialog" aria-expanded="false" value="'+esc(t.daySlot?.time||'')+'"'+disabled+'></label>'+
  (t.steps.length?'<div class="mx-checklist-progress"><strong>Checklist</strong><small>'+t.steps.filter(s=>s.done).length+'/'+t.steps.length+'</small></div><div class="life-step-list">'+t.steps.map((step,i)=>'<label><input type="checkbox" data-life-step="'+i+'" data-life-task-id="'+esc(id)+'"'+(step.done?' checked':'')+disabled+'><span>'+esc(step.text)+'</span></label>').join('')+'</div>':'')+
  '<label class="life-form-field">Checklistitem toevoegen<input id="lifeDetailStep" maxlength="300" placeholder="Eén haalbare stap"'+disabled+'></label>'+
  (t.deletedAt?'':'<button type="submit" class="life-btn life-btn-primary">Wijzigingen opslaan</button>')+'</form>'+
@@ -1789,9 +1865,9 @@ function editTask(id=null,fromTemplate=null,asTemplate=false){const old=(asTempl
  const field=(label,control,wide=false)=>'<div class="life-form-field'+(wide?' wide':'')+'">'+label+control+'</div>';
  // Render the established compact editor directly; no later field reparenting.
  const body='<form id="lifeTaskForm"><div class="life-form-grid">'+
-  field('<label for="lifeTaskTime">Tijdstip (optioneel)</label>','<input id="lifeTaskTime" type="time" value="'+esc(t.daySlot?.time||'')+'"><small>Laat leeg om zonder tijd in te plannen.</small>')+
+  field('<label for="lifeTaskTime">Tijdstip (optioneel)</label>','<input id="lifeTaskTime" type="time" data-dl-picker="time" data-dl-label="Uitvoeringstijd" aria-haspopup="dialog" aria-expanded="false" value="'+esc(t.daySlot?.time||'')+'"><small>Laat leeg om zonder tijd in te plannen.</small>')+
   field('<label for="lifeTaskTitle">Omschrijving *</label>','<input id="lifeTaskTitle" required maxlength="180" value="'+esc(t.title)+'">'+(window.MementoDictation?.button?.("lifeTaskTitle")||"")+'',true)+
-  field('<label for="lifeTaskDate">Plandatum (optioneel)</label>','<input id="lifeTaskDate" type="date" value="'+esc(t.date||'')+'">')+
+  field('<label for="lifeTaskDate">Plandatum (optioneel)</label>','<input id="lifeTaskDate" type="date" data-dl-picker="date" data-dl-label="Deadline / plandatum" aria-haspopup="dialog" aria-expanded="false" value="'+esc(t.date||'')+'">')+
   field('',presentation.durationField('lifeTaskEstimate',t.planning?.estimateMinutes,true,t.planning?.estimateSource==='measurement'?'Gebaseerd op één meting':t.planning?.estimateMinutes?'Zelf ingesteld':'Onbekend'),true)+
   field('','<details class="mx-task-checklist"'+(t.steps.length?' open':'')+'><summary>'+(t.steps.length?'Checklist ('+t.steps.length+')':'＋ Checklist toevoegen')+'</summary><label for="lifeTaskSteps">Checklistitems — één per regel</label><textarea id="lifeTaskSteps" rows="3" maxlength="3000" placeholder="Bijvoorbeeld: spullen klaarleggen">'+esc(t.steps.map(x=>x.text).join('\n'))+'</textarea><div id="lifeTaskStepOrder"></div></details>',true)+
   (asTemplate?'':field('',presentation.timerCard(old),true))+
@@ -2220,7 +2296,7 @@ dialog.addEventListener('submit',e=>{
  if(mode==='wish'){const title=$('lifeWishTitle').value.trim(),url=$('lifeWishUrl').value.trim();if(!title)return;if(url&&!safeLink(url)){status('Gebruik een geldige http- of https-link.',false,true);return}const old=state.wishes.find(x=>x.id===id),obj={...(old||{id:uid(),sourceUrl:''}),title,url,notes:$('lifeWishNotes').value.trim(),budget:Math.max(0,Number($('lifeWishBudget').value)||0),status:$('lifeWishStatus').value};if(mutate(()=>{if(old)state.wishes[state.wishes.findIndex(x=>x.id===id)]=obj;else {state.wishes.push(obj);trackConversion(obj,'wish')}},'Aankoopwens opgeslagen.'))closeDialog();return}
  if(mode==='note'){if(!id)noteTab='active';const title=$('lifeNoteTitle').value.trim();if(!title)return;const old=state.notes.find(x=>x.id===id),now=new Date().toISOString(),obj={...(old||{id:uid(),sourceUrl:'',createdAt:now}),title,category:$('lifeNoteCategory').value.trim()||'Notitie',body:$('lifeNoteBody').value.trim(),isChecklist:$('lifeNoteChecklist').checked,checkedLines:old?.body===$('lifeNoteBody').value.trim()?(old.checkedLines||[]):[],updatedAt:now};if(mutate(()=>{if(old)state.notes[state.notes.findIndex(x=>x.id===id)]=obj;else state.notes.push(obj)},'Notitie opgeslagen.')){noteOpenId=obj.id;noteTab='active';noteCategoryFilter='all';closeDialog();render()}}
 });
-document.addEventListener('keydown',e=>{if(!dialog.classList.contains('open'))return;if(e.key==='Escape'){closeDialog();return}if(e.key==='Tab'){const items=[...dialog.querySelectorAll('button,input,select,textarea,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
+document.addEventListener('keydown',e=>{if(!dialog.classList.contains('open')||daglijnPicker?.isOpen())return;if(e.key==='Escape'){closeDialog();return}if(e.key==='Tab'){const items=[...dialog.querySelectorAll('button,input,select,textarea,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
 new MutationObserver(()=>{if(document.body.classList.contains('pin-locked'))closeDialog()}).observe(document.body,{attributes:true,attributeFilter:['class']});
 try{const prior=sessionStorage.getItem('compass_preview_area');if(prior==='finance')area='finance'}catch{}
 let displayedDay=today(),midnightTimer=null;
@@ -2236,6 +2312,7 @@ document.addEventListener('click',e=>{const menu=root.querySelector('.memento-ta
 root.addEventListener('toggle',e=>{if(e.target.id==='shoppingBought'&&e.target.isConnected)groceryBoughtOpen=e.target.open;if(e.target.open&&e.target.matches('.life-task-menu,.memento-day-note'))closeLifePopovers(e.target);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLifePopovers();});
 // MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.
+daglijnPicker=attachDaglijnPicker(dialog);
 scheduleDayRefresh();
 // Migrate only schedules representable by ordinary tasks. Keep the original checklist
 // (including its day-by-day state) in the legacy trash, and preserve free-day schedules.

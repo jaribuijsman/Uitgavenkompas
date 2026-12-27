@@ -152,6 +152,20 @@ const reports=[];
    assert.equal(await page.locator('.life-dialog-footer [data-memento-delete-event]').count(),0);
    assert.equal(await page.locator('.life-dialog-footer [data-life-close]').innerText(),'Annuleren');
    await shot('editor');
+   if(width===393&&count===3){
+    const baseline=await stored(),field=page.locator('#mementoEventTime'),before=await field.inputValue();
+    await field.tap();const picker=page.locator('.dl-picker-dialog[open]');assert(await picker.isVisible(),'Memento clock opens instead of system time picker');
+    assert.equal(await picker.locator('[data-dl-pick="empty"]').count(),0,'Appointment start is required');
+    await picker.locator('[data-dl-clock="Uur"]').fill('24');await picker.locator('[data-dl-pick="save"]').tap();
+    assert(await picker.locator('.dl-pick-error').isVisible());assert.equal(await field.inputValue(),before);
+    await picker.locator('[data-dl-pick="cancel"]').tap();assert.equal(await field.inputValue(),before);assert.deepEqual(await stored(),baseline);
+    await field.tap();await picker.locator('[data-dl-clock="Uur"]').fill('12');await picker.locator('[data-dl-clock="Minuut"]').fill('15');
+    await picker.locator('[data-dl-pick="save"]').tap();assert.equal(await field.inputValue(),'12:15');assert.deepEqual(await stored(),baseline,'Picker confirmation only updates draft');
+    const date=page.locator('#mementoEventDate'),previous=await date.inputValue();await date.tap();assert.equal(await picker.locator('.dl-date-days button').count(),7);
+    await picker.locator('[data-dl-pick="exact"]').tap();await picker.locator('[data-dl-exact]').fill('31-02-2027');await picker.locator('[data-dl-pick="save"]').tap();
+    assert(await picker.locator('.dl-pick-error').isVisible());assert.equal(await date.inputValue(),previous);
+    await picker.locator('[data-dl-pick="cancel"]').last().tap();assert.equal(await date.inputValue(),previous);assert.deepEqual(await stored(),baseline);
+   }
    await page.locator('#mementoEventTime').fill('12:15');await page.locator('#mementoEventEnd').fill('13:15');
    await page.locator('#mementoEventAllDay').check();assert.equal(await page.locator('#mementoEventTime').isEnabled(),false);
    await page.locator('#mementoEventAllDay').uncheck();assert.equal(await page.locator('#mementoEventTime').inputValue(),'12:15');

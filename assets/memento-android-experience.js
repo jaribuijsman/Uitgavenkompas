@@ -18,7 +18,7 @@ track();window.addEventListener('memento-route-change',track);
 function back(){
  if(locked())return false;
  if(shareDialog?.open){shareDialog.close();suppressed=true;return true}
- const dialog=find('dialog[open]');if(dialog){if(dirty.has(dialog)&&!confirm('Niet-opgeslagen invoer sluiten?'))return true;dialog.close();return true}
+ const dialog=find('dialog[open]');if(dialog){if(!dialog.classList.contains('dl-picker-dialog')&&dirty.has(dialog)&&!confirm('Niet-opgeslagen invoer sluiten?'))return true;dialog.close();return true}
  const menu=find('#mementoMenuLayer:not([hidden]) #mementoMenuClose');if(menu){menu.click();return true}
  for(const [selector,closeSelector] of [['#lifeDialog.open','#lifeDialog [data-life-close]'],['#modalBackdrop.open','#modalContent .close-btn']]){
   const panel=find(selector);if(!panel)continue;if(dirty.has(panel)&&!confirm('Niet-opgeslagen invoer sluiten?'))return true;
