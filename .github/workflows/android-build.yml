@@ -36,6 +36,7 @@ jobs:
       mode: ${{ steps.route.outputs.mode }}
       release: ${{ steps.route.outputs.release }}
       source_run: ${{ steps.route.outputs.source_run }}
+      transition_tree: ${{ steps.route.outputs.transition_tree }}
     steps:
       - uses: actions/checkout@v4
       - name: Choose quick, full or verified promotion
@@ -53,6 +54,33 @@ jobs:
             exit 0
           fi
           # Signature 2.0: publication (including candidate reuse) requires actual accepted reference and screenshot provenance.
+          # Jari explicitly authorized a one-time historical-reference transition for this exact 0.7.13 candidate on 2026-12-27.
+          # Missing visual evidence stays unverified; no runtime, QA assertion, signing or upgrade safety exemption.
+          if [[ "$GITHUB_REPOSITORY" == "jaribuijsman/Uitgavenkompas" && "$(node -p "require('./package.json').version")" == "0.7.13" && "$(git log -1 --format=%s)" == "Release Android 0.7.13 - Approved historical design transition" ]]; then
+            CANDIDATE_SHA="7b3edadcd6232ca6f11f8f4cc256cefa79afb562"
+            CANDIDATE_TREE="6e745428cec7b84a1f9d53fa515fb992fe0dec8b"
+            ID=52091639690
+            git fetch --depth=1 origin "$CANDIDATE_SHA"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$CANDIDATE_TREE"
+            # Only the release routing itself and two instruction/log documents may differ.
+            git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)AGENTS.md' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude).github/workflows/android-build.yml'
+            test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')" = android-v0.7.12
+            git fetch --depth=1 origin refs/tags/android-v0.7.12
+            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = 6996759e500db92294894e2f258f3f9a6575207b
+            # Refuse any recorded rejection or unexpected receipt; do not fabricate accepted states.
+            jq -e '.version==2 and ([.scopes[][]] | length==98 and all(. == null))' docs/design-review/android-acceptance.json >/dev/null
+            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
+            jq -e --arg sha "$CANDIDATE_SHA" --arg repo "$GITHUB_REPOSITORY" '.id==52091639690 and .head_sha==$sha and .head_repository.full_name==$repo and .head_branch=="feature/android-candidate-0.7.13" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null
+            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
+            jq -e '[.jobs[] | select(.conclusion=="success") | .name] as $ok | ["plan","preview","browser-qa","native-qa"] | all(. as $name | $ok | index($name)!=null)' <<< "$JOBS" >/dev/null
+            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
+            jq -e '[.artifacts[] | select(.name=="memento-android-release" and .expired==false)] | length==1 and .[0].id==17968139021' <<< "$ARTIFACTS" >/dev/null
+            echo '::warning::0.7.13 only: historical design references incomplete; explicitly authorized transition, no full prototype acceptance claimed.'
+            echo 'mode=reuse' >> "$GITHUB_OUTPUT"
+            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
+            echo "transition_tree=$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           node scripts/android-design-acceptance.cjs
           # Explicitly approved widget-only hotfix; no general bypass for later versions.
           if [[ "$(node -p "require('./package.json').version")" == "0.7.2" && "$(git log -1 --format=%s)" == "Release Android 0.7.2 - Quick widget icon hotfix" ]]; then
@@ -388,10 +416,20 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
       - name: Verify identical source and signed APK
+        env:
+          TRANSITION_TREE: ${{ needs.plan.outputs.transition_tree }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat candidate-tree.txt)" = "$(git rev-parse 'HEAD^{tree}')"
+          if [[ -n "$TRANSITION_TREE" ]]; then
+            # Exact authorized artifact, after the plan verified only non-runtime allowlisted differences.
+            test "$(node -p "require('./package.json').version")" = 0.7.13
+            test "$TRANSITION_TREE" = 6e745428cec7b84a1f9d53fa515fb992fe0dec8b
+            test "$(cat candidate-tree.txt)" = "$TRANSITION_TREE"
+            echo '6bda5d21193961979ab4561407c065a933e6a357ca2dac49ded80624693cc775  Memento-release.apk' | sha256sum -c -
+          else
+            test "$(cat candidate-tree.txt)" = "$(git rev-parse 'HEAD^{tree}')"
+          fi
           test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
           sha256sum -c Memento-release.apk.sha256
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
