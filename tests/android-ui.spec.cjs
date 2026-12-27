@@ -517,8 +517,16 @@ test('Health Connect and first meditation preserve the existing journal',async({
 });
 
 test('dated account reconciliation preserves transactions, gaps and balance after reload',async({page},info)=>{
- await boot(page);await go(page,'finance','accounts');
- const before=await readFinance(page),button=page.locator('[data-account-reconcile=personal]');
+ await boot(page);await go(page,'finance','dashboard');
+ const before=await readFinance(page);
+ const dashboardButton=page.locator('#view-dashboard .m9-account-align [data-account-reconcile=personal]');
+ await expect(dashboardButton).toHaveCount(1);await expect(dashboardButton).toBeVisible();
+ await dashboardButton.click();await expect(page.locator('#modalTitle')).toHaveText('Saldo afstemmen');
+ await page.screenshot({path:info.outputPath('balance-align-dashboard.png'),animations:'disabled'});
+ await page.locator('#cancelAlign').click();expect((await readFinance(page)).settings?.balanceAnchors).toEqual(before.settings?.balanceAnchors);
+ await go(page,'finance','accounts');
+ const button=page.locator('#accountCards [data-account-reconcile=personal]');
+ await expect(button).toHaveCount(1);await expect(button).toBeVisible();
  await button.click();await expect(page.locator('#modalTitle')).toHaveText('Saldo afstemmen');
  await page.locator('#alignDate').fill('2026-01-02');await page.locator('#alignActual').fill('125.50');await page.locator('#alignMissing').fill('2026-01-01');
  await expect(page.locator('#alignDifference')).not.toHaveText('—');

@@ -11,3 +11,33 @@
 
 /* Approved compact period navigation, real proportional bars and collapsed details. */
 #mementoPeriodManager{gap:10px}.mp-filters{gap:7px}.mp-period-picker{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;touch-action:pan-y}.mp-period-picker select{min-width:0;width:100%;font-size:13px;text-align:center}.mp-arrow{border:0;background:transparent;color:#dfc58c;font-size:24px}.mp-head{margin-bottom:10px}.mp-result{font-size:clamp(28px,9vw,42px);margin:7px 0}.mp-bars{width:100%;height:40px;margin:6px 0;display:block}.mp-pair{margin-top:4px;padding-top:8px;border:0}.mp-hero{background:#244434;padding:16px}.mp-details{padding:6px 12px}.mp-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between}.mp-details summary:after{content:'⌄';color:#a6bdab}.mp-compact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mp-compact-actions .btn{font-size:12px;white-space:normal;min-height:44px}.mp-actions{gap:6px}
+
+/* 0.7.12: period controls are visible segments, not three full-width selects. */
+html body #mementoPeriodManager{display:grid;gap:10px}
+html body #mementoPeriodManager .mp-filters{gap:7px}
+html body #mementoPeriodManager .mp-period-picker{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:start}
+html body #mementoPeriodManager .mp-period-choice{min-width:0;border:0;background:transparent}
+html body #mementoPeriodManager .mp-period-choice summary{display:grid;align-content:center;justify-items:center;min-height:44px;padding:2px 0;list-style:none;text-align:center;cursor:pointer}
+.mp-period-choice summary::-webkit-details-marker{display:none}
+.mp-period-choice summary strong{font-size:15px!important;color:#e5d1a2!important;line-height:1.35;white-space:normal}
+.mp-period-choice summary small{font-size:11px;color:#a6bdab;line-height:1.25}
+html body #mementoPeriodManager .mp-arrow{width:44px;min-height:44px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#dfc58c!important;padding:0!important;font-size:24px!important}
+html body #mementoPeriodManager .mp-hero{display:grid;gap:5px;padding:14px!important;border-radius:18px!important;background:var(--ms-hero,#244434)!important;box-shadow:none!important}
+html body #mementoPeriodManager .mp-head{margin:0!important;gap:5px}
+html body #mementoPeriodManager .mp-head>span:first-child{font-size:11px!important}
+html body #mementoPeriodManager .mp-head .pill{font-size:10px!important;padding:3px 6px!important;min-height:0!important}
+html body #mementoPeriodManager .mp-hero>p{font-size:12px!important;line-height:1.3!important;margin:3px 0 0!important}
+html body #mementoPeriodManager .mp-result{font-size:32px!important;line-height:1.12!important;margin:0!important}
+html body #mementoPeriodManager .mp-bars{display:block;width:100%!important;height:38px!important;max-height:38px!important;margin:0!important}
+.mp-empty-note{color:#abc2ab;font-size:12px;line-height:1.4;margin:4px 0}
+html body #mementoPeriodManager .mp-pair{margin:0!important;padding:4px 0 0!important;gap:8px;border:0!important}
+html body #mementoPeriodManager .mp-pair span{font-size:12px!important;margin:0 0 3px!important}
+html body #mementoPeriodManager .mp-pair strong{font-size:19px!important;line-height:1.2!important}
+html body #mementoPeriodManager .mp-status{font-size:11px!important;line-height:1.4!important;margin:0 4px!important}
+.mp-action-group{background:var(--ms-surface,#1a3327);border:1px solid var(--ms-line,#385245);border-radius:16px;padding:4px 12px}
+html body #mementoPeriodManager .mp-details{border:0!important;background:transparent!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+html body #mementoPeriodManager .mp-details>summary{display:flex!important;justify-content:space-between;min-height:48px;align-items:center;font-size:14px!important;list-style:none;cursor:pointer}
+html body #mementoPeriodManager .mp-compact-actions{display:block;gap:0}
+html body #mementoPeriodManager .mp-compact-actions button{width:100%;display:flex!important;justify-content:space-between;align-items:center;border:0!important;border-top:1px solid var(--ms-line,#385245)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ms-text,#e4ede3)!important;min-height:48px!important;font-size:14px!important;font-weight:500!important;padding:4px 0!important;text-align:left}
+.mp-compact-actions button:after{content:'›';color:#a6bdab;font-size:22px}
+html body #mementoPeriodManager .mp-actions .btn:not(.primary){background:transparent!important;border:1px solid #54745e!important;color:#d6e5d4!important;min-height:48px!important;font-size:14px!important;box-shadow:none!important}

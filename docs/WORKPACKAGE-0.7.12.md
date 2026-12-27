@@ -1,0 +1,13 @@
+# 0.7.12 — herstel goedgekeurde instellingen
+Basis b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f, gepubliceerd 0.7.11. Gebruiker meldt 27 december dat niet alleen Loonperiodes en Back-up, maar het gehele instellingenpakket moet overeenkomen met de reeds goedgekeurde ontwerpen. Geen nieuwe ontwerpbeslissingen of publicatieautoriteit. De oorspronkelijke chatprototypes zijn bron; 0.7.11 visueel afgekeurd. Persoonlijke screenshots niet opgenomen.
+## Acceptatie
+1. Bestaand hoofdmenu behouden behalve goedgekeurde verwijdering Leven en hernoeming Categorieën. Detailheader compact, terug links, titel rechts; geen globale periodebalk.
+2. Weergave: live fictieve Mijn dag-voorbeeld met drie gelijkwaardige themakeuzes op één rij, direct toepassen.
+3. Persoonlijk: haptiek, standaardperiode inline keuzerijen, salarisdag live slider, geen verwacht inkomen/valuta/startbalanstekst; saldo afstemmen vanuit overzicht én Rekeningen.
+4. Assistent: artistieke home, week/vrij/organiseren/importeren/undo, periode en domeintegels, privacyselectie, preview en expliciete toestemming; alle bestaande guardrails.
+5. Back-up: compacte illustratie + status + primaire versleutelde handmatige actie, gezamenlijke herstel-/controlerijen, gesegmenteerde lokale herstelpunten, geavanceerde opties. Geen auto-back-up.
+6. Privacy: PIN-only hero, inline timeoutkeuze, schermprivacy schakelaars, opslagstatus, geavanceerde reset; numerieke PIN-editor, geen biometrie.
+7. Prullenbak: illustratie, teller, filters, compacte iconen/rijen, veilige bestaande purge. Categorieën: uitgaven/inkomsten, zoeken, plus, uitklappen en inline bewerken.
+8. Loonperiodes: segmenten in plaats van permanente dropdowns, pijl/swipe en selecteerbare datum, compacte resultaatkaart echte grafiek alleen bij gegevens, gegroepeerde rijen, export onderaan, automatische/handmatige controles behouden. Geen lege grafiek.
+## Voortgang
+Eerste implementatie op werkbranch: alle genoemde detailroutes aangepast, echte segmenten en inline opties, compacte hero en gegroepeerde rijen. Geen wijziging in financiële berekeningen of bestaande beveiligingshandlers. Hersteltest uit 0.7.11 overgenomen. JS-syntax gecontroleerd. Exacte oorspronkelijke uitvoerbare prototypes niet als bestand opgeslagen; eerdere chatontwerpen blijven normatief, geen claim op pixelidentieke overeenkomst. Nog nodig: echte browserbeelden van alle schermen en relevante geopende toestanden vergelijken, native PIN/haptiek, volledige relevante eindcontrole en expliciete publicatieopdracht.

@@ -31,3 +31,22 @@
 #lifeApp #ma-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#lifeApp #ma-dates label{min-width:0;font-size:12px}#lifeApp #ma-dates input{width:100%;min-width:0}#lifeApp .ma-preview-row{border-bottom:1px solid #355245;padding:4px 0}#lifeApp .ma-preview-row summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;cursor:pointer}#lifeApp .ma-preview-row summary:after{content:'⌄'}#lifeApp .ma-preview-row pre{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#14271e;padding:10px;border-radius:9px;color:#c5d6c6}#lifeApp .ma-file{display:grid;gap:8px;padding:16px;border:1px solid #456c52;border-radius:14px}#lifeApp .ma-file input{max-width:100%}#lifeApp .ma-consent{background:transparent;border:0;padding:9px 0}#lifeApp .ma-change input{min-height:20px!important}
 
 #lifeApp .ma-prefs .ma-option{display:grid!important;grid-template-columns:minmax(0,1fr) 20px;align-content:center;align-items:center;min-height:70px!important;gap:5px 4px}#lifeApp .ma-option .ma-option-icon{grid-column:1;grid-row:1}#lifeApp .ma-option span:last-child{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere}#lifeApp .ma-option input[type=checkbox]{position:static!important;grid-column:2;grid-row:1;width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;border-radius:50%!important;appearance:none!important;background:transparent!important;border:1px solid #789880!important}#lifeApp .ma-option input[type=checkbox]:checked{background:#c0d8af!important}#lifeApp .ma-option input[type=checkbox]:checked:after{content:'✓';color:#234333;display:block;font-size:12px;line-height:16px;text-align:center}#lifeApp .ma-preview-row{background:#1a3327;padding:4px 12px;border-radius:0}#lifeApp .ma-preview-row:first-of-type{border-radius:14px 14px 0 0}#lifeApp .ma-preview-row:last-of-type{border-radius:0 0 14px 14px}
+
+#lifeApp .ms-page .ma-hero{margin:0 0 12px}
+#lifeApp .ms-page .ma-hero svg{height:92px!important;max-height:92px!important}
+#lifeApp .ms-page .ma-hero h3{font-size:23px!important;line-height:1.2}
+#lifeApp .ms-page .ma-actions-group{padding:3px 12px;background:var(--ms-surface,#1a3327);border-color:var(--ms-line,#385245)}
+#lifeApp .ms-page .ma-actions-group .ma-route{min-height:48px!important;font-size:14px!important;line-height:1.35!important}
+#lifeApp .ms-page .ma-primary{min-height:60px!important}
+#lifeApp .ms-page .ma-subhead{margin:0 0 7px;gap:6px}
+#lifeApp .ms-page .ma-subhead h3{font-size:18px!important}
+#lifeApp .ms-page .ma-panel h4{margin:12px 4px 5px}
+#lifeApp .ms-page .ma-prefs .ma-option{min-height:56px!important;padding:7px 9px!important;grid-template-columns:1fr 18px;font-size:12px!important;gap:3px}
+#lifeApp .ms-page .ma-prefs{gap:6px}
+#lifeApp .ms-page .ma-option-icon{font-size:19px!important}
+#lifeApp .ms-page .ma-preview-row{padding:2px 10px}
+#lifeApp .ms-page .ma-preview-row summary{font-size:13px!important}
+#lifeApp .ms-page .ma-panel .ma-main{min-height:48px!important;font-size:14px!important;border:0!important;box-shadow:none!important}
+#lifeApp .ms-page .ma-question textarea{min-height:54px!important}
+#lifeApp .ms-page .ma-consent{font-size:13px!important}
+#lifeApp .ms-page .ma-privacy{margin:8px 0 0;font-size:11px!important}

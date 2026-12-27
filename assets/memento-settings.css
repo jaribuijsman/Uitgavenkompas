@@ -90,3 +90,77 @@ body[data-compass-area=finance]:has(#view-settings.active) .main>.topbar{display
 
 /* Keep the three theme previews on one row and reserve room for the label. */
 .ms-shell .ms-theme-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.ms-shell .ms-theme-choice{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;gap:6px}.ms-shell .ms-theme-choice strong{white-space:normal;overflow-wrap:anywhere;text-align:center}.ms-shell .ms-category summary>span:nth-child(2),.ms-shell .ms-inline summary>span:first-child{flex:1 1 0;min-width:0}.ms-shell .ms-category summary>i,.ms-shell .ms-inline summary>i{margin-left:auto;flex:none}.ms-shell .ms-inline summary>strong{margin-left:auto}.ms-shell .ms-detail-head h2{color:#dfc58c!important}
+
+/* 0.7.12: approved detail composition. No global button or form styling in this scope. */
+.ms-shell .ms-page{--ms-surface:#1a3327;--ms-hero:#213d2e;--ms-line:#385245;--ms-gold:#dfc58c;--ms-muted:#a6bdab;--ms-text:#e4ede3;--ms-select:#365744;--ms-primary:#c4d7ae;color:var(--ms-text)}
+html[data-memento-theme=glass] .ms-shell .ms-page{--ms-surface:#263e34bb;--ms-hero:#315045cc}
+html[data-memento-theme=superdark] .ms-shell .ms-page{--ms-surface:#151e19;--ms-hero:#1b2921;--ms-line:#303d35}
+html body .ms-shell .ms-page .ms-detail-head{margin:0 0 8px;padding:0;min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;align-items:center}
+html body .ms-shell .ms-page .ms-detail-head h2{font-size:20px!important;font-weight:650!important;line-height:1.2!important;color:var(--ms-gold)!important;margin:0!important;padding:0!important}
+html body .ms-shell .ms-page .ms-back{min-height:44px!important;width:44px!important;flex:0 0 44px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body .ms-shell .ms-page-body{gap:10px!important;min-width:0}
+html body .ms-shell .ms-home .ms-copy small{display:block}
+.ms-shell .ms-page .ms-content-panel,.ms-shell .ms-page .ms-list{border:1px solid var(--ms-line);border-radius:16px;background:var(--ms-surface);padding:4px 12px;box-shadow:none;min-width:0}
+html body .ms-shell .ms-page .ms-content-panel.settings-card{background:var(--ms-surface)!important;padding:4px 12px!important;border:1px solid var(--ms-line)!important;box-shadow:none!important}
+html body .ms-shell .ms-page .ms-category-container.settings-card{background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important}
+.ms-shell .ms-page .ms-section-label{font-size:11px;font-weight:650;color:var(--ms-muted);letter-spacing:.045em;padding:3px 4px 0}
+.ms-shell .ms-page .ms-inline,.ms-shell .ms-page .ms-disclosure{background:transparent!important;border:0!important;border-bottom:1px solid var(--ms-line)!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+.ms-shell .ms-page .ms-content-panel :is(.ms-inline,.ms-disclosure):last-child{border-bottom:0!important}
+.ms-shell .ms-page :is(.ms-inline,.ms-disclosure,.ms-category) > summary{min-height:48px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:4px 0!important;font-size:14px!important;font-weight:500!important;background:transparent!important;color:var(--ms-text)!important;border:0!important;box-shadow:none!important;list-style:none!important}
+.ms-shell .ms-page .ms-inline > summary strong{font-size:12px!important;font-weight:600;color:var(--ms-gold)!important;white-space:nowrap}
+.ms-shell .ms-page .ms-choice-stack{display:grid;gap:0;padding:2px 0 6px}
+html body .ms-shell .ms-page .ms-choice-stack button{min-height:44px!important;display:flex!important;align-items:center;gap:10px;width:100%;text-align:left;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:5px 8px!important;font-size:14px!important;color:var(--ms-text)!important}
+.ms-choice-stack button:before{content:'';width:16px;height:16px;flex:none;border:1px solid #789880;border-radius:50%}
+.ms-choice-stack button[aria-pressed=true]:before{background:#c4d7ae;box-shadow:inset 0 0 0 4px #294737;border-color:#c4d7ae}
+html body .ms-shell .ms-page .ms-segments{display:flex;gap:3px;background:#14291f;border:1px solid var(--ms-line);border-radius:13px;padding:3px;min-width:0}
+html body .ms-shell .ms-page .ms-segments>button{flex:1;min-width:0;min-height:44px!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:9px!important;padding:4px!important;font-size:12px!important;font-weight:600!important;color:var(--ms-muted)!important;white-space:normal!important}
+html body .ms-shell .ms-page .ms-segments>button[aria-pressed=true]{background:var(--ms-select)!important;color:var(--ms-text)!important}
+.ms-shell .ms-page .ms-backup-hero{display:grid;gap:10px;justify-items:stretch;text-align:left;background:var(--ms-hero);padding:14px;border:1px solid var(--ms-line);border-radius:18px}
+.ms-backup-summary{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:12px}
+.ms-shell .ms-page .ms-backup-summary svg{width:52px!important;height:60px!important;max-width:52px;display:block}
+.ms-backup-summary small,.ms-shell .ms-page .ms-backup-encrypted{display:block;color:var(--ms-muted)!important;font-size:12px!important;line-height:1.4!important}
+html body .ms-shell .ms-page #lifeBackupStatus{margin:4px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:15px!important;line-height:1.35!important;font-weight:650;color:var(--ms-gold)!important}
+html body .ms-shell .ms-page .ms-primary{background:var(--ms-primary)!important;color:#14271a!important;border:0!important;box-shadow:none!important;border-radius:12px!important;min-height:48px!important;font-size:14px!important;padding:8px 12px!important}
+.ms-backup-encrypted{text-align:center}
+.ms-shell .ms-page .ms-muted-disclosure{border:0!important;padding:0 4px!important;color:var(--ms-muted)}
+.ms-shell .ms-page .ms-backup-actions .life-panel{background:transparent!important;border:0!important;padding:6px 0!important;box-shadow:none!important}
+.ms-shell .ms-page .ms-backup-actions .life-panel p{font-size:12px!important;line-height:1.45!important;margin:6px 0!important}
+.ms-shell .ms-page .ms-backup-actions .life-btn{min-height:44px!important;font-size:13px!important}
+.ms-shell .ms-page .ms-security-stack{display:grid;gap:10px}
+.ms-shell .ms-page .ms-security-stack>p:empty,.ms-shell .ms-page [data-privacy-status]:empty,.ms-shell .ms-page #ma-status:empty{display:none!important}
+.ms-shell .ms-page .ms-security-hero{background:var(--ms-hero);border:1px solid var(--ms-line);border-radius:18px;padding:12px 14px;gap:12px}
+.ms-shell .ms-page .ms-security-hero svg{width:52px!important;height:60px!important;flex:none}
+.ms-shell .ms-page .ms-security-hero h3{font-size:17px!important;color:var(--ms-gold)!important;margin:0!important}
+.ms-shell .ms-page .ms-security-hero p{font-size:12px!important;margin:3px 0!important}
+html body .ms-shell .ms-page .ms-pin-edit-row{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:48px!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;text-align:left;font-size:14px!important;color:var(--ms-text)!important}
+.ms-pin-edit-row:after{content:'›';font-size:22px;color:var(--ms-muted)}
+.ms-shell .ms-page .ms-screen-privacy .ms-switch-row+.ms-switch-row{border-top:1px solid var(--ms-line)}
+.ms-shell .ms-page .ms-screen-privacy .ms-section-label{padding:8px 0 0}
+.ms-shell .ms-page .ms-switch-row{font-size:14px!important}
+.ms-shell .ms-page .ms-data-row{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--ms-line);font-size:14px}
+.ms-shell .ms-page .ms-data-row :is(strong,small){color:var(--ms-muted);font-size:12px}
+.ms-shell .ms-page .ms-trash-intro{display:flex;gap:12px;align-items:center;padding:4px 8px}
+.ms-trash-art{width:54px;height:58px;color:var(--ms-gold);display:grid;place-items:center}
+.ms-trash-art svg{width:48px!important;height:48px!important}
+.ms-trash-intro h3{font-size:23px!important;margin:0!important;color:var(--ms-gold)!important}
+.ms-trash-intro small{font-size:12px;color:var(--ms-muted)}
+.ms-trash-copy{flex:1;min-width:0}
+.ms-trash-kind{width:28px;flex:none;color:var(--ms-gold)}
+.ms-trash-kind svg{width:22px!important;height:22px!important}
+.ms-shell .ms-page .ms-trash-row{min-height:56px;padding:4px 0;gap:8px}
+.ms-shell .ms-page .ms-trash-row:last-child{border-bottom:0}
+html body .ms-shell .ms-page .ms-trash-purge button{width:100%;min-height:44px;border:0!important;background:transparent!important;box-shadow:none!important;color:#e3a79a!important;font-size:13px!important}
+.ms-shell .ms-page #categorySettingsList{background:var(--ms-surface);border:1px solid var(--ms-line);border-radius:16px;padding:4px 12px}
+.ms-shell .ms-page .ms-category:last-child{border-bottom:0}
+.ms-shell .ms-page .ms-category>summary{min-height:55px!important;justify-content:flex-start!important}
+.ms-shell .ms-page .ms-category summary b{font-size:14px!important}
+.ms-shell .ms-page .ms-category summary small{font-size:12px!important;color:var(--ms-muted)!important}
+.ms-shell .ms-page .ms-category summary i{margin-left:auto}
+html body .ms-shell .ms-page .ms-sub-row button,html body .ms-shell .ms-page .ms-icon-action{min-width:44px!important;width:44px!important;min-height:44px!important;flex:none;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.ms-shell .ms-page .ms-category-body{padding-left:12px}
+.ms-shell .ms-page .ms-theme-picker{gap:12px;background:transparent!important;border:0!important;padding:0!important}
+.ms-shell .ms-page .ms-theme-live{padding:16px;border-radius:18px}
+html body .ms-shell .ms-page .ms-theme-choice{min-height:100px!important;padding:6px!important}
+.ms-shell .ms-page .ms-theme-choice strong{font-size:12px!important}
+.ms-shell .ms-page .ms-theme-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+@media(prefers-reduced-motion:no-preference){.ms-shell .ms-page details[open]>*:not(summary){animation:ms-unfold .18s ease-out}@keyframes ms-unfold{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}}
