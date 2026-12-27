@@ -910,5 +910,6 @@ window.MementoFinanceBridgeV9={
 };
 
 function init(){(storageGuard?.ready||Promise.resolve(false)).then(()=>{if(dashboardPeriodMode==='salary')selectedMonth=salaryKeyToday();bindEvents();renderAll();setSaveStatus(financeStorageBlocked?'Herstel eerst een back-up':'Lokale opslag actief',financeStorageBlocked);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPinLock,{once:true});else initPinLock();});}
+// MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.
 init();
 })();

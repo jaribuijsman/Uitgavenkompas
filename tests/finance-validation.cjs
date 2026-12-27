@@ -2,7 +2,7 @@
 // Synthetic storage only. Verify boundary behavior and byte preservation, not just validators.
 const assert=require('node:assert/strict');
 const V=require('../assets/memento-finance-validation.js');
-const {tab,clone,Guard,emptyLife,tx,ZIP,sha256}=require('./helpers/storage-fixture.cjs');
+const {tab,clone,Guard,emptyLife,tx,ZIP,sha256,beforeBootstrap}=require('./helpers/storage-fixture.cjs');
 let count=0;
 async function test(name,fn){await fn();count++;console.log('PASS',name);}
 const valid=()=>({version:3,transactions:[tx('keep')],categories:[{name:'Overig',kind:'expense',subcategories:[]}],settings:{startBalance:-12.34}});
@@ -36,6 +36,13 @@ const rawZip=finance=>ZIP.zip([
  {name:'data/preferences.json',bytes:new TextEncoder().encode('{}')}
 ]);
 (async()=>{
+ await test('storage fixture boundary survives unrelated bootstrap changes and fails closed if missing or ambiguous',()=>{
+  const marker='// MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.';
+  const prefix='(()=>{\nconst storage=1;\n';
+  for(const tail of ['init();','scheduleDayRefresh();\n// inserted migration\nrender();setArea(area);','startRenamedRuntime();'])assert.equal(beforeBootstrap(prefix+marker+'\n'+tail+'\n})();','Synthetic'),prefix);
+  assert.throws(()=>beforeBootstrap(prefix+'init();\n})();','Synthetic'),/exactly one explicit bootstrap boundary/);
+  assert.throws(()=>beforeBootstrap(prefix+marker+'\n'+marker+'\n})();','Synthetic'),/exactly one explicit bootstrap boundary/);
+ });
  await test('valid legacy data preserves values, IDs, historical names, links and unknown metadata',async()=>{
   const data=valid();delete data.transactions[0].account;data.transactions[0].category='Deleted category';data.transactions[0].billId='old-deleted-bill';data.custom={keep:'unchanged'};
   Object.assign(data.transactions[0],{transferToAccount:null,splits:null,billOccurrenceDate:null,receiptId:null});

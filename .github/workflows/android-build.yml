@@ -84,6 +84,15 @@ jobs:
           done <<< "$RUNS"
           echo "mode=full" >> "$GITHUB_OUTPUT"
           echo "No identical, successful candidate with a retained APK; running full QA."
+      - uses: actions/setup-node@v4
+        if: steps.route.outputs.mode != 'reuse'
+        with:
+          node-version: '22'
+      - name: Validate migration and storage before build or browser QA
+        if: steps.route.outputs.mode != 'reuse'
+        run: |
+          node --check tests/helpers/storage-fixture.cjs
+          npm run test:migration
 
   quick:
     needs: plan
@@ -97,7 +106,6 @@ jobs:
       - name: Validate code and backup compatibility
         run: |
           for f in assets/memento-android-{updates,security,experience}.js assets/memento-{finance-app,life-app,backup,storage-guard,unified-nav}.js scripts/*.cjs tests/*.cjs; do node --check "$f" || exit 1; done
-          npm run test:migration
           npm run build:web
           node --test tests/android-bundle.test.cjs
 
@@ -122,7 +130,6 @@ jobs:
           node --check assets/memento-unified-nav.js
           node --check assets/memento-android-notifications.js
           node --check scripts/prepare-android-web.cjs
-          npm run test:migration
       - name: Validate migration code
         if: needs.plan.outputs.mode == 'full'
         run: |
@@ -134,7 +141,6 @@ jobs:
           node --check assets/memento-life-app.js
           node --check assets/memento-backup.js
           node --check assets/memento-storage-guard.js
-          npm run test:migration
       - name: Install Android SDK using runner tools
         shell: bash
         run: |

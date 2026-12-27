@@ -20,6 +20,11 @@ function node() {
     append() {}, appendChild() {}, remove() {}, querySelector() { return node(); }, querySelectorAll() { return []; },
     setAttribute() {}, getAttribute() { return null; }, focus() {}, reset() {}, closest() { return this; }, contains() { return true; } };
 }
+function beforeBootstrap(source,name){
+ const markers=[...source.matchAll(/^\/\/ MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap\.[ \t]*\r?$/gm)];
+ if(markers.length!==1)throw Error(name+" storage fixture requires exactly one explicit bootstrap boundary; found "+markers.length);
+ return source.slice(0,markers[0].index);
+}
 async function tab(storage = new Map(), manager = locks(), options = {}) {
   const nodes = new Map(), listeners = {}, get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
   const s = { console, Date, Intl, Math, Number, String, Boolean, Array, Object, JSON, Set, Map, URL, URLSearchParams, TextEncoder, TextDecoder, Blob, Uint8Array, DataView, ArrayBuffer,
@@ -35,13 +40,13 @@ async function tab(storage = new Map(), manager = locks(), options = {}) {
   await s.MementoStorageGuard.ready; vm.createContext(s);
   const first = fs.readFileSync(path.join(root, "assets/memento-finance-app.js"), "utf8");
   const exports = `renderAll=()=>{};globalThis.fin={get state(){return state},set state(v){state=v},get blocked(){return financeStorageBlocked},loadState,emptyState,save,softDeleteFinance,restoreFinance,restoreAutoBackup,importBackup,renderSalaryPeriod,transactionModal,billModal,goalModal,budgetRecord,editableBudget};`;
-  vm.runInContext(first.replace(/\ninit\(\);\s*\n\}\)\(\);\s*$/, "\n" + exports + "\n})();"), s, { filename: "finance-under-test.js" });
+  vm.runInContext(beforeBootstrap(first, "Finance") + exports + "\n})();", s, { filename: "finance-under-test.js" });
+  if (!s.fin || typeof s.fin.save !== "function") throw Error("Finance fixture did not expose the real storage API");
   get("compassLifeSeed").textContent = html.match(/id="compassLifeSeed"[^>]*>([\s\S]*?)<\/script>/)[1];
   const source = fs.readFileSync(path.join(root, "assets/memento-life-app.js"), "utf8");
-  const end = source.lastIndexOf("scheduleDayRefresh();\nrender();setArea(area);");
-  if (end < 0) throw Error("Life bootstrap marker changed");
   const lifeExports = `render=()=>{globalThis.renderCalls=(globalThis.renderCalls||0)+1};globalThis.life={get state(){return state},set state(v){state=v},get blocked(){return blocked},set blocked(v){blocked=v},save,mutate,validate,importBackup,importCompleteBackup,restorePreviousLife,performPermanentTrashPurge,exportBackup,editAppointment,saveAppointment,deleteAppointment,localAppointmentsForDay,appointmentItemsForDay,toggleAppointmentCompletion,get modal(){return modal},submitQuickCapture,changeShoppingItem,shoppingItems,saveShoppingProduct,set groceryTab(v){groceryTab=v},set quickKind(v){quickKind=v}};`;
-  vm.runInContext(source.slice(0, end) + lifeExports + "})();", s, { filename: "life-under-test.js" });
+  vm.runInContext(beforeBootstrap(source, "Life") + lifeExports + "\n})();", s, { filename: "life-under-test.js" });
+  if (!s.life || typeof s.life.importBackup !== "function" || typeof s.life.importCompleteBackup !== "function") throw Error("Life fixture did not expose the real restore API");
   s.MementoKnowledgeStore = files(s.MementoStorageGuard);
   return s;
 }
@@ -62,4 +67,4 @@ const emptyLife = () => ({ version: 1, tasks: [], notes: [], groceries: [], wish
 const task = (id, title = id) => ({ id, title, kind: "task", category: "Persoonlijk", repeat: "none", repeatDays: 4, date: "", focusDate: "", lastDone: "", steps: [], history: [], deletedAt: "", done: false, archived: false });
 const tx = (id, description = id) => ({ id, description, amount: 12.34, account: "personal", type: "expense", date: "2026-10-26", category: "Overig" });
 const tick = () => new Promise(resolve => setImmediate(resolve));
-module.exports = { root, html, fs, path, vm, Guard, K, F, ZIP, Trash, clone, locks, tab, knowledge, files, sha256, emptyLife, task, tx, tick };
+module.exports = { beforeBootstrap, root, html, fs, path, vm, Guard, K, F, ZIP, Trash, clone, locks, tab, knowledge, files, sha256, emptyLife, task, tx, tick };

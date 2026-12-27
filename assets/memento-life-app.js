@@ -2148,6 +2148,7 @@ document.addEventListener('click',e=>{root.querySelectorAll('.life-task-menu[ope
 document.addEventListener('click',e=>{const menu=root.querySelector('.memento-task-overview-menu[open]');if(menu&&!menu.contains(e.target))menu.open=false;});
 root.addEventListener('toggle',e=>{if(e.target.id==='shoppingBought'&&e.target.isConnected)groceryBoughtOpen=e.target.open;if(e.target.open&&e.target.matches('.life-task-menu,.memento-day-note'))closeLifePopovers(e.target);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLifePopovers();});
+// MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.
 scheduleDayRefresh();
 // Migrate only schedules representable by ordinary tasks. Keep the original checklist
 // (including its day-by-day state) in the legacy trash, and preserve free-day schedules.
