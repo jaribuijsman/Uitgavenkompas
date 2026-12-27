@@ -10,8 +10,8 @@
   const nav=document.createElement('nav');nav.id='ml-'+key;nav.className='ml-tabs';nav.setAttribute('aria-label',key==='planning'?'Planningweergave':'Onderzoekstap');
   (before||host.firstElementChild)?.before(nav);
   const panels=entries.map(([id,label,nodes])=>{const panel=document.createElement('section');panel.id='ml-'+key+'-'+id;panel.className='ml-panel';panel.setAttribute('aria-label',label);nodes.filter(Boolean).forEach(n=>panel.append(n));const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.mlTab=id;b.setAttribute('aria-controls',panel.id);nav.append(b);return {id,panel,b};});
-  for(const p of panels)nav.after(p.panel);
-  // Insert in reading order (after() otherwise reverses siblings).
+  // Insert once in reading order; the former preliminary insertion moved
+  // every panel twice and generated extra structural mutation records.
   let anchor=nav;for(const p of panels){anchor.after(p.panel);anchor=p.panel;}
   function select(id){if(!panels.some(p=>p.id===id))return;states.set(key,id);for(const p of panels){p.panel.hidden=p.id!==id;p.b.setAttribute('aria-pressed',String(p.id===id));}nav.dispatchEvent(new CustomEvent('memento-layout-tab',{bubbles:true}));}
   nav.addEventListener('click',e=>{const b=e.target.closest('[data-ml-tab]');if(b)select(b.dataset.mlTab);});nav.mlSelect=select;select(states.get(key)||entries[0][0]);

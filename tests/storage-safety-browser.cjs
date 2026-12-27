@@ -29,7 +29,9 @@ async function unlock(page, first = false) {
 async function navigate(page, area, view) {
   await page.locator('[data-memento-menu="open"]').click();
   if (await page.evaluate(() => document.body.dataset.compassArea) !== area) await page.locator(`[data-memento-switch="${area}"]`).click();
-  await page.locator(`#mementoMenuGrid [data-memento-dest="${area}:${view}"]`).click();
+  // Settings has moved from the grid to the dedicated menu-header button.
+  await page.locator(`#mementoMenuPanel [data-memento-dest="${area}:${view}"]`).click();
+  await page.locator('#mementoMenuLayer').waitFor({state:'hidden'});
 }
 async function addTransaction(page, description) {
   await navigate(page, "finance", "transactions"); await page.locator("#addTransaction").click();
@@ -90,6 +92,7 @@ async function addTransaction(page, description) {
     await require("./helpers/reveal.cjs")(a,'[data-life-quick-kind="task"]');await a.locator('[data-life-quick-kind="task"]').click();
     await a.locator("#lifeQuickTitle").fill("Quotaconcept"); await a.locator("#lifeQuickForm button[type=submit]").click(); assert.equal(await a.locator("#lifeQuickTitle").inputValue(), "Quotaconcept");
     await a.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; }); await a.locator("#lifeQuickForm button[type=submit]").click();
+    await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).tasks.some(t=>t.title==="Quotaconcept"));
     checks.push("Writable-tab quota failure preserves input and retry saves it");
     await a.close(); await b.close(); const c = await context.newPage(); await c.goto(url, { waitUntil: "domcontentloaded" }); await unlock(c); await until(c, () => window.MementoStorageGuard?.writable);
     await navigate(c, "life", "notes"); await c.evaluate(()=>window.MementoKnowledge.newNote()); // Legacy attachment engine remains for backup compatibility.
@@ -99,7 +102,7 @@ async function addTransaction(page, description) {
     const binary = await c.evaluate(async () => { const all = (await window.MementoKnowledgeStore.all()).filter(r => r.noteId !== "kc-system-snapshot"); const attached=all.find(r=>r.name==="fictief.pdf"); return { count: all.length, text: attached?await attached.blob.text():"", meta: attached?.id }; });
     assert.equal(binary.count, 1); assert(binary.text.startsWith("%PDF-1.4")); checks.push("Real IndexedDB attachment write uses the owning operation token");
     await c.evaluate(()=>window.MementoFinanceValidation.validate(JSON.parse(localStorage.getItem("uitgavenkompas_v1"))));
-    await navigate(c, "life", "backup"); await c.locator("#mementoSettingsLife [data-ms-target=backup]").click(); const downloadPromise = c.waitForEvent("download"); await c.locator("#lifeExportBackup").click(); const download = await downloadPromise;
+    await navigate(c, "life", "backup"); await c.locator("#mementoSettingsLife [data-ms-target=backup]").click(); await c.locator('#ms-life-backup summary').filter({hasText:'Geavanceerde opties'}).click(); const downloadPromise = c.waitForEvent("download"); await c.locator("#lifeExportBackup").click(); const download = await downloadPromise;
     const archive = fs.readFileSync(await download.path()); assert.equal(archive.readUInt32LE(0), 0x04034b50);
     const before = await c.evaluate(() => ({ life: JSON.parse(localStorage.getItem("compass_life_preview_v1")), finance: JSON.parse(localStorage.getItem("uitgavenkompas_v1")) }));
     const restoredNavigation=c.waitForNavigation({waitUntil:"domcontentloaded"});

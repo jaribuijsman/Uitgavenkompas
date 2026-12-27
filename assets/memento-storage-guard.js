@@ -127,7 +127,11 @@
       const entries = [];
       for (const [domain, value] of Object.entries(changes)) {
         if (!Object.hasOwn(KEYS, domain) || (value !== null && typeof value !== "string")) throw new TypeError("Ongeldige opslagwijziging");
-        entries.push({ key: KEYS[domain], domain, before: expected[domain], after: value });
+        // The lock, operation token and every domain snapshot were checked
+        // above, even for an identical save. Only actual changes need I/O,
+        // recovery copies, a cross-key journal or a committed event.
+        const before = expected[domain];
+        if (before !== value) entries.push({ key: KEYS[domain], domain, before, after: value });
       }
       for (const [key, value] of Object.entries(extra)) {
         if (!AUX.has(key) || (value !== null && typeof value !== "string")) throw new TypeError("Ongeldige opslagmetadata");

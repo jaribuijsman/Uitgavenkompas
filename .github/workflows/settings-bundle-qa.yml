@@ -21,6 +21,15 @@ on:
       - 'tests/helpers/knowledge-portal-browser-checks.cjs'
       - 'assets/memento-knowledge-portal.js'
       - 'assets/memento-layout.js'
+      - 'assets/memento-storage-guard.js'
+      - 'assets/memento-backup.js'
+      - 'tests/android-storage-recovery.test.cjs'
+      - 'tests/android-backup-encryption.test.cjs'
+      - 'tests/storage-safety.cjs'
+      - 'tests/storage-safety-browser.cjs'
+      - 'tests/storage-lock-native.cjs'
+      - 'tests/helpers/storage-fixture.cjs'
+      - 'tests/helpers/reveal.cjs'
       - 'assets/memento-glass.js'
       - 'assets/memento-finance-periods.js'
       - 'assets/memento-unified-nav.js'
@@ -38,7 +47,7 @@ concurrency:
 jobs:
   focused-settings:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,36 +55,13 @@ jobs:
       - name: Determine shared navigation scope
         id: scope
         run: |
-          # Previous run reached both current journeys; the application is
-          # unchanged. Recheck only corrected measurement and Fitness journey.
-          if [ "$(git rev-parse HEAD^)" = "ec98e5c31bb5605ba59259edcde0e00f27915877" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude)tests/knowledge-v2-browser.cjs' ':(exclude)tests/fitness-browser.cjs'; then
-            echo "reuse=true" >> "$GITHUB_OUTPUT"
-            echo "knowledge=true" >> "$GITHUB_OUTPUT"
-            echo "fitness=true" >> "$GITHUB_OUTPUT"
-            echo "fitness_core_reused=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Exact candidate: finance/health, settings, navigation and core passed
-          # in 52073587009; only knowledge and fitness remain. Changes are QA-only.
-          if [ "$(git rev-parse HEAD^)" = "9cd856d714121c59453d618babed0e20882a2048" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md' ':(exclude)AGENTS.md' ':(exclude)tests/knowledge-v2-browser.cjs'; then
-            echo "reuse=true" >> "$GITHUB_OUTPUT"
-            echo "knowledge=true" >> "$GITHUB_OUTPUT"
-            echo "fitness=true" >> "$GITHUB_OUTPUT"
-            echo "Reusing completed checks from 52073587009 on identical application source."
-            exit 0
-          fi
-          # Reuse only the exact application candidate whose prior checks passed.
-          if [ "$(git rev-parse HEAD^)" = "cb0e84b9282bee6fe8b51decd621537a77660a11" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
-            echo "reuse=true" >> "$GITHUB_OUTPUT"
-            echo "navigation=true" >> "$GITHUB_OUTPUT"
-            echo "Reusing successful application checks from run 52071662865; only navigation smoke remains."
-            exit 0
-          fi
           echo "reuse=false" >> "$GITHUB_OUTPUT"
-          # Include the parent application diff when this exact failed run had no jobs.
           base=HEAD^
-          if [ "$(git rev-parse HEAD^)" = "a326c9cd57f399deb97d2f1458b94df36498a3ac" ] && git diff --quiet HEAD^ HEAD -- . ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
-            base=HEAD^^
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-(storage-guard|backup)\.js|tests/(android-storage-recovery\.test|android-backup-encryption\.test|storage-safety(-browser)?|storage-lock-native)\.cjs|tests/helpers/(storage-fixture|reveal)\.cjs)$'; then
+            echo "storage=true" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-(storage-guard|layout|glass|unified-nav|android-experience)\.(js|css)|tests/android-ui\.spec\.cjs)$'; then
+            echo "performance=true" >> "$GITHUB_OUTPUT"
           fi
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-finance-app\.js|assets/memento-quality\.js|assets/memento-knowledge\.js|assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
             echo "domains=true" >> "$GITHUB_OUTPUT"
@@ -88,14 +74,7 @@ jobs:
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
             echo "fitness=true" >> "$GITHUB_OUTPUT"
           fi
-          # A shared Glass change normally needs day coverage. This exact parent
-          # already has an unresolved day geometry mismatch; this patch only
-          # deletes its transaction-form decorator. Retain the failed evidence
-          # and do not rerun an unchanged visual contract until it is repaired.
-          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|tests/day-v3-browser\.cjs)$'
-          if [ "$(git rev-parse HEAD^)" = "2bf6c04f4a84a9d37eddf1d7462e88418fc4df4c" ] && git diff --quiet "$base" HEAD -- assets/memento-life-app.js tests/day-v3-browser.cjs assets/memento-android-experience.css assets/memento-ui.css; then
-            day_files='^(assets/memento-life-app\.js|tests/day-v3-browser\.cjs)$'
-          fi
+          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|assets/memento-android-experience\.css|assets/memento-ui\.css|tests/day-v3-browser\.cjs)$'
           if git diff --name-only "$base" HEAD | grep -Eq "$day_files"; then
             echo "day=true" >> "$GITHUB_OUTPUT"
           else
@@ -112,7 +91,7 @@ jobs:
       - name: Syntax and existing finance/assistant core contracts
         if: steps.scope.outputs.reuse != 'true'
         run: |
-          for file in assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-quality.js assets/memento-knowledge.js assets/memento-fitness.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
+          for file in assets/memento-storage-guard.js assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-quality.js assets/memento-knowledge.js assets/memento-fitness.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
           node --check tests/memento-assistant-browser.cjs
           node --check tests/helpers/finance-periods-browser-checks.cjs
           node tests/finance-period-core.cjs
@@ -124,7 +103,7 @@ jobs:
       - name: Browser dependencies
         id: dependencies
         run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Actual generated Android bundle settings journeys at 393px
         if: steps.scope.outputs.reuse != 'true'
@@ -182,6 +161,35 @@ jobs:
           path: day-qa/android-bundle/
           if-no-files-found: warn
           retention-days: 14
+      - name: App-wide accessibility and navigation performance diagnostics
+        if: "!cancelled() && steps.scope.outputs.performance == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
+          selection='accessibility and performance diagnostics on all main views$'
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
+          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Real browser storage safety (web source, native Web Locks and IndexedDB)
+        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          node --check tests/storage-safety-browser.cjs
+          node tests/storage-safety-browser.cjs
+      - uses: actions/setup-node@v4
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        with:
+          node-version: '24'
+      - name: Storage recovery, no-op writes, native lock lifetime and backup encryption
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        run: |
+          node --check assets/memento-storage-guard.js
+          node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
+          node tests/storage-lock-native.cjs
+      - name: Full storage safety and migration contracts
+        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
+        run: |
+          node tests/storage-safety.cjs
+          node tests/trash-regression.cjs
+          node tests/finance-archive-storage.cjs
+          node tests/day-rhythm-storage.cjs
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.reuse != 'true'
         with:
@@ -190,7 +198,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.navigation == 'true'
+        if: "always() && (steps.scope.outputs.navigation == 'true' || steps.scope.outputs.performance == 'true')"
         with:
           name: shared-navigation-qa
           path: test-results/

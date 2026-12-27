@@ -48,3 +48,40 @@ test('failed rollback preserves the pending journal and blocks all writes',async
  x.h.localStorage.setItem=()=>{throw Error('quota')};const guard=create(x.h);
  assert.equal(await guard.ready,false);assert.equal(x.m.get(JOURNAL),journal(entries));assert.equal(guard.writable,false);assert.equal(x.reloads(),0);
 });
+
+test('unchanged snapshots do no writes, leave recovery copies intact and emit no commit event',async()=>{
+ const x=host({[KEYS.life]:a,[KEYS.finance]:f,[KEYS.life+'_vorige']:'older'});
+ const guard=create(x.h);assert.equal(await guard.ready,true);
+ const writes=[],events=[],put=x.h.localStorage.setItem,remove=x.h.localStorage.removeItem;
+ x.h.localStorage.setItem=(k,v)=>{writes.push(k);put(k,v)};
+ x.h.localStorage.removeItem=k=>{writes.push(k);remove(k)};
+ x.h.CustomEvent=class {constructor(type,options){this.type=type;this.detail=options.detail}};
+ x.h.dispatchEvent=e=>events.push(e);
+ for(let i=0;i<100;i++)assert.equal(guard.commit({life:a,finance:f}),true);
+ assert.deepEqual(writes,[]);assert.deepEqual(events,[]);assert.equal(x.m.get(KEYS.life+'_vorige'),'older');
+ assert.equal(guard.history('life').length,0);assert.equal(x.m.has(JOURNAL),false);
+ guard.commit({life:b,finance:f});assert(!writes.includes(KEYS.finance));assert(!writes.includes(JOURNAL));
+ assert.deepEqual(events.map(e=>e.detail.domains),[['life']]);assert.equal(x.m.get(KEYS.life+'_vorige'),a);assert.equal(guard.snapshot('life'),b);
+ guard.close();
+});
+test('identical saves cannot bypass a stale snapshot, exclusive operation or closed writer',async()=>{
+ const x=host({[KEYS.life]:a,[KEYS.finance]:f});const guard=create(x.h);assert.equal(await guard.ready,true);
+ const token=guard.beginOperation();assert.throws(()=>guard.commit({life:a}),/bezig/);
+ assert.equal(guard.commit({life:a},{token}),true);guard.endOperation(token);
+ x.m.set(KEYS.finance,g);assert.throws(()=>guard.commit({life:a}),/gewijzigd/);
+ assert.equal(x.m.get(KEYS.finance),g);assert.equal(x.m.get(KEYS.life),a);assert.equal(guard.writable,false);
+ guard.close();assert.throws(()=>guard.commit({life:a}));
+});
+test('unchanged domain plus changed auxiliary metadata commits only the metadata',async()=>{
+ const key='memento_android_action_state_v1',x=host({[KEYS.life]:a,[key]:'old'});const guard=create(x.h);assert.equal(await guard.ready,true);
+ const writes=[],put=x.h.localStorage.setItem;x.h.localStorage.setItem=(k,v)=>{writes.push(k);put(k,v)};
+ guard.commit({life:a},{extra:{[key]:'new'}});
+ assert.deepEqual(writes,[key]);assert.equal(x.m.get(key),'new');assert.equal(x.m.get(KEYS.life),a);
+ assert.throws(()=>guard.commit({life:a},{extra:{illegal:'value'}}),/Ongeldige opslagmetadata/);guard.close();
+});
+test('changed domain and metadata remain journalled and rollback together on failure',async()=>{
+ const key='memento_android_action_state_v1',x=host({[KEYS.life]:a,[KEYS.finance]:f,[key]:'old'});const guard=create(x.h);assert.equal(await guard.ready,true);
+ const writes=[],put=x.h.localStorage.setItem;x.h.localStorage.setItem=(k,v)=>{writes.push(k);if(k===key)throw Error('quota');put(k,v)};
+ assert.throws(()=>guard.commit({life:b,finance:f},{extra:{[key]:'new'}}),/quota/);
+ assert(writes.includes(JOURNAL));assert.equal(x.m.get(KEYS.life),a);assert.equal(x.m.get(KEYS.finance),f);assert.equal(x.m.get(key),'old');assert.equal(x.m.has(JOURNAL),false);assert.equal(guard.snapshot('life'),a);guard.close();
+});
