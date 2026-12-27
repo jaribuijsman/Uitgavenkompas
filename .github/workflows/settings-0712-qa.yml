@@ -1,4 +1,4 @@
-name: Settings 0.7.12 final inline states verification
+name: Settings 0.7.12 final visual refinements
 on:
   push:
     branches: ['work/memento-0.7.12']

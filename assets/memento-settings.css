@@ -191,3 +191,11 @@ dialog.ms-backup-password button{min-height:48px;background:#2c4b38;border:1px s
 dialog.ms-backup-password button[type=submit]{background:#c4d7ae;color:#14271a;border:0}
 dialog.ms-backup-password [data-error]{color:#e8ada1}
 dialog.ms-backup-password [data-error]:empty{display:none}
+
+/* PIN keypad supplies the touch input; retain a focusable accessible input for physical keyboards. */
+dialog.ms-pin-dialog{position:fixed}
+dialog.ms-pin-dialog .ms-pin-input{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;opacity:0}
+dialog.ms-pin-dialog:has(.ms-pin-input:focus-visible) .ms-pin-dots{outline:2px solid #9dbd9a;outline-offset:6px;border-radius:12px}
+html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row{display:flex!important;justify-content:space-between!important;width:100%!important;max-width:none!important}
+html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row span{flex:1;min-width:0}
+html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row input{margin-left:auto!important}

@@ -12,7 +12,7 @@ function refresh(){const ready=typeof api()?.change==='function';edit.disabled=!
 edit.onclick=()=>{
  if(typeof api()?.change!=='function'){status.textContent='Pincodefunctie niet geladen. Sluit Memento volledig en open opnieuw.';return}
  const configured=!!api()?.configured(),d=document.createElement('dialog');d.className='ms-pin-dialog';d.setAttribute('aria-label','Pincode wijzigen');
- d.innerHTML='<h3 data-pin-title></h3><div class="ms-pin-dots" aria-hidden="true"></div><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" aria-label="Pincode" class="ms-pin-input"><p role="status"></p><div class="ms-pin-pad">'+['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button type="button" data-pin-digit="'+k+'" '+(k==='⌫'?'aria-label="Wis cijfer"':'')+'>'+k+'</button>':'<span></span>').join('')+'</div><button type="button" class="ms-inline-action" data-cancel>Annuleren</button>';
+ d.innerHTML='<h3 data-pin-title></h3><div class="ms-pin-dots" aria-hidden="true"></div><input type="password" inputmode="none" autocomplete="off" maxlength="6" pattern="[0-9]{6}" aria-label="Pincode" class="ms-pin-input"><p role="status"></p><div class="ms-pin-pad">'+['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button type="button" data-pin-digit="'+k+'" '+(k==='⌫'?'aria-label="Wis cijfer"':'')+'>'+k+'</button>':'<span></span>').join('')+'</div><button type="button" class="ms-inline-action" data-cancel>Annuleren</button>';
  let step=configured?0:1,previous='',next='',busy=false;
  const input=d.querySelector('input'),message=d.querySelector('[role=status]'),title=d.querySelector('[data-pin-title]'),dots=d.querySelector('.ms-pin-dots');
  function paint(){title.textContent=['Huidige pincode','Nieuwe pincode','Bevestig pincode'][step];input.setAttribute('aria-label',title.textContent);dots.innerHTML=Array.from({length:6},(_,i)=>'<i '+(input.value.length>i?'class="filled"':'')+'></i>').join('');}
@@ -27,7 +27,7 @@ edit.onclick=()=>{
   catch(err){previous=next='';step=configured?0:1;message.textContent=err.message||'Pincode wijzigen mislukt.';busy=false;d.querySelectorAll('button,input').forEach(x=>x.disabled=false);paint();}
  }
  input.addEventListener('input',()=>enter(input.value));d.querySelectorAll('[data-pin-digit]').forEach(b=>b.onclick=()=>enter(b.dataset.pinDigit==='⌫'?input.value.slice(0,-1):input.value+b.dataset.pinDigit));
- d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>{previous=next='';input.value='';d.remove()},{once:true});document.body.append(d);paint();d.showModal();
+ d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>{previous=next='';input.value='';d.remove()},{once:true});document.body.append(d);paint();d.showModal();input.focus({preventScroll:true});
 };
 lock.onclick=()=>api()?.lock();
 select.onchange=()=>{try{if(!api()?.set(select.value))throw Error('Stel eerst een pincode in.');status.textContent='Instelling opgeslagen.';refresh();select.closest('details').open=false}catch(e){status.textContent=e.message;refresh()}};

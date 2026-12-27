@@ -60,3 +60,5 @@ html body #mementoPeriodManager .mp-inline-footer{display:grid;gap:6px;padding-t
 html body #mementoPeriodManager .mp-inline-footer .btn.primary,html body #mementoPeriodManager .mp-inline-body .btn.primary{background:#c4d7ae!important;color:#14271a!important;border:0!important;border-radius:12px!important;font-size:14px!important;font-weight:650!important;min-height:48px!important}
 html body #mementoPeriodManager .mp-inline-footer .mp-inline-cancel{min-height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:#a6bdab!important}
 html body #mementoPeriodManager .mp-inline-panel .btn:after,html body #mementoPeriodManager .mp-inline-panel button:after{content:none!important}
+
+#mementoPeriodManager .mp-inline-panel{scroll-margin:88px 0 96px}#mementoPeriodManager .mp-compact-actions button[aria-expanded=true]:after{content:'⌄'}
