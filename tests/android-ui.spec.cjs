@@ -35,6 +35,31 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
     await expect(page.locator('#globalPeriodMode option[value=salary]')).toHaveText('Loon');
     await expect(page.locator('#globalMonth')).toHaveAttribute('title',/.+/);
    }
+   if(area==='finance'&&view==='budgets'){
+    const stats=page.locator('#budgetStats'),more=stats.locator(':scope>details[data-ml-fold="budget-numbers"]');
+    await expect(stats.locator(':scope>.stat-card .stat-top>span:first-child')).toHaveText('Resterend totaalbudget');
+    await expect(more).toHaveCount(1);
+    await expect(more.locator('.stat-card')).toHaveCount(3);
+    await expect(more.locator('.stat-top>span:first-child')).toHaveText(['Totaal uitgegeven','Categorie-budgetten','Totaalbudget']);
+    await expect(more.locator('.stat-card').first()).toBeHidden();
+    const before=await readFinance(page);
+    await more.locator('summary').click();
+    await expect(more.locator('.stat-card').first()).toBeVisible();
+    await more.locator('summary').click();
+    const admin=page.locator('#view-budgets details[data-ml-fold="budget-total"]'),controls=admin.locator('details[data-ml-fold="budget-controls"]');
+    await expect(admin).toHaveCount(1);
+    if(!(await admin.evaluate(e=>e.open)))await admin.locator(':scope>summary').click();
+    if(!(await controls.evaluate(e=>e.open)))await controls.locator(':scope>summary').click();
+    const scope=page.locator('#budgetScope'),initial=await scope.inputValue();
+    await scope.selectOption(initial==='joint'?'all':'joint');
+    await expect(stats.locator(':scope>.stat-card')).toHaveCount(1);
+    await expect(more).toHaveCount(1);
+    await expect(more.locator('.stat-card')).toHaveCount(3);
+    await scope.selectOption(initial);
+    expect(await readFinance(page)).toEqual(before);
+    if(await controls.evaluate(e=>e.open))await controls.locator(':scope>summary').click();
+    if(await admin.evaluate(e=>e.open))await admin.locator(':scope>summary').click();
+   }
    // Layout is the single interactive step owner; no legacy Glass step strip.
    if(area==='finance'&&['smartbuy','receipts'].includes(view)){
     const research=view==='smartbuy',key=research?'research':'receipts';
@@ -605,6 +630,21 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
  await page.screenshot({path:info.outputPath('balance-align-dashboard.png'),animations:'disabled'});
  await page.locator('#cancelAlign').click();expect((await readFinance(page)).settings?.balanceAnchors).toEqual(before.settings?.balanceAnchors);
  await go(page,'finance','accounts');
+ const accountSettings=page.locator('#mlAccountSettings details[data-ml-account="personal"]');
+ await expect(accountSettings).toHaveCount(1);
+ await accountSettings.locator(':scope>summary').click();
+ const actual=accountSettings.locator('#actual-personal'),confirmActual=accountSettings.locator('[data-mg-confirm-balance="actual-personal"]');
+ await expect(actual).toHaveAttribute('data-mg-explicit','1');
+ await expect(confirmActual).toHaveCount(1);
+ await expect(accountSettings.locator('#opening-personal')).toBeHidden();
+ const beforeActual=await readFinance(page);
+ await actual.fill('100.25');
+ await actual.press('Tab');
+ expect(await readFinance(page)).toEqual(beforeActual);
+ await confirmActual.click();
+ await expect.poll(async()=> (await readFinance(page)).settings?.actualBalances?.personal).toBe(100.25);
+ expect((await readFinance(page)).transactions||[]).toEqual(beforeActual.transactions||[]);
+ expect((await readFinance(page)).settings?.balanceAnchors).toEqual(beforeActual.settings?.balanceAnchors);
  const button=page.locator('#accountCards [data-account-reconcile=personal]');
  await expect(button).toHaveCount(1);await expect(button).toBeVisible();
  await button.click();await expect(page.locator('#modalTitle')).toHaveText('Saldo afstemmen');

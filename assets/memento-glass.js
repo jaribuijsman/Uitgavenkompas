@@ -20,10 +20,6 @@
     const key=controls.map(id=>$("#"+id)?.value||'').join('|');if(chips.dataset.mgValue!==key){chips.dataset.mgValue=key;chips.replaceChildren();for(const id of controls){const input=$("#"+id);if(!input||!input.value||input.value==='all')continue;const b=document.createElement('button');b.type='button';b.dataset.mgClearFinance=id;b.textContent=input.selectedOptions?.[0]?.textContent||input.value;b.setAttribute('aria-label',b.textContent+' wissen');chips.append(b);}}
    }
   }
-  for(const input of document.querySelectorAll('[data-account-actual]')){
-   if(input.dataset.mgExplicit)continue;input.dataset.mgExplicit='1';const b=document.createElement('button');b.type='button';b.className='btn primary';b.dataset.mgConfirmBalance=input.id;b.textContent='Saldo controleren';input.after(b);
-   const opening=input.closest('.account-card')?.querySelector('[data-account-opening]');if(opening){const n=opening.closest('.form-field');if(n&&!n.closest('.mg-fold'))fold([n],'Startpositie instellen');}
-  }
   for(const editor of document.querySelectorAll('.kc-direct-editor,.kc-diary-write')){if(editor.dataset.mgReady)continue;editor.dataset.mgReady='1';const nodes=[editor.querySelector('#kc-title')?.closest('label'),editor.querySelector('[data-kc-edit="tags"]')?.closest('label')].filter(Boolean);const d=fold(nodes,'Titel en tags · optioneel');if(d)editor.append(d);}
   const cooking=$('.kc-recipe');if(cooking&&!cooking.querySelector('[data-mg-cooking]')){const b=document.createElement('button');b.type='button';b.className='kc-btn';b.dataset.mgCooking='';b.textContent='Kookstand';cooking.append(b);}
   const fitness=$('#mementoFitness');

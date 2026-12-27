@@ -139,3 +139,21 @@ test('transaction cards render their existing interactive structure at the sourc
  assert.match(renderer,/<details class="mg-fold ml-fold ml-tx-details" data-ml-fold="transaction-row"><summary>Details<\/summary>/);
  assert.doesNotMatch(layout,/mlRow|ml-tx-open|transaction-row/,'No second transaction card renderer');
 });
+
+test('budget figures and explicit account confirmation are rendered at their source',()=>{
+ const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ const budget=finance.split('\n').find(line=>line.startsWith('function renderBudgets()'));
+ const account=finance.split('\n').find(line=>line.startsWith('function renderAccounts()'));
+ assert.ok(budget&&account);
+ assert.match(budget,/budgetStats'\)\.innerHTML=statCard\('Resterend totaalbudget'/);
+ assert.match(budget,/<details class="mg-fold ml-fold" data-ml-fold="budget-numbers"><summary>Meer budgetcijfers<\/summary>/);
+ assert.doesNotMatch(layout,/budget-numbers/);
+ assert.match(account,/data-account-actual="\$\{a\.id\}" data-mg-explicit="1"/);
+ assert.match(account,/data-mg-confirm-balance="actual-\$\{a\.id\}">Saldo controleren/);
+ assert.match(account,/<summary>Startpositie instellen<\/summary>/);
+ assert.doesNotMatch(glass,/input\.dataset\.mgExplicit='1'/);
+ assert.match(glass,/if\(b\.dataset\.mgConfirmBalance\)/);
+ assert.match(finance,/if\(ac\.dataset\.mgExplicit&&!ac\.dataset\.mgConfirm\)return/);
+});

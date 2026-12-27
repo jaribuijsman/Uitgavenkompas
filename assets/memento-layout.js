@@ -29,8 +29,6 @@
   }
   const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
   const budgets=$('#view-budgets');if(budgets){
-   const stats=$('#budgetStats'),cards=stats?all(':scope>.stat-card',stats):[];
-   if(cards.length===4){stats.prepend(cards[3]);fold(cards.slice(0,3),'Meer budgetcijfers','budget-numbers');}
    const controls=fold([$('.memento-budget-toolbar',budgets)],'Budget beheren','budget-controls');
    const editor=$('#totalBudgetForm')?.closest('.card');const admin=fold([editor],'Totaalbudget instellen','budget-total');
    if(controls&&admin&&!admin.contains(controls))admin.querySelector('.mg-fold-body').prepend(controls);
