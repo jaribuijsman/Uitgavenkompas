@@ -30,17 +30,15 @@ function showBulkResult(message){
 function mount(host,bridge){
  if(!host||!bridge)return;
  const section=document.createElement("section");section.id="mementoAssistant";section.className="life-panel ma-panel";
- section.innerHTML='<h2>Memento-assistent</h2><p>Organiseer je Leven-gegevens in één keer, zonder opnieuw invoeren. Alleen een expliciete export deelt gegevens; Memento verstuurt niets automatisch naar ChatGPT.</p>'+
- '<div class="ma-prefs" role="group" aria-label="Gegevens voor analyse"><label><input type="checkbox" data-ma-part="tasks" checked> Taken en routines</label><label><input type="checkbox" data-ma-part="notes" checked> Gewone notities en verzamelingen</label><label><input type="checkbox" data-ma-part="groceries"> Boodschappen en huishoudartikelen</label><label><input type="checkbox" data-ma-part="wishes"> Aankoopwensen (alleen advies)</label></div>'+
- '<p class="ma-hint">Uitgesloten: dagboeken, notities met bijlagen, losse bijlagen, financiën en prullenbak. De export bevat wel inhoud van geselecteerde gewone notities.</p>'+
- '<label class="ma-consent"><input type="checkbox" id="ma-consent"> Ik heb gecontroleerd dat de geselecteerde gegevens met ChatGPT gedeeld mogen worden.</label>'+
- '<div class="ma-actions"><button type="button" class="life-btn" data-ma="export">Download analysebestand</button><button type="button" class="life-btn" data-ma="prompt">Kopieer analyse-instructie</button></div>'+
- '<p class="ma-hint">Upload het gedownloade JSON-bestand in ChatGPT samen met de analyse-instructie. Download daarna het door ChatGPT gemaakte voorstel en kies dat hieronder. Dit is geen live koppeling.</p>'+
- '<label class="ma-import">Voorstelbestand kiezen (.json)<input type="file" id="ma-file" accept=".json,application/json"></label><div id="ma-review" class="ma-review" aria-live="polite"></div>'+
- '<button type="button" class="life-btn" id="ma-undo" hidden>Laatste bulkbewerking herstellen</button><p id="ma-status" class="ma-status" role="status"></p>';
+ section.className='ma-panel';
+ section.innerHTML='<div data-ma-view="home"><div class="ma-hero"><svg viewBox="0 0 320 116" aria-hidden="true"><defs><radialGradient id="ma-glow"><stop stop-color="#829b65" stop-opacity=".4"/><stop offset="1" stop-color="#10241c" stop-opacity="0"/></radialGradient></defs><ellipse cx="160" cy="58" rx="120" ry="58" fill="url(#ma-glow)"/><ellipse cx="160" cy="58" rx="76" ry="39" fill="none" stroke="#79987b" opacity=".3" transform="rotate(-23 160 58)"/><ellipse cx="160" cy="58" rx="76" ry="39" fill="none" stroke="#79987b" opacity=".3" transform="rotate(23 160 58)"/><path d="M160 12Q164 48 202 58Q165 66 160 103Q155 66 118 58Q155 48 160 12Z" fill="#dcc48b"/><circle cx="87" cy="83" r="3" fill="#a5be9e"/><circle cx="230" cy="33" r="3" fill="#a5be9e"/></svg><h3>Inzicht in jezelf</h3></div><div class="ma-actions-group"><button type="button" class="ma-route ma-primary" data-ma-purpose="Weekreflectie"><span>✦</span><span><b>Weekreflectie</b><small>Verbanden en ontwikkelingen</small></span><i>›</i></button><button type="button" class="ma-route" data-ma-purpose="Vrije analyse"><span>◈</span><span>Vrije analyse</span><i>›</i></button></div><h4>ORGANISEREN</h4><div class="ma-actions-group"><button type="button" class="ma-route" data-ma-purpose="Organiseren"><span>☑</span><span>Gegevens organiseren</span><i>›</i></button><button type="button" class="ma-route" data-ma-open="import"><span>⇩</span><span>Voorstel importeren</span><i>›</i></button><button type="button" class="ma-route" id="ma-undo" hidden>Laatste wijzigingen herstellen</button></div><p class="ma-privacy">♧ Alleen delen met jouw toestemming</p></div>'+
+ '<div data-ma-view="compose" hidden><div class="ma-subhead"><button type="button" data-ma-open="home" aria-label="Terug">‹</button><h3 id="ma-purpose"></h3></div><div id="ma-period"><div class="ms-segments"><button type="button" data-ma-range="7" aria-pressed="true">7 dagen</button><button type="button" data-ma-range="30">30 dagen</button><button type="button" data-ma-range="custom">Aangepast</button></div><div id="ma-dates" hidden><label>Vanaf<input type="date" id="ma-from"></label><label>Tot<input type="date" id="ma-to"></label></div></div><div class="ma-label"><small>ONDERDELEN</small><span id="ma-count"></span></div><div class="ma-prefs" role="group" aria-label="Gegevens voor analyse"></div><label class="ma-question">Eigen analysevraag (optioneel)<textarea id="ma-question" maxlength="2000" rows="2"></textarea></label><button type="button" class="life-btn ma-main" data-ma="preview">Voorbeeld bekijken ›</button></div>'+
+ '<div data-ma-view="preview" hidden><div class="ma-subhead"><button type="button" data-ma-open="compose" aria-label="Terug">‹</button><h3>Jouw analyse</h3></div><div id="ma-preview"></div><label class="ma-consent"><input type="checkbox" id="ma-consent"> Ik wil deze gegevens delen met ChatGPT.</label><button type="button" class="life-btn ma-main" data-ma="share" hidden>Delen met ChatGPT</button><button type="button" class="life-btn ma-main" data-ma="export">Analysebestand downloaden</button><button type="button" class="life-btn" data-ma-open="compose">Selectie aanpassen</button></div>'+
+ '<div data-ma-view="import" hidden><div class="ma-subhead"><button type="button" data-ma-open="home" aria-label="Terug">‹</button><h3>Voorstel importeren</h3></div><label class="ma-file">Voorstelbestand kiezen (.json)<input type="file" id="ma-file" accept=".json,application/json"></label><div id="ma-review" class="ma-review" aria-live="polite"></div></div>'+
+ '<p id="ma-status" class="ma-status" role="status"></p>';
  host.prepend(section);
  const $=s=>section.querySelector(s),notice=$("#ma-status"),review=$("#ma-review");
- const undoInfo=()=>{const u=bridge.undoInfo();$("#ma-undo").hidden=!u;$("#ma-undo").textContent=u?"Laatste bulkbewerking herstellen ("+u.changes.length+" items)":"Laatste bulkbewerking herstellen";};
+ const undoInfo=()=>{const u=bridge.undoInfo();$("#ma-undo").hidden=!u;$("#ma-undo").textContent=u?"Laatste wijzigingen herstellen ("+u.changes.length+")":"Laatste wijzigingen herstellen";};
  function renderReview(){
   review.replaceChildren();
   if(!proposal)return;
@@ -72,20 +70,32 @@ function mount(host,bridge){
   });
   review.append(applyButton);
  }
- $("[data-ma='export']").addEventListener("click",()=>{
-  try{
-   if(!$("#ma-consent").checked)throw Error("Bevestig eerst dat je de geselecteerde inhoud wilt delen.");
-   const parts={};for(const box of section.querySelectorAll("[data-ma-part]"))parts[box.dataset.maPart]=box.checked;
-   if(!Object.values(parts).some(Boolean))throw Error("Selecteer minstens één onderdeel.");
-   const data=Core.snapshot(bridge.read(),parts);
-   download("memento-leven-analyse-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,2));
-   feedback(notice,"Analysebestand gedownload. Controleer de inhoud voordat je deze in ChatGPT uploadt.");
-  }catch(e){feedback(notice,e.message,true);}
- });
- $("[data-ma='prompt']").addEventListener("click",async()=>{
-  try{await navigator.clipboard.writeText(PROMPT);feedback(notice,"Analyse-instructie gekopieerd. Plak die bij het bestand in ChatGPT.");}
-  catch{feedback(notice,"Kopiëren is niet toegestaan. Gebruik een beveiligde browseromgeving.",true);}
- });
+ const domainLabels={sleep:'Slaap',mental:'Mentaal welzijn',physical:'Lichamelijke gezondheid',meditation:'Meditatie',care:'Verzorging',food:'Voeding',sport:'Sport',journal:'Dagboek',tasks:'Taken en routines',notes:'Notities',groceries:'Boodschappen',wishes:'Aankoopwensen'};
+ const domainIcons={sleep:'☾',mental:'◈',physical:'♡',meditation:'♧',care:'✧',food:'♨',sport:'▥',journal:'▤',tasks:'☑',notes:'▧',groceries:'▦',wishes:'◇'};
+ let purpose='Weekreflectie',range='7',selected=new Set(),prepared=null;
+ const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),get=k=>p.find(x=>x.type===k).value;return get('year')+'-'+get('month')+'-'+get('day')};
+ function show(view){for(const node of section.querySelectorAll('[data-ma-view]'))node.hidden=node.dataset.maView!==view;feedback(notice,'');if(view!=='preview'){$('#ma-consent').checked=false;prepared=null;}section.scrollIntoView({block:'nearest'});}
+ function setRange(value){range=value;$('#ma-dates').hidden=value!=='custom';if(value!=='custom'){$('#ma-from').value=day(1-Number(value));$('#ma-to').value=day();}section.querySelectorAll('[data-ma-range]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.maRange===value)));}
+ function renderSelection(){const keys=purpose==='Organiseren'?['tasks','notes','groceries','wishes']:Core.DOMAINS;$('.ma-prefs').innerHTML=keys.map(k=>'<label class="ma-option"><input type="checkbox" data-ma-part="'+k+'" '+(selected.has(k)?'checked':'')+'><span class="ma-option-icon">'+domainIcons[k]+'</span><span>'+domainLabels[k]+'</span></label>').join('');$('.ma-prefs').querySelectorAll('input').forEach(x=>x.onchange=()=>{x.checked?selected.add(x.dataset.maPart):selected.delete(x.dataset.maPart);count()});count();}
+ function count(){$('#ma-count').textContent=selected.size+' geselecteerd';$('[data-ma="preview"]').disabled=!selected.size;}
+ section.querySelectorAll('[data-ma-purpose]').forEach(x=>x.onclick=()=>{purpose=x.dataset.maPurpose;selected=new Set(purpose==='Weekreflectie'?['sleep','mental','physical','meditation','sport']:purpose==='Organiseren'?['tasks','notes']:[]);$('#ma-purpose').textContent=purpose;$('#ma-question').value='';$('#ma-period').hidden=purpose==='Organiseren';$('#ma-from').max=$('#ma-to').max=day();setRange('7');renderSelection();show('compose');});
+ section.querySelectorAll('[data-ma-open]').forEach(x=>x.onclick=()=>show(x.dataset.maOpen));
+ section.querySelectorAll('[data-ma-range]').forEach(x=>x.onclick=()=>setRange(x.dataset.maRange));
+ $('[data-ma="preview"]').onclick=()=>{try{
+  if(!selected.size)throw Error('Selecteer minstens één onderdeel.');
+  const question=$('#ma-question').value.trim();
+  prepared=purpose==='Organiseren'?{...Core.snapshot(bridge.read(),Object.fromEntries(['tasks','notes','groceries','wishes'].map(k=>[k,selected.has(k)]))),question,instruction:PROMPT}:Core.analysisSnapshot(bridge.read(),{domains:[...selected],from:$('#ma-from').value,to:$('#ma-to').value,question,purpose});
+  if(JSON.stringify(prepared).length>1800000)throw Error('De gekozen export is te groot. Selecteer minder onderdelen.');
+  const data=prepared.data||Object.fromEntries(Object.entries(prepared).filter(([k])=>selected.has(k)||k==='collections'));
+  const box=$('#ma-preview');box.replaceChildren();const info=document.createElement('p');info.className='ma-hint';info.textContent=prepared.period?prepared.period.from+' – '+prepared.period.to:'Geselecteerde gegevens';box.append(info);
+  for(const [k,value] of Object.entries(data)){const detail=document.createElement('details');detail.className='ma-preview-row';const summary=document.createElement('summary');summary.textContent=(domainLabels[k]||({dayContext:'Dagcontext',collections:'Verzamelingen'})[k]||k)+' · '+(Array.isArray(value)?value.length+' registraties':'Details');const pre=document.createElement('pre');pre.textContent=JSON.stringify(value,null,2);detail.append(summary,pre);box.append(detail);}
+  if(question){const p=document.createElement('p');p.textContent=question;box.append(p);}
+  const raw=JSON.stringify(prepared,null,2),file=new File([raw],'memento-analyse.json',{type:'application/json'});let shareable=false;try{shareable=typeof navigator.share==='function'&&navigator.canShare?.({files:[file]})===true}catch{}
+  $('[data-ma="share"]').hidden=!shareable;$('#ma-consent').checked=false;show('preview');
+ }catch(e){feedback(notice,e.message,true)}};
+ function ready(){if(!prepared||!$('#ma-consent').checked)throw Error('Bevestig eerst dat je de geselecteerde inhoud wilt delen.');return JSON.stringify(prepared,null,2);}
+ $('[data-ma="export"]').onclick=()=>{try{download('memento-analyse-'+day()+'.json',ready());feedback(notice,'Analysebestand gedownload. Deel het bestand zelf met ChatGPT.');}catch(e){feedback(notice,e.message,true)}};
+ $('[data-ma="share"]').onclick=async()=>{try{const file=new File([ready()],'memento-analyse-'+day()+'.json',{type:'application/json'});await navigator.share({files:[file],title:'Memento-analyse'});feedback(notice,'Deelactie afgerond.')}catch(e){if(e.name!=='AbortError')feedback(notice,'Delen niet beschikbaar. Download het analysebestand.',true)}};
  $("#ma-file").addEventListener("change",async e=>{
   try{
    const file=e.target.files?.[0];if(!file)return;

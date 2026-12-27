@@ -19,3 +19,6 @@ Weergave live preview, compacte instellingenrouting, voorkeuren (inkomensraming 
 
 ### Tweede implementatietranche (core)
 Assistent: afzonderlijke gedateerde, expliciet geselecteerde analyseprojectie met privacytest; centraal prullenbak read/restore voor alle bestaande soft-delete types met validatie en bestaande gezamenlijke purge. Syntax en pure privacyprojectie geslaagd; assistentinterface en browser/Android nog open. Niet publiceren.
+
+### Assistentinterface
+Home met Weekreflectie/Vrije analyse/Organiseren, tijdselectie, domeinkeuze, exacte exportpreview, expliciete toestemming, download inclusief instructie en optionele bestanddeling uitsluitend via beschikbare Web Share API. Bestaande voorstelreview/undo intact. Syntaxis geslaagd; echte browserflow nog niet bewezen.
