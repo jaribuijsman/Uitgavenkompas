@@ -35,6 +35,27 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
     await expect(page.locator('#globalPeriodMode option[value=salary]')).toHaveText('Loon');
     await expect(page.locator('#globalMonth')).toHaveAttribute('title',/.+/);
    }
+   // Layout is the single interactive step owner; no legacy Glass step strip.
+   if(area==='finance'&&['smartbuy','receipts'].includes(view)){
+    const research=view==='smartbuy',key=research?'research':'receipts';
+    const ids=research?['question','requirements','compare','choice']:['input','check','link'];
+    const host=page.locator('#view-'+view),tabs=host.locator('#ml-'+key);
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.locator('[data-ml-tab]')).toHaveCount(ids.length);
+    await expect(host.locator('.mg-research-steps,.mg-receipt-steps')).toHaveCount(0);
+    const form=research?'#smartBuyForm':'#receiptForm';
+    await expect(host.locator(form)).toHaveCount(1);
+    const initial=await tabs.locator('[aria-pressed=true]').getAttribute('data-ml-tab');
+    const before=await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'));
+    for(const id of ids){
+     await tabs.locator('[data-ml-tab="'+id+'"]').click();
+     await expect(host.locator('#ml-'+key+'-'+id)).toBeVisible();
+     for(const other of ids.filter(x=>x!==id))await expect(host.locator('#ml-'+key+'-'+other)).toBeHidden();
+    }
+    await tabs.locator('[data-ml-tab="'+initial+'"]').click();
+    await expect(host.locator(form)).toHaveCount(1);
+    expect(await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'))).toBe(before);
+   }
    await page.screenshot({path:info.outputPath(area+'-'+view+'.png'),animations:'disabled'});
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
    expect.soft(overflow,area+':'+view+' horizontal overflow').toBe(false);

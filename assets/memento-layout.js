@@ -61,7 +61,6 @@
    once(smart,'mlSmart',()=>{
     fold([$('.smartbuy-intro',smart),$('.smartbuy-guide',smart)],'Over Slim Kopen','smart-help');
     const form=$('#smartBuyForm'),exclude=$('#smartBuyExclude')?.closest('.form-field');if(form&&exclude){const d=fold([exclude],'Uitsluitingen','smart-exclude');form.querySelector('.smartbuy-fields')?.append(d);}
-    const steps=$('.mg-research-steps',smart);if(steps)steps.remove();
    });
    const workspace=$('#researchWorkspace');if(workspace&&!$('#ml-research',smart)){
     const question=$('#smartBuyForm')?.closest('.smartbuy-layout'),output=$('#smartBuyOutputCard');
@@ -81,7 +80,6 @@
    const guide=$('.moneycoach-guide',coach);if(guide){const rest=all(':scope>*',guide).filter(e=>!e.matches('.card-title,#moneyCoachStats,#moneyCoachDataNote'));fold(rest,'Werkwijze','coach-guide');}
   });const selected=$('[data-coach-mode].active',coach);if(selected&&$('#mlCoachMode')?.value!==selected.dataset.coachMode)$('#mlCoachMode').value=selected.dataset.coachMode;summary($('[data-ml-fold=coach-context]',coach),[$('#moneyCoachPeriod'),$('#moneyCoachAccount'),$('#moneyCoachPerson')],'Context');}
   const receipt=$('#view-receipts');if(receipt){once(receipt,'mlReceipts',()=>{
-   const steps=$('.mg-receipt-steps',receipt);if(steps)steps.remove();
    const form=$('#receiptForm'),intro=form?.closest('.card'),bundle=$('#receiptMonthStats')?.closest('.card');
    const head=$('#receiptList')?.previousElementSibling,list=$('#receiptList');
    if(intro&&form){intro.parentElement.classList.add('ml-receipt-layout');const input=document.createElement('section');input.className='card ml-receipt-entry';input.setAttribute('aria-label','Bon invoeren');intro.before(input);for(const n of [...intro.children])if(n!==form)input.append(n);

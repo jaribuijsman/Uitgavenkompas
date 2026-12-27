@@ -121,3 +121,11 @@ test('formerly shadowed Android layout declarations have one owner',()=>{
  ];
  assertSingleNativeOwner(css,checks,assert);
 });
+
+test('interactive finance layouts load before Glass without a parallel legacy step renderer',()=>{
+ const files=['memento-disclosure.js','memento-layout.js','memento-glass.js'];
+ const positions=files.map(file=>html.indexOf('./assets/'+file+'?native='));
+ assert.ok(positions.every(i=>i>=0),'Presentation scripts must be present in Android bundle');
+ assert.ok(positions[0]<positions[1]&&positions[1]<positions[2],'Disclosure, Layout, Glass load in dependency order');
+ for(const file of files.slice(1))assert.doesNotMatch(fs.readFileSync(path.join(root,'assets',file),'utf8'),/mg-(?:research|receipt)-steps/,'Legacy step strip must not have a second renderer or cleanup pass');
+});

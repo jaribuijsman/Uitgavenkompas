@@ -37,7 +37,6 @@
   const budget=$('#totalBudgetForm');if(budget&&!budget.closest('.mg-fold'))fold([budget],'Totaalbudget instellen');
   const scenario=$('#scenarioAmount')?.closest('.card');if(scenario&&!scenario.closest('.mg-fold')){const heading=scenario.previousElementSibling;const nodes=heading?.classList.contains('section-row')?[heading,scenario]:[scenario];fold(nodes,'Scenario berekenen · verandert je gegevens niet');}
   const receipt=$('#receiptImportJson');if(receipt&&!receipt.closest('.mg-fold')){const nodes=[receipt.closest('.form-field')||receipt.parentElement,$('#receiptApplyJson')].filter(Boolean);fold(nodes,'JSON van ChatGPT invoeren');}
-  for(const host of document.querySelectorAll('#view-smartbuy,#view-receipts')){if(window.MementoLayout||host.querySelector('.mg-research-steps,.mg-receipt-steps'))continue;const steps=document.createElement('div');steps.className=host.id==='view-smartbuy'?'mg-research-steps':'mg-receipt-steps';for(const label of host.id==='view-smartbuy'?['Vraag','Eisen','Vergelijk','Keuze']:['Invoer','Controleren','Koppelen']){const s=document.createElement('span');s.textContent=label;steps.append(s);}host.querySelector('.page-head')?.after(steps);}
   for(const card of document.querySelectorAll('#lifeContent>.life-panel,#lifeContent .ft-panel,#mementoFinanceV9 .m9-card,.kc-inbox')){
    if(card.dataset.mgLight)continue;card.dataset.mgLight='1';card.classList.add('mg-light','mg-lightfall');
   }
