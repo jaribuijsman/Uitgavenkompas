@@ -201,24 +201,50 @@ test('wish cards and editor have one presentation owner',()=>{
  assert.doesNotMatch(layout,/'mlWish'|wish-properties/);
 });
 
-test('Android design publication gate requires complete exact visual evidence',()=>{
+test('Android design publication gate is proportional and fails closed on material or stale evidence',()=>{
  const gate=require('../scripts/android-design-acceptance.cjs');
- const record=gate.template(),candidate={sha:'a'.repeat(40),sourceDigest:'b'.repeat(64),runId:1};
- record.candidate=candidate;
- let count=0;
- for(const group of Object.values(record.scopes))for(const state of Object.keys(group)){
-  group[state]={status:'GESLAAGD',reviewer:'Fictieve testreviewer',approval:'Fictief testbesluit',reviewedAt:'2026-01-01T00:00:00Z',viewport:{width:393,height:state==='short-editor'?430:852},references:[{path:'docs/design-review/fictief.html',sha256:'c'.repeat(64)}],evidence:{artifactId:2,path:'state-'+(++count)+'.png',sha256:'d'.repeat(64)}};
- }
- const proof={currentDigest:candidate.sourceDigest,reviewedDigest:candidate.sourceDigest,repository:'test/repo',run:{id:1,head_sha:candidate.sha,conclusion:'success',head_repository:{full_name:'test/repo'},path:'.github/workflows/settings-bundle-qa.yml'},integratedQA:true,referenceHashes:()=>({current:'c'.repeat(64),reviewed:'c'.repeat(64)}),screenshotHash:()=>'d'.repeat(64)};
- assert.equal(gate.verify(record,proof),count);
- assert.throws(()=>gate.verify(gate.template(),proof),/NIET GEVERIFIEERD/);
- for(const changed of [{currentDigest:'e'.repeat(64)},{reviewedDigest:'e'.repeat(64)},{integratedQA:false},{run:{...proof.run,conclusion:'failure'}},{run:{...proof.run,head_sha:'f'.repeat(40)}},{referenceHashes:()=>({current:'e'.repeat(64),reviewed:'c'.repeat(64)})},{screenshotHash:()=>null}]){
+ const base='a'.repeat(40),sha='b'.repeat(40),digest='c'.repeat(64),reference='d'.repeat(64),image='e'.repeat(64);
+ const label='life:notes/portal',record=gate.template();
+ const mkCandidate=(s,id)=>({sha:s,sourceDigest:digest,runId:id});
+ const current=mkCandidate(sha,2),prior=mkCandidate(base,1);
+ const row={status:'GESLAAGD',candidate:current,reviewer:'Fictieve testreviewer',approval:'Fictief testbesluit',reviewedAt:'2026-01-01T00:00:00Z',viewport:{width:393,height:852},references:[{path:'docs/design-review/fictief.html',sha256:reference}],evidence:{artifactId:2,path:'portal.png',sha256:image}};
+ const proof={baselineSha:base,repository:'test/repo',runtime:(l,s)=>l===label&&s===base?'old':'same',conditions:()=> 'fixture-v1',sourceDigest:()=>digest,runFor:id=>({id,head_sha:id===1?base:sha,conclusion:'success',head_repository:{full_name:'test/repo'},path:'.github/workflows/settings-bundle-qa.yml'}),qaFor:()=>true,referenceHashes:()=>({current:reference,reviewed:reference}),screenshotHash:()=>image};
+ assert.deepEqual(gate.requiredLabels(proof),[label]);
+ assert.throws(()=>gate.verify(record,proof),/NIET GEVERIFIEERD: 1 /);
+ record.scopes['life:notes'].portal=row;
+ assert.deepEqual(gate.verify(record,proof),{accepted:1,equivalent:0,unaffected:gate.labels.length-1});
+ assert.deepEqual(gate.verify(gate.template(),{...proof,runtime:()=> 'same'}),{accepted:0,equivalent:0,unaffected:gate.labels.length});
+ for(const changed of [{runtime:(l,s)=>l===label?(s==='HEAD'?'changed':s===base?'old':'same'):'same'},{conditions:(l,s)=>s==='HEAD'?'changed':'fixture-v1'},{sourceDigest:()=> 'f'.repeat(64)},{qaFor:()=>false},{runFor:id=>({...proof.runFor(id),conclusion:'failure'})},{runFor:id=>({...proof.runFor(id),head_sha:base})},{referenceHashes:()=>({current:'f'.repeat(64),reviewed:reference})},{screenshotHash:()=>null}]){
   assert.throws(()=>gate.verify(record,{...proof,...changed}));
  }
- for(const change of [r=>delete r.scopes['life:today'].menu,r=>r.scopes['life:today'].menu.status='AFGEKEURD',r=>r.scopes['life:today'].menu.viewport.width=411,r=>r.scopes['life:today'].menu.evidence.path='../outside.png',r=>r.scopes['life:today'].menu.evidence=r.scopes['life:today'].overview.evidence,r=>r.scopes['life:today'].menu.references=[]]){
+ for(const change of [r=>delete r.scopes['life:today'].menu,r=>r.scopes['life:today'].menu={status:'AFGEKEURD'},r=>r.scopes['life:notes'].portal.status='AFGEKEURD',r=>r.scopes['life:notes'].portal.viewport.width=411,r=>r.scopes['life:notes'].portal.evidence.path='../outside.png',r=>r.scopes['life:notes'].portal.references=[]]){
   const altered=structuredClone(record);change(altered);assert.throws(()=>gate.verify(altered,proof));
  }
+ const duplicate=structuredClone(record);duplicate.scopes['life:notes'].sort=structuredClone(row);
+ assert.throws(()=>gate.verify(duplicate,{...proof,runtime:(l,s)=>l.startsWith('life:notes/')&&['portal','sort'].includes(l.split('/')[1])&&s===base?'old':'same'}),/Screenshot reused/);
+ const equivalent=structuredClone(record);equivalent.scopes['life:notes'].portal={...row,status:'ONGEWIJZIGD',reason:'Fictieve technische sanering',fixture:'same synthetic fixture',interactionVerified:true,before:{candidate:prior,evidence:{artifactId:1,path:'before.png',sha256:image}}};
+ assert.deepEqual(gate.verify(equivalent,proof),{accepted:0,equivalent:1,unaffected:gate.labels.length-1});
+ for(const change of [r=>r.before.evidence.sha256='f'.repeat(64),r=>r.before.candidate.sha=sha,r=>r.interactionVerified=false,r=>delete r.fixture]){
+  const altered=structuredClone(equivalent);change(altered.scopes['life:notes'].portal);assert.throws(()=>gate.verify(altered,proof));
+ }
+ const knownBase='6996759e500db92294894e2f258f3f9a6575207b';
+ const forced={...proof,baselineSha:knownBase,runtime:()=> 'same'};
+ assert(gate.requiredLabels(forced).includes('finance:settings/salary'));
+ const material=structuredClone(equivalent);material.scopes['life:notes'].portal.before.candidate.sha=knownBase;
+ assert.throws(()=>gate.verify(material,forced),/Material change requires approved reference/);
+ const file=(path,identity)=>({path,identity});
+ const trees=[file('assets/memento-knowledge-portal.js','portal-1'),file('assets/memento-unified-nav.js','global-1'),file('scripts/android-design-acceptance.cjs','gate-1'),file('index.html','index-1'),file('sw.js','worker-1'),file('tests/helpers/knowledge-portal-browser-checks.cjs','fixture-1')];
+ const changed=trees.map(x=>({...x,identity:x.path.includes('knowledge')?'changed':x.identity}));
+ const html='<script src="./assets/memento-knowledge-portal.js?v=1"></script>',html2=html.replace('v=1','v=2');
+ const digestFor=(t,l,h,c=false)=>JSON.stringify(gate.scopeEntries(t,l,c,()=>h));
+ assert.equal(digestFor(trees,'life:today/overview',html),digestFor(changed,'life:today/overview',html2));
+ assert.notEqual(digestFor(trees,label,html),digestFor(changed,label,html2));
+ assert.equal(digestFor(trees,'life:today/overview',html,true),digestFor(changed,'life:today/overview',html2,true));
+ assert.notEqual(digestFor(trees,label,html,true),digestFor(changed,label,html2,true));
+ assert.notEqual(digestFor(trees,'life:today/overview',html),digestFor(trees.map(x=>x.path.includes('unified-nav')?{...x,identity:'changed'}:x),'life:today/overview',html));
+ assert.notEqual(digestFor(trees,'life:today/overview',html),digestFor(trees,'life:today/overview',html+'<main>new layout</main>'));
  const actual=JSON.parse(fs.readFileSync(path.join(root,'..','docs/design-review/android-acceptance.json'),'utf8'));
+ assert.equal(actual.version,2);
  assert.deepEqual(Object.keys(actual.scopes).sort(),Object.keys(gate.scopes).sort());
  for(const [scope,states] of Object.entries(gate.scopes))assert.deepEqual(Object.keys(actual.scopes[scope]).sort(),[...states].sort());
  const workflow=fs.readFileSync(path.join(root,'..','.github/workflows/android-build.yml'),'utf8');

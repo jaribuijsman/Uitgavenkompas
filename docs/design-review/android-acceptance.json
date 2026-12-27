@@ -1,6 +1,5 @@
 {
-  "version": 1,
-  "candidate": null,
+  "version": 2,
   "scopes": {
     "start:welcome": {
       "overview": null,
