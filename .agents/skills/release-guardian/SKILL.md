@@ -1,17 +1,17 @@
 ---
 name: release-guardian
-description: Validate Memento pull requests and releases against accepted requirements, CI evidence, exact commit and deployed assets; use before declaring delivery complete.
+description: Validate one Memento release against actual scope, CI evidence and deployed assets.
 ---
 
-# Workflow
+# Android
 
-1. Read `AGENTS.md`, relevant acceptance contract and task scope. Pin exact baseline and PR head SHAs; never treat a design preview as production evidence.
-2. Create requirement → implementation → test → screenshot/evidence mapping, including editors, menus, accessibility and offline changes.
-3. Confirm selected CI jobs genuinely completed for the exact head SHA. Inspect artifacts where visual changes matter. A green status alone does not prove design parity.
-4. Before merge verify authorization, current base, review diff and ensure no unrelated change. Do not merge failed checks.
-5. For reduced postmerge checks, first require independent tests/ci-postmerge.cjs proof of the correct merged PR, ordinary/squash matching Git-tree, exact successful final app-review PR-head and correct ancestry. Missing proof, direct pushes and manual full runs use the normal applicable matrix. After release independently verify served HTML and versioned asset URLs/cache; distinguish deployment success from client activation. If live UI cannot be observed, say so.
-6. Report verified SHA, scope, CI, visual evidence, deployment evidence, outstanding gaps and rollback procedure. Never claim unobserved production success.
+1. Read AGENTS.md and the active workpackage; confirm release authorization, version, current releasebase and relevant diff.
+2. Check only actually changed UI states against approved designs using available real screenshots; report missing proof as NIET GEVERIFIEERD. Do not invent acceptance. Known unaccepted material defects block release.
+3. Start one regular release on feature/android-apk. Reuse an existing full candidate only if the workflow proves equivalent source and QA, successful required jobs and a valid signed artifact. Otherwise run the required build and checks once.
+4. Verify published version, signed APK, update channel and exact CI run. Distinguish publication from installation and untested device behavior.
 
-## Boundaries
+# Web / PR
 
-Follow repository `AGENTS.md` and higher-priority instructions. Never assume tool access or report tests, GitHub writes, deployments, calendar changes, or app integrations as complete without evidence.
+Follow the existing planner and AGENTS.md. Confirm exact PR head, successful applicable checks and relevant visual acceptance; merge only with authorization. Use tests/ci-postmerge.cjs only for proven identical-tree postmerge reuse. Verify live assets separately.
+
+Report only verified results and material outstanding risks; no duplicate log, release form or approval round.
