@@ -510,8 +510,8 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 :is(#lifeDialog,#lifeApp) .dl-date-week button{font-size:24px;padding:0}
 :is(#lifeDialog,#lifeApp) .dl-date-week strong{font:13px system-ui;color:#d0d9c3}
 :is(#lifeDialog,#lifeApp) .dl-date-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-:is(#lifeDialog,#lifeApp) .dl-date-days button{min-width:0;min-height:58px;padding:5px 0;background:#10291f5e;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:18px Georgia,serif;color:#e8eada}
-:is(#lifeDialog,#lifeApp) .dl-date-days button[data-dl-free=true][aria-pressed=false]{background:#315b43;color:#e8eada}
+:is(#lifeDialog,#lifeApp) .dl-date-days button{min-width:0;min-height:58px;padding:5px 0;background:#16382a;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:18px Georgia,serif;color:#e8eada}
+:is(#lifeDialog,#lifeApp) .dl-date-days button[data-dl-free=true][aria-pressed=false]{background:#a9c49b;color:#142b20}
 :is(#lifeDialog,#lifeApp) .dl-date-days small{font:11px system-ui;color:inherit}
 :is(#lifeDialog,#lifeApp) .dl-date-days b{font-weight:400}
 :is(#lifeDialog,#lifeApp) .dl-date-days button[data-today=true]{border-color:#b6c8a36a}
