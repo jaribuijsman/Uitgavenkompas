@@ -1,0 +1,8 @@
+# Memento 0.7.17 — saldo afstemmen
+
+- Basis: Android-releasebranch 0.7.16, `dfbbba95a1d3b1543d928e9428e36abf27d5b70c`. Nieuwe werkbranch `work/memento-0.7.17`; geen merge/publicatie geautoriseerd. Definitieve versieparameters voor Android bij het gezamenlijke eindmoment.
+- Besluit: verwijder saldocorrectieknoppen uit het dashboard, behoud rekeningstanden en bestaande loonperiodesnelkoppeling. Instellingen (Financiën) → Onderdelen → Saldo afstemmen → rekening. Bestaande modal, historie, bewerk-/verwijderacties en bevestigingen blijven behouden.
+- Expliciete plus/minselectie (44px) naast bedrag; negatief, positief, nul en reeds negatieve waarden bij heropenen. Rechtstreeks negatief ingevoerd bedrag wordt genormaliseerd met minselectie. Centvalidatie en bestaande bewaakte opslagroute blijven intact; geen datamigratie, fictieve transacties of wijziging saldologica.
+- Gecontroleerd op opgeslagen bron: JS-syntax, exacte routes en assetversies in index/service worker. Geïsoleerde JavaScript-test met gemockte DOM en werkelijke modalhandler + period-core: negatief/positief/nul opslaan, negatieve preview met latere uitgave, heropenen, rechtstreeks negatief invoeren, ongeldige fracties van cent afwijzen, annuleren en transacties behouden: geslaagd. Dit is geen browser- of echte lokale opslagtest.
+- Bestaande `tests/helpers/finance-periods-browser-checks.cjs` uitgebreid met dashboardafwezigheid, instellingenroute, negatieve opslag, historie, annuleren, transacties/afsluitingen behouden en herladen. Browserjourney en fysieke A54-visuele controle nog NIET GEVERIFIEERD. Volledige toepasselijke releasecontrole bij expliciete publicatieopdracht.
+- Implementatie-head vóór dit document: `4b7bdf622bff6d91259fec1f68812843b1e809a1`.
