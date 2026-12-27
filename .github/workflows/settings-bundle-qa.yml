@@ -1,0 +1,51 @@
+name: Settings Android bundle QA
+on:
+  push:
+    branches: ['work/memento-0.7.13']
+    paths:
+      - '.github/workflows/settings-bundle-qa.yml'
+      - 'assets/memento-settings.css'
+      - 'assets/memento-android-experience.css'
+      - 'assets/memento-finance-periods.css'
+      - 'assets/memento-settings.js'
+      - 'assets/memento-finance-periods.js'
+      - 'scripts/prepare-android-web.cjs'
+      - 'tests/memento-assistant-browser.cjs'
+      - 'tests/helpers/finance-periods-browser-checks.cjs'
+permissions:
+  contents: read
+concurrency:
+  group: settings-bundle-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused-settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and existing finance/assistant core contracts
+        run: |
+          node --check tests/memento-assistant-browser.cjs
+          node --check tests/helpers/finance-periods-browser-checks.cjs
+          node tests/finance-period-core.cjs
+          node tests/memento-assistant-core.cjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Actual generated Android bundle settings journeys at 393px
+        run: node tests/memento-assistant-browser.cjs --android-bundle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-android-bundle-qa
+          path: settings-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14

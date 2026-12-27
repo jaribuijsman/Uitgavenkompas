@@ -59,8 +59,24 @@ const server=http.createServer((req,res)=>{
    const shot=async name=>{await page.screenshot({path:path.join(outputRoot,width+'-'+name+'.png'),animations:'disabled'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow');};const tap=async sel=>{await page.locator(sel).click()};
    if(width===393){
     await shot('settings-home');
+    // These are current shared settings-owner contracts, not claimed prototype parity.
+    if(androidBundle){
+     const rows=page.locator('#mementoSettingsLife .ms-home .ms-row');
+     assert(await rows.count()>0,'settings rows missing');
+     for(const row of await rows.all()){
+      const css=await row.evaluate(el=>({minHeight:getComputedStyle(el).minHeight,height:el.getBoundingClientRect().height}));
+      assert.equal(css.minHeight,'48px','obsolete native settings min-height must not win');
+      assert(css.height>=44,'settings touch target too small');
+     }
+    }
     for(const id of ['appearance','backup','privacy','trash']){
-     await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);if(id==='appearance'){const positions=await page.locator('#mementoSettingsLife [data-ms-theme]').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)));assert.equal(new Set(positions).size,1,'theme choices must share one row');}
+     await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);
+     if(androidBundle){
+      const detail=page.locator('#mementoSettingsLife [data-ms-page="'+id+'"]');
+      const geometry=await detail.evaluate(el=>({gap:getComputedStyle(el.querySelector('.ms-page-body')).gap,title:getComputedStyle(el.querySelector('.ms-detail-head h2')).fontSize,headGap:getComputedStyle(el.querySelector('.ms-detail-head')).gap}));
+      assert.deepEqual(geometry,{gap:'10px',title:'20px',headGap:'8px'},'shared settings owner must determine geometry');
+     }
+     if(id==='appearance'){const positions=await page.locator('#mementoSettingsLife [data-ms-theme]').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)));assert.equal(new Set(positions).size,1,'theme choices must share one row');}
      if(id==='backup'){
       const host=page.locator('#ms-life-backup');assert.equal(await host.locator('.ms-backup-actions>.ms-disclosure').count(),3);assert((await host.locator('.ms-backup-hero').boundingBox()).height<240,'backup hero too tall');
       for(const name of ['Back-up herstellen','Back-up controleren','Lokale herstelpunten']){const summary=host.locator('summary').filter({hasText:name});await summary.click();await shot('backup-'+name.replaceAll(' ','-'));await summary.click();}

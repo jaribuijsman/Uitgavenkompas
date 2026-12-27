@@ -32,6 +32,13 @@ Geldt voor GPT via GitHub, Codex, Work en andere agents. De recente expliciete g
 7. Controleer vóór integratie de werkpakket-head tegen de actuele doelbranch en behoud eventuele nieuwe wijzigingen. **Releasepush/publicatie uitsluitend na expliciete autorisatie en met de toepasselijke technische en visuele kwaliteitscontrole.**
 8. Controleer na geautoriseerde integratie de echte commit/tree-SHA, GitHub-status, eventuele PR/merge, publicatie en live assetverwijzingen. Lever compact bewijs met run-ID, niet-geteste punten en restrisico; noem geen fictieve checks.
 
+## 2.2 Permanente presentatie-architectuur en CSS-eigenaarschap
+
+- Bouw een goedgekeurd scherm rechtstreeks vanuit zijn referentie: eigen markup, hiërarchie en interacties, gekoppeld aan bestaande functionele handlers. Gebruik geen generieke legacy-formulieren als nieuw ontwerp door ze achteraf te herschikken of restylen. Vervang de bronstructuur waar nodig, behoud bestaande data- en veiligheidscontracten.
+- Elke schermcompositie heeft één primaire renderer en CSS-eigenaar. Gedeelde tokens en primitieve bediening zijn herbruikbaar. Native CSS bevat platformintegratie en expliciet noodzakelijke Android-afwijkingen, geen tweede ontwerp van dezelfde schermen. Verwijder bewezen redundante/conflicterende regels bij de eigenaar; geen nieuwe overrideketens. Scope gedeelde regels zodat ze de schermspecifieke eigenaar niet verdringen.
+- Android-visuele acceptatie gebruikt de daadwerkelijk gegenereerde `www`-bundel van dezelfde kandidaat, met gelijke fictieve fixture, viewport, scroll en interactiestaat. Webbron alleen of achteraf geïnjecteerde native CSS is geen volledig APK-layoutbewijs. Bridge-simulatie bewijst geen fysieke native functie. Test alleen de werkelijk geraakte routes vóór de gezamenlijke eindcontrole.
+- Exacte prototypefideliteit niet geverifieerd of visueel afgekeurd betekent geen publicatie van die gewijzigde UI, ook als technische tests slagen. Geen stilzwijgende vervanging van de goedgekeurde referentie door een eerder gepubliceerd beeld.
+
 ## 3. Bindend prototype en Android-PWA
 
 - **Bevries de goedgekeurde referentie vóór implementeren.** Bewaar toegankelijke versieerbare HTML-/screenshots, bron van goedkeuring en benoemde toestanden. Ontbreekt het exacte prototype, reconstrueer niet op gevoel en claim geen 1-op-1-fideliteit.
