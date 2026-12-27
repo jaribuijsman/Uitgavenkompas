@@ -9,3 +9,8 @@
 
 - Exacte gewijzigde productie-renderers en de stylesheetvolgorde van de 0.7.17 APK in een geïsoleerde Chromium-fixture, met fictieve data en beperkte eventharnas. Eerste visuele controle toonde superdark-cascadeconflicten; gericht gecorrigeerd in dezelfde eigenaar `memento-ui.css` (alleen taakeditor).
 - Hercontrole geslaagd op 393×808, 360×700 en 412×480 CSS-pixels: header 56 px, footer 68 px, geen overlap of horizontale overflow; onbekende duur volledig beschikbaar (92 px, 14 px), eenheid alleen bij bekende waarde, 1440 minuten en wissen werkend, geen JS-fouten in fixture. Aanmaken en bewerken visueel geïnspecteerd. Geen volledige kandidaat-www of fysieke Android-verificatie: browsernavigatie geblokkeerd door omgeving. Exacte volledige app-pariteit blijft open; geen release.
+
+### Publicatiebesluit
+
+- Jari: “Publiceer zelf.” Expliciet akkoord voor release 0.7.18 na melding dat volledige Android-/kandidaat-www-visuele verificatie ontbreekt. Status visueel: NIET GEVERIFIEERD voor volledige app, geen fictieve acceptatie. Gerichte componentcontroles hierboven geslaagd; geen bekende onopgeloste materiële afwijking geregistreerd.
+- Releasebasis gecontroleerd: 0.7.17, `1878faa78a8031f20dca8784854638b59755effa`; implementatiehead `5b145f710088cfe6a6ac4f66bb4a02b760e50c4d`. Alleen taakeditor v25, gerichte regressies, assetversies en dit werkpakket. Definitieve packageversie 0.7.18; bestaande Android-releaseworkflow voert alle vereiste controles en ondertekening uit. Publicatiestatus pas bevestigd na succesvolle run en officiële release-assets.
