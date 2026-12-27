@@ -1,0 +1,159 @@
+name: Android 0.7.11 targeted browser repair
+on:
+  push:
+    branches: ['work/memento-0.7.11-browser-repair']
+    paths: ['.github/workflows/repair-0711-browser.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: memento-0711-targeted-repair
+  cancel-in-progress: false
+jobs:
+  browser-repair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Establish identical application source and original release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "59395bfaf721d6ea88fe0438605b0257f887b6de"
+          test "$(git diff --name-only "$BASE" HEAD)" = "$(printf '%s\n' '.github/workflows/repair-0711-browser.yml' 'tests/android-ui.spec.cjs')"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/feature%2Fandroid-apk" --jq .commit.sha)" = "$BASE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52063714494" > original-run.json
+          jq -e --arg sha "$BASE" '.head_sha==$sha and .head_branch=="feature/android-apk" and .path==".github/workflows/android-build.yml" and .event=="push" and .status=="completed" and .conclusion=="failure" and .run_attempt==1' original-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52063714494/jobs?filter=latest&per_page=100" > original-jobs.json
+          jq -e '[.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","native-qa"] | all(. as $name | $ok | index($name)!=null)' original-jobs.json
+          jq -e '[.jobs[]|select(.conclusion=="failure")|.name]==["browser-qa"] and any(.jobs[]; .name=="browser-qa" and .id==160982455875 and any(.steps[]; .name=="Mobile browser regression audit" and .conclusion=="failure"))' original-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/160982455875/logs" > original-browser.log
+          python3 - <<'PY'
+          import re
+          s=open('original-browser.log',encoding='utf-8').read()
+          assert 'Running 30 tests' in s
+          assert re.search(r'\b27 passed\b',s) and re.search(r'\b3 failed\b',s)
+          failures=re.findall(r'✘\s+\d+ \[([^\]]+)\] › tests/android-ui\.spec\.cjs:\d+:\d+ › ([^\r\n]+)',s)
+          assert len(failures)==3,failures
+          assert {p for p,t in failures}=={'compact-360','standard-411','large-480'},failures
+          assert all(t.startswith('dated account reconciliation preserves transactions, gaps and balance after reload (') for p,t in failures),failures
+          assert s.count("strict mode violation: locator('[data-account-reconcile=personal]') resolved to 2 elements")==3
+          print('27 original browser cases passed; three selector failures precisely identified.')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-mobile-qa
+          path: original-browser
+          github-token: ${{ github.token }}
+          run-id: 52063714494
+      - name: Verify original complete screenshot coverage
+        run: node scripts/compare-android-visuals.cjs --verify original-browser/test-results
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare identical app bundle
+        run: npm run build:web
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Re-test only reconciliation on three mobile sizes
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: repair-results.json
+        run: npx playwright test --grep 'dated account reconciliation preserves transactions, gaps and balance after reload' --reporter=list,json
+      - name: Verify all three repaired cases passed
+        run: |
+          node - <<'JS'
+          const r=require('./repair-results.json'),assert=require('node:assert/strict');
+          assert.equal(r.stats.expected,3);assert.equal(r.stats.unexpected,0);assert.equal(r.stats.flaky,0);assert.equal(r.stats.skipped,0);
+          const cases=[];function visit(s){for(const x of s.specs||[])for(const t of x.tests||[])cases.push({title:x.title,project:t.projectName,status:t.status,results:t.results});for(const child of s.suites||[])visit(child)}for(const s of r.suites)visit(s);
+          assert.equal(cases.length,3);assert.deepEqual(cases.map(c=>c.project).sort(),['compact-360','large-480','standard-411']);assert(cases.every(c=>c.title==='dated account reconciliation preserves transactions, gaps and balance after reload'&&c.status==='expected'&&c.results.length===1&&c.results[0].status==='passed'));
+          console.log('All 30 browser cases now covered on identical app source; both reconciliation entry points verified.');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconciliation-repair-evidence
+          path: |
+            test-results/
+            repair-results.json
+            original-run.json
+            original-jobs.json
+          if-no-files-found: warn
+          retention-days: 14
+  publish:
+    needs: browser-repair
+    if: ${{ needs.browser-repair.result == 'success' && github.ref == 'refs/heads/work/memento-0.7.11-browser-repair' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f
+      - name: Verify original release branch remains unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/feature%2Fandroid-apk" --jq .commit.sha)" = "b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f"
+          test "$(node -p "require('./package.json').version")" = "0.7.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-android-release
+          github-token: ${{ github.token }}
+          run-id: 52063714494
+      - name: Verify identical source and signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat candidate-tree.txt)" = "$(git rev-parse 'HEAD^{tree}')"
+          test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
+          sha256sum -c Memento-release.apk.sha256
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$TOOLS/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
+          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+          "$TOOLS/aapt" dump badging Memento-release.apk > "$RUNNER_TEMP/memento-badging.txt"
+          VERSION="$(cat candidate-version.txt)"
+          grep -F "package: name='nl.memento.personal'" "$RUNNER_TEMP/memento-badging.txt"
+          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/memento-badging.txt"
+      - name: Publish signed Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          TAG="android-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace published APK"
+            exit 0
+          fi
+          # Refuse stale candidate versions or non-monotonic Android update codes.
+          TAGS="$(gh release list --limit 100 --json tagName --jq '.[].tagName')"
+          PREVIOUS="$(printf '%s\n' "$TAGS" | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [[ -n "$PREVIOUS" ]]; then
+            [[ "$(printf '%s\n%s\n' "$PREVIOUS" "$TAG" | sort -V | tail -1)" == "$TAG" ]] || { echo "::error::Release version is older than $PREVIOUS"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/previous"
+            gh release download "$PREVIOUS" --pattern Memento-release.apk --dir "$RUNNER_TEMP/previous"
+            TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+            OLD="$("$TOOLS/aapt" dump badging "$RUNNER_TEMP/previous/Memento-release.apk" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
+            NEW="$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" "$RUNNER_TEMP/memento-badging.txt")"
+            [[ "$OLD" =~ ^[0-9]+$ && "$NEW" =~ ^[0-9]+$ && "$NEW" -gt "$OLD" ]] || { echo "::error::Candidate versionCode must exceed $PREVIOUS; build a fresh candidate."; exit 1; }
+            CERT_OLD="$("$TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/previous/Memento-release.apk" | grep 'certificate SHA-256 digest:')"
+            CERT_NEW="$("$TOOLS/apksigner" verify --print-certs Memento-release.apk | grep 'certificate SHA-256 digest:')"
+            [[ "$CERT_OLD" == "$CERT_NEW" ]] || { echo "::error::Signing certificate changed"; exit 1; }
+          fi
+          gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "b4118a31b3c49d1aa5d2d506106f0dd348fc0f1f" --title "Memento Android $VERSION" --notes "Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
