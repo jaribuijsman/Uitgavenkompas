@@ -12,7 +12,6 @@
    const capture=tasks.querySelector('.memento-capture-card');
    if(capture&&!capture.closest('.mg-fold'))fold([capture],'Snelle invoer · taak, notitie of dagboek');
   }
-  for(const card of document.querySelectorAll('#lifeWishResults .life-panel')){if(card.dataset.mgWish)continue;card.dataset.mgWish='1';card.classList.add('mg-wish-card');const actions=card.querySelector('.life-card-actions');if(actions){const manage=[...actions.querySelectorAll('[data-life-wish-edit],[data-life-wish-delete]')];const d=fold(manage,'Beheer');if(d)actions.append(d);}const ps=[...card.querySelectorAll(':scope>p')].filter(p=>!p.textContent.startsWith('Budget:'));if(ps.length)fold(ps,'Notitie');}
   // Context and chips expose the real native financial filters; clicking clears that control.
   const tx=$('#view-transactions');if(tx){
    let chips=tx.querySelector('.mg-filter-chips');if(!chips){chips=document.createElement('div');chips.className='mg-filter-chips';chips.setAttribute('role','group');chips.setAttribute('aria-label','Actieve transactiefilters');tx.querySelector('#txList')?.before(chips);if(!chips.isConnected)tx.querySelector('.tx-filter-bar,.tx-toolbar')?.after(chips);}

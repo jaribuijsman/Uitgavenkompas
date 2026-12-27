@@ -91,12 +91,6 @@
   if(view==='today'){
    for(const future of all('.memento-future-day:not(.life-overdue-group)',host)){const counts=$('[data-memento-total]',future);if(counts){let badge=$(':scope>summary .ml-future-count',future);if(!badge){badge=document.createElement('span');badge.className='ml-future-count';$(':scope>summary',future)?.append(badge);}text(badge,counts.textContent);}}
   }
-  if(view==='wishes')for(const card of all('.mg-wish-card',host))once(card,'mlWish',()=>{
-   card.classList.add('ml-wish-row');const heading=$('.life-card-head',card),status=$('.life-pill',card),budget=all(':scope>p',card).find(p=>p.textContent.startsWith('Budget:'));
-   const meta=document.createElement('div');meta.className='ml-wish-meta';if(status)meta.append(status);if(budget)meta.append(budget);heading?.after(meta);
-   const manage=$('.life-card-actions>.mg-fold',card);if(manage){const body=$('.mg-fold-body',manage);for(const child of all(':scope>.mg-fold,:scope>.life-source,:scope>details',card))if(child!==manage)body.append(child);}
-  });
-  const wishForm=$('#lifeWishForm');if(wishForm){const nodes=['lifeWishBudget','lifeWishStatus','lifeWishNotes'].map(id=>$('#'+id)?.closest('.life-form-field'));const d=fold(nodes,'Budget, status en notitie','wish-properties');if(d&&d.parentElement!==$('.life-form-grid',wishForm))$('.life-form-grid',wishForm)?.append(d);}
 
  }
  function refresh(){finance();life();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}

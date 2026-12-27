@@ -186,3 +186,17 @@ test('Knowledge owns optional fields and the cooking button without generic DOM 
  assert.match(v4,/id="j4-options"/);
  assert.doesNotMatch(v4,/Titel en tags · optioneel/);
 });
+
+test('wish cards and editor have one presentation owner',()=>{
+ const life=fs.readFileSync(path.join(root,'assets/memento-life-app.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const cards=life.slice(life.indexOf('function wishCards()'),life.indexOf('function wishCards()')+4200);
+ assert.match(cards,/class="life-panel mg-wish-card ml-wish-row"/);
+ assert.match(cards,/class="ml-wish-meta"/);
+ assert.match(cards,/<summary>Beheer<\/summary>/);
+ for(const action of ['data-life-wish-edit','data-life-wish-delete','data-life-wish-restore','data-life-research'])assert.ok(cards.includes(action),action);
+ assert.match(life,/data-ml-fold="wish-properties"/);
+ assert.doesNotMatch(glass,/card\.dataset\.mgWish/);
+ assert.doesNotMatch(layout,/'mlWish'|wish-properties/);
+});
