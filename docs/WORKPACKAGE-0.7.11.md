@@ -16,3 +16,6 @@ Ontwerp goedgekeurd; implementatie en echte 393px scherm-/interactieverificatie 
 
 ### Eerste implementatietranche
 Weergave live preview, compacte instellingenrouting, voorkeuren (inkomensraming verwijderd), categorieën inline met bestaande referentiebeveiliging, directe rekeningactie dashboard, compacte back-up/privacypresentatie. Syntax gecontroleerd in JS-isolate. Centrale prullenbak-bridge, privacy PIN-bediening, uitgebreide assistent, salarisautomatisering en echte browserverificatie nog open. Niet publiceren.
+
+### Tweede implementatietranche (core)
+Assistent: afzonderlijke gedateerde, expliciet geselecteerde analyseprojectie met privacytest; centraal prullenbak read/restore voor alle bestaande soft-delete types met validatie en bestaande gezamenlijke purge. Syntax en pure privacyprojectie geslaagd; assistentinterface en browser/Android nog open. Niet publiceren.

@@ -274,7 +274,7 @@ function restoreFinance(kind,id){
  if(kind==='transactions'&&entry.item.billId&&entry.item.type==='expense'){const bill=state.bills.find(b=>b.id===entry.item.billId);if(bill&&billPayment(bill,entry.item.billOccurrenceDate||entry.item.date)?.tx){toast('Dit betaalmoment heeft al een transactie. De oude betaling blijft in de prullenbak.','error');return}}
  state[kind]=state[kind]||[];state[kind].push(entry.item);
  if(kind==='transactions')(entry.receiptIds||[]).forEach(id=>{const r=state.receipts.find(x=>x.id===id);if(r&&!r.transactionId)r.transactionId=entry.item.id});
- trash[kind]=entries.filter(x=>x.id!==id);if(!save())return;renderAll();renderFinanceTrash();toast('Item teruggezet.');
+ trash[kind]=entries.filter(x=>x.id!==id);if(!save())return false;renderAll();renderFinanceTrash();toast('Item teruggezet.');return true;
 }
 // Narrow bridge: the Life settings page may clean already-trashed Finance records.
 // It cannot delete active transactions, and rejects changes from another tab.

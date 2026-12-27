@@ -105,6 +105,37 @@ function reverse(s,undo){
  // Validate the entire batch before touching any item.
  return applyRecords(s,changes.slice().reverse(),"before");
 }
+
+// Date-bounded read-only analysis: explicitly selected fields, no whole-state dumps.
+const DOMAINS=['sleep','mental','physical','meditation','care','food','sport','journal','tasks','notes','groceries','wishes'];
+const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+function localDay(value){
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),get=k=>p.find(x=>x.type===k)?.value;
+ return get('year')+'-'+get('month')+'-'+get('day');
+}
+const fields=(obj,keys)=>Object.fromEntries(keys.filter(k=>obj?.[k]!==undefined&&obj[k]!==null).map(k=>[k,copy(obj[k])]));
+function analysisSnapshot(s,{domains,from,to,question='',purpose='Vrije analyse'}={}){
+ if(!s||!Array.isArray(s.notes)||!Array.isArray(s.tasks)||!Array.isArray(domains)||!domains.length||new Set(domains).size!==domains.length||domains.some(k=>!DOMAINS.includes(k))||!dateOK(from)||!dateOK(to)||from>to||to>localDay(Date.now())||typeof question!=='string'||question.length>2000||!['Weekreflectie','Vrije analyse'].includes(purpose))fail('Kies geldige onderdelen en analyseperiode.');
+ const wanted=new Set(domains),inRange=d=>dateOK(d)&&d>=from&&d<=to,q=s.quality||{},journals=s.notes.filter(n=>!n.deletedAt&&!n.archived&&inRange(n.journal?.date)),days=Object.entries(q.days||{}).filter(([d])=>inRange(d)),out={};
+ const rows=fn=>journals.map(n=>({date:n.journal.date,...fn(n.journal)})).filter(r=>Object.keys(r).length>1).sort((a,b)=>a.date.localeCompare(b.date));
+ if(wanted.has('sleep'))out.sleep=rows(j=>({...fields(j.checkin,['sleepStart','sleepEnd','nap','latency','awake']),...fields(j.health,['sleepMinutes','deepSleepMinutes','remSleepMinutes','sleepStartMs','sleepEndMs','sleepSource','restingHeartRateBpm']),...fields(j.manualHealth,['sleepMinutes','sleepScore','restingHeartRateBpm']),...fields(j.quality,['sleepQuality'])}));
+ if(wanted.has('mental'))out.mental=rows(j=>({...fields(j.quality,['energy','mood','vitality','stress','curiosity','calm']),...(j.checkin?.energy!=null||j.checkin?.stress!=null?{legacyScale5:fields(j.checkin,['energy','stress'])}:{})}));
+ if(wanted.has('physical'))out.physical=rows(j=>({...fields(j.quality,['pain']),...fields(j.health,['steps','restingHeartRateBpm','exerciseMinutes','weightGrams']),...fields(j.manualHealth,['steps','restingHeartRateBpm','exerciseMinutes'])}));
+ const sessions=(q.mindfulness?.sessions||[]).filter(x=>inRange(localDay(x.finishedAt)));
+ if(wanted.has('meditation'))out.meditation=sessions.map(x=>({date:localDay(x.finishedAt),...fields(x,['durationSeconds','technique','before','after'])}));
+ if(wanted.has('care'))out.care=[...days.map(([date,x])=>({date,...fields(x,['anchors','items'])})),...rows(j=>({...fields(j.quality,['care']),...(j.selfCare?{selfCare:fields(j.selfCare,['completed','checks'])}:{})}))];
+ if(wanted.has('food'))out.food=(q.meals||[]).filter(x=>inRange(x.date)).map(x=>fields(x,['date','name','kcal','protein']));
+ if(wanted.has('sport'))out.sport={sessions:(s.fitness?.sessions||[]).filter(x=>!x.deletedAt&&inRange(x.date)).map(x=>({...fields(x,['date','name','startedAt','finishedAt']),exercises:(x.exercises||[]).map(y=>({...fields(y,['name','exerciseId','kind','muscle']),sets:(y.sets||[]).map(z=>fields(z,['weight','reps','completed','done','duration','durationSeconds','distance','rpe']))}))})),movement:rows(j=>({...fields(j.health,['steps','exerciseMinutes']),...fields(j.manualHealth,['steps','exerciseMinutes'])}))};
+ if(wanted.has('journal'))out.journal={notes:journals.filter(n=>!n.attachments?.length&&n.body?.trim()).map(n=>({date:n.journal.date,text:n.body})),observations:(q.observations||[]).filter(x=>inRange(x.date)).map(x=>fields(x,['date','at','kind','tag','text'])),reflections:sessions.filter(x=>x.reflection?.step===4).map(x=>({date:localDay(x.finishedAt),...fields(x.reflection,['theme','question','answer','emotions','emotionText','needs','needText','note'])})),reviews:(q.reviews||[]).filter(x=>inRange(x.date)).map(x=>fields(x,['date','period','scores','answers','note']))};
+ if(wanted.has('sleep')||wanted.has('mental')||wanted.has('physical'))out.dayContext=days.filter(([,x])=>x.duty&&x.duty!=='auto').map(([date,x])=>({date,duty:x.duty}));
+ const legacy=['tasks','notes','groceries','wishes'].filter(k=>wanted.has(k));
+ if(legacy.length){const snapshotData=snapshot(s,Object.fromEntries(['tasks','notes','groceries','wishes'].map(k=>[k,wanted.has(k)])));for(const k of legacy){const source=s[k]||[],byId=new Map(source.map(x=>[x.id,x]));out[k]=(snapshotData[k]||[]).filter(x=>{const original=byId.get(x.id)||{},date=original.date||localDay(original.updatedAt||original.createdAt);return inRange(date)});}if(wanted.has('notes'))out.collections=snapshotData.collections;}
+ const result={format:'memento-personal-analysis',version:1,exportedAt:new Date().toISOString(),purpose,period:{from,to},question,domains:[...domains],instruction:'Analyseer uitsluitend deze geselecteerde gegevens. Benoem ontbrekende registraties en onzekerheid. Zoek patronen en verbanden, geen onbewezen oorzaken of diagnoses. Geef maximaal drie praktische verbeterpunten en reflectievragen. Respecteer de persoonlijke context. Dit is alleen-lezen, geen importvoorstel.',data:out};
+ if(JSON.stringify(result).length>1800000)fail('De gekozen export is te groot. Selecteer minder onderdelen of een kortere periode.');
+ return result;
+}
+
 function validateExportForChat(s,choices){const data=snapshot(s,choices);if(JSON.stringify(data).length>1800000)fail("De gekozen export is te groot. Selecteer minder onderdelen.");return data;}
-return Object.freeze({FORMAT,EXPORT,VERSION,TASK_CATS,ROOMS,REPEATS,snapshot:validateExportForChat,prepare,reverse});
+return Object.freeze({FORMAT,EXPORT,VERSION,TASK_CATS,ROOMS,REPEATS,snapshot:validateExportForChat,analysisSnapshot,DOMAINS,prepare,reverse});
 });

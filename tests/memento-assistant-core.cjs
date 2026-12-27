@@ -47,3 +47,13 @@ assert.equal(undoEdited.tasks[0].notes,'Nieuwe persoonlijke opmerking');
 const conflicting=JSON.parse(JSON.stringify(plan.next));conflicting.tasks[0].category='Werk';
 fail(()=>A.reverse(conflicting,{format:'memento-life-assistant-undo',version:1,changes:plan.changes}),'protect later edits');
 console.log('PASS assistant privacy, safe bulk planning, selected subset, note revision, stale plan, undo and edit preservation');
+
+{
+ const A=require('../assets/memento-assistant-core.js'),assert=require('node:assert/strict');
+ const state={tasks:[],notes:[{id:'one',body:'private text',journal:{date:'2020-02-02',quality:{energy:0,pain:4,medication:'PRIVATE'},health:{sleepMinutes:420,steps:123}}},{id:'old',body:'outside range',journal:{date:'2020-01-02',quality:{energy:9}}},{id:'deleted',deletedAt:'2020-02-03',journal:{date:'2020-02-02',quality:{energy:8}}}],quality:{mindfulness:{sessions:[]}}};
+ const before=JSON.stringify(state),args={domains:['sleep','mental'],from:'2020-02-01',to:'2020-02-03'};
+ const a=A.analysisSnapshot(state,args);assert.equal(a.data.sleep.length,1);assert.equal(a.data.sleep[0].sleepMinutes,420);assert.equal(a.data.mental[0].energy,0);assert(!JSON.stringify(a).includes('private text'));assert(!JSON.stringify(a).includes('PRIVATE'));assert(!('physical' in a.data));assert(!('journal' in a.data));assert.equal(JSON.stringify(state),before);
+ assert.throws(()=>A.analysisSnapshot(state,{...args,domains:['unknown']}));assert.throws(()=>A.analysisSnapshot(state,{...args,from:'2020-02-31'}));assert.throws(()=>A.analysisSnapshot(state,{...args,from:'2020-03-01'}));
+ const j=A.analysisSnapshot(state,{...args,domains:['journal']});assert.equal(j.data.journal.notes.length,1);assert.equal(j.data.journal.notes[0].text,'private text');
+ console.log('PASS explicit assistant domain selection, dated export, zero values and private text isolation');
+}
