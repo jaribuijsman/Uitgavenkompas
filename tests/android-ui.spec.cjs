@@ -124,11 +124,18 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await expect(taskForm.locator('#lifeTaskRepeatDays')).toBeVisible();
  await expect(taskForm.locator('#lifeTaskRepeatDays')).toHaveAttribute('required','');
  await taskForm.locator('#lifeTaskRepeatDays').fill('5');
- await expect(properties.locator('summary')).toContainText(await taskForm.locator('#lifeTaskRepeat option:checked').innerText());
+ // In v25 the closed summary shows the category; the expanded row must display the actual recurrence.
+ const repeatOutput=taskForm.locator('.dl-choice-row:has(#lifeTaskRepeat) output');
+ await expect(repeatOutput).toBeVisible();
+ await expect(repeatOutput).toContainText(await taskForm.locator('#lifeTaskRepeat option:checked').innerText());
  await taskForm.locator('#lifeTaskRepeat').selectOption('none');
  await expect(taskForm.locator('#lifeTaskRepeatDays')).toBeHidden();
  await expect(taskForm.locator('#lifeTaskRepeatDays')).not.toHaveAttribute('required','');
+ await expect(repeatOutput).toContainText(await taskForm.locator('#lifeTaskRepeat option:checked').innerText());
  await properties.locator('summary').click();
+ await expect(properties.locator('summary')).toContainText('Persoonlijk');
+ await expect(taskForm.locator('#lifeTaskRepeat')).toBeHidden();
+ await expect(taskForm.locator('.dl-duration-unit')).toBeHidden();
  await page.screenshot({path:info.outputPath('qa-task-editor.png')});
  await save(page,'lifeTaskForm');
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA fictieve taak')).toBe(true);
