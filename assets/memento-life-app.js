@@ -980,8 +980,10 @@ function renderTasks(){
 let dayTrackObserver=null;
 function syncDayHeight(){
  const track=$('lifeDayTrack'),panel=root.querySelectorAll('.life-day-column')[daySlide];
- if(!track||!panel?.getBoundingClientRect)return;
- const height=Math.ceil(panel.getBoundingClientRect().height)+'px';
+ // Measure layout pixels, not transformed screen coordinates. A hidden panel
+ // must not overwrite the current carousel height during a route transition.
+ if(!track?.clientWidth||!panel?.offsetHeight)return;
+ const height=panel.offsetHeight+'px';
  if(track.style.height!==height)track.style.height=height;
 }
 function syncDayCarousel(restorePosition=false){

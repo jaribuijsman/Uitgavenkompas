@@ -31,7 +31,35 @@ const reports=[];
   try{
    await page.goto('https://memento.test/manifest.json');
    await page.evaluate(d=>{localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));},data);
-   await page.goto('https://memento.test/');if(androidBundle)assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+   await page.goto('https://memento.test/');if(androidBundle)assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version);
+   // The welcome portal must not inherit the height of the hidden, populated day.
+   if(width<800){
+    await page.waitForFunction(()=>window.MementoStart);
+    if(!await page.evaluate(()=>window.MementoStart.isLocked())){
+     await page.locator('#ms-continue').waitFor({state:'visible'});
+     const containedStart=async()=>{
+      await page.waitForFunction(()=>{
+       const d=document.documentElement,lock=document.querySelector('#pinLock'),shell=document.querySelector('#mementoStart .ms-shell'),footer=document.querySelector('#ms-continue'),slider=document.querySelector('#ms-weather-slider');
+       if(!lock||!shell||!footer||!slider)return false;
+       const f=footer.getBoundingClientRect(),r=slider.getBoundingClientRect();
+       return d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1&&getComputedStyle(lock).overflowY==='hidden'&&getComputedStyle(shell).overflowY==='auto'&&f.left>=-1&&f.right<=d.clientWidth+1&&f.bottom<=d.clientHeight+1&&r.left>=-1&&r.right<=d.clientWidth+1&&[...slider.children].every(p=>Math.abs(p.getBoundingClientRect().width-r.width)<=1);
+      });
+     };
+     await containedStart();
+     if(width===393&&count===3){
+      await page.locator('[data-ms-weather-page="1"]').click();
+      await page.waitForFunction(()=>{const s=document.querySelector('#ms-weather-slider');return Math.abs(s.scrollLeft-s.clientWidth)<=1});
+      await containedStart();
+      await page.locator('[data-ms-weather-page="0"]').click();
+      await page.waitForFunction(()=>document.querySelector('#ms-weather-slider').scrollLeft<=1);
+      await page.setViewportSize({width,height:480});
+      await containedStart();
+      await page.setViewportSize({width,height:852});
+      await containedStart();
+     }
+    }
+   }
+   await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
    const goToday=async()=>{
     if(width<800)await page.locator('#mementoQuickNav [data-memento-dest="life:today"]').click();
     else await page.locator('#lifeNavigation [data-life-view="today"]').click();
@@ -57,6 +85,19 @@ const reports=[];
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
+   // A screen-coordinate transform must not be used as the intrinsic layout height.
+   if(width===393&&count===3){
+    const sameHeight=()=>page.waitForFunction(()=>{const t=document.querySelector('#lifeDayTrack'),i=[...document.querySelectorAll('[data-life-day-slide]')].findIndex(x=>x.getAttribute('aria-pressed')==='true');return t&&i>=0&&Math.abs(t.clientHeight-t.children[i].offsetHeight)<=1});
+    await sameHeight();
+    await page.evaluate(()=>{
+     const t=document.querySelector('#lifeDayTrack'),i=[...document.querySelectorAll('[data-life-day-slide]')].findIndex(x=>x.getAttribute('aria-pressed')==='true');
+     const probe=document.createElement('div');probe.id='qa-day-height-probe';probe.style.height='40px';t.style.transform='scale(1.7)';t.style.transformOrigin='top left';t.children[i].append(probe);
+    });
+    try{await sameHeight()}finally{
+     await page.evaluate(()=>{const t=document.querySelector('#lifeDayTrack');document.querySelector('#qa-day-height-probe')?.remove();t.style.removeProperty('transform');t.style.removeProperty('transform-origin')});
+    }
+    await sameHeight();await contained('after-layout-height-probe');
+   }
    if(count===3){
     const card=page.locator('[data-order-id="v3-task-1"]');
     const geometry=await card.evaluate(el=>{

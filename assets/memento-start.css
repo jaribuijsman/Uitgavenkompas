@@ -1,12 +1,12 @@
 /* Daglijn · Nieuw Glas. Presentation only; the existing editors own all record writes. */
-#pinLock.memento-welcome-mode{display:flex!important;align-items:stretch!important;justify-content:stretch!important;padding:0!important}
+#pinLock.memento-welcome-mode{display:flex!important;align-items:stretch!important;justify-content:stretch!important;padding:0!important;min-width:0;max-width:100%;overflow:hidden!important}
 #pinLock.memento-welcome-mode #pinForm{display:none!important}
 #pinLock:not(.memento-welcome-mode) #mementoStart{display:none!important}
-#mementoStart{position:relative;z-index:4;display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden;color:#f3f6e8;font-family:inherit;font-size:14px;line-height:1.35}
+#mementoStart{position:relative;z-index:4;display:flex;flex-direction:column;flex:1 1 0;width:100%;min-width:0;max-width:100%;height:100%;max-height:100%;min-height:0;overflow:hidden;color:#f3f6e8;font-family:inherit;font-size:14px;line-height:1.35}
 #mementoStart *{box-sizing:border-box}
-#mementoStart .ms-shell{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;display:flex;flex-direction:column;align-items:center}
+#mementoStart .ms-shell{position:relative;flex:1;min-height:0;width:100%;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;display:flex;flex-direction:column;align-items:center}
 #mementoStart .ms-shell::-webkit-scrollbar{display:none}
-#mementoStart .ms-content{width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;gap:9px}
+#mementoStart .ms-content{width:100%;min-width:0;max-width:440px;flex:1;display:flex;flex-direction:column;gap:9px}
 #mementoStart .ms-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;height:65px;min-height:65px;flex-shrink:0}
 #mementoStart .ms-logo{display:block;width:185px;max-width:56%;height:auto;max-height:65px;object-fit:contain;filter:drop-shadow(0 3px 14px #071a12a8)}
 #mementoStart .ms-date{max-width:130px;margin:0;color:#f4dfaa;text-align:right;text-transform:uppercase;font-size:11px;font-weight:650;line-height:1.5;letter-spacing:1.2px;text-shadow:0 2px 7px #05180f}
@@ -50,12 +50,14 @@
 #pinLock.memento-welcome-mode .pin-forest-bg{z-index:0}
 #pinLock.memento-welcome-mode .memento-scene-shade{opacity:.7}
 #pinLock[data-mf-christmas=true] #mementoStart .ms-date{color:#f0c99d}
-body.memento-start-open{overflow:hidden!important}
+/* The welcome shell owns vertical scrolling; the hidden app must not extend the document. */
+html:has(>body.memento-start-open){overflow:hidden}
+body.memento-start-open{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden!important;overflow:clip!important}
 @media(max-height:740px){#mementoStart .ms-shell{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0}#mementoStart .ms-content{gap:5px}#mementoStart .ms-brand{height:53px;min-height:53px}#mementoStart .ms-logo{width:170px}#mementoStart .ms-date{font-size:10px;max-width:118px}#mementoStart .ms-weather{padding-top:10px}#mementoStart .ms-temperature{font-size:39px}#mementoStart .ms-hour{padding-block:3px}#mementoStart .ms-timeline{grid-template-rows:repeat(4,minmax(44px,1fr))}#mementoStart .ms-cardrow{min-height:44px;gap:7px;padding-inline:6px}#mementoStart .ms-rowtext strong{font-size:13px}#mementoStart .ms-thumb{width:38px;height:36px}#mementoStart .ms-quickbutton{min-height:51px;font-size:11px}#mementoStart .ms-footer{padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px))}#mementoStart .ms-continue{min-height:52px}}
 @media(max-width:350px){#mementoStart .ms-shell,#mementoStart .ms-footer{padding-inline:10px}#mementoStart .ms-time{width:36px;flex-basis:36px;font-size:11px}#mementoStart .ms-cardrow{gap:6px;padding-inline:5px}#mementoStart .ms-thumb{width:34px;height:34px}#mementoStart .ms-rowtext strong{font-size:13px}#mementoStart .ms-quickbutton{font-size:11px;gap:2px}#mementoStart .ms-condition{font-size:12px}}
 
 /* Startportaal: weer en dagelijkse quote als twee zelfstandige kaarten. */
-#mementoStart .ms-feature{min-width:0;width:100%;flex-shrink:0}
+#mementoStart .ms-feature{min-width:0;width:100%;max-width:100%;contain:inline-size;flex-shrink:0}
 #mementoStart .ms-quote{flex:0 0 auto;width:100%;max-width:100%;min-width:0;}
 #mementoStart .ms-thought{display:flex;flex-direction:column;color:#f0f7f2}
 #mementoStart .ms-thought #ms-quote-host{display:block;min-width:0}
@@ -81,9 +83,9 @@ body.memento-start-open{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){#mementoStart *,#mementoStart *::before,#mementoStart *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Start weather slides: reuse the existing ms-weather/ms-glass material. */
-#mementoStart .ms-weather-slider{display:flex;align-items:stretch;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#mementoStart .ms-weather-slider{display:flex;align-items:stretch;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #mementoStart .ms-weather-slider::-webkit-scrollbar{display:none}
-#mementoStart .ms-weather-slider>.ms-weather{flex:0 0 100%;min-width:0;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
+#mementoStart .ms-weather-slider>.ms-weather{flex:0 0 100%;min-width:0;width:100%;max-width:100%;scroll-snap-align:start;scroll-snap-stop:always}
 #mementoStart .ms-weather-pages{display:flex;justify-content:center;align-items:center;gap:2px;width:100%;height:44px}
 #mementoStart .ms-weather-pages button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;padding:0}
 #mementoStart .ms-weather-pages button span{display:block;width:7px;height:7px;border-radius:50%;background:#d3dfca70;transition:background .18s,transform .18s}
