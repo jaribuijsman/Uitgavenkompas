@@ -29,6 +29,19 @@ module.exports=async function financePeriods(browser,origin,width=393,outputRoot
   await page.locator('[data-mp=history]').first().click();await page.locator('[data-mp-record="'+closed.periodClosures[key][0].id+'"]').click();const archiveWait=page.waitForEvent('download');await page.locator('#mpJSON').click();const archive=JSON.parse(fs.readFileSync(await(await archiveWait).path(),'utf8'));assert.equal(archive.closure.version,1);assert.equal(archive.analysis.netExpenses,160);await page.locator('[data-mp-panel=download] [data-mp-close]').click();
   await page.reload();await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await require('./enter-app.cjs')(page);assert.equal((await stored()).periodClosures[key].length,2);
 
+  // History is a read-only browser independent from the current finance selection.
+  await nav('settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));
+  const historyBefore=await stored(),selectionBefore=await page.locator('#globalMonth').inputValue();
+  await page.locator('#mementoSettingsFinance [data-ms-target=archive]').click();
+  assert(await page.locator('#mpArchive').isVisible());
+  await page.locator('[data-mpa-mode=month]').click();
+  await page.locator('[data-mpa-scope=joint]').click();
+  assert.equal(await page.locator('[data-mpa-scope=joint]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-mpa-mode=month]').getAttribute('aria-pressed'),'true');
+  if(await page.locator('[data-mpa-action=prev]').isEnabled()){const date=await page.locator('.mpa-date strong').innerText();await page.locator('[data-mpa-action=prev]').click();assert.notEqual(await page.locator('.mpa-date strong').innerText(),date);}
+  await shot('history');await page.locator('[data-mpa-action=back]').click();
+  assert.deepEqual(await stored(),historyBefore);assert.equal(await page.locator('#globalMonth').inputValue(),selectionBefore);
+
   // Saldo afstemmen is administrative Settings functionality, not a dashboard action.
   await nav('dashboard');assert.equal(await page.locator('#view-dashboard [data-account-reconcile]').count(),0);
   assert(await page.locator('#view-dashboard .m9-account-tile[data-m9-account=personal] strong').first().isVisible());
