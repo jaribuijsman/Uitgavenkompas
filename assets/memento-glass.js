@@ -1,13 +1,10 @@
 /* UI integration for the approved review. Moves existing controls; owns no data. */
 (()=>{'use strict';
  const $=s=>document.querySelector(s);
- const openedExercises=new Set();let frame=0;
+ let frame=0;
  function decorate(){
   frame=0;
   // Transaction filters are owned by the source-rendered selection sheet.
-  const fitness=$('#mementoFitness');
-  if(fitness){const panels=[...fitness.querySelectorAll('.ft-exercise-panel')];panels.forEach((panel,i)=>{if(panel.closest('.mg-exercise-fold'))return;const d=document.createElement('details');d.className='life-panel ft-panel mg-exercise-fold';d.open=openedExercises.has(panel.id)||(!openedExercises.size&&i===0);const head=document.createElement('summary');head.textContent=panel.querySelector('h2')?.textContent||'Oefening '+(i+1);d.append(head);panel.before(d);d.append(panel);d.addEventListener('toggle',()=>{if(d.open)openedExercises.add(panel.id);else openedExercises.delete(panel.id);});});
-  }
   for(const card of document.querySelectorAll('#lifeContent>.life-panel,#lifeContent .ft-panel,#mementoFinanceV9 .m9-card,.kc-inbox')){
    if(card.dataset.mgLight)continue;card.dataset.mgLight='1';card.classList.add('mg-light','mg-lightfall');
   }

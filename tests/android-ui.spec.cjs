@@ -675,6 +675,10 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
  await go(page,'finance','accounts');
  const accountSettings=page.locator('#mlAccountSettings details[data-ml-account="personal"]');
  await expect(accountSettings).toHaveCount(1);
+ await expect(page.locator('#accountCards > .ml-account-row')).toHaveCount(3);
+ await expect(page.locator('#mlAccountSettings > details[data-ml-account]')).toHaveCount(3);
+ await expect(page.locator('#accountCards [data-account-actual]')).toHaveCount(0);
+ await expect(page.locator('#accountCards [data-finance-balance-settings]')).toHaveCount(3);
  await accountSettings.locator(':scope>summary').click();
  const actual=accountSettings.locator('#actual-personal'),confirmActual=accountSettings.locator('[data-mg-confirm-balance="actual-personal"]');
  await expect(actual).toHaveAttribute('data-mg-explicit','1');
@@ -686,6 +690,8 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
  expect(await readFinance(page)).toEqual(beforeActual);
  await confirmActual.click();
  await expect.poll(async()=> (await readFinance(page)).settings?.actualBalances?.personal).toBe(100.25);
+ await expect(page.locator('#mlAccountSettings > details[data-ml-account]')).toHaveCount(3);
+ await expect(page.locator('#actual-personal')).toHaveCount(1);
  expect((await readFinance(page)).transactions||[]).toEqual(beforeActual.transactions||[]);
  expect((await readFinance(page)).settings?.balanceAnchors).toEqual(beforeActual.settings?.balanceAnchors);
  await page.locator('#mementoQuickNav [data-memento-menu=open]').click();

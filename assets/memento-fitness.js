@@ -271,7 +271,9 @@
           .join(" · ") || "";
         if (rec.increase && (s.checkin.pain || s.checkin.energy === "low" || s.checkin.sleep === "poor"))
           rec.text = "Vandaag geen verhoging voorgesteld. Stem de belasting af op je herstel.";
-        return '<section class="life-panel ft-panel ft-exercise-panel" id="ft-exercise-' + esc(e.id) + '"'+(e.id===current?.id?'':' hidden')+'>' +
+        const selected=e.id===current?.id;
+        return '<details class="life-panel ft-panel mg-exercise-fold"'+(selected?' open':' hidden')+'><summary>'+esc(e.name)+'</summary>'+
+          '<section class="life-panel ft-panel ft-exercise-panel" id="ft-exercise-' + esc(e.id) + '"'+(selected?'':' hidden')+'>' +
           '<div class="ft-exercise-head">' + muscleMark(e) +
             '<div class="ft-exercise-title"><span class="ft-kicker">OEFENING ' + (i + 1) + ' VAN ' +
               s.exercises.length + '</span><h2>' + esc(e.name) + '</h2>' +
@@ -289,7 +291,7 @@
           '<details class="ft-details"><summary>Notitie en uitvoering</summary>' +
             '<p>' + esc(e.cue || "Kies een beheerst tempo en een comfortabele uitvoering.") + '</p>' +
             '<label class="ft-field">Notitie<textarea data-note="' + esc(e.id) +
-            '" maxlength="4000">' + esc(e.note) + '</textarea></label></details></section>';
+            '" maxlength="4000">' + esc(e.note) + '</textarea></label></details></section></details>';
       }).join("") +
       '<div class="ft-timer" role="timer" aria-label="Rusttimer"><span id="ft-clock">Rusttimer</span>' +
       button("Rust beëindigen", "stop-rest")+button("−15 sec", "adjust-rest", "-15")+button("+15 sec", "adjust-rest", "15") + '</div>' +

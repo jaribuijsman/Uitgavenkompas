@@ -172,6 +172,10 @@ test('budget figures and explicit account confirmation are rendered at their sou
  assert.match(account,/data-account-actual="\$\{a\.id\}" data-mg-explicit="1"/);
  assert.match(account,/data-mg-confirm-balance="actual-\$\{a\.id\}">Saldo controleren/);
  assert.match(account,/<summary>Startpositie instellen<\/summary>/);
+ assert.match(account,/class="card account-card ml-account-row"/);
+ assert.match(account,/getElementById\('mlAccountSettings'\)\.innerHTML=data\.map/);
+ assert.equal((html.match(/id="mlAccountSettings"/g)||[]).length,1);
+ assert.doesNotMatch(layout,/mlCompact|mlAccountSettings|data-account-actual/,'No account settings relocation');
  assert.doesNotMatch(glass,/input\.dataset\.mgExplicit='1'/);
  assert.match(glass,/if\(b\.dataset\.mgConfirmBalance\)/);
  assert.match(finance,/if\(ac\.dataset\.mgExplicit&&!ac\.dataset\.mgConfirm\)return/);
@@ -185,7 +189,9 @@ test('Fitness Insights owns its cards without retired routine or proposal decora
  assert.match(fitness,/selected\?strengthPanel\+frequencyPanel:frequencyPanel\+strengthPanel/);
  assert.doesNotMatch(glass,/ft-routine-heading|mgRoutineJump|Spieropbouw · jouw huidige niveau|const progress=fitness\.querySelector/);
  assert.doesNotMatch(layout,/fitness-proposal|Spieropbouw · jouw huidige niveau/);
- assert.match(glass,/openedExercises\.has\(panel\.id\)/,'Keep active training exercise behavior');
+ assert.match(fitness,/const selected=e\.id===current\?\.id/,'Keep the chosen exercise as the focus owner');
+ assert.match(fitness,/mg-exercise-fold"'.*selected\?' open':' hidden'/,'Only selected exercise fold visible and open');
+ assert.doesNotMatch(glass,/openedExercises|ft-exercise-panel|mg-exercise-fold/,'No second exercise renderer');
 });
 
 test('Knowledge owns optional fields and the cooking button without generic DOM reconstruction',()=>{

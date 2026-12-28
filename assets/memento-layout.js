@@ -20,14 +20,6 @@
  function finance(){
   const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
   // Transacties v01: source-rendered by the finance owner.
-  const accounts=$('#view-accounts');if(accounts){
-   for(const card of all('#accountCards>.account-card'))once(card,'mlCompact',()=>{
-    card.classList.add('ml-account-row');const accountId=$('[data-account-actual]',card)?.dataset.accountActual;
-    const rest=all(':scope>*',card).filter(e=>!e.matches('.card-head,.balance-number,.account-signature-flow,[data-account-transactions]'));
-    const d=fold(rest,$('.card-title',card)?.textContent+' · startpositie en controle','account-settings');if(d){let manage=$('#mlAccountSettings');if(!manage){manage=document.createElement('section');manage.id='mlAccountSettings';accounts.append(manage);}const id=accountId;for(const old of all('[data-ml-account]',manage))if(old.dataset.mlAccount===id)old.remove();d.dataset.mlAccount=id||'';manage.append(d);}
-    if(accountId){const b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.textContent='Saldo afstemmen ›';b.setAttribute('data-finance-balance-settings','');card.append(b);}
-   });
-  }
   const smart=$('#view-smartbuy');if(smart){
    once(smart,'mlSmart',()=>{
     const form=$('#smartBuyForm'),exclude=$('#smartBuyExclude')?.closest('.form-field');if(form&&exclude){const d=fold([exclude],'Uitsluitingen','smart-exclude');form.querySelector('.smartbuy-fields')?.append(d);}
