@@ -6,6 +6,12 @@ const data = JSON.parse(fs.readFileSync(process.env.MEMENTO_VISUAL_FIXTURE, "utf
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   if (pathname === "/__seed__") { res.setHeader("Content-Type", "text/html"); res.end("<!doctype html><title>Isolated visual fixture</title>"); return; }
+  // Serve the frozen reference from the checkout, never from the application bundle.
+  if (pathname === "/docs/design-review/headquarters-approved-20261103.html") {
+    res.setHeader("Content-Type","text/html");
+    res.end(fs.readFileSync(path.resolve(__dirname,"..","docs/design-review/headquarters-approved-20261103.html")));
+    return;
+  }
   const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
   res.setHeader("Content-Type", ({ ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" })[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
@@ -56,8 +62,14 @@ async function shot(page, name, log = true) {
     await page.waitForFunction(() => window.MementoStorageGuard?.writable);
     if (pinDisabled) await shot(page, "direct-open", width === 393);
     checks.push((pinDisabled ? "Direct app opening" : "PIN unlocked") + "; fixture writer owns Web Lock");
-    await require('./helpers/knowledge-workspace-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
-    for(const d of diagnostics)assert(d.scrollWidth<=d.clientWidth+1,"Horizontal overflow: "+d.name+" (measured "+d.scrollWidth+" vs actual viewport "+d.clientWidth+")");
+    if (path.basename(root)==="www") assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require("../package.json").version,"generated Android bundle");
+    assert.equal(await page.evaluate(()=>typeof window.MementoKnowledgePortal?.mount),"function","current portal renderer must be available");
+    await require('./helpers/knowledge-portal-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
+    // Each screenshot diagnostic belongs to its measured viewport.
+    for(const d of diagnostics) {
+      assert(Number.isFinite(d.clientWidth)&&d.clientWidth>0,"Missing measured viewport: "+d.name);
+      assert(d.scrollWidth<=d.clientWidth+1,`Horizontal overflow: ${d.name}: ${d.scrollWidth}px at ${d.clientWidth}px`);
+    }
     const sheets = await page.evaluate(() => [...document.styleSheets].map(sheet => { let rules = []; try { rules = [...sheet.cssRules].map(r => r.cssText); } catch {} return { id: sheet.ownerNode?.id || "", href: sheet.href, rules }; }));
     fs.writeFileSync(path.join(out, "cssom.json"), JSON.stringify(sheets));
     fs.writeFileSync(path.join(out, "report.json"), JSON.stringify({ phase, width, diagnostics, checks, errors }, null, 2)); assert.deepEqual(errors, []);

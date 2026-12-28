@@ -326,7 +326,7 @@ jobs:
         if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
         run: |
           node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
-          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs --portal
+          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-workspace-browser.cjs
       - name: Verify current screenshot coverage
         if: "!cancelled() && steps.mobile_audit.conclusion == 'success'"
         run: node scripts/compare-android-visuals.cjs --verify test-results

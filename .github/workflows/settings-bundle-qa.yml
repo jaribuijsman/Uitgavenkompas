@@ -23,7 +23,7 @@ on:
       - 'playwright.config.cjs'
       - 'assets/memento-fitness.js'
       - 'tests/fitness-browser.cjs'
-      - 'tests/knowledge-v2-browser.cjs'
+      - 'tests/knowledge-workspace-browser.cjs'
       - 'tests/helpers/knowledge-portal-browser-checks.cjs'
       - 'assets/memento-knowledge-portal.js'
       - 'assets/memento-layout.js'
@@ -90,7 +90,7 @@ jobs:
           else
             echo "domains=false" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.(js|css)|tests/knowledge-v2-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
+          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.(js|css)|tests/knowledge-workspace-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
             echo "knowledge=true" >> "$GITHUB_OUTPUT"
           fi
           if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
@@ -157,11 +157,11 @@ jobs:
       - name: Current Knowledge portal and approved geometry (Android bundle)
         if: "!cancelled() && steps.scope.outputs.knowledge == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
-          node --check tests/knowledge-v2-browser.cjs
+          node --check tests/knowledge-workspace-browser.cjs
           node --check tests/helpers/knowledge-portal-browser-checks.cjs
           if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
           node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
-          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-v2-browser.cjs --portal
+          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-workspace-browser.cjs
       - name: Existing fitness storage and rest timer journey (web source)
         if: "!cancelled() && steps.scope.outputs.fitness == 'true' && steps.dependencies.conclusion == 'success'"
         run: |

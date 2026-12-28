@@ -20,7 +20,7 @@ function run(script,extra={}){
  else count++;
  console.log("CI_SUITE_DURATION "+JSON.stringify(timings[timings.length-1]));
 }
-if(suites.some(s=>["visual-browser","knowledge-v2-browser","knowledge-workspace-browser"].includes(s))){
+if(suites.some(s=>["visual-browser","knowledge-workspace-browser"].includes(s))){
  const r=cp.spawnSync(process.execPath,[path.join(__dirname,"helpers/visual-fixture.cjs")],{cwd:root,encoding:"utf8",maxBuffer:8*1024*1024});
  if(r.status!==0||r.error)throw Error("Isolated fixture generation failed: "+(r.stderr||r.error||""));
  fixture=path.join(os.tmpdir(),"memento-ci-fixture-"+process.pid+".json");fs.writeFileSync(fixture,r.stdout);
@@ -35,7 +35,7 @@ try{
    }
   }else{
    console.log("RUN "+suite);
-   run(suite+".cjs",["knowledge-v2-browser","knowledge-workspace-browser"].includes(suite)?{MEMENTO_VISUAL_FIXTURE:fixture}:{});
+   run(suite+".cjs",suite==="knowledge-workspace-browser"?{MEMENTO_VISUAL_FIXTURE:fixture}:{});
   }
  }
 }finally{if(fixture)try{fs.unlinkSync(fixture)}catch{}}
