@@ -16,3 +16,7 @@
 - Geslaagd 360x700, 393x772, 412x852, 393x480: startgeometrie, beide weerkaarten via de bestaande bediening, quote openen/sluiten, zichtbare footer, drie dagen via de bestaande knoppen, geselecteerde paneelhoogte na schaal/resize, geen JS-pageerrors. JS-syntax geslaagd. Testfixture geeft terecht read-only opslagwaarschuwing; geen echte opslag- of native bevestiging. Dit is geen volledige appjourney of bewijs dat de gemelde toestelregressie definitief weg is.
 - Bestaande day-v3-browser-suite uitgebreid met document- en carrouselgeometrie van de startstaat, verkorte viewport en een layout-hoogteregressie met herstel van test-DOM. Geen bestaande asserties verzwakt. Volledige CI/Android-releasecontrole en fysieke A54 nog NIET GEVERIFIEERD.
 - Volgende actie: expliciete publicatieautorisatie; definitieve versie eenmaal verhogen en normale releasecontrole gebruiken. Na installatie verifiëren op het echte toestel, inclusief terugkeer naar Mijn dag, verticaal scroll-einde en horizontaal vegen. Als oorspronkelijke afwijking aanhoudt, native WebView-diagnostiek (layout/visual viewport, scrollafmetingen en actieve DOM) in plaats van onbewezen verdere styling.
+
+## Publicatiebesluit
+
+- Jari: “Publicatieakkoord”, 28 december 2026. Definitieve versie 0.7.20, één reguliere release op feature/android-apk. De eerder gemelde ontbrekende fysieke verificatie blijft open. Geen wijzigingen aan releasecontroles; publicatie pas bij succesvolle workflow.
