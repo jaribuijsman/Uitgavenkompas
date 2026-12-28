@@ -119,6 +119,19 @@ test('interactive finance layouts load before Glass without a parallel legacy st
  for(const file of files.slice(1))assert.doesNotMatch(fs.readFileSync(path.join(root,'assets',file),'utf8'),/mg-(?:research|receipt)-steps/,'Legacy step strip must not have a second renderer or cleanup pass');
 });
 
+test('dashboard chart tabs and finance help have a single source owner',()=>{
+ const dashboard=fs.readFileSync(path.join(root,'assets/memento-finance-dashboard-v9.js'),'utf8');
+ const tab=fs.readFileSync(path.join(root,'assets/memento-tab-layout.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
+ assert.equal((dashboard.match(/class="m9-chart-tabs"/g)||[]).length,1);
+ assert.ok(dashboard.indexOf('class="m9-chart-tabs"')<dashboard.indexOf('class="m9-chart-head"'));
+ assert.doesNotMatch(layout,/m9-chart-tabs|smartbuy-intro|moneycoach-intro|smartbuy-guide/);
+ assert.doesNotMatch(tab,/smartbuy-guide|moneycoach-intro|Onderzoeksaanpak & toelichting|Hoe werkt Slim Kopen/);
+ for(const key of ['smart-help','coach-help'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1);
+ assert.match(finance,/view\.insertBefore\(panel,view\.querySelector\('\[data-ml-fold="smart-help"\]'\)\)/);
+});
+
 test('transaction cards render their existing interactive structure at the source',()=>{
  const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');

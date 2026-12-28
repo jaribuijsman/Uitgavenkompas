@@ -20,7 +20,6 @@
  function finance(){
   const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
   // Transacties v01: source-rendered by the finance owner.
-  const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
   const accounts=$('#view-accounts');if(accounts){
    fold([$('#accountOverviewStats')],'Periodecijfers','account-numbers');
    fold([$('#accountPeriodBreakdown')?.closest('.card')],'Mutaties per rekening','account-period');
@@ -38,7 +37,6 @@
   }
   const smart=$('#view-smartbuy');if(smart){
    once(smart,'mlSmart',()=>{
-    fold([$('.smartbuy-intro',smart),$('.smartbuy-guide',smart)],'Over Slim Kopen','smart-help');
     const form=$('#smartBuyForm'),exclude=$('#smartBuyExclude')?.closest('.form-field');if(form&&exclude){const d=fold([exclude],'Uitsluitingen','smart-exclude');form.querySelector('.smartbuy-fields')?.append(d);}
    });
    const workspace=$('#researchWorkspace');if(workspace&&!$('#ml-research',smart)){
@@ -51,7 +49,6 @@
    const compare=$('#ml-research-compare');if(compare&&!$('.ml-empty',compare)){const hint=document.createElement('p');hint.className='ml-empty';hint.textContent='Maak eerst een onderzoeksopdracht bij Vraag.';compare.prepend(hint);}const output=$('#smartBuyOutputCard');const hint=compare&&$('.ml-empty',compare);if(hint)hint.hidden=Boolean(output&&!output.hidden);if(output&&!output.hidden&&states.get('research')==='question')$('#ml-research')?.mlSelect?.('compare');
   }
   const coach=$('#view-moneycoach');if(coach){once(coach,'mlCoach',()=>{
-   fold([$('.moneycoach-intro',coach)],'Over Geldcoach','coach-help');
    // Stitch: original mode buttons stay visible, without a second selector.
    const fields=['moneyCoachPeriod','moneyCoachAccount','moneyCoachPerson'].map(id=>$('#'+id)?.closest('.form-field'));const d=fold(fields,'Periode, rekening en persoon','coach-context');if(d)$('#moneyCoachForm')?.append(d);
    const label=$('label[for=moneyCoachQuestion]',coach),mic=$('[data-memento-dictate=moneyCoachQuestion]',coach);if(label&&mic){const row=document.createElement('div');row.className='ml-label-row';label.before(row);row.append(label,mic);}
@@ -68,7 +65,7 @@
   });}
   // Central settings navigation owns the back-up entry; avoid a second card.
  }
- function refresh(){finance();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}
+ function refresh(){finance();}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='receiptApplyJson')$('#ml-receipts')?.mlSelect?.('check');
   if(b.id==='researchNew')$('#ml-research')?.mlSelect?.('question');
