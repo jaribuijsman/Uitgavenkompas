@@ -71,3 +71,8 @@
 ## Integratiecontrole en kandidaat
 - Alle tien schermdelen geïmplementeerd; oude UI-testselectors aangepast aan de goedgekeurde bediening, behoud van gegevens- en veiligheidsasserties. Creditcardschuld negatief gepresenteerd; interne overboeking neutraal. Versie 0.7.22 uitsluitend voor kandidaat, geen publicatieautorisatie.
 - Volledige Android-kandidaatcontrole en visuele acceptatie nog niet aangetoond.
+
+## Publicatiebesluit 28 december 2026
+- Jari: “Oke laten we dus updaten e  publiceren”. Publicatie van het volledige pakket 0.7.22 geautoriseerd; visuele acceptatie is eerder expliciet als nog niet geverifieerd gemeld.
+- Kandidaat e6ea45b35291dd892570599e153b19fee0e0b5cb, run 52219427785: plan/migratie geslaagd, preview gestopt bij verouderde statische transactiekaart-assertie; browseraudit 3 falende viewportvarianten van dezelfde test wegens label 12px i.p.v. 13px, native QA overgeslagen. Geen APK herbruikbaar. Oorzaak gericht gecorrigeerd bij CSS-eigenaar naar DESIGN.md label-lg 13/18px; statische asserties op actuele ledgerknop, toegankelijk detailsmenu, bewerken, verwijderen en notitie aangescherpt, bestaande runtime-opslagtest ongewijzigd. Gerichte bronasserties en syntax geslaagd; daadwerkelijke browser-/nativehercontrole niet vooruitlopend geclaimd.
+- Eén reguliere release op de gecorrigeerde tree via bestaande Android-workflow; geen nieuwe kandidaat, geen verlaagde veiligheidsdekking. Uitgangsrelease 0.7.21, release-SHA 872b37f60382928e67cdc599e193dc482bcd0f5b. Geen wijziging van workflow, gegevensmodel of bindende ontwerpregels. Visuele vergelijking en fysieke toesteltest: NIET GEVERIFIEERD.

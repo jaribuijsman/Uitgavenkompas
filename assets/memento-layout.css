@@ -202,7 +202,7 @@ html body #modalContent.tx-editor .type-segment button{min-height:44px!important
 html body #modalContent.tx-editor .type-segment button.active{background:var(--m-sage)!important;color:var(--m-on-sage)!important;box-shadow:none}
 html body #modalContent.tx-editor #txAmount{font:600 25px/32px var(--m-font-display)!important;font-variant-numeric:tabular-nums}
 html body #modalContent.tx-editor .form-grid{gap:12px!important}
-html body #modalContent.tx-editor .form-field label{font:700 12px/16px var(--m-font)!important;color:var(--m-muted)}
+html body #modalContent.tx-editor .form-field label{font:700 13px/18px var(--m-font)!important;color:var(--m-muted)}
 html body #modalContent.tx-editor .split-row{grid-template-columns:minmax(0,1fr) minmax(70px,.65fr) 44px;gap:6px;min-width:0}
 html body #modalContent.tx-editor .split-row button{min-width:44px;min-height:44px;background:var(--m-surface);color:var(--m-danger)}
 html body #modalContent.tx-editor .modal-footer{flex-wrap:wrap}

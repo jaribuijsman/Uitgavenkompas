@@ -131,8 +131,11 @@ test('transaction cards render their existing interactive structure at the sourc
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
  const renderer=finance.split('\n').find(line=>line.includes("document.getElementById('txList').innerHTML=pageList.length"));
  assert.ok(renderer,'Transaction list renderer must be present');
- assert.match(renderer,/<button type="button" class="ml-tx-open" data-edit-tx=/);
- assert.match(renderer,/<details class="mg-fold ml-fold ml-tx-details" data-ml-fold="transaction-row"><summary>Details<\/summary>/);
+ assert.match(renderer,/<button type="button" class="ml-tx-open tx-ledger-open" data-edit-tx=/);
+ assert.match(renderer,/<details class="mg-fold ml-fold ml-tx-details" data-ml-fold="transaction-row"><summary aria-label="Transactiedetails">⋯<\/summary>/);
+ assert.match(renderer,/<button class="btn sm" data-edit-tx=/);
+ assert.match(renderer,/<button class="btn sm danger" data-delete-tx=/);
+ assert.match(renderer,/class="tx-card-note"/);
  assert.doesNotMatch(layout,/mlRow|ml-tx-open|transaction-row/,'No second transaction card renderer');
 });
 
