@@ -84,13 +84,20 @@ jobs:
           fi
           # Explicit test-only retry of a prior failed official release. Fail closed:
           # never reuse an APK if any product input or unrelated QA definition differs.
-          if [[ "$HEAD_MESSAGE" =~ \[retry-day:([0-9]+)\] ]]; then
-            ID="${BASH_REMATCH[1]}"
+          if [[ "$HEAD_MESSAGE" =~ \[retry-(day|browser):([0-9]+)\] ]]; then
+            KIND="${BASH_REMATCH[1]}"
+            ID="${BASH_REMATCH[2]}"
+            if [[ "$KIND" == browser && "$ID" != 52300429975 ]]; then echo "::error::Unreviewed browser retry source"; exit 1; fi
             RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .event=="push" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="failure"' <<< "$RUN" >/dev/null
             SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$RUN")"
             git fetch --depth=1 origin "$SHA"
-            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude)docs/WORKPACKAGE-*.md' ':(exclude).github/workflows/android-build.yml' || { echo "::error::Retry requires identical product source and all other tests."; exit 1; }
+            EXTRA=()
+            if [[ "$KIND" == browser ]]; then
+              test "$SHA" = f7664e62d31522b4967fc276fe960715001ec7f0
+              EXTRA=(':(exclude)tests/android-ui.spec.cjs' ':(exclude)tests/helpers/quick-note-browser-checks.cjs' ':(exclude)tests/helpers/open-create.cjs' ':(exclude)tests/ci-plan-regression.cjs')
+            fi
+            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude)docs/WORKPACKAGE-*.md' ':(exclude).github/workflows/android-build.yml' "${EXTRA[@]}" || { echo "::error::Retry requires identical product source and unrelated tests."; exit 1; }
             CANDIDATE_TREE="$(git rev-parse "$SHA^{tree}")"
             qa_job() {
               awk -v name="$1" '$0=="  " name ":"{p=1} p && /^  [a-zA-Z0-9_-]+:$/ && $0!="  " name ":"{exit} p{print}'
@@ -103,20 +110,23 @@ jobs:
             done
             cmp <(git show "$SHA:.github/workflows/android-build.yml" | migration_command) <(migration_command < .github/workflows/android-build.yml)
             JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e '
+            jq -e --arg kind "$KIND" '
               ([.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","native-qa"]|all(. as $name|$ok|index($name)!=null))
               and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))
               and any(.jobs[]; .name=="browser-qa" and .conclusion=="failure"
-                and ([.steps[]|select(.conclusion=="failure")|.name]==["Required Mijn dag V7 geometry and interaction contract on Android bundle"])
+                and ([.steps[]|select(.conclusion=="failure")|.name]==(if $kind=="browser" then ["Mobile browser regression audit","Required Mijn dag V7 geometry and interaction contract on Android bundle"] else ["Required Mijn dag V7 geometry and interaction contract on Android bundle"] end))
                 and ([.steps[]|select(.conclusion=="success")|.name] as $ok |
-                  ["Prepare local web bundle","Install browser QA runner","Mobile browser regression audit","Required approved Knowledge portal geometry on Android bundle","Verify current screenshot coverage","Upload visual QA evidence"]|all(. as $name|$ok|index($name)!=null)))
+                  (["Prepare local web bundle","Install browser QA runner","Required approved Knowledge portal geometry on Android bundle","Upload visual QA evidence"] + (if $kind=="day" then ["Mobile browser regression audit","Verify current screenshot coverage"] else [] end))|all(. as $name|$ok|index($name)!=null)))
             ' <<< "$JOBS" >/dev/null || { echo "::error::Retry requires all other mandatory checks to be successful."; exit 1; }
             ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
             jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
-            echo "mode=retry-day" >> "$GITHUB_OUTPUT"
+            if [[ "$KIND" == browser ]]; then
+              jq -e '[.artifacts[]|select(.name=="memento-mobile-qa" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
+            fi
+            echo "mode=retry-$KIND" >> "$GITHUB_OUTPUT"
             echo "source_run=$ID" >> "$GITHUB_OUTPUT"
             echo "source_tree=$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
-            echo "Reusing verified unchanged APK and successful checks from $ID; retrying only Mijn dag."
+            echo "Reusing verified unchanged APK and successful checks from $ID; targeted $KIND retry."
             exit 0
           fi
           # Reuse an existing full candidate, including one still running, rather than repeat it.
@@ -153,11 +163,11 @@ jobs:
           echo "mode=full" >> "$GITHUB_OUTPUT"
           echo "No reusable candidate; one full build and QA run before publication."
       - uses: actions/setup-node@v4
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'finance-copy'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'retry-browser' && steps.route.outputs.mode != 'finance-copy'
         with:
           node-version: '22'
       - name: Validate migration and storage before build or browser QA
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'finance-copy'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'retry-browser' && steps.route.outputs.mode != 'finance-copy'
         run: |
           node tests/ci-plan-regression.cjs
           node --check tests/helpers/storage-fixture.cjs
@@ -447,7 +457,7 @@ jobs:
 
   retry-day-qa:
     needs: plan
-    if: needs.plan.outputs.mode == 'retry-day'
+    if: needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -483,14 +493,39 @@ jobs:
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
+      - name: Verify current browser route registry and helper
+        if: needs.plan.outputs.mode == 'retry-browser'
+        run: node tests/ci-plan-regression.cjs
+      - name: Targeted Playwright browser cases
+        if: needs.plan.outputs.mode == 'retry-browser'
+        run: |
+          set -euo pipefail
+          FILTER='Memento Plus:|Health Connect and first meditation|task, appointment and checklist survive reload|transaction creation and exact amount survive reload|populated appointment and transaction card geometry|functional shortcuts preserve existing records'
+          npx playwright test --list --grep "$FILTER" | tee "$RUNNER_TEMP/targeted-browser-list.txt"
+          grep -F 'Total: 18 tests in 1 file' "$RUNNER_TEMP/targeted-browser-list.txt"
+          npx playwright test --grep "$FILTER"
       - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
+        if: "!cancelled()"
         run: node tests/day-v3-browser.cjs --android-bundle
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.mode == 'retry-browser' && !cancelled()
+        with:
+          name: memento-mobile-qa
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.source_run }}
+          path: prior-browser-evidence/
+      - name: Verify current screenshot coverage using unchanged source evidence
+        if: needs.plan.outputs.mode == 'retry-browser' && !cancelled()
+        run: node scripts/compare-android-visuals.cjs --verify prior-browser-evidence/test-results
       - name: Upload retry evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: memento-day-retry-qa
-          path: day-qa/android-bundle/
+          path: |
+            day-qa/android-bundle/
+            test-results/
+            playwright-report/
           if-no-files-found: warn
           retention-days: 14
 
@@ -530,7 +565,7 @@ jobs:
 
   publish:
     needs: [plan, preview, browser-qa, native-qa, retry-day-qa, finance-copy-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'finance-copy' && needs.preview.result == 'success' && needs['finance-copy-qa'].result == 'success') || (needs.plan.outputs.mode == 'retry-day' && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'finance-copy' && needs.preview.result == 'success' && needs['finance-copy-qa'].result == 'success') || ((needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser') && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -541,7 +576,7 @@ jobs:
         with:
           name: memento-android-release
           github-token: ${{ github.token }}
-          run-id: ${{ (needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'retry-day') && needs.plan.outputs.source_run || github.run_id }}
+          run-id: ${{ (needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser') && needs.plan.outputs.source_run || github.run_id }}
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}

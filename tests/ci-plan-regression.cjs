@@ -327,6 +327,25 @@ check("integrated workbranch QA is explicit and reuses the existing non-release 
  for(const command of ['node tests/ci-plan-regression.cjs','node tests/service-worker-cache.cjs','node --test tests/android-bundle.test.cjs','node tests/layout-completion-browser.cjs','node tests/knowledge-workspace-browser.cjs','node tests/fitness-browser.cjs','node tests/recovery-upgrade-browser.cjs','npm run test:migration'])assert(body.includes(command),"missing integrated QA: "+command);
  assert(!/gh release|gradlew|assembleRelease|contents: write/.test(body),"workbranch QA must not build or publish APK");
 });
+// Check the dependency graph of Android journeys, not historical web-only tests.
+check("Android journeys never directly activate superseded create controls",()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const root=path.resolve(__dirname,'..'),seen=new Set();
+ const walk=file=>{
+  if(seen.has(file))return;seen.add(file);
+  const src=fs.readFileSync(path.join(root,file),'utf8');
+  if(file!=='tests/helpers/open-create.cjs'){
+   const old=/locator\(\s*['"]#(?:lifeAdd|addTransaction(?:Top)?)['"]\s*\)\s*\.\s*(?:click|tap)\s*\(|querySelector\(\s*['"]#(?:lifeAdd|addTransaction(?:Top)?)['"]\s*\)\s*\.\s*click\s*\(/g;
+   assert(!old.test(src),file+' still activates a retired Android creation control; use helpers/open-create.cjs');
+  }
+  for(const [,rel] of src.matchAll(/require\(['"](\.[^'"]+\.cjs)['"]\)/g)){
+   const child=path.relative(root,path.resolve(root,path.dirname(file),rel)).split(path.sep).join('/');
+   if(child.startsWith('tests/')||child.startsWith('scripts/'))walk(child);
+  }
+ };
+ for(const file of ['tests/android-ui.spec.cjs','tests/day-v3-browser.cjs','tests/knowledge-workspace-browser.cjs','scripts/test-android-native.cjs'])walk(file);
+});
+
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");
 
 

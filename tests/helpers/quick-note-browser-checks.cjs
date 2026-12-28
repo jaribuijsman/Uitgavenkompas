@@ -9,7 +9,7 @@ module.exports = async function checkInputSafety(page) {
  const life = () => page.evaluate(() => JSON.parse(localStorage.getItem('compass_life_preview_v1')));
  const finance = await page.evaluate(() => localStorage.getItem('uitgavenkompas_v1'));
  await go('tasks');
- await page.locator('#lifeAdd').click();
+ await require('./open-create.cjs')(page,'task');
  await page.evaluate(() => {
   window.SpeechRecognition = window.webkitSpeechRecognition = class {
    start() {

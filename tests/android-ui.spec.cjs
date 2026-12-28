@@ -106,11 +106,7 @@ async function go(page,area,view){
  await page.locator('#mementoMenuPanel [data-memento-dest="'+area+':'+view+'"]').click();
  await expect(page.locator('#mementoMenuLayer')).toBeHidden();
 }
-async function openPlus(page,kind){
- const fab=page.locator('#mementoPlusButton');await expect(fab).toBeVisible();await fab.click();
- await expect(fab).toHaveAttribute('aria-expanded','true');
- await page.locator('[data-memento-create="'+kind+'"]').click();
-}
+const openPlus=require('./helpers/open-create.cjs');
 const readLife=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}'));
 const readFinance=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('uitgavenkompas_v1')||'{}'));
 async function save(page,form){await page.locator('button[type=submit][form='+form+']').click()}
@@ -519,7 +515,9 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await tile('sub:quick-observation').click();
  await page.locator('[data-mq-form="observation"] .mq-tag-picker label').filter({hasText:'Medicatie'}).click();
  await page.locator('[data-mq-form="observation"] [name="text"]').fill('Fictieve observatie voor QA');
- await page.locator('[data-mq-form="observation"] button[type=submit]').click();
+ // Use real touchscreen input for Android and assert storage independently.
+ await page.locator('[data-mq-form="observation"] button[type=submit]').tap();
+ await expect.poll(async()=> (await readLife(page)).quality?.observations?.some(x=>x.text==='Fictieve observatie voor QA')||false,{message:'Observation touch submit must persist the entered text'}).toBe(true);
  await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
  expect((await readLife(page)).quality.observations[0].tag).toBe('Medicatie');
  await expect(page.getByText('Open bestaande dagboekeditor')).toHaveCount(0);
@@ -775,7 +773,13 @@ test('Signature scenes crossfade behind stable controls and stop on reduced moti
 
 // Quick Add must not write a record merely by opening or cancelling its menu/editor.
 test('Memento Plus: four choices, actual drag, safe cancel and button-only motion',async({page},info)=>{
- await boot(page);await go(page,'life','today');
+ await boot(page);
+ // Initialize Knowledge using the real route before taking the complete storage
+ // baseline. Its first-use hierarchy migration is covered independently.
+ await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+ await go(page,'life','notes');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').knowledge?.hierarchyVersion===1);
+ await go(page,'life','today');
  const fab=page.locator('#mementoPlusButton'),menu=page.locator('#mementoPlus'),choices=page.locator('#mementoPlusChoices button');
  await expect(fab).toBeVisible();const beforeLife=await readLife(page),beforeFinance=await readFinance(page);
  await page.emulateMedia({reducedMotion:'reduce'});expect(await page.evaluate(()=>window.MementoQuickAdd.intro())).toBe(false);
