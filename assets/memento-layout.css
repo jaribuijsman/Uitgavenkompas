@@ -110,7 +110,7 @@ body #lifeApp .ml-wish-meta p{margin:0!important;font-size:12px!important}
 body #lifeApp .ml-wish-row .life-card-actions{justify-content:space-between}
 body #lifeApp .ml-wish-row .life-source{font-size:12px}
 /* Transacties v01 — approved Stitch contract; one screen and editor owner. */
-html body[data-compass-area=finance] .app:has(:is(#view-transactions,#view-dashboard).active) :is(.main,.content){background:var(--m-bg)!important}
+/* Shared scene owner paints the background; the approved transaction and dashboard card material remains untouched. */
 body #financePeriodState[hidden]{display:none!important}
 body .finance-save-feedback:not(:has(#saveStatus:not([hidden]))){display:none}
 body .finance-save-feedback{padding:8px var(--m-page-margin);color:var(--m-ink)}
@@ -192,7 +192,7 @@ body #view-transactions :is(button,summary):focus-visible,body #view-transaction
 html body #txFilterDialog{position:fixed;inset:auto 0 0;box-sizing:border-box;width:min(100%,520px);max-width:100%;max-height:92dvh;margin:0 auto;border:1px solid var(--m-line);border-radius:var(--m-radius-xl) var(--m-radius-xl) 0 0;padding:0;background:var(--m-surface-deep);color:var(--m-ink);font:400 15px/22px var(--m-font);overflow:auto}
 html body #txFilterDialog[open]{display:flex;flex-direction:column;animation:tx-sheet-in var(--m-motion-sheet) var(--m-motion-ease)}
 html body #txFilterDialog::backdrop{background:#08110cbb}
-@keyframes tx-sheet-in{from{transform:translateY(25px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tx-sheet-in{from{opacity:.55}to{opacity:1}}
 body #txFilterDialog .tx-sheet-handle{width:36px;height:4px;flex:none;border-radius:4px;background:var(--m-line);margin:9px auto 0}
 body #txFilterDialog .tx-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 2px}
 body #txFilterDialog .tx-sheet-head h2{font:600 24px/30px var(--m-font-display)!important;margin:0;color:var(--m-ink)!important}

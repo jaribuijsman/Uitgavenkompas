@@ -1,6 +1,38 @@
 /* Forest glass is a painted translucent material: no live backdrop sampling while
    scrolling. Start portal, PIN/storage logic and original artwork are independent. */
-body #lifeApp,body[data-compass-area=finance]>.app{background:linear-gradient(180deg,#0a241a99,#062016b8 50%,#071b17ed),url('./pin-forests/bosruines.webp') center top/cover fixed!important;color:var(--mg-ink)}
+/* The shell paints one local scene, bounded independently of list length. */
+body #lifeApp,body[data-compass-area=finance]>.app{
+  position:relative;isolation:isolate;
+  --m-scene-art:none;
+  --m-scene-base:var(--m-bg,#101d16);
+  --m-scene-height:min(100svh,960px);
+  --m-scene-veil:linear-gradient(180deg,rgba(16,29,22,.68),rgba(16,29,22,var(--m-scene-top,.45)) 18%,rgba(16,29,22,.42) 32%,rgba(16,29,22,var(--m-scene-bottom,.37)) 70%,rgba(16,29,22,var(--m-scene-bottom,.42)) 90%,var(--m-scene-base));
+  background-color:var(--m-scene-base)!important;
+  background-image:var(--m-scene-veil),var(--m-scene-art)!important;
+  background-position:center top,center top!important;
+  background-size:100% var(--m-scene-height),auto var(--m-scene-height)!important;
+  background-repeat:no-repeat!important;
+  background-attachment:scroll!important;
+  color:var(--mg-ink);
+}
+body #lifeApp[data-life-view=today]{--m-scene-art:url('./illustrations/memento-moonlit-path.webp');--m-scene-base:var(--dl-day-bg,var(--m-bg))}
+body #lifeApp:is([data-life-view=tasks],[data-life-view=checklists],[data-life-view=groceries],[data-life-view=wishes]){--m-scene-art:url('./illustrations/memento-lantern-trail.webp')}
+/* Search, date and subtitle labels sit directly over the brightest treetops. */
+body #lifeApp:is([data-life-view=tasks],[data-life-view=notes]),body[data-compass-area=finance]>.app{
+  --m-scene-top:.82;
+}
+body #lifeApp[data-life-view=today]{
+  --m-scene-veil:linear-gradient(180deg,#101d16bf,#101d16ae 20%,#101d1675 40%,#101d16aa 74%,#101d16b8 92%,var(--m-scene-base));
+}
+body #lifeApp[data-life-view=agenda]{--m-scene-art:url('./illustrations/memento-misty-horizon.webp')}
+body #lifeApp:is([data-life-view=quality],[data-life-view=fitness]){--m-scene-art:url('./illustrations/memento-forest-sanctuary.webp')}
+body #lifeApp[data-life-view=notes]{--m-scene-art:url('./illustrations/memento-woodland-library.webp')}
+body[data-compass-area=finance]>.app{--m-scene-bottom:.70;--m-scene-art:url('./illustrations/memento-moonlit-lake.webp')}
+
+body #lifeApp[data-life-view=backup],body[data-compass-area=finance]>.app:has(#view-settings.active){--m-scene-art:none;background-image:none!important}
+html[data-memento-theme=glass] body #lifeApp,html[data-memento-theme=glass] body[data-compass-area=finance]>.app{
+  --m-scene-veil:linear-gradient(180deg,rgba(16,29,22,.74),rgba(16,29,22,var(--m-scene-top,.52)) 18%,rgba(16,29,22,.48) 32%,rgba(16,29,22,.69) 70%,rgba(16,29,22,.74) 90%,var(--m-scene-base));
+}
 body #lifeApp .life-main,body[data-compass-area=finance] .app .main,body[data-compass-area=finance] .app .content{background:transparent!important}
 body #lifeApp .life-sidebar,body[data-compass-area=finance] .app .sidebar{background:#102c23e8!important;backdrop-filter:none;border-color:var(--mg-line)!important}
 body #lifeApp .life-sidebar>p,body #lifeApp .life-footer{display:none}
@@ -73,14 +105,11 @@ body .memento-gold-small{filter:none!important}
 body #mementoQuickNav{background:#0d281f!important;border-color:var(--mg-line)!important;backdrop-filter:none}
 body #compassAreaBar{background:#102c23!important;backdrop-filter:none;border-color:var(--mg-line)!important}
 body #mementoMenuPanel{background:var(--mg-dialog-bg)!important;border-color:var(--mg-line)!important;backdrop-filter:none}
-body .mg-light{animation:mg-arrive .32s ease-out both}
-@keyframes mg-arrive{from{transform:translateY(6px);opacity:.7}to{transform:translateY(0);opacity:1}}
-@keyframes mg-lightfall{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
-body #lifeApp .mg-lightfall,body[data-compass-area=finance] .app .mg-lightfall{position:relative;overflow:hidden}
-body .mg-lightfall::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#f1deac12 50%,transparent 75%);transform:translateX(-110%);animation:mg-lightfall 1.3s ease-out 1 both}
-@media(max-width:800px){
- /* A fixed image behind moving glass forces additional mobile paint work. */
- body #lifeApp,body[data-compass-area=finance]>.app{background-attachment:scroll!important}
+/* A departing scene never participates in layout, focus or hit testing. */
+.memento-scene-exit{
+ position:absolute;inset:0 0 auto;height:var(--m-scene-height);max-height:100%;
+ z-index:-1;pointer-events:none;background-position:center top;background-repeat:no-repeat;
+ background-size:100% 100%,auto 100%;
 }
 @media(max-width:700px){
  body #lifeApp .life-main,body[data-compass-area=finance] .app .content{padding-left:15px!important;padding-right:15px!important}
@@ -93,7 +122,7 @@ body .mg-lightfall::after{content:'';position:absolute;inset:0;pointer-events:no
  body :is(#lifeApp,.app) :is(p,span,small,strong,h1,h2,h3,label,summary){overflow-wrap:anywhere}
 }
 @media(max-width:370px){body #lifeApp .life-main,body[data-compass-area=finance] .app .content{padding-left:11px!important;padding-right:11px!important}body .mg-recipe-row{grid-template-columns:minmax(0,1fr) 58px 54px 44px}}
-@media(prefers-reduced-motion:reduce){body .mg-light,body .mg-lightfall::after{animation:none!important}body :is(#lifeApp,.app) *{scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){body :is(#lifeApp,.app) *{scroll-behavior:auto!important}}
 body #lifeApp .mg-exercise-fold>.ft-exercise-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important}
 body .mg-fold[data-mg-setting]>.mg-fold-body>.settings-card{margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 body #lifeApp .kc-collection-card{display:flex!important;align-items:center;gap:12px;text-align:left}

@@ -85,6 +85,7 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  await page.locator('[data-dl-clear]').click();assert.equal(await page.locator('#lifeTaskEstimate').inputValue(),'');
  assert.equal(await page.locator('#lifeEstimateSource').textContent(),'Onbekend');
  assert.equal(await page.locator('#lifeTaskForm .dl-duration-unit').isVisible(),false);
+ await page.waitForFunction(()=>document.querySelector('#lifeTaskEstimate').clientWidth>=80);
  assert(await page.locator('#lifeTaskEstimate').evaluate(el=>el.clientWidth>=80),'Unknown duration has sufficient space');
  await page.locator('#lifeTaskEstimate').fill('12');
  await page.locator('.memento-step-order').nth(2).locator('summary').click();await page.locator('[data-task-step-move="2"][data-direction="-1"]').click();

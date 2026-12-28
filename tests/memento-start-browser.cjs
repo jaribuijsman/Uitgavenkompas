@@ -120,8 +120,13 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('#mementoQuickNav [data-memento-dest="life:notes"]').count(),0,'Knowledge is no longer fixed');
     await page.locator('[data-memento-menu="open"]').click();
     assert.equal(await page.locator('#mementoMenuGrid [data-memento-dest="life:notes"]').count(),1,'Knowledge remains in More');
-    assert.equal(await page.locator('#mementoMenuGrid [data-memento-dest="life:checklists"]').count(),1,'Checklists remains in More');
-    await page.locator('#mementoMenuGrid [data-memento-dest="life:checklists"]').click();
+    assert.equal(await page.locator('#mementoMenuGrid [data-memento-dest="life:checklists"]').count(),0);
+    await page.locator('#mementoMenuGrid [data-memento-dest="life:tasks"]').click();
+    await page.locator('.memento-task-overview-menu>summary').click();
+    await page.locator('.memento-task-overview-items [data-life-view=checklists]').click();
+    await page.locator('[data-dr-trash]').click();
+    await page.locator('[data-dr-restore="portal-check"]').click();
+    await page.locator('[data-dr-trash]').click();
     assert.equal(await page.locator('#lifeApp').getAttribute('data-life-view'),'checklists');
     await page.screenshot({path:'/tmp/memento-start/after/checklist-overview-393.png',animations:'disabled'});
     await page.locator('[data-dr-open="portal-check"]').click();
@@ -140,8 +145,7 @@ const server=http.createServer((req,res)=>{
     const afterReset=await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).checklists[0]);
     assert.equal(afterReset.runHistory.length,1,'Reset does not delete completion history');
     assert.deepEqual(afterReset.days['2026-10-28'],[]);
-    await page.locator('[data-dr-back]').click();
-    await page.locator('[data-dr-new]').click();
+    await page.locator('[data-dr-edit="portal-check"]').click();
     await page.locator('#drTitle').fill('Avondzorg');
     await page.locator('#drMoment').selectOption('evening');
     await page.locator('#drStepEditor [data-dr-step-text]').fill('Water drinken');
@@ -153,7 +157,7 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(newItem.steps.map(step=>step.text),['Water drinken','Tanden poetsen']);
     assert.equal(newItem.moment,'evening');
     await page.screenshot({path:'/tmp/memento-start-checklists-393.png',animations:'disabled'});
-    await page.locator('[data-dr-open="'+newItem.id+'"]').click();
+    assert.equal(newItem.runHistory.length,1,'Editing preserves completed runs');
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('[data-dr-delete="'+newItem.id+'"]').click();
     await page.locator('[data-dr-trash]').click();
@@ -241,7 +245,8 @@ const server=http.createServer((req,res)=>{
    await page.locator('#mementoSettingsFinance [data-ms-theme="superdark"]').click();
    await page.locator('#mementoSettingsFinance [data-ms-page="appearance"] [data-ms-back]').click();
    await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();
-   await require('./helpers/reveal.cjs')(page,'#view-settings [data-memento-pin-lock-now]');await page.locator('#view-settings [data-memento-pin-lock-now]').click();
+   await page.locator('#mementoSettingsLife [data-ms-page=privacy]').waitFor({state:'visible'});
+   await require('./helpers/reveal.cjs')(page,'#mementoSettingsLife [data-memento-pin-lock-now]');await page.locator('#mementoSettingsLife [data-memento-pin-lock-now]').click();
    await page.locator('#pinForm').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>localStorage.getItem('memento_manual_pin_lock_v1')),null);
    await page.locator('#pinInput').fill('123456');

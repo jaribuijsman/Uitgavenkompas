@@ -16,6 +16,12 @@ const server=http.createServer((req,res)=>{
 });
 async function settle(page){await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
 async function nav(page,area,view){
+ if(area==='life'&&view==='checklists'){
+  await nav(page,'life','tasks');
+  await page.locator('.memento-task-overview-menu>summary').click();
+  await page.locator('.memento-task-overview-items [data-life-view=checklists]').click();
+  return;
+ }
  if(area==='finance'&&view==='accounts'){await nav(page,area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}
 
  if(page.viewportSize().width>800){if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator('#compassAreaBar [data-compass-area="'+area+'"]').click();await page.locator(area==='life'?'#lifeNavigation [data-life-view="'+view+'"]':'#sideNav [data-view="'+view+'"]').click();}
@@ -31,6 +37,8 @@ async function audit(page,screen,width,report){
 }
 (async()=>{let browser;const report=[],errors=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const data=await require('./helpers/visual-fixture.cjs').fixture();assert(data.life.checklists?.some(c=>c.id==='visual-checklist-routine'),'Release fixture must exercise a populated checklist');const url='http://127.0.0.1:'+server.address().port;
+// Free-day routines remain editable here. Day V3 covers migration of manual lists.
+data.life.checklists.find(c=>c.id==='visual-checklist-routine').repeat='free';
  for(const width of [360,393,412,1280]){
   const ctx=await browser.newContext({viewport:{width,height:width>800?900:852},hasTouch:width<800,locale:'nl-NL',timezoneId:'Europe/Amsterdam',reducedMotion:'reduce'});await ctx.route('https://**/*',r=>r.abort());
   await ctx.addInitScript(()=>{const D=Date,t=Date.parse('2026-10-27T09:30:00+01:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}};});
@@ -40,7 +48,12 @@ async function audit(page,screen,width,report){
    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('memento_knowledge_files_v1',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('files',{keyPath:'id'});s.createIndex('noteId','noteId',{unique:false});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
    await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);for(const {base64,...meta}of d.files)tx.objectStore('files').put({...meta,blob:new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type:meta.type})});});db.close();
   },data);
-  await page.goto(url);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'life','notes');
+  await page.goto(url);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);// First Fitness entry installs the approved Performance program in legacy fixtures.
+  await nav(page,'life','fitness');
+  const fitness=await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).fitness);
+  assert(fitness.performance.cleanSlate);
+  assert.deepEqual(fitness.active,data.life.fitness.active,'Program migration preserves the active session');
+  await nav(page,'life','notes');
   const before=await page.evaluate(()=>({finance:localStorage.getItem('uitgavenkompas_v1'),life:localStorage.getItem('compass_life_preview_v1'),pin:localStorage.getItem('uitgavenkompas_pin_config_v1')}));
   for(const [name,area,view]of routes)await nav(page,area,view).then(()=>audit(page,name,width,report));
   await nav(page,'life','checklists');await page.locator('[data-dr-open="visual-checklist-routine"]').click();assert.equal(await page.locator('.dr-focus-step').count(),2);await audit(page,'checklist-focus',width,report);
@@ -55,7 +68,7 @@ async function audit(page,screen,width,report){
   await nav(page,'finance','transactions');await page.locator('#addTransaction').click();await audit(page,'transaction-dialog',width,report);await page.locator('#txDescription').focus();await page.keyboard.press('Escape');await page.locator('#modalBackdrop.open').waitFor({state:'hidden'});
   await nav(page,'life','tasks');await page.locator('#lifeAdd').click();await audit(page,'task-dialog',width,report);await page.locator('#lifeTaskTitle').focus();await page.keyboard.press('Escape');await page.locator('#lifeDialog').waitFor({state:'hidden'});
   await nav(page,'life','agenda');assert(await page.locator('.memento-agenda-month-layout').isVisible());await audit(page,'calendar-month',width,report);
-  await nav(page,'life','fitness');await page.locator('[data-fit=tab][data-id=plan]').click();await audit(page,'fitness-plan',width,report);await page.locator('[data-fit=tab][data-id=progress]').click();await audit(page,'fitness-progress',width,report);
+  await nav(page,'life','fitness');await page.locator('.ft-tabs [data-fit=tab][data-id=plan]').click();await audit(page,'fitness-plan',width,report);await page.locator('.ft-tabs [data-fit=tab][data-id=progress]').click();await audit(page,'fitness-progress',width,report);
   const after=await page.evaluate(()=>({finance:localStorage.getItem('uitgavenkompas_v1'),life:localStorage.getItem('compass_life_preview_v1'),pin:localStorage.getItem('uitgavenkompas_pin_config_v1')}));assert.deepEqual(after,before,'Read-only navigation and audits preserve exact guarded data');await ctx.close();console.log('PASS release acceptance '+width);
  }
  assert.deepEqual(errors,[]);

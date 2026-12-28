@@ -58,6 +58,7 @@ async function navigationDrafts(page){
  await page.locator('#lifeDialog').waitFor({state:'visible'});await page.locator('[data-life-close]').first().click();
  await menu(page,'life','fitness');
  await page.evaluate(()=>{window.__navigationOriginalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='compass_life_preview_v1')throw Error('Navigation quota fixture');return window.__navigationOriginalSetItem.call(this,k,v);};});
+ await page.locator('.ft-tabs [data-id=train]').click();
  await require('./helpers/reveal.cjs')(page,'[data-session-note]');
  await page.locator('[data-session-note]').fill('Fitnessconcept blijft behouden');
  assert(await page.evaluate(()=>window.MementoFitness.hasPending()));

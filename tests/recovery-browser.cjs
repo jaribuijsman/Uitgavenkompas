@@ -32,7 +32,8 @@ async function checkbox(page,selector){
   const ctx=await browser.newContext({viewport:{width,height:852},hasTouch:width<800,reducedMotion:'reduce',locale:'nl-NL',timezoneId:'Europe/Amsterdam'});await ctx.route('https://**/*',r=>r.abort());
   await ctx.addInitScript(()=>{const D=Date,t=Date.parse('2026-10-27T09:30:00+01:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}};});
   const page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  const fixture=structuredClone(data);fixture.life.tasks=Array.from({length:count},(_,i)=>({...task('recovery-'+i,i===0?'Een lange fictieve taak met meerdere woorden, subtaken en voldoende ruimte voor bediening zonder overlap':'Fictieve taak '+i),category:i===0?'Huishouden':'Persoonlijk',priority:i===0,date:i===0?'2026-10-26':'2026-10-27',steps:i===0?[{text:'Eerste stap',done:false}]:[]}));
+  const fixture=structuredClone(data);fixture.life.checklists=[]; // Prevent a migrated task from changing the 0/1/43 cohorts.
+  fixture.life.tasks=Array.from({length:count},(_,i)=>({...task('recovery-'+i,i===0?'Een lange fictieve taak met meerdere woorden, subtaken en voldoende ruimte voor bediening zonder overlap':'Fictieve taak '+i),category:i===0?'Huishouden':'Persoonlijk',priority:i===0,date:i===0?'2026-10-26':'2026-10-27',steps:i===0?[{text:'Eerste stap',done:false}]:[]}));
   await page.goto(url+'/__seed__');await page.evaluate(d=>{localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));},fixture);await page.goto(url);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'tasks');
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')));const before=await stored(),financeBefore=await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'));
   assert.equal(await page.locator('#lifeTaskResults .life-task').count(),count);assert.equal(await page.locator('.memento-task-overview-menu').getAttribute('open'),null);assert.equal(await page.locator('#lifeQuickTitle').isVisible(),false);
@@ -63,11 +64,11 @@ async function checkbox(page,selector){
    const shopping=await page.locator('.shopping-row').first().evaluate(n=>({columns:getComputedStyle(n).gridTemplateColumns.split(' ').map(parseFloat),check:n.querySelector('.shopping-check').getBoundingClientRect().toJSON()}));
    assert.equal(shopping.columns[0],44,'Shopping keeps its original compact 44px column');assert(shopping.check.width>=44&&shopping.check.height>=44);row.shopping=shopping;
    await nav(page,'today');await targets(page,'.memento-event-complete,.memento-v3-menu>summary');await checkbox(page,'.memento-event-complete');
-   const taskCard=page.locator('#lifeApp[data-life-view="today"] .life-overdue .memento-unified-task').first();
+   const taskCard=page.locator('#lifeApp[data-life-view="today"] .life-overdue-group .memento-unified-task').first();
    assert.equal(await taskCard.count(),1,'Overdue task uses the same visual card structure as appointments');
-   assert.equal(await taskCard.locator('.memento-v3-bottom .memento-unified-time').textContent(),'26 okt','Task date is shown instead of an invented clock time');
+   assert.equal(await taskCard.locator('.life-task-meta .d5-date-label').textContent(),'Oorspr. 26 okt','Task date is shown instead of an invented clock time');
    const parity=await taskCard.evaluate(card=>{
-    const appointment=document.querySelector('.memento-unified-event:not(.memento-unified-task)');
+    const appointment=document.querySelector('.memento-appointment-card.dl-timed-row');
     const styles=[card,appointment].map(n=>getComputedStyle(n));
     const rects=n=>Array.from(n.children).map(el=>el.getBoundingClientRect().toJSON());
     const task=rects(card),event=rects(appointment);
@@ -75,28 +76,30 @@ async function checkbox(page,selector){
     return {taskColumns:styles[0].gridTemplateColumns.split(' ').length,eventColumns:styles[1].gridTemplateColumns.split(' ').length,
       taskElements:task.length,eventElements:event.length,taskRect:rect.toJSON(),
       firstTarget:task[0],info:task[1],action:task[2],
-      eventFirstTarget:event[0],eventInfo:event[1],eventAction:event[2],
+      rail:event[0],eventFirstTarget:event[1],eventInfo:event[2],eventAction:event[3],
       taskSurface:styles[0].backgroundColor,eventSurface:styles[1].backgroundColor,
       taskRadius:styles[0].borderRadius,eventRadius:styles[1].borderRadius,
       taskBorders:[styles[0].borderTopWidth,styles[0].borderBottomWidth],
       label:card.querySelector('.life-task-menu>summary')?.textContent?.trim()};
    });
    assert.equal(parity.taskColumns,3,'Task grid retains checkbox, content and action tracks');
-   assert.equal(parity.eventColumns,3,'Appointments and tasks both use the three-column day grid');
-   assert.equal(parity.taskElements,3);assert.equal(parity.eventElements,3,'Both cards have checkbox, details and options');
+   assert.equal(parity.eventColumns,4,'Scheduled appointments have a separate time rail');
+   assert.equal(parity.taskElements,3);assert.equal(parity.eventElements,4,'Time, checkbox, details and options');
+   assert(parity.rail.right<=parity.eventFirstTarget.left+1);
    assert(parity.eventFirstTarget.right<=parity.eventInfo.left+1,'Appointment checkbox must not overlap details');
    assert(parity.eventInfo.right<=parity.eventAction.left+1,'Appointment title must not overlap options');
    assert(parity.firstTarget.right<=parity.info.left+1,'Task checkbox must not overlap details');
    assert(parity.info.right<=parity.action.left+1,'Task content must not overlap options');
-   assert.notEqual(parity.taskSurface,'rgba(0, 0, 0, 0)','Task card retains a visible surface');
+   assert.equal(parity.taskSurface,'rgba(0, 0, 0, 0)','Daglijn uses compact transparent rows');
+   assert.deepEqual(parity.taskBorders,['0px','1px']);
    assert.equal(parity.eventSurface,parity.taskSurface,'Appointment and task share the same card material');
-   assert.notEqual(parity.taskRadius,'0px','Task retains rounded corners');
-   assert.notEqual(parity.eventRadius,'0px','Appointment retains rounded corners');
+   assert.equal(parity.taskRadius,'0px');
+   assert.equal(parity.eventRadius,'0px');
    assert.equal(parity.label,'⋮');
    await targets(page,'.memento-unified-task .life-complete,.memento-unified-task .memento-v3-menu>summary');
    await taskCard.locator('.memento-v3-menu>summary').click();
    const menuActions=taskCard.locator('.life-task-menu[open] .life-task-actions');await menuActions.waitFor({state:'visible'});
-   assert.deepEqual(await menuActions.locator('button').allTextContents(),['Bewerken','Plan in','Slim opvolgen','Verwijderen'],'Overdue menu retains editing and adds direct planning');
+   assert.deepEqual(await menuActions.locator('button').allTextContents(),['Bewerken','Tijd inplannen','Slim opvolgen','Verwijderen'],'Overdue menu retains editing and adds direct planning');
    await menuActions.locator('[data-life-edit-task]').click();await page.locator('#lifeDialog').waitFor({state:'visible'});
    assert((await page.locator('#lifeDialogTitle').textContent()).includes('Taak bewerken'));
    await page.keyboard.press('Escape');assert.equal(await page.locator('#lifeDialog').isVisible(),false);

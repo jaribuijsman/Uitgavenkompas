@@ -718,3 +718,33 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);expect(errors).toEqual([]);
  });
 
+
+test('Signature scenes crossfade behind stable controls and stop on reduced motion',async({page})=>{
+ await boot(page);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.evaluate(()=>{
+  window.sceneAudit=[];
+  const animate=Element.prototype.animate;
+  Element.prototype.animate=function(frames,options){
+   if(this.matches('.memento-scene-exit')){
+    window.sceneAudit.push({
+     duration:options.duration,properties:Object.keys(frames[0]),
+     decorative:this.getAttribute('aria-hidden'),pointer:getComputedStyle(this).pointerEvents,
+     planes:document.querySelectorAll('.memento-scene-exit').length
+    });
+   }
+   return animate.call(this,frames,options);
+  };
+ });
+ const tap=view=>page.locator('#mementoQuickNav [data-memento-dest="life:'+view+'"]').tap();
+ for(const view of ['tasks','agenda','tasks','today'])await tap(view);
+ await expect.poll(()=>page.evaluate(()=>window.sceneAudit.length)).toBeGreaterThan(0);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(page.locator('.memento-scene-exit')).toHaveCount(0);
+ const audit=await page.evaluate(()=>window.sceneAudit);
+ for(const entry of audit)expect(entry).toEqual({duration:320,properties:['opacity'],decorative:'true',pointer:'none',planes:1});
+ await tap('agenda');
+ await expect(page.locator('#lifeApp')).toHaveCSS('background-image',/memento-misty-horizon\.webp/);
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ expect(await page.evaluate(()=>window.sceneAudit)).toEqual(audit);
+});

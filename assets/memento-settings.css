@@ -163,7 +163,7 @@ html body .ms-shell .ms-page .ms-sub-row button,html body .ms-shell .ms-page .ms
 html body .ms-shell .ms-page .ms-theme-choice{min-height:100px!important;padding:6px!important}
 .ms-shell .ms-page .ms-theme-choice strong{font-size:12px!important}
 .ms-shell .ms-page .ms-theme-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-@media(prefers-reduced-motion:no-preference){.ms-shell .ms-page details[open]>*:not(summary){animation:ms-unfold .18s ease-out}@keyframes ms-unfold{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:no-preference){.ms-shell .ms-page details[open]>*:not(summary){animation:ms-unfold var(--m-motion-expand) var(--m-motion-ease)}@keyframes ms-unfold{from{opacity:0}to{opacity:1}}}
 
 /* Actual 393px review corrections, including opened backup and PIN states. */
 html body #lifeApp .ms-shell .ms-page .ms-detail-head h2{color:var(--ms-gold)!important}
@@ -251,4 +251,4 @@ html body #mementoSettingsFinance .ms-fin-card .settings-card{background:transpa
 #txAccountMutations[hidden]{display:none!important}#txAccountMutations{margin-top:10px}
 .account-manager-modal .modal-footer{gap:8px;flex-wrap:wrap}.account-manager-modal .modal-footer .btn{min-height:48px}.account-manager-modal .form-field :is(input,select){min-height:48px}
 @media(max-width:360px){#financeAccountManager .am-row:has(.am-value){flex-wrap:wrap}#financeAccountManager .am-value{margin-left:auto}}
-@media(prefers-reduced-motion:no-preference){#financeAccountManager .am-row{transition:background-color 80ms ease}#financeAccountManager .am-hero{animation:am-enter 180ms ease-out}@keyframes am-enter{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:no-preference){#financeAccountManager .am-row{transition:background-color 80ms ease}#financeAccountManager .am-hero{animation:am-enter 180ms ease-out}@keyframes am-enter{from{opacity:.5}to{opacity:1}}}

@@ -3,6 +3,8 @@ const fs = require("node:fs"), path = require("node:path"), http = require("node
 const root = path.resolve(process.env.MEMENTO_VISUAL_ROOT || path.join(__dirname, "..")), width = Number(process.env.MEMENTO_VISUAL_WIDTH || 393), phase = process.env.MEMENTO_VISUAL_PHASE || "after";
 const out = path.resolve(process.env.MEMENTO_VISUAL_OUT || "/tmp/memento-visual", phase, String(width)); fs.mkdirSync(out, { recursive: true });
 const data = JSON.parse(fs.readFileSync(process.env.MEMENTO_VISUAL_FIXTURE, "utf8")), diagnostics = [], checks = [], errors = [];
+// Free-day routines remain editable here. Day V3 covers migration of manual lists.
+data.life.checklists.find(c=>c.id==='visual-checklist-routine').repeat='free';
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   if (pathname === "/__seed__") { res.setHeader("Content-Type", "text/html"); res.end("<!doctype html><title>Isolated visual fixture</title>"); return; }
@@ -11,6 +13,12 @@ const server = http.createServer((req, res) => {
   res.setHeader("Content-Type", ({ ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" })[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
 });
 async function navigate(page, area, view) {
+ if(area==='life'&&view==='checklists'){
+  await navigate(page,'life','tasks');
+  await page.locator('.memento-task-overview-menu>summary').click();
+  await page.locator('.memento-task-overview-items [data-life-view=checklists]').click();
+  return;
+ }
  if(area==='finance'&&view==='accounts'){await navigate(page,area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}
 
   if(width>800){
@@ -65,7 +73,7 @@ async function shot(page, name, log = true) {
     for(const [id,name] of [['visual-checklist','checklist'],['visual-recipe','recipe'],['visual-document','document']]){await page.evaluate(id=>window.MementoKnowledge.showNote(id),id);await shot(page,'preserved-'+name,false);}
     await page.evaluate(()=>window.MementoKnowledge.open()); // Return from compatibility detail to the public portal.
     await navigate(page, "finance", "transactions"); await page.locator("#addTransaction").click(); await shot(page, "transaction-modal", width === 393); await page.locator("#cancelTx").click();
-    await navigate(page, "life", "fitness"); await page.locator('[data-fit="tab"][data-id="plan"]').click(); await shot(page, "fitness-plan", width === 393); await page.locator('[data-fit="tab"][data-id="progress"]').click(); await shot(page, "fitness-progress", width === 393);
+    await navigate(page, "life", "fitness"); await page.locator('.ft-tabs [data-fit="tab"][data-id="plan"]').click(); await shot(page, "fitness-plan", width === 393); await page.locator('.ft-tabs [data-fit="tab"][data-id="progress"]').click(); await shot(page, "fitness-progress", width === 393);
     if(await page.locator('[data-memento-menu="open"]').isVisible())await page.locator('[data-memento-menu="open"]').click(); await shot(page, "navigation", width === 393);
     if(phase==="after"){
       if(await page.locator('#mementoMenuLayer:not([hidden])').count())await page.locator('#mementoMenuClose').click();

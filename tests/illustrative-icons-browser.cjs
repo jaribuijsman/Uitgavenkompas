@@ -147,9 +147,9 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).knowledge.collections.find(c=>c.name==='Fictieve pictogramcontrole').icon),'compass');
  checks.push('Picker labels, existing preference and newly selected illustration survive save');
  await navigate('life','fitness');
- assert.equal(await page.locator("#mementoFitness .ft-tabs .memento-illustrative-icon").count(),3);
+ assert.equal(await page.locator("#mementoFitness .ft-tabs .memento-illustrative-icon").count(),5);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
- checks.push("All three Fitness tabs remain legible and navigation works");
+ checks.push("All five Fitness tabs remain legible and navigation works");
  await capture(page,"fitness-tabs");
  await navigate('finance','dashboard');
  await page.waitForSelector('#view-dashboard.active');
@@ -175,6 +175,9 @@ try{
  const cache=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('memento-pwa-'));const c=await caches.open(key);return {key,urls:(await c.keys()).map(r=>r.url)};});
  assert.equal(cache.key,fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const CACHE = "([^"]+)"/)[1]);assert(cache.urls.some(u=>u.includes('memento-illustrative-icons.js?v=20261111-checklist-icon-v1')));
  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable&&window.MementoIllustratedIcons);
+ const scenes=cache.urls.filter(u=>u.includes('/assets/illustrations/'));
+ assert.equal(scenes.length,6);
+ await page.evaluate(urls=>Promise.all(urls.map(url=>{const img=new Image();img.src=url;return img.decode()})),scenes);
  await knowledgeHome();assert.deepEqual(await page.locator('.mm-hq .mm-open strong').allTextContents(),portalTitles);await page.evaluate(()=>window.MementoKnowledge.showNote('visual-checklist'));assert.equal(await page.locator('.kc-header h2').innerText(),'Voor de wandeling');assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes),originalNotes);await noOverflow();await capture(page,'offline-preserved-note');
  await navigate('finance','transactions');await noOverflow();await context.setOffline(false);
  checks.push('Current service worker loads app, SVG library, forest scenes and transactions offline');

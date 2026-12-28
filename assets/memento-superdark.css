@@ -1,9 +1,7 @@
 /* Memento Super Dark — independent, opt-in moonlit material.
-   Keep page structure, icons, data charts and original pixel artwork intact.
+   Keep page structure, icons, data charts and original PIN artwork intact.
    The shared app scene fades out in the first viewport; no live blur. */
 
-/* Super Dark uses Memento's existing moonlit pixel-art scene rather than
-   veiling the sunny ruins artwork. Preserve night detail without live blur. */
 html[data-memento-theme="superdark"] body {
   background:#070b09!important;
   color:var(--mg-ink);
@@ -15,19 +13,11 @@ html[data-memento-theme="superdark"] body[data-compass-area="finance"] {
   background-color:#070b09!important;
   background-image:none!important;
 }
+
 html[data-memento-theme="superdark"] body #lifeApp,
 html[data-memento-theme="superdark"] body[data-compass-area="finance"] > .app {
-  /* Portrait artwork used to be scaled with cover against the *entire*
-     scrolling page. On tall views this crops away the moon and magnifies
-     bright cloud areas. Size it to the viewport width, then fade to ink. */
-  background-color:var(--mg-night-bg)!important;
-  background-image:
-    linear-gradient(180deg,#080e11a8 0px,#080e11b0 300px,#080e11ed 690px,#080e11 960px),
-    url('./pin-forests/maanmeer.webp')!important;
-  background-size:100% 100%,min(100%,720px) auto!important;
-  background-position:center top,center 145px!important;
-  background-repeat:no-repeat!important;
-  background-attachment:scroll!important;
+  --m-scene-base:var(--mg-night-bg,#070b09);
+  --m-scene-veil:linear-gradient(180deg,rgba(7,11,9,.72),rgba(7,11,9,var(--m-scene-top,.55)) 18%,rgba(7,11,9,.56) 32%,rgba(7,11,9,.70) 70%,rgba(7,11,9,.72) 90%,var(--m-scene-base));
   color:var(--mg-ink)!important;
 }
 html[data-memento-theme="superdark"] body #compassAreaBar,

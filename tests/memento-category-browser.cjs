@@ -78,6 +78,7 @@ async function nav(page){
    await page.locator('#view-transactions .tx-card .ml-tx-open[data-edit-tx="'+added.id+'"]').first().click();
    assert.equal(await page.locator('#splitSection').isVisible(),false);
    assert.equal(await page.locator('.split-row').count(),0,'Zonder actieve splitsing bestaan geen verdelingsregels');
+   await require('./helpers/reveal.cjs')(page,'#toggleSplit');
    await page.locator('#toggleSplit').click();
    assert.equal(await page.locator('.split-row').count(),2);
    assert.deepEqual(await page.locator('.split-category').evaluateAll(rows=>rows.map(r=>r.value)),['','']);

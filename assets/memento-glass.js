@@ -4,10 +4,6 @@
  let frame=0;
  function decorate(){
   frame=0;
-  // Transaction filters are owned by the source-rendered selection sheet.
-  for(const card of document.querySelectorAll('#lifeContent>.life-panel,#lifeContent .ft-panel,#mementoFinanceV9 .m9-card,.kc-inbox')){
-   if(card.dataset.mgLight)continue;card.dataset.mgLight='1';card.classList.add('mg-light','mg-lightfall');
-  }
   window.MementoLayout?.refresh();
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(decorate);}

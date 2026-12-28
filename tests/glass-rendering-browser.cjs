@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {chromium}=require('playwright');
 const root=path.resolve(process.env.MEMENTO_GLASS_ROOT||path.join(__dirname,'..'));
 const out=process.env.MEMENTO_GLASS_OUT||'/tmp/memento-glass-rendering';fs.mkdirSync(out,{recursive:true});
-const routes=[['day','life','today'],['tasks','life','tasks'],['groceries','life','groceries'],['wishes','life','wishes'],['agenda','life','agenda'],['knowledge','life','notes'],['fitness','life','fitness'],['settings','life','backup'],['finance','finance','dashboard'],['transactions','finance','transactions'],['analysis','finance','analysis'],['accounts','finance','accounts'],['budgets','finance','budgets'],['planning','finance','planning'],['smartbuy','finance','smartbuy'],['moneycoach','finance','moneycoach'],['receipts','finance','receipts'],['finance-settings','finance','settings']];
+const routes=[['day','life','today'],['tasks','life','tasks'],['groceries','life','groceries'],['wishes','life','wishes'],['agenda','life','agenda'],['knowledge','life','notes'],['fitness','life','fitness'],['quality','life','quality'],['settings','life','backup'],['finance','finance','dashboard'],['transactions','finance','transactions'],['analysis','finance','analysis'],['accounts','finance','accounts'],['budgets','finance','budgets'],['planning','finance','planning'],['smartbuy','finance','smartbuy'],['moneycoach','finance','moneycoach'],['receipts','finance','receipts'],['finance-settings','finance','settings']];
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname;
  if(name==='/__seed__'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Isolated release acceptance</title>');return;}
@@ -39,14 +39,20 @@ async function inspect(page,screen,width,report){
  if(width===393){
   assert.equal(metrics.theme,'superdark',screen+' retains the selected night theme');
   assert.equal(metrics.bodyColor,'rgb(7, 11, 9)',screen+' uses the night shell');
-  if(screen==='day')assert.equal(metrics.appArt,'none','Planner uses its intentionally calm canvas');
-  else{assert.match(metrics.appArt,/maanmeer\.webp/,screen+' uses existing moonlit pixel-art in Super Dark');assert.match(metrics.scenePosition,/145px/,screen+' positions moonlit scenery independently of document height');}
   assert(!/cover/.test(metrics.sceneSize),screen+' portrait artwork must not scale to the full document');
   assert.equal(metrics.nightCard,'#121f19',screen+' uses consistent dark card token');
   assert.equal(metrics.checklistToken,'#17291f',screen+' uses a subdued checklist material');
-  if(screen==='fitness')assert.equal(metrics.fitnessSurface,'#14231c','Fitness shares night surfaces');
- }else{
-  if(screen==='day')assert.equal(metrics.appArt,'none','Planner uses its intentionally calm canvas');else assert.match(metrics.appArt,/bosruines\.webp/,screen+' retains original daylight forest outside Super Dark');
+  if(screen==='fitness')assert.equal(metrics.fitnessSurface,'#151819','Performance retains its approved dark surface');
+ }
+ const calm=['settings','accounts','finance-settings','navigation-open'].includes(screen);
+ if(calm)assert.equal(metrics.appArt,'none',screen+' keeps a quiet settings surface');
+ else{
+  const art={day:'moonlit-path',tasks:'lantern-trail',groceries:'lantern-trail',wishes:'lantern-trail',
+   agenda:'misty-horizon',knowledge:'woodland-library',fitness:'forest-sanctuary',quality:'forest-sanctuary',
+   'task-dialog':'lantern-trail'}[screen]||'moonlit-lake';
+  assert(metrics.appArt.includes('/assets/illustrations/memento-'+art+'.webp'),screen+' loads '+art+' in '+metrics.theme);
+  assert.match(metrics.scenePosition,/50% 0%/,screen+' anchors artwork at the top');
+  assert.match(metrics.sceneSize,new RegExp('auto '+Math.min(page.viewportSize().height,960)+'px'),screen+' bounds art to viewport');
  }
 }
 (async()=>{let browser;const report=[],errors=[];try{
@@ -60,6 +66,11 @@ async function inspect(page,screen,width,report){
    localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));localStorage.setItem('uitgavenkompas_pin_config_v1',JSON.stringify(d.pin));
   },data);
   await page.goto(url);await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+  // First Fitness entry installs the approved Performance program in legacy fixtures.
+  await nav(page,'life','fitness');
+  const fitness=await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).fitness);
+  assert(fitness.performance.cleanSlate);
+  assert.deepEqual(fitness.active,data.life.fitness.active,'Program migration preserves the active session');
   await nav(page,'life','notes');
   const stored=()=>page.evaluate(()=>({finance:localStorage.getItem('uitgavenkompas_v1'),life:localStorage.getItem('compass_life_preview_v1'),pin:localStorage.getItem('uitgavenkompas_pin_config_v1')})),before=await stored();
   // Full-screen visual matrix in Super Dark at the target 393px width.
@@ -73,13 +84,14 @@ async function inspect(page,screen,width,report){
   const hit=await page.evaluate(()=>{
     const rect=id=>{const el=document.querySelector(id);if(!el)return null;const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,bottom:r.bottom};};
     const r=rect('#addTransaction'),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);
-    return {scrollY,htmlScrollBehavior:getComputedStyle(document.documentElement).scrollBehavior,button:r,header:rect('.app .topbar'),headerPosition:getComputedStyle(document.querySelector('.app .topbar')).position,content:rect('.app .content'),view:rect('#view-transactions'),pageHead:rect('#view-transactions .tx-page-head'),mainHeader:rect('#compassAreaBar'),pointTarget:h?.id||h?.outerHTML?.slice(0,150)||null};
+    return {scrollY,htmlScrollBehavior:getComputedStyle(document.documentElement).scrollBehavior,button:r,header:rect('#compassAreaBar'),nav:rect('#mementoQuickNav'),toolbar:rect('#txActionbar'),title:rect('#view-transactions h1'),content:rect('.app .content'),view:rect('#view-transactions'),pageHead:rect('#view-transactions .tx-page-head'),mainHeader:rect('#compassAreaBar'),pointTarget:h?.id||h?.outerHTML?.slice(0,150)||null};
   });
   console.log('FINANCE_NAV_HIT_TEST '+JSON.stringify(hit));
   if(width<700){
-    assert.equal(hit.headerPosition,'relative','Finance header should be in normal flow on compact mobile');
-    assert(hit.header.bottom<=hit.content.top+1,'Finance topbar overlaps mobile content: '+JSON.stringify(hit));
-    assert(hit.button.top>=hit.header.bottom+6,'Add transaction action overlaps mobile topbar: '+JSON.stringify(hit));
+    assert.equal(await page.locator('.app .topbar').count(),0,'Obsolete period toolbar stays removed');
+    assert(hit.header.bottom<=hit.title.top,'Finance header overlaps title: '+JSON.stringify(hit));
+    assert(hit.button.top>=hit.header.bottom+6,'Add transaction action overlaps mobile header: '+JSON.stringify(hit));
+    assert(hit.toolbar.bottom<=hit.nav.top+1,'Transaction actions overlap navigation: '+JSON.stringify(hit));
   }
   assert.equal(hit.pointTarget,'addTransaction','Add transaction is not topmost clickable target: '+JSON.stringify(hit));
   await page.locator('#addTransaction').click();await inspect(page,'transaction-dialog',width,report);await page.locator('#txDescription').focus();await page.keyboard.press('Escape');await page.locator('#modalBackdrop.open').waitFor({state:'hidden'});

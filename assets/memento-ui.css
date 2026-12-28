@@ -277,10 +277,32 @@ body #txForm:has(.memento-payment-details)>.form-grid :is(input,select) {min-hei
 
 /* A short acknowledgement follows real saves and explicit filter changes. */
 @keyframes memento-confirm {0%{box-shadow:0 0 0 2px #b9cebd}100%{box-shadow:0 0 0 0 transparent}}
-.memento-confirmed,.memento-filter-changed {animation:memento-confirm 180ms ease-out}
+@media(prefers-reduced-motion:no-preference){
+ .memento-confirmed{animation:memento-confirm var(--m-motion-complete) var(--m-motion-ease)}
+ .memento-filter-changed{animation:memento-confirm var(--m-motion-select) ease-out}
+ #lifeMessage.memento-confirmed[role=status]>span::before{content:"✓" / "";position:absolute;left:2px;pointer-events:none;animation:memento-check-confirm var(--m-motion-complete) var(--m-motion-ease)}
+ #lifeApp .life-task .life-complete.memento-confirmed[aria-pressed=true]::before{
+   animation:memento-check-confirm var(--m-motion-complete) var(--m-motion-ease)
+ }
+ #lifeApp .life-day-tab,#mementoMenuPanel [data-memento-switch]{
+   transition:background-color var(--m-motion-select),color var(--m-motion-select)
+ }
+ #mementoQuickNav [aria-current=page] svg{animation:memento-enter var(--m-motion-select) ease-out}
+ #mementoMenuLayer:not([hidden]) #mementoMenuPanel,#lifeDialog.open #lifeDialogPanel,
+ #modalBackdrop.open #modalContent,#lifeApp .life-task-menu[open]>.life-task-actions,
+ #lifeApp .memento-task-overview-menu[open]>.memento-task-overview-items{
+   animation:memento-enter var(--m-motion-sheet) var(--m-motion-ease)
+ }
+ :where(#lifeApp,.app,#lifeDialog,#modalContent,#mementoQuickNav,#mementoMenuPanel) :where(button,summary):active{
+   animation:memento-touch var(--m-motion-touch) ease-out forwards
+ }
+}
+@keyframes memento-touch{to{opacity:.78}}
+@keyframes memento-enter{from{opacity:.55}to{opacity:1}}
+@keyframes memento-check-confirm{from{transform:scale(.8);opacity:.65}65%{transform:scale(1.1)}to{transform:none;opacity:1}}
 #lifeApp .memento-backup-status {padding:12px;border:1px solid #729881;border-radius:12px;color:#e3f0e7;background:#203b2b;font-size:13px;line-height:1.7}
 #lifeApp #lifeImportFile {max-width:100%;min-height:48px;font-size:16px}
-@media(prefers-reduced-motion:reduce){.memento-confirmed,.memento-filter-changed{animation:none}}
+
 
 body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-context {border:0;padding:0;margin:0;background:transparent;font-size:12px;line-height:1.5}
 

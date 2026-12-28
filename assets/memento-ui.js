@@ -28,6 +28,64 @@
   new MutationObserver(reserveNotice).observe(document.body,{childList:true});
   const effects=new WeakMap();
   function signal(el,kind){if(!el)return;clearTimeout(effects.get(el));el.classList.remove('memento-confirmed','memento-filter-changed');void el.offsetWidth;el.classList.add(kind);effects.set(el,setTimeout(()=>el.classList.remove(kind),200));}
-  window.MementoFeedback={success:el=>signal(el,'memento-confirmed'),filter:el=>signal(el,'memento-filter-changed')};
+  // Only opacity changes. Keep focus, scroll and hit testing at the final position.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const running=new Map();
+  function stop(){
+    for(const animation of running.values())animation.cancel();
+    running.clear();
+  }
+  reduced.addEventListener?.('change',stop);
+  function fade(el,kind,from,to){
+    if(!el?.isConnected||!el.animate||reduced.matches)return;
+    const tokens=getComputedStyle(document.documentElement);
+    const duration=parseFloat(tokens.getPropertyValue('--m-motion-'+kind)); // tokens in ms
+    if(!duration)return;
+    running.get(el)?.cancel();
+    const animation=el.animate([{opacity:from},{opacity:to}],{
+      duration,easing:tokens.getPropertyValue('--m-motion-ease').trim()
+    });
+    running.set(el,animation);
+    const clear=()=>{if(running.get(el)===animation)running.delete(el)};
+    animation.finished.then(clear,clear);
+    return animation;
+  }
+  window.MementoFeedback={
+    success:el=>signal(el,'memento-confirmed'),filter:el=>signal(el,'memento-filter-changed'),
+    reveal:el=>fade(el,'expand',.55,1)
+  };
+
+  // CSS owns the final image and theme. Cover it only while the previous scene
+  // fades out. A route change may dispatch twice when switching areas.
+  let previous,plane,frame;
+  function paintScene(){
+    const shell=document.querySelector(document.body.dataset.compassArea==='finance'?'body>.app':'#lifeApp');
+    if(!shell)return;
+    const css=getComputedStyle(shell),image=css.backgroundImage;
+    const old=previous;
+    const theme=document.documentElement.dataset.mementoTheme;
+    previous={image,color:css.backgroundColor,theme};
+    if(!old||image==='none'||reduced.matches||!shell.animate)return;
+    const layer=document.createElement('div');
+    layer.className='memento-scene-exit';
+    layer.setAttribute('aria-hidden','true');
+    const lightOnly=old.image===image||theme!==old.theme;
+    layer.style.backgroundColor=lightOnly?css.backgroundColor:old.color;
+    layer.style.backgroundImage=lightOnly?'none':old.image;
+    shell.append(layer);
+    plane=layer;
+    const remove=()=>{layer.remove();if(plane===layer)plane=null};
+    const animation=fade(layer,'screen',lightOnly ? .22 : 1,0);
+    if(animation)animation.finished.then(remove,remove);
+    else remove();
+  }
+  function scheduleScene(){
+    stop();
+    plane?.remove();
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(paintScene);
+  }
+  window.addEventListener('memento-route-change',scheduleScene);
+  scheduleScene();
   reserveNotice();update();
 })();
