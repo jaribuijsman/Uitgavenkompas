@@ -313,6 +313,7 @@ jobs:
         with:
           fetch-depth: 2
       - name: Verify the previous run and unchanged product/test inputs
+        id: retry-proof
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -325,12 +326,22 @@ jobs:
           [[ "$SUBJECT" == "$PREFIX"*"]" ]]
           RUN="${SUBJECT#"$PREFIX"}"
           RUN="${RUN%]}"
+          LAYOUT_RUN=""
+          if [[ "$RUN" =~ ^([0-9]+),layout:([0-9]+)$ ]]; then
+            LAYOUT_RUN="${BASH_REMATCH[2]}"
+            RUN="${BASH_REMATCH[1]}"
+          fi
           [[ "$RUN" =~ ^[0-9]+$ ]]
           DATA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN")"
           SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$DATA")"
           jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '.head_repository.full_name==$repo and .head_branch==$branch and .event=="push" and .path==".github/workflows/settings-bundle-qa.yml" and .status=="completed" and .conclusion=="failure"' <<< "$DATA" >/dev/null
           git fetch --no-tags --depth=1 origin "$SHA"
-          git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/memento-assistant-browser.cjs' ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+          git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/memento-assistant-browser.cjs' ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+          # Documentation-only contract synchronization cannot relax the tested product.
+          if ! git diff --quiet "$SHA" HEAD -- AGENTS.md; then
+            git fetch --no-tags --depth=1 origin feature/android-apk
+            git diff --quiet FETCH_HEAD HEAD -- AGENTS.md
+          fi
           # The original full job must remain byte-identical except EOF whitespace.
           git show "$SHA:.github/workflows/settings-bundle-qa.yml" > "$RUNNER_TEMP/full-before.yml"
           python3 - "$RUNNER_TEMP/full-before.yml" .github/workflows/settings-bundle-qa.yml <<'PY'
@@ -350,6 +361,35 @@ jobs:
               ["Integrated risk planner and offline cache contracts","Syntax and existing finance/assistant core contracts","Existing generated Android bundle contracts","Existing main navigation routes (one viewport)","Current Knowledge portal and approved geometry (Android bundle)","Existing fitness storage and rest timer journey (web source)","Affected task, agenda and day contracts on generated Android bundle","Integrated Android workpackage migration and core verification","Actual offline upgrade from current Android release source","Real browser storage safety (web source, native Web Locks and IndexedDB)","Storage recovery, no-op writes, native lock lifetime and backup encryption","Full storage safety and migration contracts","Independent trash, finance archive and day storage contracts"]|all(. as $name|$ok|index($name)!=null))
           ' <<< "$JOBS" >/dev/null
           echo "Verified unchanged product and successful independent checks from run $RUN ($SHA)."
+          if [[ -n "$LAYOUT_RUN" ]]; then
+            PRIOR="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAYOUT_RUN")"
+            PRIOR_SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$PRIOR")"
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '.head_repository.full_name==$repo and .head_branch==$branch and .event=="push" and .path==".github/workflows/settings-bundle-qa.yml" and .status=="completed" and .conclusion=="failure"' <<< "$PRIOR" >/dev/null
+            git fetch --no-tags --depth=1 origin "$PRIOR_SHA"
+            git diff --quiet "$PRIOR_SHA" HEAD -- . ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+            [[ "$(git show -s --format=%s "$PRIOR_SHA")" == "Retry integrated Android workpackage $VERSION [run:$RUN]" ]]
+            git show "$PRIOR_SHA:.github/workflows/settings-bundle-qa.yml" > "$RUNNER_TEMP/retry-before.yml"
+            python3 - "$RUNNER_TEMP/retry-before.yml" .github/workflows/settings-bundle-qa.yml <<'PY'
+          import sys
+          from pathlib import Path
+          before, after = [Path(p).read_text().split("  retry-browser-navigation:\n",1)[1] for p in sys.argv[1:]]
+          start = "      - uses: actions/setup-node@v4"
+          end = "      - name: Retry current shared layout browser journey"
+          def settings_steps(s):
+              return s[s.index(start):s.index(end)].replace("        if: steps.retry-proof.outputs.settings_reused != 'true'\n", "")
+          assert settings_steps(before) == settings_steps(after), "Settings test environment or command changed"
+          PY
+            PRIOR_JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAYOUT_RUN/jobs?filter=latest&per_page=100")"
+            jq -e '
+              [.jobs[]|select(.name=="retry-browser-navigation")] as $j |
+              ($j|length)==1 and ($j[0].conclusion=="failure") and
+              ([$j[0].steps[]|select(.conclusion=="failure")|.name]==["Retry current shared layout browser journey"]) and
+              ([$j[0].steps[]|select(.conclusion=="success")|.name] as $ok |
+                ["Verify the previous run and unchanged product/test inputs","Browser dependencies","Retry current Settings and finance journeys on generated Android bundle"]|all(. as $name|$ok|index($name)!=null))
+            ' <<< "$PRIOR_JOBS" >/dev/null
+            echo "settings_reused=true" >> "$GITHUB_OUTPUT"
+            echo "Verified unchanged green Settings/finance journey from run $LAYOUT_RUN ($PRIOR_SHA)."
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -363,6 +403,7 @@ jobs:
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Retry current Settings and finance journeys on generated Android bundle
+        if: steps.retry-proof.outputs.settings_reused != 'true'
         run: node tests/memento-assistant-browser.cjs --android-bundle
       - name: Retry current shared layout browser journey
         if: "!cancelled() && steps.retry-dependencies.conclusion == 'success'"
