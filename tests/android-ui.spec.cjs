@@ -520,8 +520,14 @@ test('Health Connect and first meditation preserve the existing journal',async({
  const assertComposerReachable=async()=>{
   await expect(plus).toBeHidden();
   const submit=composer.locator('button[type=submit]');
-  await submit.scrollIntoViewIfNeeded();
-  expect(await submit.evaluate(e=>{const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!hit&&e.contains(hit)}),'Composer save hit target must not be obscured').toBe(true);
+  // Intersection with the viewport is not enough: fixed navigation can
+  // cover an otherwise fully visible button. Scroll into the usable middle
+  // of the screen before testing the actual centre hit target.
+  await submit.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+  await expect.poll(()=>submit.evaluate(e=>{
+   const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   return hit&&e.contains(hit)?'reachable':hit?hit.tagName+'#'+hit.id+'.'+String(hit.className):'outside viewport';
+  }),{message:'Composer save hit target must not be obscured after scrolling'}).toBe('reachable');
  };
  await assertComposerReachable();
  await page.locator('[data-mq-form="observation"] .mq-tag-picker label').filter({hasText:'Medicatie'}).click();
