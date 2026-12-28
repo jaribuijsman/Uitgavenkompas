@@ -694,6 +694,16 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
   const hero=await host.locator('.m9-balance-hero').boundingBox(),period=await host.locator('#m9-period').boundingBox(),cats=await host.locator('#m9-categories').boundingBox();expect(Math.round(period.y-hero.y-hero.height)).toBe(24);expect(Math.round(cats.y-period.y-period.height)).toBe(24);
   await page.screenshot({path:info.outputPath('finance-v07-overview.png'),animations:'disabled'});
   await page.emulateMedia({reducedMotion:'no-preference'});
+  // Record actual motion requests before rapid taps, even if an animation finishes
+  // before Playwright can sample it. Preserve native animation behavior.
+  await page.evaluate(()=>{
+   window.__m9MovingHitTargets=[];
+   const animate=Element.prototype.animate;
+   Element.prototype.animate=function(frames,options){
+    if(this.closest('#mementoFinanceV9')&&this.matches('.m9-period-section,.m9-group,.m9-graph,.m9-chart-head')&&Array.isArray(frames)&&frames.some(frame=>frame.transform&&frame.transform!=='none'))window.__m9MovingHitTargets.push(this.id||this.className);
+    return animate.call(this,frames,options);
+   };
+  });
   await host.locator('[data-m9-account=joint]').tap();await expect(host.locator('[data-m9-account=joint]')).toHaveAttribute('aria-pressed','true');await expect(host.locator('.m9-credit')).toHaveCount(0);
   await host.locator('[data-m9-account=personal]').tap();await expect(host.locator('.m9-credit')).toBeVisible();
   await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','true');await expect(host.locator('.m9-chart-tabs')).toBeVisible();
@@ -701,6 +711,7 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
   await expect(toggle).toHaveText('Grafieken');await expect(host.locator('.m9-net-detail,.m9-detail-body,.m9-period-note')).toHaveCount(0);await expect(host).not.toContainText('Dag 1 ·');await expect(host).not.toContainText('verdeling uitgaven');await expect(host).not.toContainText('Netto geldstroom');
   await page.screenshot({path:info.outputPath('finance-v07-chart.png'),animations:'disabled'});
   await toggle.tap();await expect(host.locator('.m9-chart-tabs')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.__m9MovingHitTargets),'Interactive groups must stay at stable hit-test coordinates while motion is active').toEqual([]);
   await page.emulateMedia({reducedMotion:'reduce'});await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','true');await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','false');
   await host.locator('[data-m9-type=net-expense]').tap();await expect(page.locator('#view-transactions')).toBeVisible();await expect(page.locator('#txTypeFilter')).toHaveValue('net-expense');
   await go(page,'finance','dashboard');await page.locator('#mobileMenu').tap();await expect(page.locator('#modalContent.m9-settings-dialog')).toBeVisible();await page.screenshot({path:info.outputPath('finance-v07-settings.png'),animations:'disabled'});await page.locator('#closeModal').tap();
