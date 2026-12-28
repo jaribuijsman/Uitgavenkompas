@@ -15,7 +15,6 @@
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mgCooking!==undefined){const readable=$('.kc-readable');if(readable){const on=readable.classList.toggle('mg-cooking');b.textContent=on?'Normale weergave':'Kookstand';if(on&&!readable.querySelector('[data-mg-next-step]')){const next=document.createElement('button');next.type='button';next.className='kc-btn';next.dataset.mgNextStep='0';next.textContent='Volgende stap';readable.append(next);}}return;}
   if(b.dataset.mgNextStep!==undefined){const items=[...b.parentElement.querySelectorAll('p,li')];if(items.length){items.forEach(x=>x.classList.remove('mg-current-step'));const i=Number(b.dataset.mgNextStep)%items.length;items[i].classList.add('mg-current-step');items[i].scrollIntoView({block:'nearest'});b.dataset.mgNextStep=String(i+1);}return;}
-  if(b.dataset.mgConfirmBalance){const input=$('#'+b.dataset.mgConfirmBalance);if(input){input.dataset.mgConfirm='1';input.dispatchEvent(new Event('change',{bubbles:true}));delete input.dataset.mgConfirm;}return;}
  });
  document.addEventListener('invalid',e=>{let n=e.target.parentElement;while(n){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}},true);
  document.addEventListener('change',schedule);

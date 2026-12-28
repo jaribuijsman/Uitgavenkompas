@@ -226,3 +226,29 @@ html body #mementoSettingsFinance .ms-fin-card .settings-card{background:transpa
 #mementoSettingsFinance .ms-list{border-radius:var(--m-radius-lg);box-shadow:none}
 #mementoSettingsFinance .ms-group>h2{font:700 13px/18px var(--m-font);color:var(--m-accent)}
 @media(max-width:800px){html body[data-compass-area=finance] .app .content:has(#view-settings.active){padding-inline:var(--m-page-margin)!important}}
+
+/* Approved Rekeningbeheer v01 — one settings surface, not an account dashboard. */
+#financeAccountManager{display:grid;gap:12px;min-width:0}
+#financeAccountManager .am-row{min-height:60px!important;padding:8px 10px!important;gap:8px!important}
+#financeAccountManager .am-value{font:600 16px/22px var(--m-font-display,Gelasio,serif);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;color:var(--m-ink)}
+#financeAccountManager .am-value.negative,#financeAccountManager .am-hero .negative{color:var(--m-danger,#f0b2ac)}
+#financeAccountManager .ms-copy strong{font-size:15px;line-height:20px}
+#financeAccountManager .ms-copy small{font-size:12px;line-height:16px}
+#financeAccountManager .am-section-title{margin:12px 0 -4px;padding:0 2px;color:var(--m-muted);font:700 14px/20px var(--m-font)}
+#financeAccountManager .am-hero{display:grid;gap:3px;padding:12px 2px 16px;min-width:0}
+#financeAccountManager .am-hero strong{font:600 30px/36px var(--m-font-display,Gelasio,serif);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#financeAccountManager .am-hero small,.am-note{font:400 13px/19px var(--m-font);color:var(--m-muted);margin:0}
+#financeAccountManager .am-combined{margin-top:8px;border-top:1px solid var(--m-line);padding:0 2px}
+#financeAccountManager .am-combined summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;color:var(--m-muted);list-style:none;font:400 14px/20px var(--m-font)}
+#financeAccountManager .am-combined summary::-webkit-details-marker{display:none}
+#financeAccountManager .am-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:8px 2px;border-bottom:1px solid var(--m-line);font:400 14px/20px var(--m-font)}
+#financeAccountManager .am-line:last-child{border-bottom:0}#financeAccountManager .am-line strong{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#financeAccountManager .am-closure{padding:4px 12px}
+#financeAccountManager .am-field{display:grid;gap:6px;color:var(--m-muted);font:400 14px/20px var(--m-font)}
+#financeAccountManager .am-field :is(input,select){min-height:48px;width:100%}
+#financeAccountManager .am-main-action{min-height:48px;width:100%}
+.am-remove{color:var(--m-danger,#f0b2ac)!important;min-height:44px;text-align:left}
+#txAccountMutations[hidden]{display:none!important}#txAccountMutations{margin-top:10px}
+.account-manager-modal .modal-footer{gap:8px;flex-wrap:wrap}.account-manager-modal .modal-footer .btn{min-height:48px}.account-manager-modal .form-field :is(input,select){min-height:48px}
+@media(max-width:360px){#financeAccountManager .am-row:has(.am-value){flex-wrap:wrap}#financeAccountManager .am-value{margin-left:auto}}
+@media(prefers-reduced-motion:no-preference){#financeAccountManager .am-row{transition:background-color 80ms ease}#financeAccountManager .am-hero{animation:am-enter 180ms ease-out}@keyframes am-enter{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}

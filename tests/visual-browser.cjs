@@ -11,6 +11,8 @@ const server = http.createServer((req, res) => {
   res.setHeader("Content-Type", ({ ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" })[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
 });
 async function navigate(page, area, view) {
+ if(area==='finance'&&view==='accounts'){await navigate(page,area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}
+
   if(width>800){
     if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator(`#compassAreaBar [data-compass-area="${area}"]`).click();
     await page.locator(area==="life"?`#lifeNavigation [data-life-view="${view}"]`:`#sideNav [data-view="${view}"]`).click();
@@ -18,7 +20,7 @@ async function navigate(page, area, view) {
   }
   await page.locator('[data-memento-menu="open"]').click();
   if (await page.evaluate(() => document.body.dataset.compassArea) !== area) await page.locator(`[data-memento-switch="${area}"]`).click();
-  await page.locator(`#mementoMenuGrid [data-memento-dest="${area}:${view}"]`).click();
+  await page.locator(view===(area==="life"?"backup":"settings")?"#mementoMenuSettings":`#mementoMenuGrid [data-memento-dest="${area}:${view}"]`).click();
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 async function shot(page, name, log = true) {

@@ -37,7 +37,7 @@
  // configuration in this source instead of rewriting JavaScript during packaging.
  const androidBundle=typeof window.MementoAndroidVersion==='string';
  const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen',androidBundle?'settings':'backup']];
- const finance=[['dashboard','Overzicht','dashboard'],['transactions','Transacties','transactions'],['analysis','Analyse','analysis'],['budgets','Budgetten','budgets'],['accounts','Rekeningen','accounts'],['planning','Planning','planning'],['smartbuy','Slim Kopen','smartbuy'],['moneycoach','Geldcoach','moneycoach'],['receipts','Bonnetjes','receipts'],['settings','Instellingen','settings']];
+ const finance=[['dashboard','Overzicht','dashboard'],['transactions','Transacties','transactions'],['analysis','Analyse','analysis'],['budgets','Budgetten','budgets'],['planning','Planning','planning'],['smartbuy','Slim Kopen','smartbuy'],['moneycoach','Geldcoach','moneycoach'],['receipts','Bonnetjes','receipts'],['settings','Instellingen','settings']];
  const sets={life,finance};
  const fav={life:['today','tasks','agenda','quality'],finance:['dashboard','transactions','analysis','budgets']};
  const rendered=new WeakMap();

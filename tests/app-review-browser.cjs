@@ -2,7 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),root=path.resolve(__dirname,'..'),out='/tmp/memento-app-review';fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname;if(name==='/__seed__'){res.end('<!doctype html><title>Isolated review acceptance</title>');return;}const file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));});
-async function nav(page,area,view){if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();await page.locator('[data-memento-menu=open]').click();if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator('[data-memento-switch="'+area+'"]').click();
+async function nav(page,area,view){
+ if(area==='finance'&&view==='accounts'){await nav(page,area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}
+if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();await page.locator('[data-memento-menu=open]').click();if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator('[data-memento-switch="'+area+'"]').click();
  const dest='[data-memento-dest="'+area+':'+view+'"]';
  const menuTarget=view===(area==='life'?'backup':'settings')?'#mementoMenuSettings':'#mementoMenuGrid '+dest;
  await page.locator(menuTarget).click();
