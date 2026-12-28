@@ -266,8 +266,9 @@ jobs:
         run: |
           classes="$(mktemp -d)"
           trap 'rm -rf "$classes"' EXIT
-          javac --release 11 -d "$classes" native/android/MementoDriveTransfer.java tests/MementoDriveTransferTest.java
+          javac --release 11 -d "$classes" native/android/MementoDriveTransfer.java native/android/MementoCloudCipher.java native/android/MementoDriveQueue.java tests/MementoDriveTransferTest.java tests/MementoDriveQueueTest.java
           java -cp "$classes" nl.memento.personal.MementoDriveTransferTest
+          java -cp "$classes" nl.memento.personal.MementoDriveQueueTest
       - name: Validate fast release essentials
         if: needs.plan.outputs.mode == 'fast'
         run: |

@@ -22,6 +22,8 @@ public class MainActivity extends BridgeActivity {
     final long startedAt = SystemClock.elapsedRealtime();
     private final ArrayDeque<JSObject> shares = new ArrayDeque<>();
     private boolean handlingBack;
+    private volatile boolean cloudForeground;
+    boolean cloudForeground(){return cloudForeground;}
     private boolean integrationReceiverRegistered;
     private final BroadcastReceiver integrationReceiver=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){signal("memento-native-integration");}
@@ -34,6 +36,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MementoExperience.class);
         registerPlugin(MementoBackupExport.class);
         registerPlugin(MementoGoogle.class);
+        registerPlugin(MementoDriveBackup.class);
         registerPlugin(MementoIntegration.class);
         registerPlugin(MementoHealth.class);
         registerPlugin(MementoSleep.class);
@@ -119,6 +122,6 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null)
             getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('"+name+"'))", null);
     }
-    @Override public void onPause() { signal("memento-native-background"); super.onPause(); }
-    @Override public void onResume() { super.onResume(); signal("memento-native-foreground"); }
+    @Override public void onPause() { cloudForeground=false;signal("memento-native-background"); super.onPause(); }
+    @Override public void onResume() { super.onResume();cloudForeground=true; signal("memento-native-foreground"); }
 }

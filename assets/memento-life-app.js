@@ -767,7 +767,7 @@ window.MementoLife={
   if(!openLifeView('wishes'))return false;
   if(w.deletedAt&&!mutate(()=>{w.deletedAt=''},'Aankoopwens hersteld.'))return false;
   editWish(id);return true;
- },openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id);if(g)return mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)})},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id);if(w)return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research'})}};
+ },openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id);if(g)return mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)})},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,captureCloudArchive,restoreCloudArchive:async file=>{if(!cloudCaptureAllowed()||!await window.MementoCompleteBackup.isEncrypted(file))throw Error('Versleutelde back-up niet beschikbaar.');return importCompleteBackup(file,{cloud:true});},refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id);if(w)return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research'})}};
 
 /* Search routes to existing editors without writing or changing storage. */
 window.MementoGlobalSearchLifeOpen=(kind,id,date)=>{
@@ -2083,6 +2083,37 @@ function requestBackupPassword(create=false){
  });
 }
 let backupExportInFlight=false;
+function completeBackupInput(committed=false){
+  // A new Finance installation may not have saved its first transaction.
+  // Export the validated in-memory empty state without inventing a salary date.
+  const financeRaw=committed?storageGuard.snapshot('finance'):localStorage.getItem(FINANCE_KEY);
+  const finance=financeRaw===null?window.MementoFinanceTrashBridge?.read?.():JSON.parse(financeRaw);
+  if(!finance||!Array.isArray(finance.transactions)||!Array.isArray(finance.categories))throw Error('Financiën zijn niet leesbaar. Er is geen onvolledige back-up gemaakt.');
+  const extras={};
+  for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE']){const val=localStorage.getItem(key);if(val!==null)extras[key]=val;}
+  const theme=localStorage.getItem('memento_card_theme_v1');if(['forest','glass','superdark'].includes(theme))extras.memento_card_theme_v1=theme;
+  const forest=localStorage.getItem('memento_forest_choice_v1');if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(forest))extras.memento_forest_choice_v1=forest;
+  const lifeRaw=committed?storageGuard.snapshot('life'):null;
+  return {life:lifeRaw===null?clone(state):JSON.parse(lifeRaw),finance,extras};
+}
+function cloudCaptureAllowed(){return nativeAndroid()&&!document.hidden&&!blocked&&!modal&&!document.body.classList.contains('pin-locked')&&!window.MementoAndroidPin?.locked?.()&&!window.MementoFitness?.hasPending?.()&&!window.MementoKnowledge?.hasPending?.()&&!document.querySelector('dialog[open],#lifeDialog[open]');}
+async function captureCloudArchive(previousFingerprint='',force=false){
+ if(!cloudCaptureAllowed()||backupExportInFlight||!storageGuard?.writable||!window.MementoCompleteBackup||!window.MementoKnowledgeStore)throw Error('Veilige back-up tijdelijk niet beschikbaar.');
+ backupExportInFlight=true;let token;
+ try{
+  token=storageGuard.beginOperation();
+  const input=completeBackupInput(true);
+  const bytes=new TextEncoder().encode(JSON.stringify(input));
+  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  storageGuard.assertCurrent(token);
+  if(!force&&fingerprint===previousFingerprint)return null;
+  const prepared=await window.MementoCompleteBackup.createArchive(input,window.MementoKnowledgeStore);
+  storageGuard.assertCurrent(token);
+  if(!cloudCaptureAllowed())throw Error('Back-up uitgesteld.');
+  return {blob:prepared.blob,fingerprint};
+ }finally{if(token)storageGuard.endOperation(token);backupExportInFlight=false;}
+}
+
 async function exportBackup(encrypted=false){
  if(backupExportInFlight){status('Er wordt al een back-up gemaakt.');return}
  if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore){
@@ -2094,17 +2125,9 @@ async function exportBackup(encrypted=false){
   if(encrypted){password=await requestBackupPassword(true);if(password===null)return;}
   if(blocked||!storageGuard)throw Error('De gegevens zijn niet beschikbaar voor een veilige volledige back-up.');
   token=storageGuard.beginOperation();
-  // A new Finance installation may not have saved its first transaction.
-  // Export the validated in-memory empty state without inventing a salary date.
-  const financeRaw=localStorage.getItem(FINANCE_KEY);
-  const finance=financeRaw===null?window.MementoFinanceTrashBridge?.read?.():JSON.parse(financeRaw);
-  if(!finance||!Array.isArray(finance.transactions)||!Array.isArray(finance.categories))throw Error('Financiën zijn niet leesbaar. Er is geen onvolledige back-up gemaakt.');
-  const extras={};
-  for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE']){const val=localStorage.getItem(key);if(val!==null)extras[key]=val;}
-  const theme=localStorage.getItem('memento_card_theme_v1');if(['forest','glass','superdark'].includes(theme))extras.memento_card_theme_v1=theme;
-  const forest=localStorage.getItem('memento_forest_choice_v1');if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(forest))extras.memento_forest_choice_v1=forest;
+  const input=completeBackupInput();
   status('Volledige back-up met bestanden voorbereiden…');
-  const prepared=await window.MementoCompleteBackup.createArchive({life:clone(state),finance,extras},window.MementoKnowledgeStore);
+  const prepared=await window.MementoCompleteBackup.createArchive(input,window.MementoKnowledgeStore);
   storageGuard.assertCurrent(token);
   const blob=encrypted?await window.MementoCompleteBackup.seal(prepared.blob,password):prepared.blob;
   storageGuard.assertCurrent(token);
@@ -2162,14 +2185,16 @@ async function restoreHistory(domain,at){
  }catch(e){status(e.message||'Herstelpunt niet teruggezet.',false,true);return false;}
  finally{if(token)storageGuard.endOperation(token);}
 }
-async function importCompleteBackup(file){
+async function importCompleteBackup(file,{cloud=false}={}){
  if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore){status('De ZIP-herstelmodule ontbreekt.',false,true);return false}
  let token,committed=false;const incoming=[];
  try{
   status('ZIP en bijlagen controleren…');
   const inspected=await inspectCompleteBackup(file);if(!inspected)return false;
+  if(cloud&&!cloudCaptureAllowed())throw Error('Cloudherstel uitgesteld. Ontgrendel Memento.');
   const {parsed,life}=inspected;
   if(!confirm('Volledige Memento-back-up herstellen van '+new Date(parsed.manifest.exportedAt).toLocaleString('nl-NL')+'? Dit vervangt Leven EN Financiën. '+life.notes.length+' notities, '+life.tasks.length+' taken, '+parsed.finance.transactions.length+' transacties, '+(life.fitness?.sessions?.length||0)+' trainingssessies en '+parsed.files.length+' bijlagen worden hersteld. Bewaar eerst een back-up van de doelapp indien die gegevens bevat.'))return false;
+  if(cloud&&!cloudCaptureAllowed())throw Error('Cloudherstel uitgesteld.');
   if(!storageGuard)throw Error('Veilige opslag ontbreekt. Vernieuw Memento.');
   token=storageGuard.beginOperation();
   const existing=new Map((await window.MementoKnowledgeStore.all()).map(x=>[x.id,x]));
@@ -2183,6 +2208,7 @@ async function importCompleteBackup(file){
   const extra={};for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE'])if(typeof parsed.extras?.[key]==='string')extra[key]=parsed.extras[key];
   if(['forest','glass','superdark'].includes(parsed.extras?.memento_card_theme_v1))extra.memento_card_theme_v1=parsed.extras.memento_card_theme_v1;
   if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(parsed.extras?.memento_forest_choice_v1))extra.memento_forest_choice_v1=parsed.extras.memento_forest_choice_v1;
+  if(cloud&&!cloudCaptureAllowed())throw Error('Cloudherstel uitgesteld. Er zijn geen gegevens vervangen.');
   storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra:nativeResetExtra(extra)});
   committed=true;state=life;blocked=false;undo=null;
   window.MementoFinanceTrashBridge?.acceptCommitted(token);

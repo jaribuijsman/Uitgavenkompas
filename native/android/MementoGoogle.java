@@ -163,12 +163,9 @@ public final class MementoGoogle extends Plugin {
                 call.reject("Ontkoppelen kon niet veilig worden opgeslagen.");return;
             }
             if(consentCall!=null)settleConsent(false,"cancelled");
-            // Scope-specific revoke. A provider-side broader revocation is never hidden.
-            try{
-                MementoGoogleAuthorization.client(getContext()).revokeAccess(MementoGoogleAuthorization.revoke(CALENDAR,null))
-                    .addOnSuccessListener(value->{JSObject out=new JSObject();out.put("revoked",true);call.resolve(out);})
-                    .addOnFailureListener(error->{JSObject out=new JSObject();out.put("revoked",false);call.resolve(out);});
-            }catch(Exception e){JSObject out=new JSObject();out.put("revoked",false);call.resolve(out);}
+            // Google revokeAccess removes all granted scopes, even with setScopes.
+            // Stop Agenda locally; Drive consent must remain independent.
+            JSObject out=new JSObject();out.put("disconnected",true);out.put("revoked",false);call.resolve(out);
         });
     }
     @Override protected void handleOnDestroy(){

@@ -11,7 +11,7 @@ function setup({native=true,available=true,preferred=false,plugin={},webResult={
  const nativeBridge={
   async connectCalendar(opts){calls.push(['connect',opts.interactive]);return {connected:true}},
   async calendarPage(opts){calls.push(['page',opts.pageToken]);return {items:[event]}},
-  async disconnectCalendar(){calls.push(['disconnect']);return {revoked:true}},
+  async disconnectCalendar(){calls.push(['disconnect']);return {disconnected:true,revoked:false}},
   ...plugin
  };
  const window={Capacitor:{isNativePlatform:()=>native,getPlatform:()=>native?'android':'web',isPluginAvailable:()=>available,Plugins:{MementoGoogle:nativeBridge}},

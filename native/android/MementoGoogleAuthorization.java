@@ -7,7 +7,6 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.Identity;
-import com.google.android.gms.auth.api.identity.RevokeAccessRequest;
 import com.google.android.gms.common.api.Scope;
 import java.io.IOException;
 import java.util.Collections;
@@ -40,10 +39,5 @@ final class MementoGoogleAuthorization {
     }
     static void invalidate(Context context,String token){
         if(token!=null&&!token.isEmpty())client(context).clearToken(ClearTokenRequest.builder().setToken(token).build());
-    }
-    static RevokeAccessRequest revoke(Service service,Account account){
-        RevokeAccessRequest.Builder builder=RevokeAccessRequest.builder().setScopes(service.scopes());
-        if(account!=null)builder.setAccount(account);
-        return builder.build();
     }
 }

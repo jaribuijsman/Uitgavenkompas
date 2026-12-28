@@ -164,6 +164,9 @@ async function main(){
  const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
  await screenshot('native-restarted');
  // Real system picker, cancellation, and verified output (not a mocked bridge).
+ assert.equal(await evaluate("window.Capacitor.isPluginAvailable('MementoDriveBackup')"),true);
+ const driveState=await evaluate("window.Capacitor.Plugins.MementoDriveBackup.getState()");assert.equal(driveState.enabled,false);assert.equal(driveState.pending,false);assert.equal(driveState.lastSuccess,0);
+ assert.equal(await evaluate("window.Capacitor.Plugins.MementoDriveBackup.beginStage({generation:'fixture',size:100}).then(()=>false,()=>true)"),true);
  assert.equal(await evaluate("window.Capacitor.isPluginAvailable('MementoGoogle')"),true);
  const googleState=await evaluate("window.Capacitor.Plugins.MementoGoogle.calendarState()");assert.equal(googleState.configured,false);assert.equal(typeof googleState.available,'boolean');
  const silentGoogle=await evaluate("window.Capacitor.Plugins.MementoGoogle.connectCalendar({interactive:false})");assert.deepEqual(silentGoogle,{connected:false,reason:'not_configured'});
