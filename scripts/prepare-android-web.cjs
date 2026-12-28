@@ -21,6 +21,8 @@ const version=require('../package.json').version;
 const finance=path.join(out,'assets','memento-finance-app.js');
 fs.writeFileSync(finance,fs.readFileSync(finance,'utf8').replace("if('serviceWorker'in navigator&&location.protocol.startsWith('http'))","if(false&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))"));
 let nativeHtml=fs.readFileSync(html,'utf8');
+// Native OAuth uses Play Services; never execute the remote web sign-in SDK in the privileged WebView.
+nativeHtml=nativeHtml.replace('<script src="https://accounts.google.com/gsi/client" async defer></script>','');
 nativeHtml=nativeHtml.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=["'])(\.\/assets\/[^"'?\s<>]+)(?:\?[^"'\s<>]*)?(["'])/gi,(_match,prefix,url,suffix)=>prefix+url+'?native='+version+suffix);
 nativeHtml=nativeHtml.replace('</body>',"<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});if(window.caches)caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('memento-')).map(k=>caches.delete(k)))).catch(()=>{})}</script></body>");
 nativeHtml=nativeHtml.replace('</body>','<style id="native-insets-fix">#mementoQuickNav{padding-bottom:7px!important}#lifeApp .life-main{padding-bottom:95px!important}body[data-compass-area=finance]>.app .main{padding-bottom:90px!important}#mementoStart .ms-footer{padding-bottom:14px!important}</style></body>');

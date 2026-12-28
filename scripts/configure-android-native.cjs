@@ -66,3 +66,10 @@ require('./configure-android-widgets.cjs');
 const gradle='android/app/build.gradle';let build=fs.readFileSync(gradle,'utf8');if(!build.includes('androidx.work:work-runtime:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'androidx.work:work-runtime:2.10.1'");fs.writeFileSync(gradle,build);}
 
 if(!build.includes('com.google.android.gms:play-services-location:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'com.google.android.gms:play-services-location:21.3.0'");fs.writeFileSync(gradle,build);}
+
+ // Google OAuth is a native Android authorization flow; no embedded browser or client secret.
+if(!build.includes('com.google.android.gms:play-services-auth:')){
+ if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');
+ build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'com.google.android.gms:play-services-auth:22.0.0'");
+ fs.writeFileSync(gradle,build);
+}

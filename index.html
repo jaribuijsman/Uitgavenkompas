@@ -919,13 +919,16 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
  const CLIENT_ID='563005309741-imckfchgrkksdnp6r39r30ggp5671rme.apps.googleusercontent.com';
  const SCOPE='https://www.googleapis.com/auth/calendar.events.readonly';
  const PREFERENCE_KEY='memento_gcal_connected_preference_v1';
+ const nativePlatform=()=>window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform()==='android';
+ const nativePlugin=()=>window.Capacitor?.isPluginAvailable?.('MementoGoogle')?window.Capacitor.Plugins.MementoGoogle:null;
+ let nativeConnected=false,nativeConnectBusy=false,nativeConnectEpoch=0,nativeAutoAt=0;
  let token='',expires=0,events=[],loadedMonth='',message='',busy=false,requestSeq=0,selectedDay='';
  let upcoming=[],upcomingStart='',upcomingEnd='',upcomingLoading=false,upcomingLoaded=false,upcomingError='',upcomingSeq=0;
  const $=id=>document.getElementById(id);
  const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const active=()=>document.querySelector('#lifeApp[data-life-view="agenda"] .memento-calendar-panel');
  const monthShown=()=>{const el=active();return el?[Number(el.dataset.gcalYear),Number(el.dataset.gcalMonth)]:null};
- const valid=()=>!!token&&Date.now()<expires;
+ const valid=()=>nativePlatform()?nativeConnected:!!token&&Date.now()<expires;
  const previouslyConnected=()=>{try{return localStorage.getItem(PREFERENCE_KEY)==='yes'}catch(e){return false}};
  const setPreference=v=>{try{if(v)localStorage.setItem(PREFERENCE_KEY,'yes');else localStorage.removeItem(PREFERENCE_KEY)}catch(e){}};
  const localIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -991,9 +994,18 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
   const all=[];let page='';
   for(let i=0;i<8;i++){
    if(page)q.set('pageToken',page);else q.delete('pageToken');
-   const response=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-   if(!response.ok){if(response.status===401){token='';throw Error('Google-sessie verlopen. Herstel je verbinding.')}if(response.status===403)throw Error('Google weigert toegang. Controleer de Calendar API en testgebruikers.');throw Error('Google Calendar HTTP '+response.status)}
-   const data=await response.json();all.push(...(data.items||[]));page=data.nextPageToken||'';if(!page)break;
+   let data;
+   if(nativePlatform()){
+    const plugin=nativePlugin();if(!plugin){nativeConnected=false;throw Error('Android Google-koppeling is niet beschikbaar.');}
+    try{data=await plugin.calendarPage({start:start.toISOString(),end:end.toISOString(),pageToken:page});}
+    catch(error){if(error?.code==='AUTH_REQUIRED')nativeConnected=false;throw error;}
+    if(!Array.isArray(data?.items))throw Error('Google-afspraken zijn niet volledig ontvangen.');
+   }else{
+    const response=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    if(!response.ok){if(response.status===401){token='';throw Error('Google-sessie verlopen. Herstel je verbinding.')}if(response.status===403)throw Error('Google weigert toegang. Controleer de Calendar API en toestemming.');throw Error('Google Calendar HTTP '+response.status)}
+    data=await response.json();
+   }
+   all.push(...(data.items||[]));page=data.nextPageToken||'';if(!page)break;
   }
   if(page)throw Error('Niet alle Google-afspraken konden worden opgehaald. Bewaarde afspraken blijven behouden.');
   return all.filter(e=>e.status!=='cancelled');
@@ -1017,7 +1029,31 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
   finally{if(id===upcomingSeq){upcomingLoading=false;syncToday()}}
  }
  function render(y,m){if(!active())return;setDefaultDay(y,m);paintControls();paintEvents(y,m);if(valid()&&loadedMonth!==y+'-'+m&&!busy)load(y,m)}
+ async function connectNative(interactive){
+  if(nativeConnectBusy||(!interactive&&(!previouslyConnected()||valid())))return false;
+  const plugin=nativePlugin();
+  const repaint=()=>{paintControls();const ym=monthShown();if(ym)paintEvents(...ym);syncToday();};
+  if(!plugin){if(interactive){message='Android Google-koppeling is niet beschikbaar.';repaint();}return false;}
+  const epoch=++nativeConnectEpoch;nativeConnectBusy=true;
+  try{
+   const result=await plugin.connectCalendar({interactive});if(epoch!==nativeConnectEpoch)return false;
+   if(result?.connected!==true){
+    if(result?.reason!=='cancelled')nativeConnected=false;
+    if(interactive||result?.reason!=='not_configured'){message=result?.reason==='cancelled'?'Google-aanmelding geannuleerd.':result?.reason==='permission'?'Geef Google Agenda opnieuw toestemming.':'Google Agenda is tijdelijk niet beschikbaar.';repaint();}
+    return false;
+   }
+   nativeConnected=true;setPreference(true);message='';loadedMonth='';upcomingLoaded=false;
+   const current=monthShown();if(current)load(...current);else syncToday();ensureUpcoming(true);return true;
+  }catch{if(epoch===nativeConnectEpoch){nativeConnected=false;message='Google-aanmelding niet voltooid.';repaint();}return false;}
+  finally{if(epoch===nativeConnectEpoch)nativeConnectBusy=false;}
+ }
+ function restoreNative(){
+  if(!nativePlatform()||!previouslyConnected()||document.hidden||window.MementoAndroidPin?.locked?.()||document.body?.classList.contains('pin-locked'))return;
+  if(Date.now()-nativeAutoAt<15000)return;nativeAutoAt=Date.now();
+  if(!valid())connectNative(false);else ensureUpcoming(true);
+ }
  function connect(){
+  if(nativePlatform())return connectNative(true);
   if(location.protocol!=='https:'){message='Open de Memento-app via de online GitHub Pages-website.';const ym=monthShown();if(ym)paintEvents(...ym);return}
   if(!window.google?.accounts?.oauth2){message='Google-aanmelding is nog niet geladen. Controleer internet.';const ym=monthShown();if(ym)paintEvents(...ym);return}
   const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:r=>{
@@ -1029,8 +1065,16 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
   client.requestAccessToken({prompt:''});
  }
  function disconnect(){
-  const old=token;token='';expires=0;events=[];loadedMonth='';message='Google Calendar ontkoppeld. Bewaarde afspraken blijven in Memento.';setPreference(false);++requestSeq;++upcomingSeq;upcoming=[];upcomingLoaded=false;upcomingLoading=false;busy=false;
-  try{if(old&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(old,()=>{})}catch(e){}
+  const old=token;token='';expires=0;nativeConnected=false;++nativeConnectEpoch;nativeConnectBusy=false;events=[];loadedMonth='';message='Google Calendar ontkoppeld. Bewaarde afspraken blijven in Memento.';setPreference(false);++requestSeq;++upcomingSeq;upcoming=[];upcomingLoaded=false;upcomingLoading=false;busy=false;
+  if(nativePlatform()){
+   const plugin=nativePlugin(),epoch=nativeConnectEpoch;
+   const pending=plugin?plugin.disconnectCalendar():Promise.reject(Error('Native Google-koppeling ontbreekt'));
+   Promise.resolve(pending).then(result=>{
+    if(epoch!==nativeConnectEpoch)return;
+    if(result?.revoked!==true)message='Agenda lokaal ontkoppeld; Google-toestemming niet bevestigd ingetrokken.';
+    const current=monthShown();if(current)paintEvents(...current);syncToday();
+   }).catch(()=>{if(epoch!==nativeConnectEpoch)return;message='Agenda lokaal ontkoppeld; controleer de Google-toestemming.';const current=monthShown();if(current)paintEvents(...current);syncToday();});
+  }else try{if(old&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(old,()=>{})}catch(e){}
   const ym=monthShown();if(ym)render(...ym);syncToday();
  }
  document.addEventListener('click',e=>{
@@ -1038,6 +1082,12 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
   const button=e.target.closest('[data-gcal-action]');if(!button)return;
   const ym=monthShown();switch(button.dataset.gcalAction){case 'connect':connect();break;case 'refresh':if(ym)load(...ym);ensureUpcoming(true);break;case 'disconnect':disconnect();break}
  });
+ if(nativePlatform()){
+  window.addEventListener('memento-native-foreground',restoreNative);
+  window.addEventListener('memento-pin-status',restoreNative);
+  document.addEventListener('visibilitychange',restoreNative);
+  window.addEventListener('load',restoreNative,{once:true});
+ }
  window.MementoGoogleCalendar={render,connect,ensureUpcoming,selectToday:()=>{selectedDay=localIso(new Date())},getEventById:id=>events.find(e=>e.id===id)||upcoming.find(e=>e.id===id),refreshAgenda:()=>{const ym=monthShown();if(ym)paintEvents(...ym);syncToday()},getUpcomingForDay:iso=>valid()&&upcomingLoaded?upcoming.filter(e=>spans(e,iso)):[],todayState:()=>({connected:valid(),previous:previouslyConnected(),loading:upcomingLoading,loaded:upcomingLoaded,error:upcomingError})};
 })();
 </script>

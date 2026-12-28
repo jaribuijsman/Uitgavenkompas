@@ -164,6 +164,10 @@ async function main(){
  const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
  await screenshot('native-restarted');
  // Real system picker, cancellation, and verified output (not a mocked bridge).
+ assert.equal(await evaluate("window.Capacitor.isPluginAvailable('MementoGoogle')"),true);
+ const googleState=await evaluate("window.Capacitor.Plugins.MementoGoogle.calendarState()");assert.equal(googleState.configured,false);assert.equal(typeof googleState.available,'boolean');
+ const silentGoogle=await evaluate("window.Capacitor.Plugins.MementoGoogle.connectCalendar({interactive:false})");assert.deepEqual(silentGoogle,{connected:false,reason:'not_configured'});
+ assert.equal(await evaluate("window.Capacitor.Plugins.MementoGoogle.calendarPage({start:'2026-12-28T00:00:00Z',end:'2026-12-29T00:00:00Z'}).then(()=>false,e=>e.code==='AUTH_REQUIRED')"),true);
  assert.equal(await evaluate("window.Capacitor.isPluginAvailable('MementoBackupExport')"),true);
  async function startBackupPicker(){
   await evaluate("(()=>{window.__qaBackupResult=null;window.__qaBackupError=null;(async()=>{const b=window.MementoCompleteBackup;const blob=await b.seal(b.zip([{name:'data/qa.txt',bytes:new TextEncoder().encode('test fixture')}]),'fictief-native-backup-2026');window.__qaBackupSize=blob.size;window.__qaBackupResult=await b.save(blob,'memento-volledig-2026-12-28.memento')})().catch(e=>{window.__qaBackupError=e.message});return true})()");

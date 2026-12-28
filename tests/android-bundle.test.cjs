@@ -16,6 +16,11 @@ test('native version and stylesheet are bundled',()=>{
  assert.ok(html.includes('memento-android-experience.css?native='+version));
  assert.ok(fs.readFileSync(path.join(root,'assets/memento-android-version.js'),'utf8').includes(JSON.stringify(version)));
 });
+test('Android bundle uses native Google auth without the remote OAuth SDK',()=>{
+ assert.ok(!html.includes('<script src="https://accounts.google.com/gsi/client"'));
+ assert.ok(html.includes('plugin.connectCalendar({interactive})'));
+ assert.ok(html.includes('plugin.calendarPage({start:start.toISOString()'));
+});
 test('calendar disconnected state does not report loading',()=>{
  assert.ok(html.includes('else if(valid()&&!available&&!message)'));
  assert.ok(html.includes('else if(!valid()&&!message)'));
