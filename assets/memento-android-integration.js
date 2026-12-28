@@ -53,7 +53,7 @@ function makeSnapshot(meta,settings){
   const done=new Set(c.days?.[cycleDay]||[]);
   routines.push({id:c.id,day:w.day,cycleDay,title:c.title,moment:c.moment,occurrence:core.routineOccurrence(c,cycleDay),steps:c.steps.map(s=>({id:s.id,title:String(s.text).slice(0,180),done:done.has(s.id)})),done:c.steps.every(s=>done.has(s.id))});
  }
- const raw=localStorage.getItem('memento_last_backup_v1'),lastExportAt=raw?Date.parse(raw):NaN;
+ let lastExportAt=NaN;try{const verified=JSON.parse(localStorage.getItem('memento_last_verified_backup_v1')||'null');if(verified&&typeof verified.local==='boolean')lastExportAt=Date.parse(verified.at);}catch{}
  const backup={lastExportAt,enabledAt:prefs.enabledAt};
  const categories=prefs.categories||{},policies={...categories,appointments:{...categories.appointments,leadMinutesList:categories.appointments?.leadMinutesList??(categories.appointments?.leadMinutes!==undefined&&categories.appointments.leadMinutes!==30?[categories.appointments.leadMinutes]:[1440,30,5])},backup:{...categories.backup,progressive:true},routines:{repeatOnce:true,...categories.routines},checkin:{weekly:true,...categories.checkin},mindfulness:{enabled:categories.mindfulness?.enabled!==false,...categories.mindfulness}};
  const busyPeriods=[];

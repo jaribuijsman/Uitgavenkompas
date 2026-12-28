@@ -129,5 +129,27 @@ function download(blob,name){
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-return {zip,unzip,crc32,createArchive,prepareArchive,download,LIMIT,seal,unseal,isEncrypted};
+async function save(blob,name,capacitor=globalThis.Capacitor){
+ if(capacitor?.getPlatform?.()!=='android'){download(blob,name);return {state:'unconfirmed'};}
+ const plugin=capacitor.Plugins?.MementoBackupExport;
+ if(!capacitor.isPluginAvailable?.('MementoBackupExport')||!plugin)throw Error('Android-opslag is niet beschikbaar. Er is niets bevestigd.');
+ if(!blob||!Number.isSafeInteger(blob.size)||blob.size<1||blob.size>LIMIT+1048576+56)throw Error('Back-up is leeg of te groot.');
+ let id;
+ try{
+  const result=await plugin.begin({name,size:blob.size});
+  if(result?.state==='cancelled')return {state:'cancelled'};
+  if(typeof result?.id!=='string'||!result.id)throw Error('Android heeft geen opslaglocatie bevestigd.');
+  id=result.id;
+  const chunkSize=256*1024;
+  for(let offset=0;offset<blob.size;offset+=chunkSize){
+   const bytes=new Uint8Array(await blob.slice(offset,offset+chunkSize).arrayBuffer());
+   let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+   await plugin.append({id,offset,data:btoa(binary)});
+  }
+  const saved=await plugin.finish({id});
+  if(saved?.state!=='verified'||saved.size!==blob.size||typeof saved.local!=='boolean')throw Error('De opgeslagen back-up kon niet worden gecontroleerd.');
+  id=null;return saved;
+ }finally{if(id)try{await plugin.abort({id});}catch{}}
+}
+return {zip,unzip,crc32,createArchive,prepareArchive,download,save,LIMIT,seal,unseal,isEncrypted};
 });

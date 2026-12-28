@@ -163,6 +163,34 @@ async function main(){
  assert.equal(await evaluate("window.MementoAndroidPin.get()"),'off');
  const persisted=await evaluate("window.Capacitor.Plugins.MementoPrivacy.get()");assert.equal(persisted.screenshots,true);assert.equal(persisted.hideRecents,false);
  await screenshot('native-restarted');
+ // Real system picker, cancellation, and verified output (not a mocked bridge).
+ assert.equal(await evaluate("window.Capacitor.isPluginAvailable('MementoBackupExport')"),true);
+ async function startBackupPicker(){
+  await evaluate("(()=>{window.__qaBackupResult=null;window.__qaBackupError=null;(async()=>{const b=window.MementoCompleteBackup;const blob=await b.seal(b.zip([{name:'data/qa.txt',bytes:new TextEncoder().encode('test fixture')}]),'fictief-native-backup-2026');window.__qaBackupSize=blob.size;window.__qaBackupResult=await b.save(blob,'memento-volledig-2026-12-28.memento')})().catch(e=>{window.__qaBackupError=e.message});return true})()");
+  await until(()=>/documentsui/i.test(readFocus()||''),'Android document picker did not open',30000);
+ }
+ await startBackupPicker();
+ adb('shell','input','keyevent','KEYCODE_BACK');
+ await until(()=>appFocused(readFocus()),'App did not resume after picker cancellation');
+ await until(()=>evaluate("window.__qaBackupResult||window.__qaBackupError"),'Cancelled backup did not settle');
+ assert.deepEqual(await evaluate("window.__qaBackupResult"),{state:'cancelled'});
+ await startBackupPicker();
+ const saveTarget=await until(()=>{
+  adb('shell','uiautomator','dump','/sdcard/memento-qa-picker.xml');
+  const xml=adb('shell','cat','/sdcard/memento-qa-picker.xml');
+  for(const node of xml.matchAll(/<node\b[^>]*>/g)){
+   const t=node[0];if(!/(?:text="SAVE"|text="Save"|resource-id="[^"]+:id\/action_menu_save")/.test(t)||!t.includes('enabled="true"'))continue;
+   const b=t.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);if(b)return [Math.round((+b[1]+ +b[3])/2),Math.round((+b[2]+ +b[4])/2)];
+  }
+  return null;
+ },'DocumentsUI save action not found',30000);
+ adb('shell','input','tap',String(saveTarget[0]),String(saveTarget[1]));
+ await until(()=>appFocused(readFocus()),'App did not resume after saving backup');
+ await until(()=>evaluate("window.__qaBackupResult||window.__qaBackupError"),'Verified backup did not settle',60000);
+ const backupEvidence=await evaluate("({result:window.__qaBackupResult,error:window.__qaBackupError,size:window.__qaBackupSize})");
+ assert.equal(backupEvidence.error,null);
+ assert.deepEqual(backupEvidence.result,{state:'verified',size:backupEvidence.size,local:true});
+ console.log('Native SAF backup QA passed: picker cancellation and SHA-256 readback of encrypted file');
  await until(()=>evaluate("!!window.MementoNativeExperience"),'Native experience bridge not ready');
  const metrics=await evaluate("window.MementoNativeExperience.metrics()");assert.ok(metrics.processPssKb>0);assert.ok(metrics.activityUptimeMs>0);
  fs.writeFileSync(out+'/native-performance.json',JSON.stringify(metrics,null,2));console.log('Native process metrics '+JSON.stringify(metrics));

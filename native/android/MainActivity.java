@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MementoPrivacy.class);
         registerPlugin(MementoUpdates.class);
         registerPlugin(MementoExperience.class);
+        registerPlugin(MementoBackupExport.class);
         registerPlugin(MementoIntegration.class);
         registerPlugin(MementoHealth.class);
         registerPlugin(MementoSleep.class);

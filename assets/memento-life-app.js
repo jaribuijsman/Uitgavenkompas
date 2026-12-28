@@ -1741,9 +1741,9 @@ async function performPermanentTrashPurge(){
   return false;
  }finally{if(token)storageGuard.endOperation(token);if(button.isConnected)button.disabled=false}
 }
-function backupStatusText(){try{const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen export geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return d.toLocaleString('nl-NL')+' · export klaargezet, opslag elders niet bevestigd.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
+function backupStatusText(){try{const verified=JSON.parse(localStorage.getItem('memento_last_verified_backup_v1')||'null');if(verified&&typeof verified.local==='boolean'&&Number.isFinite(Date.parse(verified.at)))return new Date(verified.at).toLocaleString('nl-NL')+' · '+(verified.local?'bestand opgeslagen en gecontroleerd.':'bestand gecontroleerd bij opslagprovider; cloudsync niet bevestigd.');const raw=localStorage.getItem('memento_last_backup_v1');if(!raw)return 'Nog geen volledige export geregistreerd.';const d=new Date(raw);if(!Number.isFinite(d.getTime()))return 'De vorige exportdatum is niet leesbaar. Controleer je bewaarde bestanden.';return d.toLocaleString('nl-NL')+' · export klaargezet, opslag elders niet bevestigd.';}catch{return 'Exportdatum niet beschikbaar. Controleer je bewaarde bestanden.';}}
 function refreshBackupStatus(){const el=$('lifeBackupStatus');if(el)el.textContent=backupStatusText();}
-function rememberExport(){let ok=true;try{localStorage.setItem('memento_last_backup_v1',new Date().toISOString());}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
+function rememberExport(result=null){let ok=true;try{const at=new Date().toISOString();if(result?.state==='verified')localStorage.setItem('memento_last_verified_backup_v1',JSON.stringify({at,local:result.local}));localStorage.setItem('memento_last_backup_v1',at);}catch{ok=false;}refreshBackupStatus();if(ok)window.dispatchEvent(new Event('memento-backup-exported'));return ok;}
 function recoveryCenter(){
  let rows='',info='';
  try{
@@ -1758,7 +1758,7 @@ function recoveryCenter(){
 // Direct Settings composition; existing delegated root handlers own data actions.
 function renderBackupView(){
  return '<div class="ms-backup-view" data-ms-backup-view>'+
- '<section class="ms-backup-hero"><div class="ms-backup-summary"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3L59 14V35Q59 55 32 69Q5 55 5 35V14Z" fill="#365b42" stroke="#cfb87e" stroke-width="1.5"/><path d="M20 35l8 8 17-17" stroke="#e9d5a5" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div><small>Laatste back-upexport</small><div data-backup-status-host><p id="lifeBackupStatus" class="memento-backup-status" role="status">'+esc(backupStatusText())+'</p></div><small>Leven &amp; Financiën</small></div></div><button type="button" class="life-btn life-btn-primary ms-primary" id="lifeExportEncryptedBackup">Back-up maken</button><small class="ms-backup-encrypted">Versleuteld · handmatig</small></section>'+
+ '<section class="ms-backup-hero"><div class="ms-backup-summary"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3L59 14V35Q59 55 32 69Q5 55 5 35V14Z" fill="#365b42" stroke="#cfb87e" stroke-width="1.5"/><path d="M20 35l8 8 17-17" stroke="#e9d5a5" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div><small>Laatste volledige back-up</small><div data-backup-status-host><p id="lifeBackupStatus" class="memento-backup-status" role="status">'+esc(backupStatusText())+'</p></div><small>Leven &amp; Financiën</small></div></div><button type="button" class="life-btn life-btn-primary ms-primary" id="lifeExportEncryptedBackup">Back-up maken</button><small class="ms-backup-encrypted">Versleuteld · handmatig</small></section>'+
  '<section class="ms-content-panel ms-backup-actions">'+
  '<details class="ms-disclosure"><summary>Back-up herstellen</summary><div class="ms-backup-detail"><button type="button" class="ms-file-button" data-ms-file="lifeImportFile">Back-up kiezen</button><input type="file" id="lifeImportFile" accept=".memento,.zip,.json,application/octet-stream,application/zip,application/json" aria-label="Memento-back-up kiezen" hidden><p class="life-footnote">Een volledige back-up herstelt Leven én Financiën na bevestiging. Oude JSON bevat geen bijlagen.</p><details class="ms-disclosure"><summary>Oude JSON-opties</summary><label class="life-checkbox-label"><input type="checkbox" id="lifeRestoreFinance">Bij oude JSON ook Financiën herstellen</label></details></div></details>'+
  '<details class="ms-disclosure"><summary>Back-up controleren</summary><div class="ms-backup-detail"><button type="button" class="ms-file-button" data-ms-file="lifeVerifyFile">Bestand controleren</button><input id="lifeVerifyFile" type="file" accept=".memento,.zip,application/octet-stream,application/zip" aria-label="Back-up controleren zonder herstellen" hidden><p id="lifeVerifyStatus" role="status" aria-live="polite"></p></div></details>'+
@@ -2063,7 +2063,7 @@ window.MementoNativeLifeBridge={
  snapshotInput:()=>{if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Leven-opslag niet beschikbaar');storageGuard.assertCurrent();return {life:state,checklistDay:checklistCycleDay,slot:taskTimelineSlot,placement:dayTaskPlacement,appointmentItemsForDay,day:today()};}
 };
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function exportLegacyBackup(){try{if(blocked||!storageGuard)throw Error('De gegevens zijn niet beschikbaar voor een veilige back-up.');storageGuard.assertCurrent()}catch(e){status(e.message,false,true);return}let finance=null;try{finance=JSON.parse(localStorage.getItem(FINANCE_KEY)||'null')}catch{status('De financiële opslag kon niet worden gelezen. De back-up is niet gemaakt.',false,true);return}download('compass-leven-financien-'+today()+'.json',JSON.stringify({format:'compass-life-backup',version:1,exportedAt:new Date().toISOString(),lifeState:state,financeState:finance},null,2),'application/json');const dated=rememberExport();status('Oude JSON-export klaargezet, zonder bijlagen.'+(dated?'':' Exportdatum kon niet worden bewaard.'))}
+async function exportLegacyBackup(){if(backupExportInFlight){status('Er wordt al een back-up gemaakt.');return}backupExportInFlight=true;try{if(blocked||!storageGuard)throw Error('De gegevens zijn niet beschikbaar voor een veilige back-up.');storageGuard.assertCurrent();let finance=null;try{finance=JSON.parse(localStorage.getItem(FINANCE_KEY)||'null')}catch{throw Error('De financiële opslag kon niet worden gelezen. De back-up is niet gemaakt.')}const blob=new Blob([JSON.stringify({format:'compass-life-backup',version:1,exportedAt:new Date().toISOString(),lifeState:state,financeState:finance},null,2)],{type:'application/json'});const result=await window.MementoCompleteBackup.save(blob,'compass-leven-financien-'+today()+'.json');status(result.state==='cancelled'?'Export geannuleerd.':result.state==='verified'?'Oude JSON-export opgeslagen en gecontroleerd, zonder bijlagen.':'Oude JSON-export klaargezet, zonder bijlagen.')}catch(e){status(e.message||'JSON-export mislukt.',false,true)}finally{backupExportInFlight=false}}
 function requestBackupPassword(create=false){
  return new Promise(resolve=>{
   const dialog=document.createElement('dialog');
@@ -2082,10 +2082,13 @@ function requestBackupPassword(create=false){
   try{dialog.showModal();input.focus();}catch{finish(null);}
  });
 }
+let backupExportInFlight=false;
 async function exportBackup(encrypted=false){
+ if(backupExportInFlight){status('Er wordt al een back-up gemaakt.');return}
  if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore){
   status('De volledige back-upmodule ontbreekt. Vernieuw de app voordat je exporteert.',false,true);return;
  }
+ backupExportInFlight=true;
  let token,password='';
  try{
   if(encrypted){password=await requestBackupPassword(true);if(password===null)return;}
@@ -2106,10 +2109,14 @@ async function exportBackup(encrypted=false){
   const blob=encrypted?await window.MementoCompleteBackup.seal(prepared.blob,password):prepared.blob;
   storageGuard.assertCurrent(token);
   const name='memento-volledig-'+today()+(encrypted?'.memento':'.zip');
-  window.MementoCompleteBackup.download(blob,name);
-  const dated=rememberExport();
-  status('Back-up klaargezet: '+name+' · '+prepared.manifest.files.length+' bijlage(n). Controleer Downloads.'+(dated?'':' Exportdatum kon niet worden bewaard.'));
- }catch(e){status(e.message||'Volledige back-up is mislukt. Geen bestand geëxporteerd.',false,true)}finally{if(token)storageGuard.endOperation(token)}
+  // The immutable snapshot is ready; the picker or provider must not hold the data write lock.
+  storageGuard.endOperation(token);token=null;
+  status('Kies waar je de back-up wilt bewaren…');
+  const result=await window.MementoCompleteBackup.save(blob,name);
+  if(result.state==='cancelled'){status('Back-up geannuleerd.');return;}
+  const dated=rememberExport(result);
+  status((result.state==='verified'?(result.local?'Back-up opgeslagen en gecontroleerd.':'Bestand gecontroleerd bij opslagprovider; cloudsync niet bevestigd.'):'Back-up klaargezet: '+name+' · Controleer Downloads.')+(dated?'':' Exportdatum kon niet worden bewaard.'));
+ }catch(e){status(e.message||'Volledige back-up mislukt. Opslag niet bevestigd.',false,true)}finally{if(token)storageGuard.endOperation(token);backupExportInFlight=false}
 }
 async function inspectCompleteBackup(file){
  if(!window.MementoCompleteBackup||!window.MementoKnowledgeStore)throw Error('De volledige back-upmodule ontbreekt.');
