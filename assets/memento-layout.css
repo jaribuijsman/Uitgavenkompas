@@ -175,9 +175,12 @@ body #view-transactions .tx-ledger-open{display:grid;grid-template-columns:40px 
 body #view-transactions .tx-ledger-open:active{background:var(--m-surface-raised)}
 body #view-transactions .tx-ledger-main,body #view-transactions .tx-ledger-end{display:grid;gap:2px;min-width:0}
 body #view-transactions .tx-ledger-end{text-align:right;max-width:135px}
-body[data-compass-area=finance] .app #view-transactions .tx-card-title{font:700 15px/20px var(--m-font)!important;overflow-wrap:anywhere;min-width:0}
+body[data-compass-area=finance] .app #view-transactions .tx-card-title{font:700 15px/20px var(--m-font)!important;overflow-wrap:anywhere;min-width:0;color:var(--m-ink)}
 body[data-compass-area=finance] .app #view-transactions .tx-card-meta{font:400 12px/16px var(--m-font)!important;margin:0;overflow-wrap:anywhere;color:var(--m-muted)}
-body[data-compass-area=finance] .app #view-transactions .tx-card-amount{font:500 12px/16px var(--m-font-mono)!important;white-space:normal;overflow-wrap:anywhere;text-align:right!important}
+body[data-compass-area=finance] .app #view-transactions .tx-card-amount{font:500 12px/16px var(--m-font-mono)!important;white-space:normal;overflow-wrap:anywhere;text-align:right!important;color:var(--m-ink)}
+body[data-compass-area=finance] .app #view-transactions .tx-card-amount.positive{color:var(--m-positive)}
+body[data-compass-area=finance] .app #view-transactions .tx-card-amount.negative{color:var(--m-danger)}
+body[data-compass-area=finance] .app #view-transactions .tx-card-amount.neutral{color:var(--m-muted)}
 body #view-transactions .tx-card-person,body #view-transactions .tx-ledger-receipt{font:400 12px/16px var(--m-font);color:var(--m-muted);overflow-wrap:anywhere}
 body #view-transactions .tx-card .tx-card-emoji{width:40px;height:40px;border-radius:var(--m-radius-full);display:grid;place-items:center;padding:0;background:var(--m-surface-deep);border:1px solid var(--m-line);color:var(--m-accent);font-size:20px;overflow:hidden}
 body #view-transactions .tx-card-emoji :is(svg,img){width:24px;height:24px;object-fit:contain}
@@ -192,7 +195,7 @@ body #view-transactions .tx-results-info{font-size:12px}
 body #view-transactions .tx-type-chips button:focus-visible,body #view-transactions .tx-ledger-open:focus-visible{outline:2px solid var(--m-sage);outline-offset:-2px}
 html body #modalBackdrop #modalContent.tx-editor{background:var(--m-surface-deep)!important;border-color:var(--m-line)!important;border-radius:var(--m-radius-xl)!important;font-family:var(--m-font)}
 html body #modalContent.tx-editor .modal-head h2{font:600 26px/32px var(--m-font-display)!important}
-html body #modalContent.tx-editor .type-segment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:12px;border-radius:var(--m-radius-small);background:var(--m-surface)}
+html body #modalContent.tx-editor .type-segment:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:12px;border-radius:var(--m-radius-small);background:var(--m-surface)}
 html body #modalContent.tx-editor .type-segment button{min-height:44px!important;border-radius:var(--m-radius-xs);font:700 13px/18px var(--m-font);color:var(--m-muted);background:transparent}
 html body #modalContent.tx-editor .type-segment button.active{background:var(--m-sage)!important;color:var(--m-on-sage)!important;box-shadow:none}
 html body #modalContent.tx-editor #txAmount{font:600 25px/32px var(--m-font-display)!important;font-variant-numeric:tabular-nums}
