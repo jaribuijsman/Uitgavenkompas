@@ -59,12 +59,12 @@
   }
   const coach=$('#view-moneycoach');if(coach){once(coach,'mlCoach',()=>{
    fold([$('.moneycoach-intro',coach)],'Over Geldcoach','coach-help');
-   const modes=$('.moneycoach-modes',coach);if(modes){const label=document.createElement('label');label.className='ml-coach-choice';label.textContent='Onderwerp';const select=document.createElement('select');select.id='mlCoachMode';select.setAttribute('aria-label','Coachonderwerp');for(const b of all('[data-coach-mode]',modes)){const o=document.createElement('option');o.value=b.dataset.coachMode;o.textContent=$('b',b)?.textContent||b.textContent;select.append(o);}select.addEventListener('change',()=>{const b=$('[data-coach-mode="'+select.value+'"]',modes);b?.click();});label.append(select);modes.before(label);const d=fold([modes],'Alle coachonderwerpen','coach-modes');if(d)$('#moneyCoachForm')?.append(d);}
+   // Stitch: original mode buttons stay visible, without a second selector.
    const fields=['moneyCoachPeriod','moneyCoachAccount','moneyCoachPerson'].map(id=>$('#'+id)?.closest('.form-field'));const d=fold(fields,'Periode, rekening en persoon','coach-context');if(d)$('#moneyCoachForm')?.append(d);
    const label=$('label[for=moneyCoachQuestion]',coach),mic=$('[data-memento-dictate=moneyCoachQuestion]',coach);if(label&&mic){const row=document.createElement('div');row.className='ml-label-row';label.before(row);row.append(label,mic);}
-   const privacy=$('.moneycoach-privacy',coach);fold([privacy],'Gegevens en privacy','coach-privacy');
+   // Privacy remains visible before generating a prompt.
    const guide=$('.moneycoach-guide',coach);if(guide){const rest=all(':scope>*',guide).filter(e=>!e.matches('.card-title,#moneyCoachStats,#moneyCoachDataNote'));fold(rest,'Werkwijze','coach-guide');}
-  });const selected=$('[data-coach-mode].active',coach);if(selected&&$('#mlCoachMode')?.value!==selected.dataset.coachMode)$('#mlCoachMode').value=selected.dataset.coachMode;summary($('[data-ml-fold=coach-context]',coach),[$('#moneyCoachPeriod'),$('#moneyCoachAccount'),$('#moneyCoachPerson')],'Context');}
+  });summary($('[data-ml-fold=coach-context]',coach),[$('#moneyCoachPeriod'),$('#moneyCoachAccount'),$('#moneyCoachPerson')],'Context');}
   const receipt=$('#view-receipts');if(receipt){once(receipt,'mlReceipts',()=>{
    const form=$('#receiptForm'),intro=form?.closest('.card'),bundle=$('#receiptMonthStats')?.closest('.card');
    const head=$('#receiptList')?.previousElementSibling,list=$('#receiptList');

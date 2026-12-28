@@ -200,3 +200,29 @@ dialog.ms-pin-dialog:has(.ms-pin-input:focus-visible) .ms-pin-dots{outline:2px s
 html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row{display:flex!important;justify-content:space-between!important;width:100%!important;max-width:none!important}
 html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row span{flex:1;min-width:0}
 html body #lifeApp .ms-shell .ms-page .ms-screen-privacy label.ms-switch-row input{margin-left:auto!important}
+
+/* Finance home only: Stitch preferences / backup / privacy groups. Life unchanged. */
+#mementoSettingsFinance{font-family:var(--m-font);color:var(--m-ink);font-variant-numeric:tabular-nums}
+#mementoSettingsFinance .ms-heading h1{font:600 26px/32px var(--m-font-display)!important;letter-spacing:-.4px!important;color:var(--m-ink)!important}
+#mementoSettingsFinance .ms-heading>p{font:400 13px/18px var(--m-font);color:var(--m-muted)}
+#mementoSettingsFinance .ms-fin-card{padding:16px;margin:12px 0;background:var(--mg-settings-list);border:1px solid var(--m-line);border-radius:var(--m-radius-xl);min-width:0}
+#mementoSettingsFinance .ms-fin-card h2{margin:0 0 8px;font:700 17px/22px var(--m-font);color:var(--m-ink)}
+#mementoSettingsFinance .ms-fin-card p{margin:4px 0 10px;font:400 12px/18px var(--m-font);color:var(--m-muted);overflow-wrap:anywhere}
+html body #mementoSettingsFinance .ms-fin-card .settings-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-width:0}
+#mementoSettingsFinance [data-ms-fin-preferences] .ms-inline{background:transparent;border:0;border-bottom:1px solid var(--m-line);border-radius:0}
+#mementoSettingsFinance [data-ms-fin-preferences] .ms-inline:last-of-type{border-bottom:0}
+#mementoSettingsFinance [data-ms-fin-preferences] .ms-inline>summary{min-height:48px;display:flex;align-items:center;gap:8px;color:var(--m-ink);font:700 14px/20px var(--m-font)}
+#mementoSettingsFinance [data-ms-fin-preferences] .ms-inline>summary strong{margin-left:auto;color:var(--m-accent);font:500 12px/16px var(--m-font-mono);overflow-wrap:anywhere}
+#mementoSettingsFinance .ms-fin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#mementoSettingsFinance .ms-fin-actions button,#mementoSettingsFinance .ms-fin-link{min-height:48px;border:1px solid var(--m-line);border-radius:var(--m-radius-small);background:var(--m-surface-deep);color:var(--m-ink);padding:8px;font:700 13px/18px var(--m-font);overflow-wrap:anywhere}
+#mementoSettingsFinance .ms-fin-actions button:first-child{background:var(--m-primary-container);border-color:var(--m-sage)}
+#mementoSettingsFinance .ms-fin-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--m-line);font:400 13px/18px var(--m-font)}
+#mementoSettingsFinance .ms-fin-status strong{color:var(--m-sage);text-align:right;font-size:12px}
+#mementoSettingsFinance [data-ms-fin-lock]{margin-top:12px}
+#mementoSettingsFinance [data-ms-fin-lock] h3{font:700 15px/20px var(--m-font);margin:0}
+#mementoSettingsFinance [data-ms-fin-lock] [data-memento-pin-lock-now]{width:100%;min-height:48px!important}
+#mementoSettingsFinance [data-ms-fin-lock] small{font:400 12px/16px var(--m-font);color:var(--m-muted)}
+#mementoSettingsFinance .ms-fin-link{width:100%;margin-top:12px}
+#mementoSettingsFinance .ms-list{border-radius:var(--m-radius-lg);box-shadow:none}
+#mementoSettingsFinance .ms-group>h2{font:700 13px/18px var(--m-font);color:var(--m-accent)}
+@media(max-width:800px){html body[data-compass-area=finance] .app .content:has(#view-settings.active){padding-inline:var(--m-page-margin)!important}}

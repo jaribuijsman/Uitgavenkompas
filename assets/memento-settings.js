@@ -47,8 +47,7 @@
  }
  function create(area,host){
   const shell=document.createElement('section');shell.className='ms-shell';shell.id='mementoSettings'+(area==='life'?'Life':'Finance');shell.dataset.msArea=area;
-  shell.innerHTML='<div class="ms-home"><header class="ms-heading"><p class="ms-eyebrow">MEMENTO</p><h1>Instellingen</h1><p>Beheer Memento op één plek.</p></header>'+
-   section('Algemeen',['appearance','personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',area==='finance'?['finance','balance','archive','salary']:['finance'],area)+
+  shell.innerHTML=(area==='finance'?'<div class="ms-home"><header class="ms-heading"><h1>Instellingen &amp; data</h1><p>Voorkeuren, back-up en beveiliging</p></header><section class="ms-fin-card"><h2>Voorkeuren</h2><div data-ms-fin-preferences></div></section><section class="ms-fin-card"><h2>Back-up &amp; herstel</h2><p>Lokale reservekopieën · geen automatische cloud-synchronisatie.</p><div class="ms-fin-actions"><button type="button" data-ms-target="backup">Volledige back-up</button><button type="button" data-ms-fin-action="exportFinanceOnly">Alleen financiën</button><button type="button" data-ms-target="backup">Herstellen</button><button type="button" data-ms-fin-action="restoreAutoBackup">Vorige financiële versie</button></div></section><section class="ms-fin-card"><h2>Privacy &amp; beveiliging</h2><div class="ms-fin-status"><span>Lokale opslag</span><strong>Op dit apparaat</strong></div><div class="ms-fin-status"><span>Automatische synchronisatie</span><strong>Uitgeschakeld</strong></div><div data-ms-fin-lock></div><button type="button" class="ms-fin-link" data-ms-target="privacy">Beveiligingsinstellingen ›</button></section>'+section('Financieel',['finance','balance','archive','salary'],area)+section('Overige instellingen',['appearance','assistant','trash'],area):'<div class="ms-home"><header class="ms-heading"><p class="ms-eyebrow">MEMENTO</p><h1>Instellingen</h1><p>Beheer Memento op één plek.</p></header>'+section('Algemeen',['appearance','personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',['finance'],area))+
    '</div>'+
    pages.map(id=>'<section class="ms-page" data-ms-page="'+id+'" id="ms-'+area+'-'+id+'" aria-label="'+labels[id]+'" hidden><header class="ms-detail-head"><button type="button" class="ms-back" data-ms-back aria-label="Terug naar instellingen"><span aria-hidden="true">‹</span></button><h2 tabindex="-1">'+labels[id]+'</h2></header><div class="ms-page-body"></div></section>').join('');
   const body=id=>$('.ms-page[data-ms-page="'+id+'"] .ms-page-body',shell);
@@ -74,7 +73,8 @@
    const accounts=document.createElement('div');accounts.className='ms-shortcuts';accounts.innerHTML=[['personal','Persoonlijke rekening'],['joint','Gezamenlijke rekening'],['creditcard','Creditcard']].map(([id,label])=>'<button type="button" class="ms-shortcut" data-account-reconcile="'+id+'">'+label+'<span aria-hidden="true">›</span></button>').join('');body('balance').append(accounts);
   }
   shell.addEventListener('click',e=>{
-   const target=e.target.closest('[data-ms-theme],[data-ms-target],[data-ms-back],[data-ms-go]');
+   const target=e.target.closest('[data-ms-theme],[data-ms-target],[data-ms-back],[data-ms-go],[data-ms-fin-action]');
+   if(target?.dataset.msFinAction&&area==='finance'){const id=target.dataset.msFinAction;if(['exportFinanceOnly','restoreAutoBackup'].includes(id))document.getElementById(id)?.click();return;}
    if(target?.dataset.msTheme){window.MementoTheme.set(target.dataset.msTheme);return;}
    if(!target)return;
    if(target.hasAttribute('data-ms-back')){openPage(shell,null);return;}
@@ -93,6 +93,7 @@
  }
  function openPage(shell,id){
   if(id==='archive'&&shell.dataset.msArea==='finance'){window.MementoFinancePeriods?.openHistory();return;}
+  if(shell.dataset.msArea==='finance'){const prefs=$('[data-ms-personal-view]',shell),slot=id==='personal'?$('[data-ms-page="personal"] .ms-page-body',shell):$('[data-ms-fin-preferences]',shell);move(prefs,slot);}
   selected[shell.dataset.msArea]=id||null;
   if(id==='salary')window.MementoFinancePeriods?.render();
   if(id==='trash'&&shell.dataset.msArea==='life')mountTrash($('.ms-page[data-ms-page="trash"] .ms-page-body',shell));
@@ -161,6 +162,8 @@
   move(cards[4],body('privacy'));
   refreshFinanceTrash();
   bindPersonal(body('personal'));
+  move(cards[0],$('[data-ms-fin-preferences]',shell));
+  move(cards[4],$('[data-ms-fin-lock]',shell));
   window.dispatchEvent(new CustomEvent('memento-settings-mounted',{detail:{shell,area:'finance'}}));
  }
  function bindPersonal(body){

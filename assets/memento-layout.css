@@ -366,3 +366,32 @@ body #view-accounts .month-close-actions{display:flex;flex-wrap:wrap;gap:8px}
 body #view-accounts .month-close-actions .btn{min-height:44px;white-space:normal}
 @media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-budgets,#view-planning,#view-accounts)) .content{padding-inline:var(--m-page-margin)!important}}
 @media(max-width:360px){body #view-planning .bill-row{grid-template-columns:40px minmax(0,1fr);gap:6px}body #view-planning .bill-amount{grid-column:2;max-width:none;text-align:left}body #view-accounts .ml-account-row>.balance-number{max-width:115px;font-size:21px!important}}
+
+/* Slim Kopen and Geldcoach: original Stitch composition, existing research and privacy flows. */
+body :is(#view-smartbuy,#view-moneycoach){font-family:var(--m-font);font-variant-numeric:tabular-nums}
+body :is(#view-smartbuy,#view-moneycoach) .page-head .eyebrow{display:none}
+body :is(#view-smartbuy,#view-moneycoach) .page-head h1{font-family:var(--m-font-display);font-weight:600!important}
+body #view-smartbuy .smart-signature-hero{gap:4px;margin-bottom:12px}
+body #view-smartbuy #smartBuyGoal[hidden]{display:none!important}
+body #view-smartbuy .fin-advice-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+body #view-smartbuy .fin-advice-chips button{min-height:44px;padding:8px;border:1px solid var(--m-line);border-radius:var(--m-radius-small);background:var(--m-surface-deep);color:var(--m-ink);font:700 13px/18px var(--m-font);overflow-wrap:anywhere}
+body #view-smartbuy .fin-advice-chips button[aria-pressed=true]{background:var(--m-sage);color:var(--m-on-sage);border-color:var(--m-sage)}
+body :is(#view-smartbuy,#view-moneycoach) .smartbuy-actions .btn{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+body :is(#view-smartbuy,#view-moneycoach) :is(.smartbuy-layout,.moneycoach-layout,.smartbuy-output,.moneycoach-output,.memento-research-panel){min-width:0}
+body #view-smartbuy .smartbuy-fields{grid-template-columns:minmax(0,1fr)}
+body #view-smartbuy .smartbuy-fields>.wide{grid-column:1/-1}
+body #view-smartbuy .memento-research-panel .setting-row{flex-wrap:wrap}
+body #view-smartbuy .memento-research-panel .setting-row>div{min-width:0;overflow-wrap:anywhere}
+body #view-moneycoach .moneycoach-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+body #view-moneycoach .moneycoach-mode{display:flex;align-items:flex-start;gap:8px;padding:12px;min-height:92px;border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-surface-deep);color:var(--m-ink);box-shadow:none}
+body #view-moneycoach .moneycoach-mode.active{background:var(--m-primary-container);border-color:var(--m-sage)}
+body #view-moneycoach .moneycoach-mode .mode-icon{width:32px;height:32px;flex:0 0 32px;background:var(--m-surface-raised);color:var(--m-accent);border-radius:var(--m-radius-small)}
+body #view-moneycoach .moneycoach-mode b{font:700 14px/18px var(--m-font);overflow-wrap:anywhere}
+body #view-moneycoach .moneycoach-mode small{font:400 12px/16px var(--m-font);color:var(--m-muted);overflow-wrap:anywhere}
+body #view-moneycoach .moneycoach-privacy{background:var(--m-surface-deep);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:12px;color:var(--m-muted);font:400 13px/18px var(--m-font)}
+body #view-moneycoach .moneycoach-privacy b{color:var(--m-sage);display:inline-block;margin-bottom:4px}
+body #view-moneycoach .moneycoach-stat strong{font:500 13px/18px var(--m-font-mono);overflow-wrap:anywhere;white-space:normal}
+body #view-moneycoach .moneycoach-output textarea{min-height:220px}
+body :is(#view-smartbuy,#view-moneycoach) :is(.fin-advice-chips button,.moneycoach-mode):focus-visible{outline:2px solid var(--m-sage);outline-offset:2px}
+@media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-smartbuy,#view-moneycoach)) .content{padding-inline:var(--m-page-margin)!important}}
+@media(max-width:360px){body #view-moneycoach .moneycoach-mode{flex-direction:column;min-height:110px;padding:8px;gap:5px}}
