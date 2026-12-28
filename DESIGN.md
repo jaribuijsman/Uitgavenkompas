@@ -1,0 +1,222 @@
+---
+name: "Memento Signature 2.0"
+description: "Warm, forest-green Android-first personal life-management design system with sage, moss, and refined gold accents."
+---
+
+## Overview
+
+Memento Signature 2.0 is a calm, personal Android-first companion for life and finance management (*Reflect · Refine · Conquer*). Designed primarily for one-handed operation on a 393 CSS-px viewport (Samsung Galaxy A54), it pairs deep natural forest-green surfaces with tactile sage, moss, and restrained gold accents. Rather than feeling like a generic SaaS dashboard or a stack of web forms, Memento uses editorial typography, organic proportions, progressive disclosure, and direct manipulation so daily check-ins feel unhurried and grounded.
+
+## Compact Composition — binding refinement (28 December 2026)
+
+Approved by Jari for the entire app: content determines the shape and size, not the component. Prefer a coherent, native Android composition over a stack of large cards. This refines the original Stitch export without changing Memento's palette, typography, illustrative identity, or existing accessibility and data contracts.
+
+- **Lists first, cards when justified.** Group related items in one shared surface, with compact rows and subtle 1px separators. Do not give each transaction, task, or comparable list item its own rounded bordered card. Avoid cards within cards, redundant borders, excessive padding, arbitrary minimum heights, and empty space that does not serve the content.
+- **Practical density targets (CSS pixels at 393px viewport):** ordinary interactive list rows approximately 48–60px; transaction rows approximately 56–60px; category illustrations approximately 32–36px; card inner padding 12–16px; related-item gaps 8–12px. Keep the existing 4px rhythm, 16px page margin and at least 44×44px actual touch targets (48px+ for primary actions and navigation). These are layout defaults, not hard maximum heights: content, accessibility, larger text, error states, and required controls may need more room. Do not shrink text or clip essential values merely to meet a density target.
+- **Meaningful visual hierarchy.** Reserve larger hero surfaces for genuinely important figures, useful charts, or content that needs space. Prefer simple headings, flat rows, integrated controls, progressive disclosure and compact contextual actions for ordinary information. Keep the established color, typography, icons and illustrations; compact does not mean generic or cramped.
+- **Financial period controls:** remove the permanent shared/global salary-period toolbar from every application screen, including the legacy settings/period/search bar. Default to the current salary period. Historical salary periods belong in financial settings; returning to the financial overview restores the current period. Retain the underlying period, account, date, and filtering capabilities, including contextual screen-specific controls where genuinely needed. A small context-specific period label or on-demand filter is not a permanent global toolbar; do not duplicate it across screens. Keep settings, search and export reachable through the appropriate local controls or menu.
+- **Verification:** compare the actual rendered screen at the standard Android viewport with the approved composition. Check measured row height, visible meaningful items, correct title/amount alignment, touch areas, scroll end, overflow and unintended card-within-card styling from shared CSS. Use one primary style owner and fix conflicting rules at their source. A green functional test alone is not visual acceptance.
+
+This is the default for all future designs and authorized changes. The explicit correction to the shared period toolbar and oversized transaction rows supersedes those parts of the earlier approved designs; other approved interactions and data remain intact. Do not silently redesign unrelated approved screens or publish an APK solely because this document was updated.
+
+## Colors
+
+Memento uses a single unified dark forest-green palette across both Leven and Financiën. Deep moss and pine surfaces establish calm depth; sage (`#b9cebd`) anchors primary actions and active navigation; refined gold (`#edcc81`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.
+
+- **Background & Surfaces:** Layered forest greens (`#101d16` → `#1b3024` → `#223c2c`) create tonal depth without heavy drop shadows or GPU-expensive live backdrop blurs.
+- **Sage & Moss:** Interactive primary controls and active pills use sage (`#b9cebd`) with deep forest ink (`#15271c`) for crisp legibility.
+- **Gold Accent:** Used with restraint for active period markers, selected options, and subtle signature flourishes.
+
+```yaml
+colors:
+  background: "#101d16"
+  on-background: "#edf4ed"
+  surface: "#1b3024"
+  on-surface: "#edf4ed"
+  surface-raised: "#223c2c"
+  on-surface-raised: "#edf4ed"
+  surface-deep: "#0d1812"
+  on-surface-deep: "#edf4ed"
+  muted: "#b6c8ba"
+  line: "#3c5745"
+  primary: "#b9cebd"
+  on-primary: "#15271c"
+  primary-container: "#214c37"
+  on-primary-container: "#edf4ed"
+  secondary: "#7da584"
+  on-secondary: "#101d16"
+  accent: "#edcc81"
+  on-accent: "#1f1600"
+  positive: "#8defb5"
+  on-positive: "#0a2014"
+  danger: "#f0b2ac"
+  on-danger: "#410002"
+```
+
+## Typography
+
+Memento pairs **Gelasio** (a warm transitional serif echoing Memento's editorial Baskerville wordmark) for display figures and screen titles with **PT Sans** (a clear humanist sans-serif) for scannable rows, controls, and metadata, and **Red Hat Mono** for compact codes or technical badges. All currency, dates, and percentages use `tabular-nums` so numbers align cleanly without horizontal jitter.
+
+```yaml
+typography:
+  display-lg:
+    fontFamily: "Gelasio"
+    fontSize: 36px
+    fontWeight: 600
+    lineHeight: 42px
+    letterSpacing: -0.75px
+  display-lg-mobile:
+    fontFamily: "Gelasio"
+    fontSize: 30px
+    fontWeight: 600
+    lineHeight: 36px
+    letterSpacing: -0.5px
+  headline-lg:
+    fontFamily: "Gelasio"
+    fontSize: 26px
+    fontWeight: 600
+    lineHeight: 32px
+    letterSpacing: -0.4px
+  headline-md:
+    fontFamily: "PT Sans"
+    fontSize: 20px
+    fontWeight: 700
+    lineHeight: 26px
+    letterSpacing: -0.25px
+  title-lg:
+    fontFamily: "PT Sans"
+    fontSize: 17px
+    fontWeight: 700
+    lineHeight: 22px
+    letterSpacing: -0.15px
+  title-md:
+    fontFamily: "PT Sans"
+    fontSize: 15px
+    fontWeight: 700
+    lineHeight: 20px
+    letterSpacing: 0px
+  body-lg:
+    fontFamily: "PT Sans"
+    fontSize: 15px
+    fontWeight: 400
+    lineHeight: 22px
+    letterSpacing: 0px
+  body-md:
+    fontFamily: "PT Sans"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+    letterSpacing: 0px
+  body-sm:
+    fontFamily: "PT Sans"
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 16px
+    letterSpacing: 0.1px
+  label-lg:
+    fontFamily: "PT Sans"
+    fontSize: 13px
+    fontWeight: 700
+    lineHeight: 18px
+    letterSpacing: 0.1px
+  label-md:
+    fontFamily: "PT Sans"
+    fontSize: 12px
+    fontWeight: 700
+    lineHeight: 14px
+    letterSpacing: 0.4px
+  mono-sm:
+    fontFamily: "Red Hat Mono"
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 16px
+    letterSpacing: 0px
+```
+
+## Layout & Spacing
+
+Built for a 393 CSS-px Android viewport with 16px outer horizontal margins and a 4px base rhythm. Interactive touch targets are at least `44px × 44px`, with primary actions and bottom navigation targets at `48px+`. Sticky bottom navigation and floating controls respect `env(safe-area-inset-bottom)` so the last list item never hides behind system gestures.
+
+```yaml
+spacing:
+  gutter-xs: 4px
+  gutter-sm: 8px
+  gutter-md: 12px
+  gutter-lg: 16px
+  gutter-xl: 24px
+  section: 28px
+  page-margin: 16px
+```
+
+## Elevation & Depth
+
+Depth is communicated through tonal surface steps (`background` `#101d16` → `surface` `#1b3024` → `surface-raised` `#223c2c`) and crisp `1px` hairline borders (`line` `#3c5745` or subtle translucent sage) rather than heavy drop shadows or GPU-intensive live `backdrop-filter` blurs. Modal sheets and drawers use a solid deep forest surface (`surface-deep` `#0d1812`) over a dimmed scrim.
+
+## Shapes
+
+Organic, calm curvature without excessive pill-stacking: small controls and chips use `12px`, primary cards and list containers use `16px`–`20px`, hero summary surfaces and bottom sheets use `26px`, and circular toggles or FABs use `9999px`.
+
+```yaml
+rounded:
+  sm: 8px
+  DEFAULT: 12px
+  md: 16px
+  lg: 20px
+  xl: 26px
+  full: 9999px
+```
+
+## Motion & Micro-interaction
+
+Motion explains state changes rather than decorating the screen. Touch feedback is immediate (`80ms`); inline expansions and sheet transitions decelerate smoothly (`220ms`–`280ms`). All animations respect `prefers-reduced-motion` and animate only `transform`, `opacity`, and color.
+
+```yaml
+motion:
+  touch-feedback:
+    duration: 80ms
+    delay: 0ms
+    timingFunction: ease-out
+  select-change:
+    duration: 120ms
+    delay: 0ms
+    timingFunction: ease-out
+  task-complete:
+    duration: 180ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  inline-expand:
+    duration: 220ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  container-morph:
+    duration: 280ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  sheet-enter:
+    duration: 280ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  screen-transition:
+    duration: 320ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+```
+
+## Voice & Content Strategy
+
+All visible copy is in natural Dutch (`nl-NL`), calm, and direct.
+
+- **Self-explanatory UI:** No tutorial text, no "tik hier" or "veeg voor grafieken" instructions, and no redundant subtitles. Let values, labels, and affordances speak for themselves.
+- **Formatting:** Dutch currency (`€ 1.240,50` or `− € 48,20`), short Dutch dates (`27 dec`), and `tabular-nums` on all amounts and percentages.
+- **Actions:** Verb-led labels (`Nieuwe transactie`, `Saldo afstemmen`, `Bewaar transactie`) instead of generic `OK` or `Verzenden`.
+
+## Components
+
+Component implementations live as individual HTML sticker sheet files in
+`components/`. Each file contains the canonical, styled HTML components with
+`<!-- COMPONENT: name -->` comment markers. Read each file before use.
+
+- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
+- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
+- **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
+- **Modal** → `@components/modal.html` — `modal-standard`, `modal-alert`, `modal-drawer`
