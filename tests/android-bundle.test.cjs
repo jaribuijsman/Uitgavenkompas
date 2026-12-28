@@ -140,7 +140,7 @@ test('static financial disclosures have one markup owner and no duplicate decora
  const tab=fs.readFileSync(path.join(root,'assets/memento-tab-layout.js'),'utf8');
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
  const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
- for(const key of ['account-period','account-numbers','account-reconciliation','planning-assumptions','planning-numbers','planning-scenario','receipt-json'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1,key);
+ for(const key of ['planning-assumptions','planning-numbers','planning-scenario','receipt-json'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1,key);
  assert.doesNotMatch(tab,/accountPeriodBreakdown|accountReconciliation|monthCloseSubtitle|memento-budget-list|memento-budget-total|Wat-als-calculator|receiptGuide/);
  assert.doesNotMatch(layout,/accountOverviewStats|accountPeriodBreakdown|accountReconciliation|planningStats|dailyBudgetBlock|planningNote/);
  assert.doesNotMatch(glass,/totalBudgetForm|scenarioAmount|receiptImportJson|txSearch/);
@@ -168,21 +168,22 @@ test('budget figures and explicit account confirmation are rendered at their sou
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
  const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
  const budget=finance.split('\n').find(line=>line.startsWith('function renderBudgets()'));
- const account=finance.split('\n').find(line=>line.startsWith('function renderAccounts()'));
+ const account=finance.slice(finance.indexOf('function renderAccounts()'),finance.indexOf('function donutPath('));
+ const settings=fs.readFileSync(path.join(root,'assets/memento-settings.js'),'utf8');
  assert.ok(budget&&account);
  assert.match(budget,/budgetStats'\)\.innerHTML=`<div class="fin-hero budget-signature-hero"/);assert.match(budget,/remaining=total-m\.expense/);assert.match(budget,/data-budget-limit/);
  assert.match(budget,/<details class="mg-fold ml-fold" data-ml-fold="budget-numbers"><summary>Meer budgetcijfers<\/summary>/);
  assert.doesNotMatch(layout,/budget-numbers/);
- assert.match(account,/data-account-actual="\$\{a\.id\}" data-mg-explicit="1"/);
- assert.match(account,/data-mg-confirm-balance="actual-\$\{a\.id\}">Saldo controleren/);
- assert.match(account,/<summary>Startpositie instellen<\/summary>/);
- assert.match(account,/class="card account-card ml-account-row"/);
- assert.match(account,/getElementById\('mlAccountSettings'\)\.innerHTML=data\.map/);
- assert.equal((html.match(/id="mlAccountSettings"/g)||[]).length,1);
- assert.doesNotMatch(layout,/mlCompact|mlAccountSettings|data-account-actual/,'No account settings relocation');
- assert.doesNotMatch(glass,/input\.dataset\.mgExplicit='1'/);
- assert.match(glass,/if\(b\.dataset\.mgConfirmBalance\)/);
- assert.match(finance,/if\(ac\.dataset\.mgExplicit&&!ac\.dataset\.mgConfirm\)return/);
+ assert.match(settings,/balance:'Rekeningbeheer'/);
+ assert.equal((settings.match(/id='financeAccountManager'/g)||[]).length,1);
+ assert.match(account,/Saldo controleren/);assert.match(account,/Saldo afstemmen/);assert.match(account,/Startpositie/);
+ assert.match(finance,/function accountCheckModal\(id\)/);assert.match(finance,/id="balanceCheckForm"/);
+ assert.match(finance,/function accountOpeningModal\(id\)/);assert.match(finance,/id="accountOpeningForm"/);
+ assert.doesNotMatch(html,/id="view-accounts"|id="accountCards"|id="mlAccountSettings"|data-ml-fold="account-(period|numbers|reconciliation)"/);
+ assert.doesNotMatch(finance,/data-account-actual|data-account-opening|data-mg-confirm-balance|mlAccountSettings/);
+ assert.doesNotMatch(glass,/mgConfirmBalance/);
+ assert.doesNotMatch(layout,/mlCompact|mlAccountSettings|data-account-actual/);
+ assert.match(html,/id="txAccountMutations"/);
 });
 
 test('Fitness Insights owns its cards without retired routine or proposal decorators',()=>{
