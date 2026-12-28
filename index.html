@@ -267,22 +267,7 @@ body.pin-locked #compassAreaBar,body.pin-locked #lifeApp{visibility:hidden;point
 #mementoQuickNav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;border-radius:13px;font:650 10px/1.2 Inter,system-ui,sans-serif;white-space:nowrap}
 #mementoQuickNav button svg{height:21px;width:21px;display:block;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 #mementoQuickNav button[aria-current=page],#mementoQuickNav button.is-active{background:#284b35;color:#dcfce7;border-color:#456c50}
-#mementoQuickNav button:focus-visible,#mementoMenuLayer button:focus-visible{outline:2px solid #b6f2cc;outline-offset:2px}
-#mementoMenuLayer[hidden]{display:none!important}
-#mementoMenuLayer{position:fixed;inset:0;z-index:160;display:flex;align-items:flex-end;justify-content:center}
-#mementoMenuBackdrop{position:absolute;inset:0;background:#020906b8;backdrop-filter:none;border:0;width:100%;cursor:pointer}
-#mementoMenuPanel{position:relative;width:100%;max-width:600px;max-height:min(82dvh,750px);overflow-y:auto;padding:21px 18px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#1e3326,#111e16 65%);color:#f0f8ef;border:1px solid #44644b;border-radius:24px 24px 0 0;box-shadow:0 -20px 80px #0009}
-#mementoMenuPanel .memento-menu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-#mementoMenuPanel h2{font-size:22px;color:#f5f8f1;margin:0 0 4px}
-#mementoMenuPanel .memento-menu-head p{font-size:12px;color:#abc7b2;margin:0}
-#mementoMenuPanel #mementoMenuClose{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:#2b4934;border:1px solid #45664b;color:#e7f7e9;font-size:22px}
-#mementoMenuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#mementoMenuGrid button{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;min-height:95px;padding:16px 8px;border-radius:16px;background:#22372a;border:1px solid #385b40;color:#d5e9d9;line-height:1.3;font-size:11px;font-weight:650}
-#mementoMenuGrid button.active{background:#2b5638;border-color:#86bc94;color:#f5fff7}
-#mementoMenuGrid svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
-#mementoMenuPanel .memento-menu-switch{display:flex;gap:9px;margin:0 0 18px}
-#mementoMenuPanel .memento-menu-switch button{flex:1;min-height:41px;border:1px solid #45684c;background:#263a2a;color:#cfe6d3;border-radius:12px;font-size:12px;font-weight:750}
-#mementoMenuPanel .memento-menu-switch button[aria-pressed=true]{background:#b1ecc4;color:#183324;border-color:#b1ecc4}
+#mementoQuickNav button:focus-visible{outline:2px solid #b6f2cc;outline-offset:2px}
 body.pin-locked #mementoQuickNav,body.pin-locked #mementoMenuLayer{display:none!important}
 @media(max-width:800px){
   #mementoQuickNav{display:flex}
@@ -294,7 +279,7 @@ body.pin-locked #mementoQuickNav,body.pin-locked #mementoMenuLayer{display:none!
   #lifeApp .life-topline{margin-bottom:7px!important}
 }
 @media(min-width:801px){#mementoQuickNav{display:none!important}#mementoMenuLayer{display:none!important}}
-@media(max-width:370px){#mementoQuickNav{padding-left:3px;padding-right:3px}#mementoQuickNav button{font-size:9px;padding:4px 1px}#mementoMenuGrid{gap:7px}#mementoMenuGrid button{padding:13px 5px;font-size:10px}}
+@media(max-width:370px){#mementoQuickNav{padding-left:3px;padding-right:3px}#mementoQuickNav button{font-size:9px;padding:4px 1px}}
 
 /* Read-only appointments & shift roster calendar. */
 #lifeApp .memento-calendar-panel{max-width:900px;padding:clamp(16px,4vw,27px)!important}
@@ -392,13 +377,6 @@ body[data-compass-area=finance] .app .insight-icon{background:#2e4d34!important;
 #mementoQuickNav button.is-active{background:var(--mt-active)!important;color:var(--mt-active-ink)!important;border:1px solid #cffbdf!important;box-shadow:inset 0 0 0 1px #ffffff30!important}
 #mementoQuickNav button:not([aria-current="page"]):hover{background:#2d4a36!important;color:#fff!important}
 #mementoQuickNav button svg{stroke:currentColor!important}
-/* Full menu — consistent active and inactive states including the area toggle. */
-#mementoMenuPanel .memento-menu-switch button,
-#mementoMenuGrid button{background:#1d3325!important;color:var(--mt-ink)!important;border:1px solid var(--mt-line)!important;}
-#mementoMenuPanel .memento-menu-switch button[aria-pressed="true"],
-#mementoMenuGrid button[aria-current="page"],
-#mementoMenuGrid button.active{background:var(--mt-active)!important;color:var(--mt-active-ink)!important;border-color:#d4fbe0!important;box-shadow:0 2px 12px #0003!important;}
-#mementoMenuGrid button:not([aria-current="page"]):hover{background:#31523b!important;color:#fff!important;}
 /* Left-side navigation used on desktop, same visual language. */
 #lifeApp .life-nav button:not([aria-current="page"]),
 .app .sidebar .nav button:not(.active){color:var(--mt-ink)!important;}
@@ -449,8 +427,6 @@ body[data-compass-area="finance"] .app :is(.tx-filter-select,.tx-more-toggle){co
 /* No intermediate low-contrast frames while classes are switched. */
 #compassAreaBar .life-area-switch button,
 #mementoQuickNav button,
-#mementoMenuPanel .memento-menu-switch button,
-#mementoMenuGrid button,
 #lifeApp .life-segments button,
 #lifeApp .life-nav button,
 .app .sidebar .nav button,
@@ -462,7 +438,6 @@ body[data-compass-area="finance"] .app .moneycoach-mode,
 /* Keyboard support: visible focus with readable label. */
 #compassAreaBar .life-area-switch button:focus-visible,
 #mementoQuickNav button:focus-visible,
-#mementoMenuPanel button:focus-visible,
 #lifeApp .life-segments button:focus-visible,
 body[data-compass-area="finance"] .app :is(.analysis-tab,.account-scope-switch button,.period-mode-switch button,.moneycoach-mode):focus-visible,
 #modalContent .type-segment button:focus-visible{
@@ -711,8 +686,8 @@ body[data-compass-area=finance] .app .salary-period-modern-metrics .account-peri
 #lifeDialog .life-dialog-footer [data-memento-ai-open]{background:#bce4c4!important;color:#173b26!important;border-color:#bce4c4!important}
 @media(max-width:410px){#lifeDialog .memento-note-ai-options button{font-size:10px}#lifeDialog .life-dialog-footer:has([data-memento-ai-open]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#lifeDialog .life-dialog-footer [data-memento-ai-open]{grid-column:1/-1;grid-row:1}#lifeDialog .life-dialog-footer [data-memento-ai-copy],#lifeDialog .life-dialog-footer [data-memento-ai-share]{min-height:44px;font-size:11px}}
 </style>
-<link rel="stylesheet" href="./assets/memento-illustrative-icons.css?v=20261027-iconset-v2">
-<script src="./assets/memento-illustrative-icons.js?v=20261111-checklist-icon-v1"></script>
+<link rel="stylesheet" href="./assets/memento-illustrative-icons.css?v=20261228-contour-v01">
+<script src="./assets/memento-illustrative-icons.js?v=20261228-contour-v01"></script>
 <script src="./assets/memento-grocery-import.js?v=20261103-notion-oneoff-v1"></script>
 <script src="./assets/memento-review-core.js?v=20261029-app-glass-v1"></script>
 </head>
@@ -887,9 +862,9 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
 
 
 <nav id="mementoQuickNav" aria-label="Snelle navigatie voor Memento"></nav>
-<div id="mementoMenuLayer" hidden><button id="mementoMenuBackdrop" type="button" aria-label="Sluit volledig menu"></button><section id="mementoMenuPanel" role="dialog" aria-modal="true" aria-labelledby="mementoMenuTitle" tabindex="-1"><div class="memento-menu-head"><div><h2 id="mementoMenuTitle">Alle onderdelen</h2><p>Navigeer snel binnen Memento</p></div><div class="mx-menu-head-actions"><button type="button" id="mementoMenuSettings" aria-label="Instellingen" title="Instellingen"></button><button type="button" id="mementoMenuClose" aria-label="Sluit menu">×</button></div></div><div class="memento-menu-switch" aria-label="Hoofdonderdeel"><button type="button" data-memento-switch="life">Leven</button><button type="button" data-memento-switch="finance">Financiën</button></div><div id="mementoMenuGrid"></div></section></div>
+<div id="mementoMenuLayer" hidden><button id="mementoMenuBackdrop" type="button" aria-label="Sluit volledig menu" tabindex="-1"></button><section id="mementoMenuPanel" role="dialog" aria-modal="true" aria-labelledby="mementoMenuTitle" tabindex="-1"><div class="ml-menu-handle" aria-hidden="true"></div><div class="memento-menu-head"><h2 id="mementoMenuTitle">Meer</h2><div class="mx-menu-head-actions"><button type="button" id="mementoMenuSettings" aria-label="Instellingen" title="Instellingen"></button><button type="button" id="mementoMenuClose" aria-label="Sluit menu">×</button></div></div><div class="memento-menu-switch" aria-label="Hoofdonderdeel"><button type="button" data-memento-switch="life">Leven</button><button type="button" data-memento-switch="finance">Financiën</button></div><div id="mementoMenuGrid"></div></section></div>
 
-<script id="mementoUnifiedNavScript" src="./assets/memento-unified-nav.js?v=20261228-rekeningbeheer-v01"></script>
+<script id="mementoUnifiedNavScript" src="./assets/memento-unified-nav.js?v=20261228-index-v01"></script>
 
 <script id="mementoTabLayout" src="./assets/memento-tab-layout.js?v=20261228-sanering-v5"></script>
 <style id="memento-google-calendar-style">
@@ -1474,11 +1449,11 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 </script>
 
 <link rel="stylesheet" href="./assets/memento-tokens.css?v=20261228-design-md-v1">
-<link rel="stylesheet" href="./assets/memento-ui.css?v=20261228-signature-v1">
+<link rel="stylesheet" href="./assets/memento-ui.css?v=20261228-index-v01">
 <script src="./assets/memento-ui.js?v=20261228-signature-v1"></script>
 <script src="./assets/memento-finance-dashboard-v9.js?v=20261228-signature-v1"></script>
-<link rel="stylesheet" href="./assets/memento-glass.css?v=20261228-signature-v1">
-<link rel="stylesheet" href="./assets/memento-layout.css?v=20261228-signature-v1">
+<link rel="stylesheet" href="./assets/memento-glass.css?v=20261228-index-v01">
+<link rel="stylesheet" href="./assets/memento-layout.css?v=20261228-index-v01">
 <script src="./assets/memento-disclosure.js?v=20261029-recovery-v2"></script>
 <script src="./assets/memento-layout.js?v=20261228-sanering-v6"></script>
 <script src="./assets/memento-glass.js?v=20261228-signature-v1"></script>

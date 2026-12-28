@@ -42,7 +42,8 @@ async function navigationDrafts(page){
  assert.deepEqual(await location(),{area:'life',view:'notes'});
  await page.locator('[data-memento-menu="open"]').click();await page.locator('[data-memento-switch="finance"]').click();
  assert.deepEqual(await location(),{area:'life',view:'notes'});
- assert.match(await page.locator('#mementoMenuTitle').textContent(),/Leven/);
+ assert.equal(await page.locator('#mementoMenuTitle').textContent(),'Meer');
+ assert.equal(await page.locator('[data-memento-switch="life"]').getAttribute('aria-pressed'),'true');
  await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
  assert.deepEqual(await location(),{area:'life',view:'notes'});
  await menu(page,'life','notes');

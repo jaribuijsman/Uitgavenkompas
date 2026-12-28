@@ -66,7 +66,6 @@ body #lifeApp .memento-calendar-panel>.memento-gcal-day-section{margin:12px 0}
 body #lifeApp .kc-quick-optional>.mg-fold-body{padding:12px}
 body #lifeApp .kc-quick-optional .kc-quick{margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none}
 body #lifeApp .kc-hub-shortcuts{display:block}
-body #mementoMenuGrid .ml-menu-label{grid-column:1/-1;color:var(--mg-muted);font-size:12px;letter-spacing:.08em;margin:8px 4px 0}
 @media(max-width:700px){
  body #view-analysis .analysis-stats-grid .stat-value{font-size:23px}
  body #view-moneycoach .moneycoach-layout>.card,body #view-smartbuy .smartbuy-layout>.card{margin-bottom:12px}

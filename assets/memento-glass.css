@@ -104,7 +104,6 @@ body :is(#lifeApp,.app) :is(input,select,textarea,button,summary):focus-visible{
 body .memento-gold-small{filter:none!important}
 body #mementoQuickNav{background:#0d281f!important;border-color:var(--mg-line)!important;backdrop-filter:none}
 body #compassAreaBar{background:#102c23!important;backdrop-filter:none;border-color:var(--mg-line)!important}
-body #mementoMenuPanel{background:var(--mg-dialog-bg)!important;border-color:var(--mg-line)!important;backdrop-filter:none}
 /* A departing scene never participates in layout, focus or hit testing. */
 .memento-scene-exit{
  position:absolute;inset:0 0 auto;height:var(--m-scene-height);max-height:100%;

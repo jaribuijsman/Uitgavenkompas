@@ -3,7 +3,7 @@
 .memento-illustrative-icon{
  display:inline-block;width:1.55em;height:1.55em;flex:0 0 auto;vertical-align:middle;
  overflow:hidden;fill:none!important;stroke:none!important;
- filter:drop-shadow(0 1px 1px rgba(4,21,11,.28));
+ filter:none;
 }
 /* Controls inherit their labelled button's contrast colour, with a clean 1.7px line at 24px. */
 .memento-illustrative-icon--control{filter:none;}
@@ -36,7 +36,7 @@
  min-height:88px!important;gap:6px!important;
 }
 #lifeApp[data-life-view="notes"] .kc-icon-picker .memento-illustrative-icon{
- width:40px!important;height:40px!important;filter:drop-shadow(0 2px 2px #09170b88);
+ width:40px!important;height:40px!important;filter:none;
 }
 #lifeApp[data-life-view="notes"] .kc-icon-picker button[aria-pressed="true"]{
  background:linear-gradient(150deg,#bcd7bf,#a8c7b2)!important;
@@ -59,10 +59,7 @@
 #mementoQuickNav button .memento-illustrative-icon{
  width:27px!important;height:27px!important;max-width:100%;
 }
-#mementoMenuGrid button .memento-illustrative-icon{
- width:38px!important;height:38px!important;
-}
-#mementoMenuGrid button{min-height:94px!important;}
+
 #lifeApp #mementoFitness .ft-tabs .memento-illustrative-icon{
  width:23px!important;height:23px!important;vertical-align:middle;margin-right:5px;
 }
@@ -94,7 +91,7 @@
 }
 button:focus-visible .memento-illustrative-icon,
 a:focus-visible .memento-illustrative-icon{
- filter:drop-shadow(0 0 2px rgba(251,232,168,.6));
+ filter:none;
 }
 @media(max-width:380px){
  #mementoQuickNav button .memento-illustrative-icon{width:25px!important;height:25px!important;}
@@ -113,3 +110,7 @@ a:focus-visible .memento-illustrative-icon{
 #lifeApp[data-life-view="notes"] .kc-art-row .kc-collection-icon{flex:none!important;}
 #lifeApp[data-life-view="notes"] .kc-art-row .kc-card-arrow{flex:none;}
 @media(max-width:375px){#lifeApp #mementoFitness .ft-tabs button{font-size:11px!important;gap:2px!important;padding-inline:3px!important;}#lifeApp #mementoFitness .ft-tabs button .memento-illustrative-icon{width:19px!important;height:19px!important;flex-basis:19px!important;}}
+
+/* Contour keeps its contrast on sage-selected controls and light audit samples. */
+:is(button,a)[aria-pressed=true] .memento-illustrative-icon:not(.memento-illustrative-icon--control),#mementoQuickNav button[aria-current=page] .memento-illustrative-icon:not(.memento-illustrative-icon--control),.light .memento-illustrative-icon{--m-contour-ink:#294e3d;--m-contour-accent:#795819}
+#mementoMenuGrid button .memento-illustrative-icon{--m-contour-ink:var(--m-sage);--m-contour-accent:var(--m-accent)}

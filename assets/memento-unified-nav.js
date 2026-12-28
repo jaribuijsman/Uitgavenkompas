@@ -72,13 +72,14 @@
   const route=a+':'+v;
   if(route!==lastRoute){lastRoute=route;window.dispatchEvent(new CustomEvent('memento-route-change',{detail:{area:a,view:v}}));}
  }
- function paintMenu(){const a=area(),v=active(a);writeText(document.getElementById('mementoMenuTitle'),androidBundle?(a==='life'?'Meer · Leven':'Meer · Financiën'):(a==='life'?'Leven — alle onderdelen':'Financiën — alle onderdelen'));
+ const marker=current=>'<svg class="ml-menu-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+(current?'m5 12 4 4 10-10':'m9 6 6 6-6 6')+'"/></svg>';
+ function paintMenu(){const a=area(),v=active(a);writeText(document.getElementById('mementoMenuTitle'),'Meer');
   const settingsButton=document.getElementById('mementoMenuSettings');if(settingsButton){writeAttribute(settingsButton,'data-memento-dest',a+':'+(a==='life'?'backup':'settings'));writeMarkup(settingsButton,'settings',()=>icon('settings'));}
   layer.querySelectorAll('[data-memento-switch]').forEach(b=>writeAttribute(b,'aria-pressed',String(b.dataset.mementoSwitch===a)));
-  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,a+':'+v,()=>groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join(''));
+  const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,a+':'+v,()=>groups.map(([name,ids])=>'<section class="ml-menu-group">'+(a==='finance'?'':'<h3 class="ml-menu-label">'+name+'</h3>')+'<div class="ml-menu-items">'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);const current=v===id;return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(current?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span class="ml-menu-name">'+label+'</span>'+marker(current)+'</button>';}).join('')+'</div></section>').join(''));
  }
  function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');const focus=lastFocus?.isConnected?lastFocus:quick.querySelector('[data-memento-menu="open"]');focus?.focus?.();lastFocus=null}
- function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
+ function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();writeMarkup(closeButton,'close',()=>icon('close'));layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
  function goto(target){const [a,id]=target.split(':');if(!sets[a]?.some(x=>x[0]===id))return false;
   close();if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return false;
   if(a==='life'){if(window.MementoNavigation?.setView(id)!==true)return false;}
@@ -92,7 +93,7 @@
   if(b.id==='mementoMenuClose'||b.id==='mementoMenuBackdrop')close()
  }
  document.addEventListener('click',onClick);
- document.addEventListener('keydown',e=>{if(layer.hidden)return;if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const buttons=[...layer.querySelectorAll('button:not([disabled])')];const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+ document.addEventListener('keydown',e=>{if(layer.hidden)return;if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const buttons=[...layer.querySelectorAll('#mementoMenuPanel button:not([disabled])')];const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
  // The original app performs all navigation and data mutations; this layer only routes clicks.
  window.MementoSyncNav=sync;
  window.MementoIconDecorate=()=>{
