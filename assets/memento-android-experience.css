@@ -138,12 +138,6 @@ html body[data-compass-area=finance] .app .m9-row{min-height:54px!important;padd
 html body[data-compass-area=finance] .app .m9-icon{flex-basis:32px!important;height:32px!important}
 html body[data-compass-area=finance] .app .m9-empty{padding:10px!important}
 html body[data-compass-area=finance] .app .m9-replay{min-width:48px!important;min-height:48px!important}
-html body[data-compass-area=finance] .app #view-transactions .tx-card{padding:7px 8px!important;gap:6px!important;grid-template-columns:28px minmax(0,1fr)!important;border-radius:10px!important}
-html body[data-compass-area=finance] .app #view-transactions .tx-card-head{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:6px!important}
-html body[data-compass-area=finance] .app #view-transactions .tx-card-title{font-size:14px!important;line-height:1.35!important;min-width:0;flex:1}
-html body[data-compass-area=finance] .app #view-transactions .tx-card-amount{font-size:14px!important;text-align:right!important;white-space:nowrap;flex:none}
-html body[data-compass-area=finance] .app #view-transactions .tx-card-meta{font-size:12px!important;line-height:1.4!important;margin-top:3px!important}
-html body[data-compass-area=finance] .app #view-transactions .tx-card-detail{margin-top:4px!important;gap:5px!important}
 html body[data-compass-area=finance] .app #view-transactions .tx-date-group{margin-block:8px!important}
 html body[data-compass-area=finance] .app #view-transactions .tx-pager:has(button:disabled):not(:has(button:not(:disabled))){display:none!important}
 html body[data-compass-area=finance] .app .analysis-tabs{gap:4px!important;padding:3px!important;margin-block:6px!important}
@@ -220,7 +214,7 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
  }
  /* Independent cards and informational empty states, without changing artwork. */
  html body #lifeApp :is(.life-panel:where(:not([data-ms-area] .life-panel)),.life-empty,.life-list>.life-task,.dr-list-card,.kc-inbox,.kc-collection-row,.mq-panel,.mq-well,.mq-tile),
- html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-item,.goal-card,.m9-card,.m9-list,.tx-card):where(:not([data-ms-area] *)){
+ html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-item,.goal-card,.m9-card,.m9-list):where(:not([data-ms-area] *)){
   border-radius:var(--mx-card-radius)!important;
  }
  html body #lifeApp .life-empty,

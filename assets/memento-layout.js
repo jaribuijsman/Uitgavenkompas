@@ -22,10 +22,10 @@
   const tx=$('#view-transactions');if(tx){
    once(tx,'mlTransactions',()=>{
     const filters=fold([$('.tx-filter-toolbar',tx),$('#txMoreFilters')],'Filters','transaction-filters');
-    if(filters){$('.tx-search-wrap',tx)?.after(filters);}
+    if(filters){$('.tx-type-chips',tx)?.after(filters);}
     const sums=$('#txSummary');if(sums){const rest=all(':scope>.tx-summary-card:not(.tx-summary-net)',sums);const details=fold(rest,'Alle selectietotalen','transaction-totals');if(details)sums.append(details);}
    });
-   summary($('[data-ml-fold=transaction-filters]',tx),[$('#txTypeFilter'),$('#txAccountFilter'),$('#txCategoryFilter')]);
+   summary($('[data-ml-fold=transaction-filters]',tx),[$('#txAccountFilter'),$('#txCategoryFilter')]);
   }
   const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
   const budgets=$('#view-budgets');if(budgets){

@@ -133,7 +133,10 @@ body #lifeApp .mg-exercise-fold>summary{font-size:15px;font-weight:650;min-heigh
 body #lifeApp .mg-exercise-fold[open]>summary{border-bottom:1px solid var(--mg-line);margin-bottom:12px;padding-bottom:10px}
 body #view-transactions #txSummary{display:flex;gap:10px;flex-wrap:wrap;margin:9px 0}
 body #view-transactions #txSummary .tx-summary-card{display:none}
-body #view-transactions #txSummary .tx-summary-net{display:flex;flex-direction:row;align-items:center;gap:12px;flex:1;padding:11px 14px;min-height:48px;background:var(--mg-stats-bg);border:1px solid var(--mg-line);border-radius:12px}
+body #view-transactions #txSummary .tx-summary-net{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;flex:1;padding:12px;min-height:48px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius-xl)}
+body #view-transactions #txSummary .tx-visible-net{text-align:right}
+body #view-transactions #txSummary .tx-summary-net strong{font:500 13px/18px var(--m-font-mono);overflow-wrap:anywhere}
+body #view-transactions #txSummary .tx-visible span,body #view-transactions #txSummary .tx-visible-net span{font:400 12px/16px var(--m-font)}
 body #view-transactions #txSummary .tx-summary-net small{display:none}
 
 body :is(.form-grid,.life-form-grid)>.mg-fold.wide{grid-column:1/-1}
