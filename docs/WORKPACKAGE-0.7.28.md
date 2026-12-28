@@ -7,4 +7,4 @@ Basis `d1177fb930bc0a0e806b829c56c2ede6c2bd88a1` (gepubliceerd 0.7.27). Jari keu
 - Rekeningmutaties in bestaande selectiedetails Transacties, geen dubbel overzicht. Behoud rekening-/periodedefinities, export, negatieve saldi en waarschuwingen voor onvolledige registratie.
 - Acceptatie: route vanuit instellingen; geen dubbel accountdashboard; per-account doorloop; controle verandert geen anchors/transacties; negatieve anchor + correctie/gat/bewerk/verwijder en reload; startsaldo + cancel; afsluiten/bijwerken/verwijderen en wijzigingsstatus; 393px/tikvlakken/scroll en transaction drilldown.
 
-Status: bronwijziging voorbereid; testmigratie en werkelijke browser-/APK-verificatie nog open. De reguliere Android-release vereist veiligheidschecks; geen hergebruik van de eenmalige 0.7.27 tekstpatchroute.
+Status: implementatie en broncode-syntaxcontrole voltooid; accountregressies naar instellingenroute gemigreerd. Werkelijke browser-/APK-verificatie via reguliere releaseworkflow nog open. Geen hergebruik van de eenmalige 0.7.27 tekstpatchroute.

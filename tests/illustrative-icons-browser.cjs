@@ -23,13 +23,15 @@ try{
  const httpFailures=[];page.on("response",r=>{if(r.url().startsWith("http://127.0.0.1")&&r.status()>=400)httpFailures.push(r.url()+" "+r.status())});page.on("dialog",d=>d.accept());
  const base="http://127.0.0.1:"+srv.address().port;
  async function navigate(area,view){
+ if(area==='finance'&&view==='accounts'){await navigate(area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}
+
   if(width>800){
    if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator('#compassAreaBar [data-compass-area="'+area+'"]').click();
    await page.locator(area==='life'?'#lifeNavigation [data-life-view="'+view+'"]':'#sideNav [data-view="'+view+'"]').click();
   }else{
    await page.locator('[data-memento-menu="open"]').click();
    if(await page.evaluate(()=>document.body.dataset.compassArea)!==area)await page.locator('[data-memento-switch="'+area+'"]').click();
-   await page.locator('#mementoMenuGrid [data-memento-dest="'+area+':'+view+'"]').click();
+   await page.locator(view===(area==='life'?'backup':'settings')?'#mementoMenuSettings':'#mementoMenuGrid [data-memento-dest="'+area+':'+view+'"]').click();
   }
   await page.evaluate(()=>scrollTo(0,0));
  }
