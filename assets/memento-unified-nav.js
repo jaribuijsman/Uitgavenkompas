@@ -78,7 +78,7 @@
   const groups=a==='life'?[['Dagelijks',['today','tasks','agenda','groceries','wishes']],...(androidBundle?[['Persoonlijk',['notes','fitness','quality']]]:[['Kennis',['notes']],['Fitness',['fitness']],['Levenskwaliteit',['quality']]])]:[['Financiën',finance.filter(x=>x[0]!=='settings').map(x=>x[0])]];writeMarkup(grid,a+':'+v,()=>groups.map(([name,ids])=>'<h3 class="ml-menu-label">'+name+'</h3>'+ids.map(id=>{const [,label,symbol]=sets[a].find(x=>x[0]===id);return '<button type="button" data-memento-dest="'+a+':'+id+'"'+(v===id?' class="active" aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';}).join('')).join(''));
  }
  function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');const focus=lastFocus?.isConnected?lastFocus:quick.querySelector('[data-memento-menu="open"]');focus?.focus?.();lastFocus=null}
- function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
+ function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus();window.MementoFeedback?.sheet(document.getElementById('mementoMenuPanel'))}
  function goto(target){const [a,id]=target.split(':');if(!sets[a]?.some(x=>x[0]===id))return false;
   close();if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return false;
   if(a==='life'){if(window.MementoNavigation?.setView(id)!==true)return false;}

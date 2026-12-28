@@ -246,6 +246,13 @@ test('all themes and critical control geometry',async({page},info)=>{
   for(const [area,views] of [['life',life],['finance',finance]]){
    for(const view of views){
     await go(page,area,view);
+    const lifeScene={today:'moonlit-path',tasks:'lantern-trail',agenda:'misty-horizon',groceries:'lantern-trail',wishes:'lantern-trail',notes:'woodland-library',fitness:'forest-sanctuary',quality:'forest-sanctuary'};
+    const scene=area==='life'?lifeScene[view]:view==='settings'?null:'moonlit-lake';
+    const expectedScene=scene?'memento-'+scene+'.webp':'none';
+    await expect.poll(()=>page.evaluate(()=>{const el=document.querySelector('#mementoScene>.memento-scene-plane:last-child');const art=el?.style.getPropertyValue('--scene-art');return art==='none'?'none':art?.match(/memento-[a-z-]+\.webp/)?.[0]||'';}),{message:theme+':'+area+':'+view+' local scene'}).toBe(expectedScene);
+    await expect(page.locator('#mementoScene')).toHaveAttribute('aria-hidden','true');
+    await expect(page.locator('#mementoScene')).toHaveCSS('pointer-events','none');
+    expect(await page.locator('#mementoScene>.memento-scene-plane').count()).toBeLessThanOrEqual(2);
     await page.evaluate(()=>document.fonts.ready);
     await page.screenshot({path:info.outputPath(theme+'-'+area+'-'+view+'.png'),animations:'disabled'});
     const metrics=await page.evaluate(()=>{

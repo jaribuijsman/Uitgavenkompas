@@ -11,6 +11,12 @@ test('all bundled local scripts and styles exist and scripts parse',()=>{
   if(m[1].toLowerCase()==='script')new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});
  }
 });
+test('signature scenes are exact bundled local WebP assets and PWA cached',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/memento-glass.css'),'utf8');
+ const sw=fs.readFileSync(path.join(root,'../sw.js'),'utf8');
+ const scenes=["memento-forest-sanctuary.webp","memento-lantern-trail.webp","memento-misty-horizon.webp","memento-moonlit-lake.webp","memento-moonlit-path.webp","memento-woodland-library.webp"];
+ for(const name of scenes){const rel='assets/illustrations/'+name;const data=fs.readFileSync(path.join(root,rel));assert.equal(data.subarray(0,4).toString(),'RIFF');assert.equal(data.subarray(8,12).toString(),'WEBP');assert.deepEqual(data,fs.readFileSync(path.join(root,'..',rel)));assert.ok(css.includes('./illustrations/'+name));assert.ok(sw.includes('./'+rel));}
+});
 test('native version and stylesheet are bundled',()=>{
  const version=require('../package.json').version;
  assert.ok(html.includes('memento-android-experience.css?native='+version));

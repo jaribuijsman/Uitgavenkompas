@@ -277,7 +277,15 @@ body #txForm:has(.memento-payment-details)>.form-grid :is(input,select) {min-hei
 
 /* A short acknowledgement follows real saves and explicit filter changes. */
 @keyframes memento-confirm {0%{box-shadow:0 0 0 2px #b9cebd}100%{box-shadow:0 0 0 0 transparent}}
-.memento-confirmed,.memento-filter-changed {animation:memento-confirm 180ms ease-out}
+.memento-confirmed,.memento-filter-changed {animation:memento-confirm var(--m-motion-complete) var(--m-motion-ease)}
+@keyframes memento-check-confirm{0%{transform:scale(.78);opacity:.65}65%{transform:scale(1.13);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes memento-nav-selected{from{transform:scale(.9);opacity:.58}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #lifeApp .life-task .life-complete.memento-confirmed[aria-pressed=true]::before{animation:memento-check-confirm var(--m-motion-complete) var(--m-motion-ease)}
+ #mementoQuickNav button[aria-current=page] svg{animation:memento-nav-selected var(--m-motion-morph) var(--m-motion-ease)}
+ #lifeApp[data-life-view=today] .d4-day-controls .life-day-tab{transition:background-color var(--m-motion-select),color var(--m-motion-select)}
+ #lifeApp .memento-task-category-caret{transition:transform var(--m-motion-expand) var(--m-motion-ease)}
+}
 #lifeApp .memento-backup-status {padding:12px;border:1px solid #729881;border-radius:12px;color:#e3f0e7;background:#203b2b;font-size:13px;line-height:1.7}
 #lifeApp #lifeImportFile {max-width:100%;min-height:48px;font-size:16px}
 @media(prefers-reduced-motion:reduce){.memento-confirmed,.memento-filter-changed{animation:none}}

@@ -110,7 +110,7 @@ body #lifeApp .ml-wish-meta p{margin:0!important;font-size:12px!important}
 body #lifeApp .ml-wish-row .life-card-actions{justify-content:space-between}
 body #lifeApp .ml-wish-row .life-source{font-size:12px}
 /* Transacties v01 — approved Stitch contract; one screen and editor owner. */
-html body[data-compass-area=finance] .app:has(:is(#view-transactions,#view-dashboard).active) :is(.main,.content){background:var(--m-bg)!important}
+/* Shared scene owner paints the background; approved dashboard and transaction cards retain their own materials. */
 body #financePeriodState[hidden]{display:none!important}
 body .finance-save-feedback:not(:has(#saveStatus:not([hidden]))){display:none}
 body .finance-save-feedback{padding:8px var(--m-page-margin);color:var(--m-ink)}

@@ -1,0 +1,11 @@
+# Memento 0.7.29 — Illustrative Identity & Signature Motion
+
+Basis: gepubliceerde Android 0.7.28, c7d80dc5a3b3782885c40a7e8e1a61c0c0161095; installatie bevestigd door Jari. AGENTS.md en DESIGN.md op deze basis gelezen. Expliciete opdracht: goedgekeurde maanverlichte bosstijl en motion appbreed integreren, daarna publiceren; bestaande kaarten, typografie, geometrie, navigatie, bediening, financiële rekenlogica en gegevens ongewijzigd.
+
+- Zes goedgekeurde lokale WebP-illustraties bytegetrouw gebundeld (467388 bytes totaal). Eén scène-eigenaar in memento-glass.css; route- en themagerichte achtergrond, rustige instellingen en lees-/schrijfcontext; oude overlappende dagillustratie verwijderd. Super Dark behoudt eigen donkere contrastlaag.
+- Bestaande route-events en MementoFeedback uitgebreid. Maximaal twee decoratieve lagen, geen pointer-events, geen per-frame JS of nieuwe dependency. Bij snelle navigatie wint laatste route; reduced motion wordt gerespecteerd. Kaart-, detail- en sheetfeedback opacity-only waar vertaling klikvlakken zou verschuiven; selectie/afvinkfeedback op decoratieve iconen. Finance-dashboard-v9 en berekeningen onaangeroerd; correctie uit 0.7.28 behouden.
+- Bestaande layout en bronnen behouden; versie en precache bijgewerkt zonder gewijzigde SW-lifecycle of gegevensmigratie.
+- Lokale syntaxcontrole van de vier gewijzigde JS-bestanden geslaagd; exacte 0.7.28 APK bron-tree en bestandshashes gecontroleerd. Geïsoleerde Chromium-fixture met nieuwe productiecode: afbeelding zichtbaar, snelle wissels, tien tikken op stabiel klikvlak, maximaal twee lagen, themawisseling en reduced motion geslaagd. Dit is geen volledige app- of WebView-acceptatie; lokale URL-navigatie werd door de browseromgeving geblokkeerd.
+- Bestaande Android-bundeltest uitgebreid met bytevergelijking en precache van zes assets. Bestaande all-themes routejourney uitgebreid met correcte scène en decoratieve laag; geen historische extra workflow. Volledige kandidaat-QA en echte schermafbeeldingen vereist vóór officiële promotie; hergebruik dezelfde gevalideerde tree/APK volgens reguliere releaseprocedure.
+
+Status: kandidaat, geen officiële publicatie totdat reguliere QA en visuele beoordeling zijn afgerond.

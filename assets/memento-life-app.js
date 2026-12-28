@@ -1206,10 +1206,6 @@ window.MementoDayRhythm={
  refresh:()=>window.MementoStart?.refreshDay?.()
 };
 function dayContext(iso){const d=window.MementoFitnessCore?.duty?.(iso);return new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}).format(parseDate(iso))+(d?' · '+d.label+(d.code==='V'?'':' · '+d.time):'')}
-function daglijnLandscape(){
- const trees=[[218,83],[252,57],[304,79],[340,49]].map(([x,y],index)=>'<g transform="translate('+x+' '+y+')" fill="'+(index%2?'#203d2f':'#30523e')+'"><path d="M0 0-19 42h10l-18 25h20l-14 20h42L7 67h20L9 42h10Z"/><rect x="-2" y="78" width="4" height="18"/></g>').join('');
- return '<svg class="dl-day-landscape" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="dl-landscape-glow"><stop stop-color="#d5c38b" stop-opacity=".5"/><stop offset="1" stop-color="#c6b47a" stop-opacity="0"/></radialGradient><pattern id="dl-landscape-grain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".35" fill="#d7d9bd" opacity=".15"/></pattern></defs><circle cx="290" cy="48" r="80" fill="url(#dl-landscape-glow)"/><circle cx="292" cy="49" r="22" fill="#e2d09a" opacity=".68"/><path d="M120 170Q195 86 237 118T360 75V170Z" fill="#527456" opacity=".3"/><path d="M90 170Q180 123 248 140T360 97V170Z" fill="#48694f" opacity=".65"/><path d="M161 170Q210 143 254 154T360 131V170Z" fill="#203c2e"/>'+trees+'<path d="M0 170H360V0H0Z" fill="url(#dl-landscape-grain)"/></svg>';
-}
 function renderToday(){
  const now=today(),open=state.tasks.filter(t=>!t.deletedAt&&!t.archived&&!t.done);
  const pendingStep=root.querySelector('.dl-focus-add');
@@ -1231,7 +1227,7 @@ function renderToday(){
  }).join('');
  const tabDate=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'});
  const tabs=labels.map((label,i)=>'<button type="button" class="life-day-tab" data-life-day-slide="'+i+'" aria-label="'+label+'" aria-pressed="'+(daySlide===i)+'" aria-controls="lifeDayTrack">'+label+'<small>'+esc(tabDate.format(parseDate(dayKeys[i])))+'</small></button>').join('');
- content.innerHTML='<header class="dl-day-hero">'+daglijnLandscape()+
+ content.innerHTML='<header class="dl-day-hero">'+
  '<div class="d4-head"><div class="memento-day-v3-bar"><h1>Mijn dag</h1><span id="mementoDaySelectedDate">'+esc(dayContext(dayKeys[daySlide]))+'</span></div><button type="button" class="d4-search" data-d4-search aria-controls="d4SearchPanel" aria-expanded="'+daySearchOpen+'" aria-label="Zoeken in Memento">'+dayIcon('search')+'</button></div>'+
  '<div class="d4-day-controls"><nav class="life-day-tabs" aria-label="Kies dag">'+tabs+'</nav>'+sortButton+'</div></header>'+
  '<div id="d4SearchPanel" class="ml-panel"'+(daySearchOpen?'':' hidden')+'><div id="mementoUniversalSearchHost"></div></div>'+
@@ -1916,7 +1912,7 @@ function showDialog(title,description,body,footer,variant=''){
  if(variant)dialog.dataset.lifeDialogVariant=variant;else delete dialog.dataset.lifeDialogVariant;
  const editor=variant==='editor';
  $('lifeDialogPanel').innerHTML='<div class="life-dialog-head"><div><h2 id="lifeDialogTitle">'+esc(title)+'</h2>'+'<p class="life-dialog-description">'+esc(description)+'</p>'+'</div><button type="button" class="life-close" data-life-close aria-label="'+(editor?'Terug en annuleren':'Sluiten')+'">'+(editor?'←':'×')+'</button></div><div class="life-dialog-body">'+body+'</div><div class="life-dialog-footer">'+footer+'</div>';
- dialog.hidden=false;dialog.classList.add('open');document.body.style.overflow='hidden';
+ dialog.hidden=false;dialog.classList.add('open');document.body.style.overflow='hidden';window.MementoFeedback?.sheet($('lifeDialogPanel'));
  setTimeout(()=>{if(dialog.classList.contains('open')&&!dialog.contains(document.activeElement))$('lifeDialogPanel').querySelector('input,textarea,select,button')?.focus()},20);
 }
 function closeDialog(){daglijnPicker?.close();if(!dialog.classList.contains('open'))return true;if(timerTask()?.timing.session.status==='running'&&!timerCheckpoint('needsReview'))return false;window.MementoSortableUI?.clear(dialog);dialog.hidden=true;dialog.classList.remove('open');document.body.style.overflow='';modal=null;if(previousFocus?.isConnected)previousFocus.focus();return true}
@@ -2275,7 +2271,7 @@ root.addEventListener('click',e=>{
  if(d.lifeDetail){
   if(view!=='today'){detail(d.lifeDetail);return;}
   dayDetailId=dayDetailId===d.lifeDetail?'':d.lifeDetail;
-  render();root.querySelector('[data-life-detail="'+CSS.escape(d.lifeDetail)+'"]')?.focus({preventScroll:true});return;
+  render();root.querySelector('[data-life-detail="'+CSS.escape(d.lifeDetail)+'"]')?.focus({preventScroll:true});if(dayDetailId)window.MementoFeedback?.reveal(root.querySelector('.dl-task-focus'));return;
  }
  if(d.dlOpenTimer){
   editTask(d.dlOpenTimer);
