@@ -6,25 +6,19 @@ async function nav(page,area,view){if(await page.locator('#ms-continue').isVisib
 const routes=[['life','today'],['life','tasks'],['life','agenda'],['life','groceries'],['life','wishes'],['life','notes'],['life','fitness'],['life','backup'],['finance','dashboard'],['finance','transactions'],['finance','analysis'],['finance','budgets'],['finance','accounts'],['finance','planning'],['finance','smartbuy'],['finance','moneycoach'],['finance','receipts'],['finance','settings']];
 (async()=>{let browser;const errors=[],report=[];const deadline=setTimeout(()=>{console.error('Layout test exceeded 240 seconds; possible renderer stall.');process.exit(1);},240000);try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const origin='http://127.0.0.1:'+server.address().port,data=await require('./helpers/visual-fixture.cjs').fixture();
+ // This layout journey starts with the CURRENT Performance data shape.
+ // Normalize only the isolated fixture, outside Chromium. The separate Fitness
+ // journey owns first-mount setup; do not exercise legacy migration here.
+ const {F}=require('./helpers/storage-fixture.cjs');
+ F.replaceLegacyPerformance(data.life.fitness);
+ F.validate(data.life.fitness);
+ assert.equal(data.life.fitness.performance.cleanSlate,true);
  for(const width of [393,360,412]){
  const ctx=await browser.newContext({viewport:{width,height:852},locale:'nl-NL',timezoneId:'Europe/Amsterdam',hasTouch:true,reducedMotion:'reduce'});await ctx.route('https://**/*',r=>r.abort());const page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>{errors.push(e.message);console.error('APPERROR',e.stack)});
  await page.goto(origin+'/__seed__');await page.evaluate(d=>{localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));},data);await page.goto(origin);console.log('LOADED',width);await page.waitForFunction(()=>window.MementoStorageGuard?.writable&&window.MementoLayout);console.log('READY',width);
  // Initialize the note hierarchy before the read-only navigation baseline; opening Notes may create predefined collections by design.
  await nav(page,'life','notes');await page.waitForFunction(()=>Array.isArray(JSON.parse(localStorage.getItem('compass_life_preview_v1'))?.knowledge?.collections));
- // The legacy fixture intentionally contains pre-Performance routines. First
- // mount triggers the existing one-time migration, not a read-only navigation.
- // Verify its safety before taking the unchanged-state baseline.
- const legacy=await page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')));
- assert.equal(Boolean(legacy.fitness.performance?.cleanSlate),false,'fixture must exercise first-mount migration');
- await nav(page,'life','fitness');
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1'))?.fitness?.performance?.cleanSlate===true);
  const before=await page.evaluate(()=>({life:JSON.parse(localStorage.getItem('compass_life_preview_v1')),finance:JSON.parse(localStorage.getItem('uitgavenkompas_v1'))}));
- const {fitness:oldFitness,...oldLife}=legacy,{fitness:newFitness,...newLife}=before.life;
- assert.deepEqual(newLife,oldLife,'Fitness migration must not change other life data');
- for(const key of ['active','sessions','measurements'])assert.deepEqual(newFitness[key],oldFitness[key],'Fitness migration must preserve '+key);
- assert.equal(newFitness.performance.routineIds.length,4);
- assert.deepEqual(newFitness.routines.map(r=>r.id),newFitness.performance.routineIds);
- console.log('PASS first-mount Fitness migration preserves session snapshots and measurements; read-only baseline established',width);
  for(const [area,view]of routes){console.log('OPENING',width,area,view);await nav(page,area,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),view+' horizontal overflow');
  const shot=await page.screenshot({path:path.join(out,width+'-'+view+'.jpg'),type:'jpeg',quality:60,animations:'disabled'});if(width===393)console.log('MEMENTO_IMAGE:'+view+':'+shot.toString('base64'));
  const facts=await page.evaluate(()=>({text:document.querySelector('#lifeApp')?.dataset.lifeView,folds:document.querySelectorAll('details[data-ml-fold]').length,nav:document.getElementById('mementoQuickNav').getBoundingClientRect().top}));report.push({width,area,view,...facts});}

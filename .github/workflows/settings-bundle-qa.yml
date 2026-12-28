@@ -373,10 +373,13 @@ jobs:
           import sys
           from pathlib import Path
           before, after = [Path(p).read_text().split("  retry-browser-navigation:\n",1)[1] for p in sys.argv[1:]]
-          start = "      - uses: actions/setup-node@v4"
-          end = "      - name: Retry current shared layout browser journey"
+          start = "      - uses: actions/setup-node@v4\n"
+          end = "      - name: Retry current shared layout browser journey\n"
           def settings_steps(s):
-              return s[s.index(start):s.index(end)].replace("        if: steps.retry-proof.outputs.settings_reused != 'true'\n", "")
+              lines = s.splitlines(keepends=True)
+              # Match whole YAML lines, not quoted copies inside this script.
+              first, last = lines.index(start), lines.index(end)
+              return "".join(lines[first:last]).replace("        if: steps.retry-proof.outputs.settings_reused != 'true'\n", "")
           assert settings_steps(before) == settings_steps(after), "Settings test environment or command changed"
           PY
             PRIOR_JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAYOUT_RUN/jobs?filter=latest&per_page=100")"
