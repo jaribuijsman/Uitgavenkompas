@@ -513,13 +513,28 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await measure('health-overview',['[data-mq="sub:physical"]','[data-mq="sub:mental"]','[data-mq="sub:selfcare"]']);
  for(const route of ['sleep','mental','physical','meditation','selfcare','food','sport','journal-home'])await expect(tile('sub:'+route)).toBeVisible();
  await tile('sub:quick-observation').click();
+ const plus=page.locator('#mementoPlusButton');
+ const composer=page.locator('[data-mq-form="observation"]');
+ // The floating global action must remain absent for the entire inline editor,
+ // including focus loss and the actual touch on its primary save control.
+ const assertComposerReachable=async()=>{
+  await expect(plus).toBeHidden();
+  const submit=composer.locator('button[type=submit]');
+  await submit.scrollIntoViewIfNeeded();
+  expect(await submit.evaluate(e=>{const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!hit&&e.contains(hit)}),'Composer save hit target must not be obscured').toBe(true);
+ };
+ await assertComposerReachable();
  await page.locator('[data-mq-form="observation"] .mq-tag-picker label').filter({hasText:'Medicatie'}).click();
  await page.locator('[data-mq-form="observation"] [name="text"]').fill('Fictieve observatie voor QA');
- // Use real touchscreen input for Android and assert storage independently.
- await page.locator('[data-mq-form="observation"] button[type=submit]').tap();
+ // Explicitly reproduce the failing focus-loss interval before the real tap.
+ await composer.locator('[name=text]').blur();
+ await assertComposerReachable();
+ await page.screenshot({path:info.outputPath('qa-observation-unobstructed.png'),animations:'disabled'});
+ await composer.locator('button[type=submit]').tap();
  await expect.poll(async()=> (await readLife(page)).quality?.observations?.some(x=>x.text==='Fictieve observatie voor QA')||false,{message:'Observation touch submit must persist the entered text'}).toBe(true);
  await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
  expect((await readLife(page)).quality.observations[0].tag).toBe('Medicatie');
+ await expect(plus).toBeVisible();
  await expect(page.getByText('Open bestaande dagboekeditor')).toHaveCount(0);
  await page.locator('.mq-search-drawer summary').click();
  await page.locator('[data-journal-search]').fill('onbekende testterm');
@@ -528,10 +543,21 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(page.getByText('Fictieve observatie voor QA',{exact:true})).toBeVisible();
  await page.locator('[data-journal-search]').fill('');
  await tile('journal-compose:journal').click();
- await page.locator('[data-mq-form="observation"] [name="text"]').fill('Fictieve vrije notitie');
- await page.locator('[data-mq-form="observation"] button[type=submit]').click();
+ await expect(plus).toBeHidden();
+ await composer.locator('[name=text]').fill('Fictieve vrije notitie');
+ await composer.locator('[name=text]').blur();
+ await assertComposerReachable();
+ await composer.locator('button[type=submit]').tap();
  await expect(page.getByText('Fictieve vrije notitie',{exact:true})).toBeVisible();
  expect((await readLife(page)).quality.observations.find(x=>x.text==='Fictieve vrije notitie').kind).toBe('journal');
+ await expect(plus).toBeVisible();
+ const beforeCancel=await readLife(page);
+ await tile('journal-compose:journal').click();
+ await expect(plus).toBeHidden();
+ await composer.locator('[name=text]').fill('Geannuleerd fictief fragment');
+ await page.locator('[data-mq="journal-compose:close"]').click();
+ await expect(plus).toBeVisible();
+ expect(await readLife(page)).toEqual(beforeCancel);
  await tile('journal-mode:archive').click();
  await page.getByText('Export naar ChatGPT',{exact:true}).click();
  await page.locator('[data-mq-form="journal-export"] button[type=submit]').click();

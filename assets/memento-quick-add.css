@@ -1,7 +1,10 @@
 /* One owner for Memento Plus; leaf motion is clipped to the approved button. */
 #mementoPlus{display:none;position:fixed;inset:0;pointer-events:none;z-index:96;--mp-origin:calc(var(--m-quick-nav-height,64px) + 35px);--mp-spread:1;--mp-ease:cubic-bezier(.2,0,0,1);font:400 15px/1.3 var(--m-font,system-ui,sans-serif);color:var(--m-ink,#edf4ed)}
 @media(max-width:800px){html[data-memento-plus-ready=true]{--m-plus-clearance:72px}#mementoPlus{display:block}}
-#mementoPlus[hidden],html:not([data-memento-plus-ready=true]) #mementoPlus,body.pin-locked #mementoPlus,body.memento-editing #mementoPlus,body.memento-menu-open #mementoPlus,body:has(#lifeDialog.open,#modalBackdrop.open,dialog[open]) #mementoPlus{display:none}
+#mementoPlus[hidden],html:not([data-memento-plus-ready=true]) #mementoPlus,body.pin-locked #mementoPlus,body.memento-editing #mementoPlus,body.memento-menu-open #mementoPlus,body:has(#lifeDialog.open,#modalBackdrop.open,dialog[open]) #mementoPlus,
+/* An open inline journal composer owns the touch surface until save/cancel,
+   not just while its text field has focus. Scope to the active Life view. */
+body[data-compass-area=life]:has(#lifeApp[data-life-view=quality] .mq-journal-composer) #mementoPlus{display:none}
 #mementoPlus button{font:inherit;border:0;background:none;color:inherit;box-shadow:none;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #mementoPlus button:focus-visible{outline:2px solid var(--m-accent,#edcc81);outline-offset:3px;border-radius:20px}
 #mementoPlus .mp-scrim{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#0d181255,#0d1812b0 50%,#0d1812e8);transition:opacity 220ms var(--mp-ease);pointer-events:none}
