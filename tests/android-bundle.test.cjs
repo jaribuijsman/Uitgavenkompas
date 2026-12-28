@@ -126,6 +126,9 @@ test('dashboard chart tabs and finance help have a single source owner',()=>{
  const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
  assert.equal((dashboard.match(/class="m9-chart-tabs"/g)||[]).length,1);
  assert.ok(dashboard.indexOf('class="m9-chart-tabs"')<dashboard.indexOf('class="m9-chart-head"'));
+ assert.match(dashboard,/let chartOpen=false/);
+ assert.match(dashboard,/data-m9-type="net-expense"/);
+ assert.match(dashboard,/prefers-reduced-motion/);
  assert.doesNotMatch(layout,/m9-chart-tabs|smartbuy-intro|moneycoach-intro|smartbuy-guide/);
  assert.doesNotMatch(tab,/smartbuy-guide|moneycoach-intro|Onderzoeksaanpak & toelichting|Hoe werkt Slim Kopen/);
  for(const key of ['smart-help','coach-help'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1);

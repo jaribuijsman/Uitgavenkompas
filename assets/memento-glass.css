@@ -61,15 +61,6 @@ body #lifeApp .ft-sets input{min-height:48px!important}
 body #lifeApp .ft-timer{background:#183f2df0!important;border-color:var(--mg-line)!important;backdrop-filter:none}
 body #lifeApp .ft-prev{padding:9px 0;border-bottom:1px solid var(--mg-line)}
 body #lifeApp .ft-cycle-label{background:#c4dfbb;color:#173b25}
-body[data-compass-area=finance] .app .m9-chart-tabs{display:flex;gap:5px;margin-top:15px}
-body[data-compass-area=finance] .app .m9-chart-tabs button{flex:1;min-width:0;min-height:44px;padding:8px 4px;border:1px solid var(--mg-line);border-radius:var(--m-radius-small);background:#173d2d;color:#d7e4cb;font-size:12px}
-body[data-compass-area=finance] .app .m9-chart-tabs button[aria-current=true]{background:#c4dfbb;color:#173b25}
-body[data-compass-area=finance] .app .m9-context{font-size:12px;color:var(--mg-muted);margin:8px 0 12px;line-height:1.5}
-body[data-compass-area=finance] .app .m9-net strong{font-size:38px}
-body[data-compass-area=finance] .app .m9-slide{height:210px}
-body[data-compass-area=finance] .app .m9-net .m9-transfers{display:block;color:var(--mg-muted);font-size:12px;margin-top:8px}
-body[data-compass-area=finance] .app .m9-row{min-height:62px;background:transparent!important}
-body[data-compass-area=finance] .app .m9-row .m9-info b{white-space:normal}
 body[data-compass-area=finance] .app .tx-summary{display:none!important}
 body[data-compass-area=finance] .app .tx-page-head p{display:none}
 body[data-compass-area=finance] .app .tx-row,body[data-compass-area=finance] .app .tx-list-item{background:transparent!important}

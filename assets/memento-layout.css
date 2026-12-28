@@ -110,7 +110,7 @@ body #lifeApp .ml-wish-meta p{margin:0!important;font-size:12px!important}
 body #lifeApp .ml-wish-row .life-card-actions{justify-content:space-between}
 body #lifeApp .ml-wish-row .life-source{font-size:12px}
 /* Transacties v01 — approved Stitch contract; one screen and editor owner. */
-html body[data-compass-area=finance] .app:has(#view-transactions.active) :is(.main,.content){background:var(--m-bg)!important}
+html body[data-compass-area=finance] .app:has(:is(#view-transactions,#view-dashboard).active) :is(.main,.content){background:var(--m-bg)!important}
 body #financePeriodState[hidden]{display:none!important}
 body .finance-save-feedback:not(:has(#saveStatus:not([hidden]))){display:none}
 body .finance-save-feedback{padding:8px var(--m-page-margin);color:var(--m-ink)}
@@ -249,13 +249,6 @@ html body #modalContent.tx-editor .modal-footer .btn{min-height:48px!important;w
  body #view-transactions #addTransaction{padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){html body #txFilterDialog[open]{animation:none}body #view-transactions .tx-v01-net svg,body #view-transactions .tx-type-chips button{transition:none}}
-body #view-dashboard .m9-chart-tabs{margin:10px 0 0}
-body #view-dashboard .m9-chart-head{margin:10px 0 0}
-body #view-dashboard .m9-transfers{margin:7px 0 0;font-size:11px}
-body #view-dashboard .m9-context{font-size:11px!important;margin:6px 0 10px!important}
-body #view-dashboard .m9-slide{height:180px!important}
-body #view-dashboard .m9-net{padding:10px 0 5px}
-body #view-dashboard .m9-pair{padding-bottom:10px}
 
 /* Agenda: a directly navigable month, without day-list or roster controls. */
 body #lifeApp[data-life-view=agenda] .memento-agenda-month-layout{width:100%;box-sizing:border-box;padding:12px!important;overflow:hidden}
@@ -434,3 +427,5 @@ body #view-moneycoach .moneycoach-output textarea{min-height:220px}
 body :is(#view-smartbuy,#view-moneycoach) :is(.fin-advice-chips button,.moneycoach-mode):focus-visible{outline:2px solid var(--m-sage);outline-offset:2px}
 @media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-smartbuy,#view-moneycoach)) .content{padding-inline:var(--m-page-margin)!important}}
 @media(max-width:360px){body #view-moneycoach .moneycoach-mode{flex-direction:column;min-height:110px;padding:8px;gap:5px}}
+
+#txTypeChips [hidden]{display:none!important}

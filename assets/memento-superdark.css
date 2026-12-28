@@ -274,10 +274,6 @@ html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-das
   background:var(--mg-night-raised);
   border-color:var(--mg-night-border);
 }
-html[data-memento-theme="superdark"] body[data-compass-area="finance"] .app .m9-chart-tabs button:not([aria-current="true"]) {
-  background:var(--mg-control-bg);
-  border-color:var(--mg-night-border);
-}
 
 /* The financial app has its own scoped palette and a few explicitly light
    subviews; fix these without mutating chart colors, amounts or status badges. */
