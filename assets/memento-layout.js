@@ -70,8 +70,6 @@
  }
  function refresh(){finance();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(['addGoal','addGoalInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('goals');
-  if(['addBill','addBillInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('payments');
   if(b.id==='receiptApplyJson')$('#ml-receipts')?.mlSelect?.('check');
   if(b.id==='researchNew')$('#ml-research')?.mlSelect?.('question');
  });

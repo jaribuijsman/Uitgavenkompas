@@ -269,10 +269,6 @@ body .memento-other-budgets>summary {min-height:48px;display:flex;align-items:ce
 #lifeApp [data-duty-code="N"] .memento-duty-code {color:#d2dff7}
 #lifeApp .memento-cal-day.selected .memento-duty-code {color:inherit}
 #lifeApp .memento-duty-detail {font-size:13px;line-height:1.5;color:#d8e8dd;padding:8px 0}
-#lifeApp .memento-roster-legend>summary {display:flex;align-items:center;min-height:48px;cursor:pointer;font-weight:700}
-#lifeApp .memento-roster-legend p {font-size:13px;line-height:1.7;color:#c5dbca}
-#lifeApp .memento-duty-cycle {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
-#lifeApp .memento-duty-cycle>span {text-align:center;border:1px solid #729881;border-radius:6px;padding:7px 0;background:#294b38;color:#e8f3e9;font-weight:700}
 @media(max-width:800px){body[data-compass-area="finance"] #dashboardStats {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 body #txForm:has(.memento-payment-details)>.form-grid>.form-field:has(#txAccount) {grid-column:1/-1}
