@@ -28,8 +28,8 @@
 
  const selected={life:null,finance:null};
  const pages=['appearance','personal','assistant','backup','privacy','trash','finance','balance','salary'];
- const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Saldo afstemmen',salary:'Loonperiodes',archive:'Eerdere periodes'};
- const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Rekeningsaldi corrigeren en saldomomenten beheren',salary:'Salaris bevestigen, afsluiten en downloaden',archive:'Historie van inkomsten, uitgaven en transacties'};
+ const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Rekeningbeheer',salary:'Loonperiodes',archive:'Eerdere periodes'};
+ const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Controleren, afstemmen en afsluiten',salary:'Salaris bevestigen, afsluiten en downloaden',archive:'Historie van inkomsten, uitgaven en transacties'};
  const symbols={
   appearance:'<circle cx="12" cy="12" r="9"/><path d="M12 3a3 3 0 0 0 0 6h2a2.5 2.5 0 0 1 0 5h-1a2 2 0 0 0-2 2v1"/>',
   personal:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
@@ -70,14 +70,14 @@
 
   if(area==='life'){appendLinks('personal',[['Open financiële voorkeuren','finance:personal']]);appendLinks('finance',[['Open financiële instellingen','finance:finance']]);}
   else{appendLinks('assistant',[['Open Memento-assistent','life:assistant']]);
-   const accounts=document.createElement('div');accounts.className='ms-shortcuts';accounts.innerHTML=[['personal','Persoonlijke rekening'],['joint','Gezamenlijke rekening'],['creditcard','Creditcard']].map(([id,label])=>'<button type="button" class="ms-shortcut" data-account-reconcile="'+id+'">'+label+'<span aria-hidden="true">›</span></button>').join('');body('balance').append(accounts);
+   const accounts=document.createElement('div');accounts.id='financeAccountManager';body('balance').append(accounts);body('balance').addEventListener('ms-open',()=>window.MementoAccountManager?.open());
   }
   shell.addEventListener('click',e=>{
    const target=e.target.closest('[data-ms-theme],[data-ms-target],[data-ms-back],[data-ms-go],[data-ms-fin-action]');
    if(target?.dataset.msFinAction&&area==='finance'){const id=target.dataset.msFinAction;if(['exportFinanceOnly','restoreAutoBackup'].includes(id))document.getElementById(id)?.click();return;}
    if(target?.dataset.msTheme){window.MementoTheme.set(target.dataset.msTheme);return;}
    if(!target)return;
-   if(target.hasAttribute('data-ms-back')){openPage(shell,null);return;}
+   if(target.hasAttribute('data-ms-back')){if(area==='finance'&&selected.finance==='balance'&&window.MementoAccountManager?.back())return;openPage(shell,null);return;}
    if(target.dataset.msGo){navigate(target.dataset.msGo);return;}
    const id=target.dataset.msTarget;
    if(area==='life'&&id==='personal'){navigate('finance:personal');return;}

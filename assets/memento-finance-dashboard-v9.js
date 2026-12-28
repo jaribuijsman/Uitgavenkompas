@@ -34,10 +34,10 @@ function financeV9(){
  function go(i){const next=Math.max(0,Math.min(2,i));if(next===active)return;active=next;const el=root(),r=range();el.querySelectorAll('[data-m9-dot]').forEach((b,j)=>b.setAttribute('aria-current',String(j===active)));el.querySelector('.m9-chart-head').innerHTML=graph(calc(r),r);bindChart(el);chartMotion()}
  function settingsSheet(){
   const p=window.MementoFinancePeriodBridge;if(!p)return bridge.changeView('settings');
-  const choices=[['balance','Saldo afstemmen'],['archive','Eerdere periodes'],['salary','Loonperiodes beheren'],['personal','Periodesoort'],['accounts','Rekeningen']];
+  const choices=[['balance','Rekeningbeheer'],['archive','Eerdere periodes'],['salary','Loonperiodes beheren'],['personal','Periodesoort']];
   p.modal('Financiële instellingen','',choices.map(([id,label])=>`<button type="button" class="m9-settings-choice" data-m9-setting="${id}">${label}${id==='personal'?`<span>${bridge.period()==='salary'?'Loonperiode':'Kalendermaand'}</span>`:right}</button>`).join(''));
   const modal=document.getElementById('modalContent');modal.classList.add('m9-settings-dialog');
-  modal.querySelectorAll('[data-m9-setting]').forEach(b=>b.onclick=()=>{const id=b.dataset.m9Setting;p.closeModal();if(id==='accounts')bridge.changeView('accounts');else if(id==='archive')window.MementoFinancePeriods?.openHistory();else{bridge.changeView('settings');window.MementoSettings?.open('finance',id)}});
+  modal.querySelectorAll('[data-m9-setting]').forEach(b=>b.onclick=()=>{const id=b.dataset.m9Setting;p.closeModal();if(id==='archive')window.MementoFinancePeriods?.openHistory();else{bridge.changeView('settings');window.MementoSettings?.open('finance',id)}});
   play(modal,[{transform:'translateY(44px)',opacity:.7},{transform:'none',opacity:1}],280);
  }
  function ensure(){let el=root();if(el)return el;const head=document.querySelector('#view-dashboard .page-head');if(!head)return null;el=document.createElement('div');el.id='mementoFinanceV9';head.insertAdjacentElement('afterend',el);
