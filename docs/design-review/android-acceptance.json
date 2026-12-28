@@ -104,11 +104,6 @@
       "controls": null,
       "editor": null
     },
-    "finance:accounts": {
-      "overview": null,
-      "settings": null,
-      "reconcile": null
-    },
     "finance:planning": {
       "payments": null,
       "goals": null,
@@ -139,7 +134,12 @@
       "salary": null,
       "salary-confirm": null,
       "privacy": null,
-      "backup": null
+      "backup": null,
+      "account-management": null,
+      "account-detail": null,
+      "account-reconcile": null,
+      "account-history": null,
+      "month-closure": null
     }
   }
 }

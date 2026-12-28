@@ -18,12 +18,11 @@ const scopes=Object.freeze({
  'finance:transactions':['overview','filters','empty','editor','details'],
  'finance:analysis':['overview','filters','detail'],
  'finance:budgets':['overview','controls','editor'],
- 'finance:accounts':['overview','settings','reconcile'],
  'finance:planning':['payments','goals','editor','scenario'],
  'finance:smartbuy':['question','requirements','compare','choice'],
  'finance:moneycoach':['overview','context','result'],
  'finance:receipts':['input','check','link','import-error'],
- 'finance:settings':['overview','personal','categories','salary','salary-confirm','privacy','backup']
+ 'finance:settings':['overview','personal','categories','salary','salary-confirm','privacy','backup','account-management','account-detail','account-reconcile','account-history','month-closure']
 });
 const expected=[...life.map(x=>'life:'+x),...finance.map(x=>'finance:'+x)];
 if(expected.some(x=>!scopes[x])||Object.keys(scopes).filter(x=>!x.startsWith('start:')).length!==expected.length)throw Error('Android acceptance scope no longer matches navigation matrix');

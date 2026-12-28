@@ -283,6 +283,8 @@ test('Android design review verifies provenance and publication follows the simp
  assert.notEqual(digestFor(trees,'life:today/overview',html),digestFor(trees,'life:today/overview',html+'<main>new layout</main>'));
  const actual=JSON.parse(fs.readFileSync(path.join(root,'..','docs/design-review/android-acceptance.json'),'utf8'));
  assert.equal(actual.version,2);
+ assert.ok(!Object.hasOwn(gate.scopes,'finance:accounts'),'Retired navigation route must not be a design acceptance scope');
+ for(const state of ['account-management','account-detail','account-reconcile','account-history','month-closure'])assert.ok(gate.scopes['finance:settings'].includes(state),'Current account management state: '+state);
  assert.deepEqual(Object.keys(actual.scopes).sort(),Object.keys(gate.scopes).sort());
  for(const [scope,states] of Object.entries(gate.scopes))assert.deepEqual(Object.keys(actual.scopes[scope]).sort(),[...states].sort());
  const workflow=fs.readFileSync(path.join(root,'..','.github/workflows/android-build.yml'),'utf8');
