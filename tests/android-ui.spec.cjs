@@ -827,3 +827,63 @@ test('Memento Plus: four choices, actual drag, safe cancel and button-only motio
  await openPlus(page,'note');await expect(page.locator('#kc-body')).toBeVisible();expect(await readLife(page)).toEqual(beforeLife);expect(await readFinance(page)).toEqual(beforeFinance);
  await expect(menu).not.toHaveClass(/mp-open/);
 });
+
+
+test('approved Drive Backup Centre keeps opt-in and verified cloud status separate',async({page},info)=>{
+ // Browser simulation of the native boundary, real generated Android HTML/CSS and UI controller.
+ // Never connect a live account, upload any data or change the runner's storage.
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await boot(page);
+ await page.evaluate(()=>{
+  window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',isPluginAvailable:()=>false,Plugins:{}};
+  const fixture=window.__driveFixture={calls:[],state:{enabled:false,pending:false,lastSuccess:0,status:'disabled',folderId:'',email:''}};
+  const s=()=>({...fixture.state});
+  window.MementoAndroidDrive={
+   readState:async()=>s(),
+   connect:async()=>{fixture.calls.push('connect');return {connected:true,connectionId:'draft',email:'fixture@example.invalid',folders:['fixture-folder'],folderId:s().folderId,enabled:s().enabled};},
+   enable:async(id,folder,password)=>{fixture.calls.push(['enable',id,folder,password.length]);Object.assign(fixture.state,{enabled:true,folderId:folder,email:'fixture@example.invalid',status:'ready'});return {...s(),scheduled:true};},
+   backupNow:async()=>{fixture.calls.push('now');Object.assign(fixture.state,{pending:true,status:'queued'});return true;},
+   retry:async()=>({...s(),scheduled:true}),
+   selectFolder:async()=>({...s(),scheduled:true}),
+   list:async()=>({backups:[{id:'fixture-point',at:Date.UTC(2026,11,28,17,2),size:1048576}]}),
+   restore:async(...a)=>{fixture.calls.push(['restore',...a]);return false;},
+   disable:async()=>{fixture.calls.push('disable');Object.assign(fixture.state,{enabled:false,pending:false,lastSuccess:0,status:'disabled',folderId:'',email:''});return {...s(),keyForgotten:true,cancelRequested:true};}
+  };
+ });
+ await go(page,'life','backup');
+ const shell=page.locator('#mementoSettingsLife');
+ await expect(shell).toBeVisible();
+ await page.evaluate(()=>window.MementoSettings.open('life','backup'));
+ await page.addScriptTag({url:'/assets/memento-drive-settings.js'});
+ const panel=page.locator('[data-ms-drive]'),button=name=>page.getByRole('button',{name,exact:true});
+ await expect(panel).toBeVisible();await expect(button('Google Drive koppelen')).toBeEnabled();
+ await expect(page.locator('#lifeExportEncryptedBackup')).toBeVisible();
+ await expect(page.locator('#lifeImportFile')).toHaveCount(1);await expect(page.locator('#lifeVerifyFile')).toHaveCount(1);
+ const geometry=await panel.evaluate(el=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,rects:[...el.querySelectorAll('button')].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect().toJSON())}));
+ expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width+2);for(const r of geometry.rects)expect(r.height).toBeGreaterThanOrEqual(44);
+ await page.screenshot({path:info.outputPath('drive-not-connected.png'),animations:'disabled'});
+ await button('Google Drive koppelen').click();await button('Annuleren').click();await expect(button('Google Drive koppelen')).toBeEnabled();
+ expect(await page.evaluate(()=>window.__driveFixture.calls)).toEqual([]);
+ await button('Herstellen uit Google Drive').click();await button('Toegang toestaan').click();await expect(page.getByRole('heading',{name:'Herstelpunten',exact:true})).toBeVisible();await button('Sluiten').click();
+ await expect(button('Google Drive koppelen')).toBeEnabled();expect(await page.evaluate(()=>window.__driveFixture.calls)).toEqual(['connect']);
+ await button('Google Drive koppelen').click();await button('Toegang toestaan').click();
+ const modal=page.locator('dialog.ms-drive-dialog[open]');await expect(modal.getByRole('heading',{name:'Herstelwachtwoord'})).toBeVisible();
+ await button('Automatische back-up inschakelen').click();await expect(modal.getByRole('alert')).toHaveText('Gebruik minimaal 12 tekens.');
+ await modal.locator('input[type=password]').nth(0).fill('example-123456');await modal.locator('input[type=password]').nth(1).fill('other-123456');
+ await button('Automatische back-up inschakelen').click();await expect(modal.getByRole('alert')).toHaveText('De wachtwoorden komen niet overeen.');
+ await modal.locator('input[type=password]').nth(1).fill('example-123456');await button('Automatische back-up inschakelen').click();await expect(modal.getByRole('alert')).toHaveText('Bevestig dat je het wachtwoord hebt bewaard.');
+ await modal.locator('input[type=checkbox]').check();await page.screenshot({path:info.outputPath('drive-password.png'),animations:'disabled'});await button('Automatische back-up inschakelen').click();
+ await expect(button('Nu back-up maken')).toBeEnabled();await expect(page.locator('dialog.ms-drive-dialog input[type=password]')).toHaveCount(0);
+ await button('Nu back-up maken').click();await expect(button('Back-up wordt verzonden…')).toBeDisabled();await expect(panel.locator('[data-drive-date]')).toHaveText('Nog geen back-up bevestigd');
+ await page.screenshot({path:info.outputPath('drive-pending.png'),animations:'disabled'});
+ await page.evaluate(()=>{Object.assign(window.__driveFixture.state,{pending:false,status:'verified',lastSuccess:Date.now()});window.dispatchEvent(new Event('memento-drive-state'));});
+ await expect(button('Nu back-up maken')).toBeEnabled();await expect(panel.locator('[data-drive-date]')).toContainText('Vandaag');await page.screenshot({path:info.outputPath('drive-confirmed.png'),animations:'disabled'});
+ await button('Herstelpunten').click();await expect(page.getByRole('heading',{name:'Herstelpunten',exact:true})).toBeVisible();
+ await page.locator('dialog.ms-drive-dialog .ms-drive-history button').click();await expect(panel.locator('[data-drive-feedback]')).toContainText('Herstel niet afgerond');
+ expect(await page.evaluate(()=>window.__driveFixture.calls.some(c=>Array.isArray(c)&&c[0]==='restore'))).toBe(true);
+ await panel.locator('.ms-drive-manage summary').click();await button('Google Drive ontkoppelen').click();await button('Annuleren').click();await expect(button('Nu back-up maken')).toBeEnabled();
+ expect(await page.evaluate(()=>window.__driveFixture.calls.includes('disable'))).toBe(false);
+ await button('Google Drive ontkoppelen').click();await button('Ontkoppelen').click();await expect(button('Google Drive koppelen')).toBeEnabled();
+ expect(await page.evaluate(()=>window.__driveFixture.calls.includes('disable'))).toBe(true);
+ expect(errors).toEqual([]);
+});

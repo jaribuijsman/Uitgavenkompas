@@ -252,3 +252,40 @@ html body #mementoSettingsFinance .ms-fin-card .settings-card{background:transpa
 .account-manager-modal .modal-footer{gap:8px;flex-wrap:wrap}.account-manager-modal .modal-footer .btn{min-height:48px}.account-manager-modal .form-field :is(input,select){min-height:48px}
 @media(max-width:360px){#financeAccountManager .am-row:has(.am-value){flex-wrap:wrap}#financeAccountManager .am-value{margin-left:auto}}
 @media(prefers-reduced-motion:no-preference){#financeAccountManager .am-row{transition:background-color 80ms ease}#financeAccountManager .am-hero{animation:am-enter 180ms ease-out}@keyframes am-enter{from{opacity:.5}to{opacity:1}}}
+
+/* Back-upcentrum / native Drive: one shared panel, compact rows and the existing password dialog. */
+.ms-drive-panel{min-width:0;background:var(--ms-surface,#1b3024);border:1px solid var(--ms-line,#385245);border-radius:17px;overflow:hidden}
+.ms-drive-head{display:flex;align-items:center;gap:12px;padding:14px 14px 12px}
+.ms-drive-icon{width:34px;height:34px;flex-shrink:0;fill:none;stroke:var(--ms-primary,#c4d7ae);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.ms-drive-copy{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.ms-drive-head h3{margin:0;color:var(--ms-text,#e4ede3);font-size:15px;line-height:1.4;font-weight:650}
+.ms-drive-panel small,.ms-drive-dialog small,.ms-drive-muted{display:block;color:var(--ms-muted,#a6bdab);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.ms-drive-tag{display:flex;align-items:center;gap:6px;max-width:42%;font-size:11px;color:var(--ms-muted,#a6bdab)}
+.ms-drive-tag:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#789080}
+.ms-drive-tag.is-on{color:var(--ms-primary,#c4d7ae)}.ms-drive-tag.is-on:before{background:currentColor}
+.ms-drive-body{padding:0 14px 14px;min-width:0}.ms-drive-body p,.ms-drive-detail p{font-size:13px;color:var(--ms-muted,#a6bdab);margin:0 0 10px}
+.ms-drive-primary,.ms-drive-secondary{width:100%;min-height:48px;padding:10px 13px;border-radius:11px;font:inherit;font-size:14px;font-weight:600;white-space:normal;cursor:pointer}
+.ms-drive-primary{background:var(--ms-primary,#c4d7ae);color:#15251a;border:0}
+.ms-drive-secondary{min-height:44px;background:var(--ms-select,#223c2c);color:var(--ms-text,#e4ede3);border:1px solid var(--ms-line,#385245)}
+.ms-drive-panel button:disabled,.ms-drive-dialog button:disabled{opacity:.55;cursor:default}
+.ms-drive-row,.ms-drive-manage>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:51px;padding:11px 14px;border:0;border-top:1px solid var(--ms-line,#385245);background:transparent;color:var(--ms-text,#e4ede3);font:inherit;font-size:14px;text-align:left;list-style:none;cursor:pointer}
+.ms-drive-row>span:last-child,.ms-drive-manage>summary>span:last-child{color:var(--ms-muted,#a6bdab);font-size:18px}
+.ms-drive-manage>summary::-webkit-details-marker{display:none}.ms-drive-manage[open]>summary>span:last-child{transform:rotate(180deg)}
+.ms-drive-status{display:grid;gap:4px;padding:11px 14px;border-top:1px solid var(--ms-line,#385245);font-variant-numeric:tabular-nums}
+.ms-drive-status strong{font-size:15px;font-weight:600}.ms-drive-status strong.is-verified{color:var(--ms-primary,#c4d7ae)}
+.ms-drive-detail{padding:0 14px 14px;display:grid;gap:10px}.ms-drive-detail p{margin:0}
+.ms-drive-danger{color:#e7ad9e}.ms-drive-feedback{padding:10px 14px;margin:0;border-top:1px solid var(--ms-line,#385245);font-size:13px;color:var(--ms-muted,#a6bdab)}
+.ms-drive-feedback.is-error,.ms-drive-dialog .ms-drive-error{color:#f0b0a2}.ms-drive-local-label{padding:10px 2px 0;color:var(--ms-muted,#a6bdab);font-size:12px;letter-spacing:.06em}
+dialog.ms-backup-password.ms-drive-dialog{width:min(361px,calc(100% - 32px));padding:20px;background:#1b3024;border-color:#385245}
+dialog.ms-drive-dialog h2{font:normal 23px/1.3 Gelasio,Georgia,serif;color:#e4ede3!important;margin-bottom:12px}
+dialog.ms-drive-dialog .ms-dialog-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:16px}
+dialog.ms-drive-dialog .ms-drive-check{display:flex;align-items:center;gap:10px;min-height:48px;color:#e4ede3}
+dialog.ms-drive-dialog .ms-drive-check input{flex:none;width:20px;min-height:20px;height:20px;accent-color:#c4d7ae}
+.ms-drive-notice{margin:12px 0;padding:12px;background:#293b29;border:1px solid #536044;border-radius:10px;font-size:13px;color:#eddfbc}
+.ms-drive-history{border:1px solid #385245;border-radius:12px;overflow:hidden;margin:12px 0}
+dialog.ms-drive-dialog .ms-drive-history button{border:0;border-radius:0;background:transparent;color:#e4ede3;padding:11px 12px;font-weight:400;text-align:left;min-height:51px}
+dialog.ms-drive-dialog .ms-drive-history button+button{border-top:1px solid #385245}
+.ms-drive-history strong{display:block;font-weight:600}.ms-drive-empty{padding:12px}
+.ms-drive-panel [hidden],.ms-drive-panel[hidden],.ms-drive-local-label[hidden]{display:none!important}
+.ms-drive-panel :is(button,summary):focus-visible,.ms-drive-dialog :is(button,input):focus-visible{outline:2px solid #dfc58c;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){dialog.ms-drive-dialog[open]{animation:ms-drive-enter 220ms ease-out}@keyframes ms-drive-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}

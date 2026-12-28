@@ -47,7 +47,7 @@
   if(!allowed())throw Error('Ontgrendel Memento.');
   last=await plugin.disableDrive();error='';try{w.localStorage.removeItem(KEY)}catch{}emit();return last;
  }
- w.MementoAndroidDrive=Object.freeze({state:()=>({state:last,error}),refresh:()=>tick(false),backupNow:()=>tick(true),connect:()=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.connectDrive();},enable,disable,selectFolder:(connectionId,folderId)=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.selectFolder({connectionId,folderId});},retry:()=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.retryDrive();},list:(connectionId,folderId)=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.listBackups({connectionId,folderId});},restore});
+ w.MementoAndroidDrive=Object.freeze({state:()=>({state:last,error}),readState:()=>plugin.getState(),refresh:()=>tick(false),backupNow:()=>tick(true),connect:()=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.connectDrive();},enable,disable,selectFolder:(connectionId,folderId)=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.selectFolder({connectionId,folderId});},retry:()=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.retryDrive();},list:(connectionId,folderId)=>{if(!allowed())throw Error('Ontgrendel Memento.');return plugin.listBackups({connectionId,folderId});},restore});
  w.addEventListener('memento-storage-committed',()=>{lastCommit=Date.now();if(last?.enabled!==false)schedule();});
  for(const name of ['memento-native-foreground','memento-pin-status'])w.addEventListener(name,()=>{if(allowed())schedule(1000);});
  w.addEventListener('memento-native-background',()=>{clearTimeout(timer);timer=null;});

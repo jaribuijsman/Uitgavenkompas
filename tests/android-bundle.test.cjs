@@ -18,6 +18,8 @@ test('native version and stylesheet are bundled',()=>{
 });
 test('native Drive transport is bundled without debug bridge logging',()=>{
  assert.ok(html.includes('memento-android-drive.js?native='));
+ assert.ok(html.includes('memento-drive-settings.js?native='));
+ assert.match(fs.readFileSync(path.join(root,'assets/memento-life-app.js'),'utf8'),/data-ms-drive aria-label="Google Drive" hidden/);
  assert.equal(require('../capacitor.config.json').android.loggingBehavior,'none');
 });
 test('Android bundle uses native Google auth without the remote OAuth SDK',()=>{
