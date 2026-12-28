@@ -10,7 +10,7 @@ body .ml-fold>.mg-fold-body>.card,body .ml-fold>.mg-fold-body>.analysis-controls
 body[data-compass-area=finance] .app .page-head{margin-bottom:12px!important}
 body[data-compass-area=finance] .app .page-head p{display:none}
 body .app .memento-finance-context{font-size:12px;line-height:1.4;margin:6px 0 12px;padding:6px 0;background:transparent;border:0}
-body #view-analysis .analysis-tabs{margin:0 0 8px}
+body #view-analysis .analysis-tabs{margin:0 0 8px;position:static;background:var(--m-surface-deep);border-radius:var(--m-radius-full);gap:4px;padding:4px}
 body #view-analysis .analysis-controls .analysis-filter-summary{font-size:12px}
 body #view-analysis .analysis-stats-grid{grid-template-columns:1fr 1fr!important;gap:9px}
 body #view-analysis .analysis-stats-grid>.stat-card{padding:13px!important}
@@ -259,3 +259,54 @@ body #lifeApp[data-life-view=agenda] .memento-gcal-popover p{font-size:12px;colo
 body #lifeApp[data-life-view=agenda] .memento-gcal-popover .gcal-btn{min-height:44px;justify-content:flex-start;text-align:left;padding:8px 10px;font-size:13px;border-radius:10px}
 body #lifeApp[data-life-view=agenda] button:focus-visible,body #lifeApp[data-life-view=agenda] summary:focus-visible{outline:2px solid #c4dfbb;outline-offset:2px}
 @media(max-width:370px){body #lifeApp[data-life-view=agenda] .memento-cal-heading h2{font-size:23px}body #lifeApp[data-life-view=agenda] .memento-agenda-add{font-size:13px;padding-inline:9px}body #lifeApp[data-life-view=agenda] .memento-cal-toolbar .memento-cal-today{min-width:49px;padding-inline:4px;font-size:11px}}
+
+/* Analyse: composition from the Stitch HTML, retaining all report routes. */
+body #view-analysis{font-family:var(--m-font);font-variant-numeric:tabular-nums}
+body #view-analysis .analysis-page-head .eyebrow{display:none}
+body #view-analysis .analysis-page-head h1{font-family:var(--m-font-display);font-size:26px!important;line-height:32px!important}
+body #view-analysis .analysis-tabs button{border-radius:var(--m-radius-full);min-height:44px!important;box-shadow:none;background:transparent;color:var(--m-muted)}
+body #view-analysis .analysis-tabs button.active{background:var(--m-primary-container);color:var(--m-ink);border-color:var(--m-line)}
+body #view-analysis .ana-signature-hero,body #view-analysis .ana-period-card{min-width:0;background:var(--mg-surface);border:1px solid var(--mg-line);border-radius:var(--m-radius-xl);padding:16px;margin:12px 0 16px}
+body #view-analysis .ana-signature-top{display:grid;grid-template-columns:minmax(80px,112px) minmax(0,1fr);align-items:center;gap:12px}
+body #view-analysis #expenseDonut{min-width:0}
+body #view-analysis #expenseDonut .donut-svg{width:100%;max-width:112px!important}
+body #view-analysis .donut-center-label{font-size:16px;fill:var(--m-muted)}
+body #view-analysis .ana-signature-copy{min-width:0;display:grid;gap:4px}
+body #view-analysis .ana-signature-copy>span{font:700 12px/16px var(--m-font);color:var(--m-muted)}
+body #view-analysis .ana-signature-copy>strong{font:600 clamp(21px,6.6vw,30px)/1.2 var(--m-font-display);overflow-wrap:anywhere;letter-spacing:-.4px}
+body #view-analysis .ana-signature-copy small{font:400 12px/16px var(--m-font);color:var(--m-muted);overflow-wrap:anywhere}
+body #view-analysis .ana-signature-copy small:empty{display:none}
+body #view-analysis .ana-signature-copy .ana-positive{color:var(--m-positive)}
+body #view-analysis .ana-signature-copy .ana-negative{color:var(--m-danger)}
+body #view-analysis .ana-legend summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;color:var(--m-muted)}
+body #view-analysis .ana-legend summary::after{content:'⌄';margin-left:auto}
+body #view-analysis .ana-legend[open] summary::after{content:'⌃'}
+body #view-analysis .ana-legend .donut-legend button{min-height:44px;font:400 12px/16px var(--m-font);color:var(--m-ink)}
+body #view-analysis .ana-legend .donut-value{white-space:normal;overflow-wrap:anywhere}
+body #view-analysis .ana-period-card h2{margin:0 0 12px;font:700 17px/22px var(--m-font)}
+body #view-analysis .ana-period-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}
+body #view-analysis .ana-period-col{min-width:0;display:grid;grid-template-rows:minmax(28px,auto) 96px auto;gap:4px;text-align:center;color:var(--m-muted)}
+body #view-analysis .ana-period-amount{font:500 12px/16px var(--m-font-mono);overflow-wrap:anywhere;align-self:end}
+body #view-analysis .ana-period-label{font:400 12px/16px var(--m-font)}
+body #view-analysis .ana-period-plot{display:grid;grid-template-rows:1fr 24px;min-width:0}
+body #view-analysis .ana-period-positive,body #view-analysis .ana-period-negative{display:flex;justify-content:center;min-height:0}
+body #view-analysis .ana-period-positive{align-items:flex-end;border-bottom:1px solid var(--m-line)}
+body #view-analysis .ana-period-plot i{display:block;width:70%;background:var(--m-secondary);border-radius:var(--m-radius-xs) var(--m-radius-xs) 0 0}
+body #view-analysis .ana-period-negative i{background:var(--m-secondary);border-radius:0 0 var(--m-radius-xs) var(--m-radius-xs)}
+body #view-analysis .is-focus .ana-period-plot i{background:var(--m-accent)}
+body #view-analysis .is-focus .ana-period-amount{color:var(--m-accent)}
+body #view-analysis .ana-period-note{font-size:11px;color:var(--m-muted);margin:6px 0 0}
+body #view-analysis .ana-period-note:empty{display:none}
+body #view-analysis #analysisCategories{display:grid;gap:8px}
+body #view-analysis .ana-category{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;min-width:0;width:100%;min-height:64px;text-align:left;background:var(--m-surface);color:var(--m-ink);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:12px;font:inherit}
+body #view-analysis .ana-category-copy,body #view-analysis .ana-category-value{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+body #view-analysis .ana-category-copy strong{font:700 15px/20px var(--m-font)}
+body #view-analysis .ana-category small{font:400 12px/16px var(--m-font);color:var(--m-muted)}
+body #view-analysis .ana-category small:empty{display:none}
+body #view-analysis .ana-category-value{text-align:right;max-width:130px}
+body #view-analysis .ana-category-value strong{font:500 12px/16px var(--m-font-mono)}
+body #view-analysis .ana-category-track{grid-column:1/-1;height:6px;border-radius:var(--m-radius-full);background:var(--m-surface-deep);overflow:hidden}
+body #view-analysis .ana-category-track i{height:100%;display:block;border-radius:inherit}
+body #view-analysis :is(.ana-category,.analysis-tab):focus-visible{outline:2px solid var(--m-sage);outline-offset:2px}
+@media(max-width:800px){html body[data-compass-area=finance] .app:has(#view-analysis.active) .content{padding-inline:var(--m-page-margin)!important}}
+@media(max-width:360px){body #view-analysis .ana-signature-top{grid-template-columns:88px minmax(0,1fr);gap:8px}body #view-analysis .ana-period-bars{gap:4px}}

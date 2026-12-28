@@ -18,7 +18,7 @@
  }
  function summary(d,inputs,prefix='Filters'){if(!d)return;const labels=inputs.filter(Boolean).map(e=>e.tagName==='SELECT'?e.selectedOptions[0]?.textContent:e.value).filter(Boolean);text(d.querySelector(':scope>summary'),prefix+(labels.length?' · '+labels.join(' · '):''));}
  function finance(){
-  const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const stats=$('#analysisStats'),cards=stats?all(':scope>.stat-card',stats):[];if(cards.length===4){const more=fold(cards.slice(2),'Resultaat en definities','analysis-more');if(more){const body=$('.mg-fold-body',more);for(const card of cards.slice(0,2)){const foot=$('.stat-foot',card);if(foot)body.append(foot);}$('.analysis-overview-grid',analysis)?.after(more);}}const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
+  const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
   const tx=$('#view-transactions');if(tx){
    once(tx,'mlTransactions',()=>{
     const filters=fold([$('.tx-filter-toolbar',tx),$('#txMoreFilters')],'Filters','transaction-filters');
