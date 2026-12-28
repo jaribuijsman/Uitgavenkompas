@@ -65,7 +65,7 @@ async function inspect(page,screen,width,report){
   if(width===393)await page.evaluate(()=>window.MementoTheme.set('superdark'));
   for(const [name,area,view]of routes){await nav(page,area,view);await inspect(page,name,width,report);}
   if(width<800){await page.locator('[data-memento-menu=open]').click();await inspect(page,'navigation-open',width,report);await page.locator('#mementoMenuClose').first().click();}
-  await nav(page,'finance','dashboard');await page.locator('#m9-accounts').click();await inspect(page,'account-sheet-open',width,report);await page.locator('.m9-sheet-head [data-m9-close]').click();
+  await nav(page,'finance','dashboard');await page.locator('[data-m9-account=joint]').click();assert.equal(await page.locator('[data-m9-account=joint]').getAttribute('aria-pressed'),'true');await inspect(page,'account-joint',width,report);await page.locator('[data-m9-account=personal]').click();
   await nav(page,'finance','analysis');await page.locator('.analysis-tab').nth(1).click();await inspect(page,'analysis-second-tab',width,report);
   await nav(page,'finance','transactions');
   const hit=await page.evaluate(()=>{

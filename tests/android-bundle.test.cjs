@@ -143,7 +143,7 @@ test('budget figures and explicit account confirmation are rendered at their sou
  const budget=finance.split('\n').find(line=>line.startsWith('function renderBudgets()'));
  const account=finance.split('\n').find(line=>line.startsWith('function renderAccounts()'));
  assert.ok(budget&&account);
- assert.match(budget,/budgetStats'\)\.innerHTML=statCard\('Resterend totaalbudget'/);
+ assert.match(budget,/budgetStats'\)\.innerHTML=`<div class="fin-hero budget-signature-hero"/);assert.match(budget,/remaining=total-m\.expense/);assert.match(budget,/data-budget-limit/);
  assert.match(budget,/<details class="mg-fold ml-fold" data-ml-fold="budget-numbers"><summary>Meer budgetcijfers<\/summary>/);
  assert.doesNotMatch(layout,/budget-numbers/);
  assert.match(account,/data-account-actual="\$\{a\.id\}" data-mg-explicit="1"/);

@@ -37,7 +37,7 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    }
    if(area==='finance'&&view==='budgets'){
     const stats=page.locator('#budgetStats'),more=stats.locator(':scope>details[data-ml-fold="budget-numbers"]');
-    await expect(stats.locator(':scope>.stat-card .stat-top>span:first-child')).toHaveText('Resterend totaalbudget');
+    await expect(stats.locator(':scope>.budget-signature-hero .fin-hero-top>span')).toHaveText('Totaalbudget');
     await expect(more).toHaveCount(1);
     await expect(more.locator('.stat-card')).toHaveCount(3);
     await expect(more.locator('.stat-top>span:first-child')).toHaveText(['Totaal uitgegeven','Categorie-budgetten','Totaalbudget']);
@@ -46,19 +46,19 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
     await more.locator('summary').click();
     await expect(more.locator('.stat-card').first()).toBeVisible();
     await more.locator('summary').click();
-    const admin=page.locator('#view-budgets details[data-ml-fold="budget-total"]'),controls=admin.locator('details[data-ml-fold="budget-controls"]');
-    await expect(admin).toHaveCount(1);
-    if(!(await admin.evaluate(e=>e.open)))await admin.locator(':scope>summary').click();
-    if(!(await controls.evaluate(e=>e.open)))await controls.locator(':scope>summary').click();
-    const scope=page.locator('#budgetScope'),initial=await scope.inputValue();
-    await scope.selectOption(initial==='joint'?'all':'joint');
-    await expect(stats.locator(':scope>.stat-card')).toHaveCount(1);
+    const scope=page.locator('#budgetScope'),initial=await scope.inputValue(),next=initial==='joint'?'all':'joint';
+    await page.locator('[data-budget-scope="'+next+'"]').click();
+    await expect(scope).toHaveValue(next);
+    await expect(page.locator('[data-budget-scope="'+next+'"]')).toHaveAttribute('aria-pressed','true');
+    await expect(stats.locator(':scope>.budget-signature-hero')).toHaveCount(1);
     await expect(more).toHaveCount(1);
     await expect(more.locator('.stat-card')).toHaveCount(3);
-    await scope.selectOption(initial);
+    await page.locator('[data-budget-scope="'+initial+'"]').click();
+    await expect(scope).toHaveValue(initial);
+    await stats.locator('[data-budget-limit]').click();
+    await expect(page.locator('#totalBudgetInput')).toBeVisible();
+    await page.locator('#budgetLimitEditor>summary').click();
     expect(await readFinance(page)).toEqual(before);
-    if(await controls.evaluate(e=>e.open))await controls.locator(':scope>summary').click();
-    if(await admin.evaluate(e=>e.open))await admin.locator(':scope>summary').click();
    }
    // Layout is the single interactive step owner; no legacy Glass step strip.
    if(area==='finance'&&['smartbuy','receipts'].includes(view)){
@@ -192,8 +192,8 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  await page.locator('#txSearch').fill('QA fictieve uitgave');
  const card=page.locator('#txList .tx-card').filter({hasText:'QA fictieve uitgave'});
  await expect(card).toHaveCount(1);
- const title=card.locator('.tx-card-title>.ml-tx-open');
- const fold=card.locator(':scope>.tx-card-content>details[data-ml-fold="transaction-row"]');
+ const title=card.locator(':scope>.tx-ledger-open');
+ const fold=card.locator(':scope>details[data-ml-fold="transaction-row"]');
  await expect(title).toBeVisible();
  await expect(fold).toHaveCount(1);
  await expect(fold.locator('.tx-card-note')).toBeHidden();
@@ -656,7 +656,7 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
  await boot(page);await go(page,'finance','dashboard');
  const before=await readFinance(page);
  await expect(page.locator('#view-dashboard [data-account-reconcile]')).toHaveCount(0);
- await expect(page.locator('#view-dashboard .m9-account-align strong').first()).toBeVisible();
+ await expect(page.locator('#view-dashboard .m9-account-tile[data-m9-account=personal] strong').first()).toBeVisible();
  await page.screenshot({path:info.outputPath('balance-align-dashboard.png'),animations:'disabled'});
  await go(page,'finance','accounts');
  const accountSettings=page.locator('#mlAccountSettings details[data-ml-account="personal"]');

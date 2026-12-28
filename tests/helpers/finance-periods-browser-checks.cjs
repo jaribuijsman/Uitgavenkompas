@@ -31,7 +31,7 @@ module.exports=async function financePeriods(browser,origin,width=393,outputRoot
 
   // Saldo afstemmen is administrative Settings functionality, not a dashboard action.
   await nav('dashboard');assert.equal(await page.locator('#view-dashboard [data-account-reconcile]').count(),0);
-  assert(await page.locator('#view-dashboard .m9-account-align strong').first().isVisible());
+  assert(await page.locator('#view-dashboard .m9-account-tile[data-m9-account=personal] strong').first().isVisible());
   const balanceBefore=await stored();
   await nav('settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));
   await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();
