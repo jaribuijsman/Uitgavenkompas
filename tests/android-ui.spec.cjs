@@ -141,10 +141,21 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA fictieve taak')).toBe(true);
  await go(page,'life','agenda');
  await page.locator('[data-memento-new-event]').click();
+ await expect(page.locator('.dl-appointment-editor')).toBeVisible();
+ expect((await page.locator('#mementoEventTitle').boundingBox()).height).toBeGreaterThanOrEqual(48);
  await page.locator('#mementoEventTitle').fill('QA fictieve afspraak');
  await page.locator('#mementoEventTime').fill('10:15');
+ await expect(page.locator('#mementoEventDuration')).toHaveText('Geen eindtijd · 30 min');
+ await page.locator('#mementoEventEnd').fill('11:30');
+ await expect(page.locator('#mementoEventDuration')).toHaveText('1 u 15 min');
+ await page.locator('#mementoEventAllDay').check();
+ await expect(page.locator('#mementoEventTimes')).toBeHidden();
+ await page.locator('#mementoEventAllDay').uncheck();
+ await expect(page.locator('#mementoEventTime')).toHaveValue('10:15');
+ await expect(page.locator('#mementoEventEnd')).toHaveValue('11:30');
+ await page.screenshot({path:info.outputPath('qa-appointment-editor-v26.png')});
  await save(page,'mementoAppointmentForm');
- await expect.poll(async()=> (await readLife(page)).appointments?.some(t=>t.title==='QA fictieve afspraak'&&t.time==='10:15')).toBe(true);
+ await expect.poll(async()=> (await readLife(page)).appointments?.some(t=>t.title==='QA fictieve afspraak'&&t.time==='10:15'&&t.endTime==='11:30')).toBe(true);
  await expect(page.locator('#memento-gcal-events')).not.toContainText('Google-afspraken ophalen…');
  await page.screenshot({path:info.outputPath('qa-appointment.png')});
  await go(page,'life','tasks');
@@ -158,7 +169,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await page.reload();
  const state=await readLife(page);
  expect(state.tasks.some(t=>t.title==='QA fictieve taak')).toBe(true);
- expect(state.appointments.some(t=>t.title==='QA fictieve afspraak')).toBe(true);
+ expect(state.appointments.some(t=>t.title==='QA fictieve afspraak'&&t.time==='10:15'&&t.endTime==='11:30')).toBe(true);
  expect(state.tasks.some(t=>t.title==='QA fictieve checklist'&&t.steps[0].text==='Teststap')).toBe(true);
 });
 test('transaction creation and exact amount survive reload',async({page},info)=>{

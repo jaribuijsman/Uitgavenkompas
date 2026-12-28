@@ -680,16 +680,16 @@ html body #lifeDialog[data-life-dialog-variant="editor"] .memento-step-order tex
 #lifeDialog[data-life-dialog-variant="planning"] .life-dialog-panel::before{content:'';flex:none;width:34px;height:4px;margin:9px auto 0;border-radius:4px;background:var(--dl-editor-muted);opacity:.5}
 
 /* Task editor v25: task-scoped composition within the existing dialog owner. */
-html body #lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor){--dl-editor-bg:#142a21;--dl-editor-panel:#1d372b;--dl-editor-line:#b9c9a532;--dl-editor-ink:#f1eee0;--dl-editor-muted:#b1c3aa;--mg-dialog-bg:var(--dl-editor-bg)}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-panel{min-height:0;height:min(var(--m-viewport-height,100dvh),100dvh);max-height:min(var(--m-viewport-height,100dvh),100dvh);border-radius:0!important;background:radial-gradient(ellipse at 100% -12%,#354e37,transparent 42%),var(--dl-editor-bg)!important}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-head{position:relative;inset:auto;z-index:1;flex:0 0 auto;min-height:56px;box-sizing:border-box;padding:5px 16px;padding-top:max(5px,env(safe-area-inset-top));gap:8px}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-head h2{font:600 21px/1.2 Georgia,serif;letter-spacing:0}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-close{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:14px}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-body{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:12px 16px;scroll-padding:12px;overscroll-behavior:contain}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-footer{position:relative;inset:auto;z-index:1;flex:0 0 auto;flex-wrap:nowrap;gap:8px;padding:9px 16px max(10px,env(safe-area-inset-bottom));background:#193125!important}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-footer button{min-height:48px;min-width:0;border-radius:13px;font:13px/1.3 system-ui;margin:0}
-#lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-footer [data-life-close]{flex:0 0 94px}
-html body #lifeDialog[data-life-dialog-variant="editor"]:has(.dl-task-editor) .life-dialog-footer .life-btn-primary{flex:1;background:#dcc18c!important;border-color:#dcc18c!important;color:#182a1f!important;font-weight:650}
+html body #lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)){--dl-editor-bg:#142a21;--dl-editor-panel:#1d372b;--dl-editor-line:#b9c9a532;--dl-editor-ink:#f1eee0;--dl-editor-muted:#b1c3aa;--mg-dialog-bg:var(--dl-editor-bg)}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-panel{min-height:0;height:min(var(--m-viewport-height,100dvh),100dvh);max-height:min(var(--m-viewport-height,100dvh),100dvh);border-radius:0!important;background:radial-gradient(ellipse at 100% -12%,#354e37,transparent 42%),var(--dl-editor-bg)!important}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-head{position:relative;inset:auto;z-index:1;flex:0 0 auto;min-height:56px;box-sizing:border-box;padding:5px 16px;padding-top:max(5px,env(safe-area-inset-top));gap:8px}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-head h2{font:600 21px/1.2 Georgia,serif;letter-spacing:0}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-close{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:14px}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-body{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:12px 16px;scroll-padding:12px;overscroll-behavior:contain}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-footer{position:relative;inset:auto;z-index:1;flex:0 0 auto;flex-wrap:nowrap;gap:8px;padding:9px 16px max(10px,env(safe-area-inset-bottom));background:#193125!important}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-footer button{min-height:48px;min-width:0;border-radius:13px;font:13px/1.3 system-ui;margin:0}
+#lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-footer [data-life-close]{flex:0 0 94px}
+html body #lifeDialog[data-life-dialog-variant="editor"]:has(:is(.dl-task-editor,.dl-appointment-editor)) .life-dialog-footer .life-btn-primary{flex:1;background:#dcc18c!important;border-color:#dcc18c!important;color:#182a1f!important;font-weight:650}
 #lifeDialog .dl-task-editor{gap:0;min-width:0}
 #lifeDialog .dl-task-editor .dl-editor-identity{padding:10px 12px 8px;margin:0 0 12px;border-radius:17px}
 html body #lifeDialog[data-life-dialog-variant="editor"] .dl-task-editor .dl-editor-identity #lifeTaskTitle{min-height:48px!important;font:21px/1.3 Georgia,serif!important;padding:4px 0!important}
@@ -738,3 +738,60 @@ html body #lifeDialog .dl-task-editor .dl-duration input[type=range]{appearance:
 #lifeDialog .dl-task-editor :is(.dl-text-field .dl-fold-body,.dl-task-properties .mg-fold-body){padding:0 2px 8px}
 #lifeDialog .dl-task-editor .dl-manage-archive>summary{min-height:44px;align-content:center;cursor:pointer}
 #lifeDialog .dl-task-editor .dl-manage-archive>p{margin:0 0 6px;font-size:13px}
+
+/* Daglijn v26 — afspraakeditor, shared compact editor shell above. */
+#lifeDialog .dl-appointment-editor{gap:0;min-width:0}
+#lifeDialog .dl-appointment-editor .dl-editor-identity{padding:10px 12px 6px;margin:0 0 12px;border-radius:17px}
+#lifeDialog .dl-appointment-editor .dl-identity-labels{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:18px}
+html body #lifeDialog .dl-identity-labels label{font:400 10px/1.3 system-ui!important;letter-spacing:1.7px;text-transform:uppercase;color:#b8c8ad!important;margin:0}
+#lifeDialog .dl-appointment-editor .dl-appointment-source{display:inline-flex;align-items:center;gap:5px;border:0;padding:0;color:#b8c8ad;font-size:10px;white-space:nowrap}
+#lifeDialog .dl-appointment-editor .dl-appointment-source::before{content:'';width:5px;height:5px;border-radius:50%;background:#d7c58c}
+html body #lifeDialog[data-life-dialog-variant="editor"] .dl-appointment-editor .dl-editor-identity #mementoEventTitle{min-height:48px!important;font:21px/1.3 Georgia,serif!important;padding:4px 0!important}
+#lifeDialog .dl-appointment-editor #mementoEventTitle::placeholder{font-size:19px;color:#c0ceb2!important}
+#lifeDialog .dl-appointment-editor .dl-editor-identity .memento-dictate-btn{margin:0;border:0;background:transparent;color:var(--dl-editor-muted)}
+#lifeDialog .dl-appointment-editor .dl-appointment-planning{padding:6px 12px 8px;margin:0 0 10px;border-radius:17px;background:radial-gradient(ellipse at 100% 0%,#6e805b1c,transparent 65%),var(--dl-editor-panel);box-shadow:none}
+#lifeDialog .dl-appointment-editor .dl-section-head{min-height:44px;margin:0;gap:8px}
+#lifeDialog .dl-appointment-editor .dl-section-head h3{font-size:10px;letter-spacing:1.7px;color:var(--dl-editor-gold)!important}
+#lifeDialog .dl-appointment-editor .dl-all-day{font:400 12px/1.2 system-ui;gap:9px}
+#lifeDialog .dl-appointment-editor .dl-field:has(#mementoEventDate){padding:0 0 5px}
+#lifeDialog .dl-appointment-editor .dl-field:has(#mementoEventDate) .dl-field-control{min-height:44px;padding:0;gap:8px}
+#lifeDialog .dl-appointment-editor .dl-field:has(#mementoEventDate) output{font:18px/1.2 Georgia,serif;color:#f0e5c4}
+#lifeDialog .dl-appointment-editor .dl-field:has(#mementoEventDate) .dl-field-control::after{content:'›';margin-left:auto;color:var(--dl-editor-muted);font:19px/1 system-ui;pointer-events:none}
+#lifeDialog .dl-appointment-editor .memento-appt-times{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:4px;margin-top:6px;align-items:end}
+#lifeDialog .dl-appointment-editor .memento-appt-times[hidden],#lifeDialog .dl-appointment-editor .dl-appointment-duration-line[hidden]{display:none}
+html body #lifeDialog .dl-appointment-editor .memento-appt-times label{font:400 11px/1.3 system-ui!important;color:var(--dl-editor-muted)!important;margin:0}
+html body #lifeDialog .dl-appointment-editor .memento-appt-times .dl-field{gap:0!important;min-width:0}
+#lifeDialog .dl-appointment-editor .memento-appt-times .dl-field-control{min-height:48px;border-radius:10px;box-sizing:border-box;padding:0 4px;background:#10291f}
+#lifeDialog .dl-appointment-editor .memento-appt-times output{font:25px/1.1 Georgia,serif;color:#f0e5c4;font-variant-numeric:tabular-nums}
+#lifeDialog .dl-appointment-editor .memento-appt-times .dl-empty-time output{font:15px/1.2 Georgia,serif;color:var(--dl-editor-muted)}
+#lifeDialog .dl-appointment-editor .dl-appointment-arrow{display:grid;place-items:center;height:48px;color:var(--dl-editor-muted);font-size:16px}
+#lifeDialog .dl-appointment-editor .dl-appointment-duration-line{display:flex;align-items:center;justify-content:space-between;min-height:24px;padding-top:3px;color:var(--dl-editor-muted)}
+#lifeDialog .dl-appointment-editor .dl-event-duration{margin:0;font:400 11px/1.3 system-ui}
+#lifeDialog .dl-appointment-editor .dl-appointment-duration-line svg{width:13px;height:13px}
+#lifeDialog .dl-appointment-editor .dl-editor-details{gap:0}
+#lifeDialog .dl-appointment-editor :is(.dl-editor-fold,.dl-text-field,.memento-appt-manage,.memento-appt-check){min-width:0;margin:0;border:0;border-top:1px solid var(--dl-editor-line);border-radius:0;background:transparent;box-shadow:none}
+#lifeDialog .dl-appointment-editor :is(.dl-editor-fold,.dl-text-field,.memento-appt-manage)>summary,#lifeDialog .dl-appointment-editor .memento-appt-check{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 2px;box-sizing:border-box;list-style:none;color:var(--dl-editor-ink);font:400 14px/1.3 system-ui;cursor:pointer}
+#lifeDialog .dl-appointment-editor summary::-webkit-details-marker{display:none}
+#lifeDialog .dl-appointment-editor :is(summary,.memento-appt-check)>svg{width:18px;height:18px;flex:none;color:#c5d0b1}
+#lifeDialog .dl-appointment-editor .dl-task-summary-label{min-width:0;flex:1}
+#lifeDialog .dl-appointment-editor summary small{display:block;float:none;max-width:49%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#b4c6b5;font:400 11px/1.3 system-ui;text-align:right}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence>summary{display:grid;grid-template-columns:19px minmax(0,1fr) 12px;grid-template-rows:auto auto;gap:2px 9px;padding:7px 2px}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence>summary>svg{grid-row:1/3}
+#lifeDialog .dl-appointment-editor #mementoEventRecurrenceSummary{grid-column:2;grid-row:2;max-width:100%;text-align:left;line-height:1.3}
+#lifeDialog .dl-appointment-editor :is(.dl-editor-fold,.dl-text-field,.memento-appt-manage)>summary::after{content:'›';position:static;transform:none;color:#aabda0;font:19px/1 system-ui}
+#lifeDialog .dl-appointment-editor :is(.dl-editor-fold,.dl-text-field,.memento-appt-manage)[open]>summary::after{transform:rotate(90deg)}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence>summary::after{grid-column:3;grid-row:1/3;transform:rotate(90deg)}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence[open]>summary::after{transform:rotate(-90deg)}
+#lifeDialog .dl-appointment-editor .dl-fold-body{padding:0 2px 10px 29px}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence>.dl-fold-body{padding:10px 10px 12px;border:1px solid var(--dl-editor-line);border-radius:16px;background:#1a3226;margin-bottom:8px;gap:12px}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence .dl-segments:not(:first-child){border-top:1px solid var(--dl-editor-line);padding-top:10px}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence .dl-segments legend{letter-spacing:.03em}
+#lifeDialog .dl-appointment-editor .dl-appointment-recurrence .dl-segments legend svg{width:15px;height:15px;vertical-align:middle;margin-right:7px;color:var(--dl-editor-gold)}
+#lifeDialog .dl-appointment-editor :is(.dl-all-day,.memento-appt-check) input[type=checkbox]{appearance:none;display:block;position:relative;box-sizing:border-box;flex:0 0 38px;width:38px;min-width:38px;height:22px;min-height:22px;margin:0;padding:2px;border:1px solid #6f8976;border-radius:20px;background:#10291f;cursor:pointer}
+#lifeDialog .dl-appointment-editor :is(.dl-all-day,.memento-appt-check) input[type=checkbox]::after{content:'';display:block;position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#a9bfaa;transition:transform .18s ease}
+#lifeDialog .dl-appointment-editor :is(.dl-all-day,.memento-appt-check) input[type=checkbox]:checked{background:#526e52;border-color:#a9bfaa}
+#lifeDialog .dl-appointment-editor :is(.dl-all-day,.memento-appt-check) input[type=checkbox]:checked::after{transform:translateX(16px);background:#e5e9d8}
+#lifeDialog .dl-appointment-editor .dl-choice-row{margin-bottom:10px;padding:0 2px}
+#lifeDialog .dl-appointment-editor .memento-appt-manage .dl-manage-delete{padding-bottom:8px}
+#lifeDialog .dl-appointment-editor .memento-appt-error:not([hidden]){padding:8px 2px}
+@media(prefers-reduced-motion:reduce){#lifeDialog .dl-appointment-editor input[type=checkbox]::after{transition:none}}

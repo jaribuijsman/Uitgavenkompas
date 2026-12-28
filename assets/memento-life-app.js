@@ -497,8 +497,9 @@ function daglijnField(id,label,kind,value,{required=false,disabled=false,format=
   '<output aria-hidden="true">'+esc(daglijnFieldValue(kind,value,format))+'</output>'+dayIcon(kind==='date'?'calendar':'clock')+
   '<input id="'+id+'" type="'+kind+'" data-dl-picker="'+kind+'" data-dl-label="'+label+'" data-dl-format="'+format+'" aria-haspopup="dialog" aria-expanded="false" value="'+esc(value)+'"'+(required?(kind==='date'?' required':' data-dl-required'):'')+(disabled?' disabled':'')+'></div></div>';
 }
-function daglijnEditorTitle(id,label,value,placeholder){
- return '<div class="dl-editor-identity"><label for="'+id+'">'+label+'</label><div class="memento-appt-inline"><input id="'+id+'" required maxlength="180" placeholder="'+placeholder+'" value="'+esc(value)+'">'+(window.MementoDictation?.button?.(id)||'')+'</div></div>';
+function daglijnEditorTitle(id,label,value,placeholder,source=''){
+ const heading='<label for="'+id+'">'+label+'</label>';
+ return '<div class="dl-editor-identity">'+(source?'<div class="dl-identity-labels">'+heading+'<span class="dl-appointment-source">'+esc(source)+'</span></div>':heading)+'<div class="memento-appt-inline"><input id="'+id+'" required maxlength="180" placeholder="'+placeholder+'" value="'+esc(value)+'">'+(window.MementoDictation?.button?.(id)||'')+'</div></div>';
 }
 function daglijnChoice(id,label,choices,value,disabled=false){
  const selected=choices.find(([key])=>key===value);
@@ -507,7 +508,8 @@ function daglijnChoice(id,label,choices,value,disabled=false){
   '<select id="'+id+'" data-dl-picker="choice" data-dl-label="'+label+'" aria-haspopup="dialog" aria-expanded="false"'+(disabled?' disabled':'')+'>'+option(choices,value)+'</select></div>';
 }
 function daglijnSegments(id,label,choices,value,disabled=false){
- return '<fieldset class="dl-segments" data-dl-segments="'+id+'"><legend>'+label+'</legend><select id="'+id+'" hidden'+(disabled?' disabled':'')+'>'+option(choices,value)+'</select><div>'+
+ const legendIcon=id==='mementoEventRecurrence'?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9h15l-4-4M21 15H6l4 4"/></svg>':id==='mementoEventReminderMode'?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>':'';
+ return '<fieldset class="dl-segments" data-dl-segments="'+id+'"><legend>'+legendIcon+label+'</legend><select id="'+id+'" hidden'+(disabled?' disabled':'')+'>'+option(choices,value)+'</select><div>'+
   choices.map(([key,title])=>'<button type="button" data-dl-segment="'+key+'" aria-pressed="'+(key===value)+'"'+(disabled?' disabled':'')+'>'+title+'</button>').join('')+'</div></fieldset>';
 }
 const appointmentReminderPresets=[[0,'Op tijdstip'],[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'1 uur'],[1440,'1 dag'],[10080,'1 week']];
@@ -540,7 +542,9 @@ function paintDaglijnRecurrenceSummary(){
 }
 function daglijnTextSummary(id,label,value,body){
  const task=id==='lifeTaskNotes';
- const summary=task?taskEditorSummary(label,'note','<small>'+esc(value||'Geen notitie')+'</small>'):'<span>'+label+'</span><small>'+esc(value)+'</small>';
+ const appointment=id==='mementoEventLocation'||id==='mementoEventNotes';
+ const fallback=id==='mementoEventLocation'?'Locatie toevoegen':'Notitie toevoegen';
+ const summary=task?taskEditorSummary(label,'note','<small>'+esc(value||'Geen notitie')+'</small>'):appointment?appointmentEditorSummary(label,id==='mementoEventLocation'?'location':'note','<small>'+esc(value||fallback)+'</small>'):'<span>'+label+'</span><small>'+esc(value)+'</small>';
  return '<details class="dl-text-field'+(task?' dl-task-fold':'')+'" data-dl-text-summary="'+id+'"><summary>'+summary+'</summary><div class="dl-fold-body">'+body+'</div></details>';
 }
 function daglijnNotes(id,value,maxLength){
@@ -561,32 +565,38 @@ function daglijnAppointmentDuration(){
  const start=$('mementoEventTime').value,end=$('mementoEventEnd').value;
  $('mementoEventTime').disabled=allDay;$('mementoEventEnd').disabled=allDay;
  $('mementoEventTimes').hidden=allDay;
- const output=$('mementoEventDuration');
+ const output=$('mementoEventDuration');$('mementoEventEnd').closest('.dl-field-control').classList.toggle('dl-empty-time',!end);
  const minutes=start&&end&&end>start?slotMinutes(end)-slotMinutes(start):0;
- output.textContent=minutes?minutes+' min':'';output.hidden=allDay||!minutes;
+ const hours=Math.floor(minutes/60),rest=minutes%60;
+ output.textContent=minutes?(hours?hours+' u'+(rest?' '+rest+' min':''):rest+' min'):start&&!end?'Geen eindtijd · 30 min':'';
+ output.hidden=allDay||!output.textContent;output.parentElement.hidden=output.hidden;
+}
+function appointmentEditorSummary(label,icon,preview=''){
+ const paths={bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',location:'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6',manage:'M12 5h.1M12 12h.1M12 19h.1',done:'M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm1 9 3 3 5-6'};
+ if(!paths[icon])return taskEditorSummary(label,icon,preview);
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[icon]+'"/></svg><span class="dl-task-summary-label">'+esc(label)+'</span>'+preview;
 }
 function editAppointment(id=null,date=today(),prefillTitle='',prefillNotes='',scope='occurrence'){
  const resolved=id?resolveAppointment(id):null;
  const event=(resolved?(scope==='series'?resolved.series:resolved.event):null)||{title:prefillTitle,date,allDay:false,time:'09:00',endTime:'',location:'',notes:prefillNotes};
  modal={mode:'memento-appointment',id,scope};
  showDialog(id?'Afspraak bewerken':'Afspraak toevoegen','',
- '<form id="mementoAppointmentForm" class="memento-appointment-v2 dl-editor">'+
- daglijnEditorTitle('mementoEventTitle','Afspraak',event.title||'','Wat staat er gepland?')+
- '<span class="dl-appointment-source">Alleen in Memento</span>'+
+ '<form id="mementoAppointmentForm" class="memento-appointment-v2 dl-editor dl-appointment-editor">'+
+ daglijnEditorTitle('mementoEventTitle','Afspraak',event.title||'','Wat staat er gepland?','Alleen in Memento')+
  (resolved?.key?daglijnChoice('mementoEventScope','Wijzigen of verwijderen',[['occurrence','Alleen dit voorkomen'],['series','Hele reeks']],scope):'')+
  '<section class="dl-editor-planning dl-appointment-planning"><div class="dl-section-head"><h3>Wanneer</h3><label class="dl-all-day"><span>Hele dag</span><input id="mementoEventAllDay" type="checkbox" '+(event.allDay?'checked':'')+'></label></div>'+
  daglijnField('mementoEventDate','Datum','date',event.date||today(),{required:true,format:'long'})+
- '<div class="memento-appt-times" id="mementoEventTimes">'+daglijnField('mementoEventTime','Begintijd','time',event.time||'09:00',{required:true})+daglijnField('mementoEventEnd','Eindtijd','time',event.endTime||'')+'</div>'+
- '<output id="mementoEventDuration" class="dl-event-duration"></output></section>'+
- '<details class="dl-editor-fold"><summary>Herhaling &amp; herinneringen <small id="mementoEventRecurrenceSummary"></small></summary><div class="dl-fold-body">'+
+ '<div class="memento-appt-times" id="mementoEventTimes">'+daglijnField('mementoEventTime','Begintijd','time',event.time||'09:00',{required:true})+'<span class="dl-appointment-arrow" aria-hidden="true">→</span>'+daglijnField('mementoEventEnd','Eindtijd','time',event.endTime||'')+'</div>'+
+ '<div class="dl-appointment-duration-line"><output id="mementoEventDuration" class="dl-event-duration"></output>'+dayIcon('clock')+'</div></section>'+
+ '<details class="dl-editor-fold dl-appointment-recurrence"><summary>'+appointmentEditorSummary('Herhaling & herinneringen','bell','<small id="mementoEventRecurrenceSummary"></small>')+'</summary><div class="dl-fold-body">'+
  daglijnSegments('mementoEventRecurrence','Herhalen',[['none','Niet herhalen'],['weekly','Wekelijks'],['monthly','Maandelijks'],['yearly','Jaarlijks']],event.recurrence||'none',Boolean(resolved?.key&&scope!=='series'))+
  (nativeAndroid()?daglijnReminderFields(event.nativeReminderMinutes):'')+
  '</div></details><div class="dl-editor-details">'+
  daglijnTextSummary('mementoEventLocation','Locatie',event.location||'','<div class="life-form-field"><label for="mementoEventLocation">Locatie</label><input id="mementoEventLocation" maxlength="250" value="'+esc(event.location||'')+'"></div>')+
  daglijnNotes('mementoEventNotes',event.notes||'',8000)+
- '</div><div class="memento-appt-section wide">Status en beheer</div>'+
- '<label class="memento-appt-check wide"><input id="mementoEventDone" type="checkbox" '+(event.done?'checked':'')+'><span>Afgerond</span></label>'+
- (id?'<details class="memento-appt-manage wide"><summary>Beheer</summary><button type="button" class="life-btn" data-followup-start="appointment" data-followup-id="'+esc(id)+'">Slim opvolgen</button>'+daglijnDeleteControl('appointment',id)+'</details>':'')+
+ '</div>'+
+ '<label class="memento-appt-check wide">'+appointmentEditorSummary('Afgerond','done')+'<input id="mementoEventDone" type="checkbox" '+(event.done?'checked':'')+'></label>'+
+ (id?'<details class="memento-appt-manage wide"><summary>'+appointmentEditorSummary('Beheer','manage','<small>Opvolgen · verwijderen</small>')+'</summary><button type="button" class="life-btn" data-followup-start="appointment" data-followup-id="'+esc(id)+'">Slim opvolgen</button>'+daglijnDeleteControl('appointment',id)+'</details>':'')+
  '<p id="mementoAppointmentError" class="memento-appt-error wide" role="alert" hidden></p></form>'+(id?followupHistory('appointment',id,event):''),
  '<button type="button" class="life-btn" data-life-close>Annuleren</button><button type="submit" class="life-btn life-btn-primary" form="mementoAppointmentForm"'+(id?'':' data-dl-create')+'>'+(id?'Opslaan':'Afspraak toevoegen')+'</button>','editor');
  daglijnAppointmentDuration();
@@ -598,7 +608,7 @@ function saveAppointment(id){
  endTime=allDay?'':$('mementoEventEnd').value;
  if(!title||!date||!validDate(date)||(!allDay&&!isTime(time))||(endTime&&!isTime(endTime))||(endTime&&endTime<=time)){
   const message='Controleer de titel, datum en begintijd. Eindtijd moet na begintijd liggen.';
-  const error=$('mementoAppointmentError');if(error){error.textContent=message;error.hidden=false;}
+  const error=$('mementoAppointmentError');if(error){error.textContent=message;error.hidden=false;error.scrollIntoView({block:'nearest'});}
   status(message,false,true);return;
  }
  const reminderMode=nativeAndroid()?$('mementoEventReminderMode')?.value:undefined;
@@ -606,7 +616,7 @@ function saveAppointment(id){
  if(reminderMode==='custom'){
   nativeReminderMinutes=[...$('mementoEventReminderRows').querySelectorAll('[data-dl-reminder]')].map(input=>input.valueAsNumber);
   if(!nativeReminderMinutes.length||nativeReminderMinutes.length>8||nativeReminderMinutes.some(n=>!Number.isInteger(n)||n<0||n>10080)){
-   const error=$('mementoAppointmentError');error.textContent='Kies 1 tot 8 herinneringen, elk van 0 tot 10080 minuten.';error.hidden=false;
+   const error=$('mementoAppointmentError');error.textContent='Kies 1 tot 8 herinneringen, elk van 0 tot 10080 minuten.';error.hidden=false;error.scrollIntoView({block:'nearest'});
    status(error.textContent,false,true);return;
   }
  }
@@ -619,7 +629,7 @@ function saveAppointment(id){
  if(mutate(()=>{if(resolved?.key&&scope==='occurrence'){const {title,date,allDay,time,endTime,done,completedAt,location,notes}=item;(old.exceptions||={})[resolved.key]={title,date,allDay,time,endTime,done,completedAt,location,notes,...(exceptionReminders!==undefined?{nativeReminderMinutes:exceptionReminders}:{})};}
  else if(old)state.appointments[state.appointments.findIndex(x=>x.id===old.id)]=item;else {state.appointments.push(item);trackConversion(item,'appointment')}},'Afspraak opgeslagen.')){
   closeDialog();window.MementoGoogleCalendar?.refreshAgenda?.();
- }else{const error=$('mementoAppointmentError');if(error){error.textContent='Opslaan is niet gelukt. Je invoer staat nog in dit formulier. Probeer opnieuw.';error.hidden=false;}}
+ }else{const error=$('mementoAppointmentError');if(error){error.textContent='Opslaan is niet gelukt. Je invoer staat nog in dit formulier. Probeer opnieuw.';error.hidden=false;error.scrollIntoView({block:'nearest'});}}
 }
 function deleteAppointment(id,scope='series',confirmed=false){
  const r=resolveAppointment(id);if(!r)return;
@@ -2376,7 +2386,8 @@ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[dat
  }if(b.dataset.lifeSourceNote){if(setView("notes"))window.MementoKnowledge?.showNote?.(b.dataset.lifeSourceNote);return}if(b.dataset.lifeDetailComplete){if(completeTask(b.dataset.lifeDetailComplete))detail(b.dataset.lifeDetailComplete);return}if(b.dataset.lifeDuplicate){if(duplicateTask(b.dataset.lifeDuplicate))closeDialog();return}if(b.dataset.lifeTaskDelete){if(removeTask(b.dataset.lifeTaskDelete))closeDialog();return}if(b.dataset.lifeTaskRestore){if(restoreTask(b.dataset.lifeTaskRestore))closeDialog();return}if(b.dataset.lifeNoteDelete){if(removeNote(b.dataset.lifeNoteDelete))closeDialog();return}if(b.dataset.lifeSaveTemplate){const t=state.tasks.find(x=>x.id===b.dataset.lifeSaveTemplate);if(mutate(()=>storeTemplate(t),'Taak bewaard in je bibliotheek.'))b.textContent='✓ Bewaard in bibliotheek';return}if(b.dataset.lifeEdit){editTask(b.dataset.lifeEdit);return}if(b.dataset.lifeArchive){const t=state.tasks.find(x=>x.id===b.dataset.lifeArchive);if(t?.timing?.session){status('Bevestig of verwerp eerst de tijdmeting.',false,true);return}if(mutate(()=>{t.archived=!t.archived},t.archived?'Taak teruggezet.':'Taak naar het archief verplaatst.',true))closeDialog()}});
 dialog.addEventListener('input',e=>{const el=e.target;
  const textSummary=el.closest('[data-dl-text-summary]');
- if(textSummary?.dataset.dlTextSummary===el.id)textSummary.querySelector('summary small').textContent=el.value.trim()||(el.id==='lifeTaskNotes'?'Geen notitie':'');
+ if(textSummary?.dataset.dlTextSummary===el.id)textSummary.querySelector('summary small').textContent=el.value.trim()||({lifeTaskNotes:'Geen notitie',mementoEventLocation:'Locatie toevoegen',mementoEventNotes:'Notitie toevoegen'}[el.id]||'');
+ const apptError=el.closest('#mementoAppointmentForm')?.querySelector('#mementoAppointmentError');if(apptError&&!apptError.hidden){apptError.hidden=true;apptError.textContent='';}
  if(el.dataset.dlFormat!==undefined){
   el.closest('.dl-field-control').querySelector('output').textContent=daglijnFieldValue(el.dataset.dlPicker,el.value,el.dataset.dlFormat);
   if(el.id==='mementoEventTime'||el.id==='mementoEventEnd')daglijnAppointmentDuration();

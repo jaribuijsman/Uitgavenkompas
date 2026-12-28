@@ -129,7 +129,7 @@ const reports=[];
     return {start:rect('#mementoEventTime'),end:rect('#mementoEventEnd'),check:rect('#mementoEventAllDay'),label:rect('label:has(>#mementoEventAllDay)'),title:rect('#mementoEventTitle'),mic:rect('[data-memento-dictate="mementoEventTitle"]')};
    });
    assert(Math.abs(form.start.y-form.end.y)<2,'Times must share a row');assert(form.start.right<=form.end.x+1);
-   assert(form.check.width>=20&&form.check.width<=24&&form.check.height<=24,'Checkbox visual dimensions');assert(form.label.height>=44);
+   assert(form.check.width>=36&&form.check.width<=40&&form.check.height>=20&&form.check.height<=24,'V26 switch visual dimensions');assert(form.label.height>=44,'Switch label retains its full touch target');assert(form.title.height>=48,'Appointment title retains accessible input height');
    assert(Math.abs(form.title.y+form.title.height/2-form.mic.y-form.mic.height/2)<2&&form.mic.width>=44&&form.title.right<=form.mic.left,'Title and real dictation share one row');
    assert.equal(await page.locator('.life-dialog-footer [data-memento-delete-event]').count(),0);
    assert.equal(await page.locator('.life-dialog-footer [data-life-close]').innerText(),'Annuleren');
