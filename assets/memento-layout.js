@@ -28,31 +28,20 @@
    summary($('[data-ml-fold=transaction-filters]',tx),[$('#txAccountFilter'),$('#txCategoryFilter')]);
   }
   const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
-  const budgets=$('#view-budgets');if(budgets){
-   const controls=fold([$('.memento-budget-toolbar',budgets)],'Budget beheren','budget-controls');
-   const editor=$('#totalBudgetForm')?.closest('.card');const admin=fold([editor],'Totaalbudget instellen','budget-total');
-   if(controls&&admin&&!admin.contains(controls))admin.querySelector('.mg-fold-body').prepend(controls);
-   if(admin&&admin.parentElement!==budgets)budgets.append(admin);
-  }
   const accounts=$('#view-accounts');if(accounts){
-   const cards=$('#accountCards');if(cards&&!cards.dataset.mlFirst){cards.dataset.mlFirst='1';const context=$('.memento-finance-context',accounts)||$('.page-head',accounts);context?.after(cards);}
-   fold([$('#accountOverviewStats')],'Maandcijfers','account-numbers');
+   fold([$('#accountOverviewStats')],'Periodecijfers','account-numbers');
    fold([$('#accountPeriodBreakdown')?.closest('.card')],'Mutaties per rekening','account-period');
-   fold([$('#monthCloseContent')?.closest('.card')],'Maandafsluiting','account-close');
    for(const card of all('#accountCards>.account-card'))once(card,'mlCompact',()=>{
     card.classList.add('ml-account-row');const accountId=$('[data-account-actual]',card)?.dataset.accountActual;
-    const rest=all(':scope>*',card).filter(e=>!e.matches('.card-head,.balance-number,[data-account-transactions]'));
-    const d=fold(rest,$('.card-title',card)?.textContent+' · instellingen','account-settings');if(d){let manage=$('#mlAccountSettings');if(!manage){manage=document.createElement('section');manage.id='mlAccountSettings';accounts.append(manage);}const id=accountId;for(const old of all('[data-ml-account]',manage))if(old.dataset.mlAccount===id)old.remove();d.dataset.mlAccount=id||'';manage.append(d);}
-    if(accountId){const b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.textContent='Saldo afstemmen';b.dataset.accountReconcile=accountId;card.append(b);}
+    const rest=all(':scope>*',card).filter(e=>!e.matches('.card-head,.balance-number,.account-signature-flow,[data-account-transactions]'));
+    const d=fold(rest,$('.card-title',card)?.textContent+' · startpositie en controle','account-settings');if(d){let manage=$('#mlAccountSettings');if(!manage){manage=document.createElement('section');manage.id='mlAccountSettings';accounts.append(manage);}const id=accountId;for(const old of all('[data-ml-account]',manage))if(old.dataset.mlAccount===id)old.remove();d.dataset.mlAccount=id||'';manage.append(d);}
+    if(accountId){const b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.textContent='Saldo afstemmen ›';b.setAttribute('data-finance-balance-settings','');card.append(b);}
    });
    fold([$('#accountReconciliation')?.closest('.card')],'Verschillen en controles','account-reconciliation');
   }
   const planning=$('#view-planning');if(planning){
-   const stats=fold([$('#planningStats')],'Planningcijfers','planning-numbers');
-   const bills=$('#billList')?.closest('.planner-grid'),goals=$('#goalList'),head=goals?.previousElementSibling;
-   const scenario=$('#scenarioAmount')?.closest('.mg-fold')||$('#scenarioAmount')?.closest('.card');
-   if(bills&&goals)tabs(planning,'planning',[['payments','Betalingen',[bills]],['goals','Spaardoelen',[head,goals,scenario]]],stats||bills);
-   const extra=$('#dailyBudgetBlock');fold([extra,$('#planningNote')],'Aannames bij de raming','planning-assumptions');
+   fold([$('#planningStats')],'Planningcijfers','planning-numbers');
+   fold([$('#dailyBudgetBlock'),$('#planningNote')],'Aannames bij de raming','planning-assumptions');
   }
   const smart=$('#view-smartbuy');if(smart){
    once(smart,'mlSmart',()=>{

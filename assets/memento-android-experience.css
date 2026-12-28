@@ -300,7 +300,7 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
  html body #lifeApp .mq-routine .mq-routine-row{min-height:56px!important;padding-block:6px!important}
  /* Finance: scan money before metadata; retain every existing number and filter. */
  html body[data-compass-area=finance] .app :is(.card-subtitle,.budget-number,.budget-foot,.account-card label){font-size:var(--mx-meta)!important;line-height:1.4!important}
- html body[data-compass-area=finance] .app .budget-item{padding:12px!important}
+
  html body[data-compass-area=finance] .app .budget-top{margin-bottom:8px!important}
  html body[data-compass-area=finance] .app .budget-name{font-size:var(--mx-body)!important;line-height:1.35!important}
  html body[data-compass-area=finance] .app .account-card .balance-number,
