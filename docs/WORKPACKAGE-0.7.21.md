@@ -7,3 +7,7 @@
 - **Voor/na:** 393×772 mobiele Chromium met echte APK-assets, inline HTML, fictieve data, mock-opslag en offline netwerk: baseline root/inner/nav 740px en innerHeight 1454px, na correctie root/inner/nav 393px en innerHeight 772px. De reparatie-CSS heeft Git-blobhash `2c04d2f3e537cd1344ecc4f58cf2bfac7fdcd380`. Op 360×700, 393×772 en 412×852 geslaagd: start en weerskaarten, drie dagselecties, openen/sluiten toekomstige afgeronde groepen, taakmenu, Taken→Mijn dag, schaal-/hoogteproef, correcte nav-geometrie en geen JS-pageerrors. Voor/na schermbeelden daadwerkelijk bekeken. Fixture is read-only door ontbrekende veilige origin/opslag; geen fysieke Android, echte opslag of volledige HTTPS-apprun geclaimd.
 - Permanente uitbreiding bestaande day-v3-browser: realistische afgeronde records op beide volgende dagen, gesloten/open groep, terug naar Vandaag en opslagbehoud; meet tegen documentElement.clientWidth én ingestelde mobiele viewport en controleert nav. Bestaande assertions blijven intact. Volledige CI/Android-releasecontrole en fysieke A54-verificatie nog open.
 - Versie blijft 0.7.20 totdat publicatie expliciet geautoriseerd wordt. Volgende actie: 0.7.21 reguliere releasecontrole bij publicatieakkoord, vervolgens fysieke toestelcontrole.
+
+## Publicatiebesluit
+
+- Jari: “Publiceer”, 28 december 2026. Definitieve versie 0.7.21. Eén reguliere Android-release, bestaande QA en ondertekeningscontrole ongewijzigd. Fysieke A54-verificatie blijft open.
