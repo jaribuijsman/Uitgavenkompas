@@ -1216,45 +1216,11 @@ body[data-compass-area="finance"] .app #view-transactions :is(.tx-list-heading,.
 }
 body[data-compass-area="finance"] .app #view-transactions .tx-date-group{color:var(--tx-ink)!important;border-color:#4b6c57!important;margin-top:16px}
 body[data-compass-area="finance"] .app #view-transactions :is(.tx-list-heading span:first-child,#txClearQuick){color:var(--tx-ink)!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-list{gap:12px;background:transparent}
-body[data-compass-area="finance"] .app #view-transactions .tx-card{
- background:var(--tx-panel)!important;color:var(--tx-ink)!important;border:1px solid #607d6a!important;
- border-radius:14px!important;padding:16px!important;gap:12px!important;grid-template-columns:32px minmax(0,1fr)!important;
- box-shadow:none!important;transform:none!important;
-}
-body[data-compass-area="finance"] .app #view-transactions .tx-card:hover{background:#223d2e!important;border-color:var(--tx-line)!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-head{align-items:flex-start;gap:12px}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-title{
- color:var(--tx-ink)!important;font-size:16px!important;font-weight:750;line-height:1.5!important;overflow-wrap:anywhere;
-}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-amount{
- color:var(--tx-ink)!important;font-size:18px!important;font-weight:800;line-height:1.4!important;font-variant-numeric:tabular-nums;
-}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-amount.negative{color:#ffb6aa!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-amount.positive{color:#a9eac4!important}
-body[data-compass-area="finance"] .app #view-transactions :is(.tx-card-meta,.tx-card-person){color:var(--tx-muted)!important;font-size:14px!important;line-height:1.6!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-meta .tx-meta-sep{color:#93b49f!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-note{
- background:var(--tx-field)!important;color:#dcebe0!important;font-size:14px!important;line-height:1.6;padding:10px 12px;
-}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-left-tags .pill{background:#284735!important;color:#e5f6eb!important;font-size:12px!important;border:1px solid #607d6a!important;padding:5px 9px}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-detail{margin-top:12px;gap:12px;align-items:center}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-actions{gap:8px;flex-wrap:wrap}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-actions .btn{
- background:#294b38!important;color:#f1f7f3!important;border:1px solid #729881!important;min-height:44px!important;font-size:14px!important;padding:9px 12px!important;
-}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-actions .btn.danger{
- background:#45292d!important;color:#ffd3cc!important;border-color:#c9948c!important;
-}
 body[data-compass-area="finance"] .app #view-transactions .tx-list-empty{background:var(--tx-panel)!important;color:var(--tx-muted)!important;border-color:var(--tx-line)!important;font-size:15px}
 body[data-compass-area="finance"] .app #view-transactions .tx-list-empty b{color:var(--tx-ink)!important;font-size:16px}
 @media(max-width:480px){
  body[data-compass-area="finance"] .app #view-transactions .tx-more-filters{grid-template-columns:minmax(0,1fr)}
  body[data-compass-area="finance"] .app #view-transactions .tx-filter-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
- body[data-compass-area="finance"] .app #view-transactions .tx-card{padding:14px!important}
- body[data-compass-area="finance"] .app #view-transactions .tx-card-head{flex-direction:column;align-items:stretch;gap:5px}
- body[data-compass-area="finance"] .app #view-transactions .tx-card-amount{text-align:left}
- body[data-compass-area="finance"] .app #view-transactions .tx-card-actions{width:100%;justify-content:flex-start}
 }
 
 </style>
@@ -1567,7 +1533,7 @@ body[data-compass-area="finance"] .app #view-transactions .tx-list-empty b{color
 <script src="./assets/memento-ui.js?v=20261029-visual-repair-v1"></script>
 <script src="./assets/memento-finance-dashboard-v9.js?v=20261228-stitch-finance-v6"></script>
 <link rel="stylesheet" href="./assets/memento-glass.css?v=20261228-transacties-v01">
-<link rel="stylesheet" href="./assets/memento-layout.css?v=20261228-transacties-v01">
+<link rel="stylesheet" href="./assets/memento-layout.css?v=20261228-compact-ledger-v1">
 <script src="./assets/memento-disclosure.js?v=20261029-recovery-v2"></script>
 <script src="./assets/memento-layout.js?v=20261228-transacties-v01"></script>
 <script src="./assets/memento-glass.js?v=20261228-transacties-v01"></script>
