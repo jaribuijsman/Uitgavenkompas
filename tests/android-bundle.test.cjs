@@ -129,6 +129,7 @@ test('dashboard chart tabs and finance help have a single source owner',()=>{
  assert.match(dashboard,/let chartOpen=false/);
  assert.match(dashboard,/data-m9-type="net-expense"/);
  assert.match(dashboard,/prefers-reduced-motion/);
+ assert.doesNotMatch(dashboard,/m9-net-detail|m9-detail-body|m9-period-note|Uitgaven in beeld|Dag 1 ·/);
  assert.doesNotMatch(layout,/m9-chart-tabs|smartbuy-intro|moneycoach-intro|smartbuy-guide/);
  assert.doesNotMatch(tab,/smartbuy-guide|moneycoach-intro|Onderzoeksaanpak & toelichting|Hoe werkt Slim Kopen/);
  for(const key of ['smart-help','coach-help'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1);

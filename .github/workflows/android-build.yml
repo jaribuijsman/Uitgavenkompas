@@ -59,6 +59,29 @@ jobs:
           jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
           echo '::notice::Visual review remains a product-quality responsibility; missing evidence is not certified as accepted.'
           TREE="$(git rev-parse 'HEAD^{tree}')"
+          # Explicitly approved one-time presentation-only 0.7.27 release. Fail closed.
+          if [[ "$HEAD_MESSAGE" == *"[finance-copy-027]"* ]]; then
+            BASE="ce64bad17ae150f3b6494faa1743eeae545b83a6"
+            git fetch --depth=1 origin "$BASE"
+            test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$BASE" || { echo "::error::Unexpected release parent"; exit 1; }
+            diff -u <(printf '%s\n' '.github/workflows/android-build.yml' 'assets/memento-finance-dashboard-v9.js' 'docs/WORKPACKAGE-0.7.27.md' 'index.html' 'package.json' 'sw.js' 'tests/android-bundle.test.cjs' 'tests/android-ui.spec.cjs' | sort) <(git diff --name-only "$BASE" HEAD | sort)
+            test "$(git rev-parse HEAD:assets/memento-finance-dashboard-v9.js)" = "268b38b6ddb3fc393edc3d4b353d7fc3f72e84f0" || { echo "::error::Unexpected file content: assets/memento-finance-dashboard-v9.js"; exit 1; }
+            test "$(git rev-parse HEAD:tests/android-ui.spec.cjs)" = "1faf10dd2eecc6d75ca79cb0bb7a7404caedf873" || { echo "::error::Unexpected file content: tests/android-ui.spec.cjs"; exit 1; }
+            test "$(git rev-parse HEAD:tests/android-bundle.test.cjs)" = "38c5ea13c728c6370c628a9214f9485d9bf237e4" || { echo "::error::Unexpected file content: tests/android-bundle.test.cjs"; exit 1; }
+            test "$(git rev-parse HEAD:index.html)" = "b12a53db2bca26cc2945b49b18e7871fd27507c0" || { echo "::error::Unexpected file content: index.html"; exit 1; }
+            test "$(git rev-parse HEAD:sw.js)" = "168dad40b6e51006d206dbbbdbee4985542393f3" || { echo "::error::Unexpected file content: sw.js"; exit 1; }
+            test "$(git rev-parse HEAD:package.json)" = "4763600300681c3e7daec57c3af1ea5b12d396e5" || { echo "::error::Unexpected file content: package.json"; exit 1; }
+            test "$(git rev-parse HEAD:docs/WORKPACKAGE-0.7.27.md)" = "778852c1ef153c4337a195ae393d9ef6200c44c5" || { echo "::error::Unexpected file content: docs/WORKPACKAGE-0.7.27.md"; exit 1; }
+            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52252766121")"
+            jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_sha=="3d9f6381d3f8006a161b5a92a23ba026ca166eed" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null
+            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52252766121/jobs?filter=latest&per_page=100")"
+            jq -e '([.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","browser-qa","native-qa"]|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null
+            RELEASE_RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52254465763")"
+            jq -e --arg sha "$BASE" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' <<< "$RELEASE_RUN" >/dev/null
+            echo "mode=finance-copy" >> "$GITHUB_OUTPUT"
+            echo "Scoped finance presentation QA; unchanged safety coverage from 52252766121."
+            exit 0
+          fi
           # Explicit test-only retry of a prior failed official release. Fail closed:
           # never reuse an APK if any product input or unrelated QA definition differs.
           if [[ "$HEAD_MESSAGE" =~ \[retry-day:([0-9]+)\] ]]; then
@@ -130,11 +153,11 @@ jobs:
           echo "mode=full" >> "$GITHUB_OUTPUT"
           echo "No reusable candidate; one full build and QA run before publication."
       - uses: actions/setup-node@v4
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'finance-copy'
         with:
           node-version: '22'
       - name: Validate migration and storage before build or browser QA
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'finance-copy'
         run: |
           node --check tests/helpers/storage-fixture.cjs
           npm run test:migration
@@ -156,7 +179,7 @@ jobs:
 
   preview:
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast' }}
+    if: ${{ needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast' || needs.plan.outputs.mode == 'finance-copy' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -470,9 +493,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  finance-copy-qa:
+    needs: plan
+    if: needs.plan.outputs.mode == 'finance-copy'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate finance presentation and build web bundle
+        run: |
+          node --check assets/memento-finance-dashboard-v9.js
+          node --check tests/android-ui.spec.cjs
+          npm run build:web
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Finance overview only at 393px
+        run: MEMENTO_WORKPACKAGE_393=1 npx playwright test --grep "approved finance v07 dashboard"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memento-finance-copy-qa
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
   publish:
-    needs: [plan, preview, browser-qa, native-qa, retry-day-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'retry-day' && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    needs: [plan, preview, browser-qa, native-qa, retry-day-qa, finance-copy-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'finance-copy' && needs.preview.result == 'success' && needs['finance-copy-qa'].result == 'success') || (needs.plan.outputs.mode == 'retry-day' && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

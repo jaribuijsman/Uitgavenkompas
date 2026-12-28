@@ -732,7 +732,7 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
   await host.locator('[data-m9-account=personal]').tap();await expect(host.locator('.m9-credit')).toBeVisible();
   await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','true');await expect(host.locator('.m9-chart-tabs')).toBeVisible();
   for(const i of [1,2,0]){await host.locator('[data-m9-dot="'+i+'"]').tap();await expect(host.locator('[data-m9-dot="'+i+'"]')).toHaveAttribute('aria-current','true')}
-  await host.locator('.m9-net-detail summary').tap();await expect(host.locator('.m9-detail-body')).toBeVisible();
+  await expect(toggle).toHaveText('Grafieken');await expect(host.locator('.m9-net-detail,.m9-detail-body,.m9-period-note')).toHaveCount(0);await expect(host).not.toContainText('Dag 1 ·');await expect(host).not.toContainText('verdeling uitgaven');await expect(host).not.toContainText('Netto geldstroom');
   await page.screenshot({path:info.outputPath('finance-v07-chart.png'),animations:'disabled'});
   await toggle.tap();await expect(host.locator('.m9-chart-tabs')).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'reduce'});await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','true');await toggle.tap();await expect(toggle).toHaveAttribute('aria-expanded','false');
