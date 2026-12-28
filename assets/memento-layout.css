@@ -162,7 +162,9 @@ body #view-transactions .tx-page-head{margin-bottom:var(--m-space-sm)}
 body #view-transactions .tx-page-head h1{font:600 26px/32px var(--m-font-display)!important}
 body #view-transactions #addTransaction{min-height:var(--m-touch);border-radius:var(--m-radius-small)!important}
 body #view-transactions .tx-search-wrap{margin-bottom:var(--m-space-sm)}
-body #view-transactions .field-search.tx-search{border-radius:var(--m-radius-full)!important;min-height:44px;background:var(--m-surface)!important}
+body #view-transactions .field-search.tx-search{border-radius:var(--m-radius-full)!important;min-height:48px;background:var(--m-surface)!important;border-color:var(--m-line)!important;box-shadow:none}
+html body[data-compass-area=finance] .app #view-transactions .field-search.tx-search input{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:8px 0!important}
+body #view-transactions .field-search.tx-search:focus-within{outline:2px solid var(--m-sage);outline-offset:2px}
 body #view-transactions #txTypeFilter[hidden]{display:none!important}
 body #view-transactions .tx-type-chips{display:flex;gap:var(--m-space-sm);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;padding-bottom:4px}
 body #view-transactions .tx-type-chips button{flex:none;min-height:var(--m-touch-min);padding:4px 12px;border:1px solid var(--m-line);border-radius:var(--m-radius-full);background:var(--m-surface);color:var(--m-ink);font:700 13px/18px var(--m-font);transition:background-color var(--m-motion-select) ease-out,color var(--m-motion-select) ease-out}

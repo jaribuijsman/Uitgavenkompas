@@ -13,8 +13,8 @@
 
 
 /* Premium Spend Better-inspired transaction workspace */
-#view-transactions .tx-page-head{padding:24px 25px;margin:0 0 18px;border-radius:22px;background:linear-gradient(120deg,#163f36 0%,#20594b 62%,#2d6d5b 100%);color:#f4f8f4;box-shadow:0 14px 32px rgba(23,62,52,.15);position:relative;overflow:hidden}
-#view-transactions .tx-page-head:after{content:"";position:absolute;right:-62px;top:-104px;width:245px;height:245px;border:1px solid rgba(255,255,255,.14);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025);pointer-events:none}
+#view-transactions .tx-page-head{padding:0;margin:0 0 12px;border:0;border-radius:0;background:transparent;color:var(--m-ink);box-shadow:none;position:relative;overflow:visible}
+
 #view-transactions .tx-page-head>div,#view-transactions .tx-page-head>.btn{position:relative;z-index:1}
 #view-transactions .tx-page-head .eyebrow{color:#c7e4b3;letter-spacing:2px}
 #view-transactions .tx-page-head h1{font-size:clamp(27px,3vw,35px);color:#fff;letter-spacing:-1.2px}
@@ -43,13 +43,13 @@
 #view-transactions .tx-list-empty{border-radius:17px;background:#fff;padding:34px 18px}
 #view-transactions .tx-pager{border-color:#e1e9e1}
 @media(max-width:720px){
- #view-transactions .tx-page-head{padding:21px 18px;border-radius:19px;align-items:flex-start}
+ #view-transactions .tx-page-head{align-items:center}
  #view-transactions .tx-page-head h1{font-size:28px}
- #view-transactions .tx-page-head:after{width:180px;height:180px;right:-95px;top:-75px}
+ 
  #view-transactions .tx-filter-toolbar{gap:7px}
  #view-transactions .tx-filter-select,#view-transactions .tx-more-toggle{min-height:44px;font-size:11px}
 }
-@media(max-width:380px){#view-transactions .tx-page-head{padding:17px 14px}}
+@media(max-width:380px){}
 
 
 /* Advanced analysis workspace */

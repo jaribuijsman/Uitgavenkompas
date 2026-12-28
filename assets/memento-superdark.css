@@ -307,10 +307,7 @@ html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-tra
 }
 html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions .tx-card-amount.positive {color:#9be1b2!important}
 html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions .tx-card-amount.negative {color:#f0b9ac!important}
-html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions .tx-page-head {
-  background:linear-gradient(120deg,#10251a,#162b1e)!important;
-  border-color:#486046!important;
-}
+
 html[data-memento-theme="superdark"] body[data-compass-area="finance"] .app :is(.tx-filter-select,.tx-more-toggle,.field-search.tx-search) {
   background:#101e16!important;
   color:#e3eee4!important;
