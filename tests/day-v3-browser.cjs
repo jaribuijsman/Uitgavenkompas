@@ -24,7 +24,10 @@ const reports=[];
   data.life.appointments=count?[{...fixture.life.appointments[0],id:'v3-event',title:'Fictieve afspraak met notitie',date:'2026-10-31',time:'12:00',endTime:'13:00',notes:'Dit is een geïsoleerde notitie.',location:''}]:[];
   data.life.googleAppointments=[];data.life.appointmentChecks={};
   if(count){data.life.tasks.push({...task('v3-tomorrow','Fictieve taak voor morgen'),date:'2026-11-01'});}
-  if(count===3){data.life.tasks.push({...task('v3-overdue','Fictieve taak die te laat is'),date:'2026-10-30'});}
+  if(count===3){data.life.tasks.push({...task('v3-overdue','Fictieve taak die te laat is'),date:'2026-10-30'});
+   // Reproduce offscreen absolutely positioned completion counters leaking into the document.
+   for(const [i,date] of [[1,'2026-11-01'],[2,'2026-11-02']])data.life.tasks.push({...task('v3-completed-future-'+i,'Fictief afgerond '+i),date,lastDone:date,done:true});
+  }
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
   const tag=width+'-'+count;
   const shot=label=>page.screenshot({path:path.join(out,tag+'-'+label+'.png'),animations:'disabled'});
@@ -75,16 +78,40 @@ const reports=[];
    const original=await stored();
    const measure=()=>page.evaluate(()=>{
     const track=document.querySelector('#lifeDayTrack'),r=track.getBoundingClientRect(),card=track.querySelector('.memento-v3-card');
-    return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:getComputedStyle(track).overflowX,verticalOverflow:getComputedStyle(track).overflowY,track:r.toJSON(),scrollLeft:track.scrollLeft,slideWidths:[...track.children].map(n=>n.getBoundingClientRect().width),card:card?.getBoundingClientRect().toJSON(),zones:card?[...card.children].map(n=>n.getBoundingClientRect().toJSON()):[]};
+    return {viewport:document.documentElement.clientWidth,innerWidth,visualWidth:window.visualViewport?.width,nav:document.querySelector('#mementoQuickNav')?.getBoundingClientRect().toJSON(),scrollWidth:document.documentElement.scrollWidth,overflow:getComputedStyle(track).overflowX,verticalOverflow:getComputedStyle(track).overflowY,track:r.toJSON(),scrollLeft:track.scrollLeft,slideWidths:[...track.children].map(n=>n.getBoundingClientRect().width),card:card?.getBoundingClientRect().toJSON(),zones:card?[...card.children].map(n=>n.getBoundingClientRect().toJSON()):[]};
    });
    async function contained(label){
     const m=await measure();reports.push({tag,label,...m});
     assert(m.scrollWidth<=m.viewport+1,label+' page overflow: '+JSON.stringify(m));
+    if(width<800){
+     assert(Math.abs(m.viewport-width)<=1&&m.innerWidth<=width+1&&Math.abs(m.visualWidth-width)<=1,label+' expanded mobile viewport: '+JSON.stringify(m));
+     if(m.nav?.height>0)assert(m.nav.left>=-1&&m.nav.right<=width+1&&Math.abs(m.nav.width-width)<=1,label+' mobile navigation escaped viewport: '+JSON.stringify(m));
+    }
     assert(['auto','scroll'].includes(m.overflow),label+' lost carousel scroll containment');
     assert.equal(m.verticalOverflow,'hidden',label+' must not introduce a nested vertical scroll area');
     assert(m.slideWidths.every(w=>Math.abs(w-m.track.width)<2),label+' day widths changed');
    }
    await contained('closed');
+   if(count===3){
+    for(const i of [1,2]){
+     await page.locator('[data-life-day-slide="'+i+'"]').click();
+     await page.waitForFunction(i=>{const t=document.querySelector('#lifeDayTrack');return Math.abs(t.scrollLeft-i*t.clientWidth)<2},i);
+     const group=page.locator('#lifeDayTrack>.life-day-column').nth(i).locator('.memento-day-completed');
+     assert.equal(await group.locator('[data-memento-done-count]').textContent(),'1');
+     assert(await group.isVisible(),'Completed group must remain present on the selected day');
+     await contained('completed-offscreen-'+i);
+     await group.locator('summary').click();
+     assert(await group.locator('[data-order-id="v3-completed-future-'+i+'"]').isVisible());
+     await contained('completed-open-'+i);
+     await group.locator('summary').click();
+     await contained('completed-closed-'+i);
+    }
+    await page.locator('[data-life-day-slide="0"]').click();
+    await page.waitForFunction(()=>document.querySelector('#lifeDayTrack').scrollLeft<2);
+    await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
+    await contained('today-after-completed-future');
+    assert.deepEqual(await stored(),original,'Visiting and opening completed groups does not mutate stored tasks');
+   }
    // A screen-coordinate transform must not be used as the intrinsic layout height.
    if(width===393&&count===3){
     const sameHeight=()=>page.waitForFunction(()=>{const t=document.querySelector('#lifeDayTrack'),i=[...document.querySelectorAll('[data-life-day-slide]')].findIndex(x=>x.getAttribute('aria-pressed')==='true');return t&&i>=0&&Math.abs(t.clientHeight-t.children[i].offsetHeight)<=1});
