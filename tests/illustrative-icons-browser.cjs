@@ -69,7 +69,7 @@ try{
   assert(g.box[0]>=0&&g.box[1]>=0&&g.box[0]+g.box[2]<=64&&g.box[1]+g.box[3]<=64, "Artwork exceeds viewBox "+JSON.stringify(g));
   assert(!g.text,"SVG pictogram contains text "+g.i);
  }
- assert.equal(new Set(geometry.flatMap(g=>g.ids)).size,geometry.reduce((s,g)=>s+g.ids.length,0),"Gradient IDs collide");
+ assert.equal(new Set(geometry.flatMap(g=>g.ids)).size,geometry.reduce((s,g)=>s+g.ids.length,0),"SVG IDs collide");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Visual gallery overflows horizontally");
  checks.push("All 67 icons and 23 categories render at 24/32/48/64px without letters, clipping or duplicate IDs");
  const rasters=await page.evaluate(async()=>{
@@ -109,7 +109,14 @@ try{
  assert.equal(await page.locator('#mementoQuickNav button .memento-illustrative-icon').count(),5);
  checks.push("Quick navigation uses new illustrations and original buttons are retained");
  if(width<=800){await page.locator('[data-memento-menu="open"]').click();
- assert(await page.locator('#mementoMenuGrid button .memento-illustrative-icon').count()>=8);await capture(page,'life-menu');await page.locator('#mementoMenuClose').click();}
+ assert.equal(await page.locator('#mementoMenuGrid button .memento-illustrative-icon').count(),8);
+ const menuGeometry=await page.locator('#mementoMenuGrid button').evaluateAll(rows=>rows.map(b=>{const r=b.getBoundingClientRect(),icon=b.querySelector('.memento-illustrative-icon').getBoundingClientRect();return {w:r.width,h:r.height,icon:icon.width,mark:!!b.querySelector('.ml-menu-mark'),display:getComputedStyle(b).flexDirection}}));
+ assert(menuGeometry.every(r=>r.w>=44&&r.h>=48&&r.icon>=31&&r.icon<=33&&r.mark&&r.display==='row'),JSON.stringify(menuGeometry));
+ assert.equal(await page.locator('#mementoMenuGrid .ml-menu-group').count(),(await page.evaluate(()=>typeof window.MementoAndroidVersion==='string'))?2:4);
+ await capture(page,'life-menu');await page.locator('[data-memento-switch="finance"]').click();
+ assert.equal(await page.locator('#mementoMenuGrid button').count(),8);
+ assert.equal(await page.locator('#mementoMenuGrid .ml-menu-group').count(),1);
+ await capture(page,'finance-menu');await page.locator('[data-memento-switch="life"]').click();await page.locator('#mementoMenuClose').click();}
  await knowledgeHome();
  const portalTitles=await page.locator('.mm-hq .mm-open strong').allTextContents();
  assert.equal(portalTitles.length,10);assert(portalTitles.includes('Recepten'));

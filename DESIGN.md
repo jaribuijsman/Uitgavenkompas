@@ -220,3 +220,7 @@ Component implementations live as individual HTML sticker sheet files in
 - **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
 - **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
 - **Modal** → `@components/modal.html` — `modal-standard`, `modal-alert`, `modal-drawer`
+
+## Index & Contour — binding refinement (28 December 2026)
+
+Jari selected Index for the full navigation menu and Contour for app-wide pictograms. Index uses one shared list surface per group, compact 48px+ rows, 32px icons, a quiet selected marker, one domain switch, settings and close. Contour replaces the painted miniature icon artwork with transparent original sage-line SVGs and restrained gold detail; controls inherit their context colour. Keep the existing 67 icon IDs, category mappings, labels, accessibility and stored preferences. Meaningful landscape illustrations, the logo and current launcher assets are not pictograms and remain intact. Remove obsolete image files, cache entries and legacy styling only after consumer and regression checks. This explicit choice supersedes the older material-icon rendering preference, not the overall Signature 2.0 identity.

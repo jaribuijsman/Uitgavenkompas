@@ -31,8 +31,13 @@ assert(!portal.includes('localStorage.setItem('),'No portal writes to life/finan
 const core=JSON.parse(fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const CORE = (\[[^;]+\]);/)[1]);
 assert(core.includes(html.match(/href="([^"]*memento-start\.css[^"]*)"/)[1]),'Current portal stylesheet is precached');
 assert(core.includes(html.match(/src="([^"]*memento-start\.js[^"]*)"/)[1]));
-assert(core.includes('./assets/memento-start-agenda.svg'));
-assert(core.includes('./assets/memento-start-tasks.svg'));
+// The retired start tiles and launcher predecessors have no live consumers.
+for(const asset of ["assets/memento-icon.png","assets/memento-start-agenda.svg","assets/memento-start-tasks.svg","compass-icon-v2.webp","compass-icon.jpg","icon-192.png","icon-512.png"]) {
+ assert(!fs.existsSync(path.join(root,asset)),'Retired asset still packaged: '+asset);
+ assert(!core.some(entry=>entry.split('?')[0]==='./'+asset),'Retired asset still cached: '+asset);
+}
+assert(core.includes('./assets/memento-logo-gold.png'),'Current brand logo still cached');
+assert(core.includes('./assets/memento-avatar.png'),'Current start avatar still cached');
 let count=0;
 for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
  if(/\bsrc=|type="(?:application\/json|text\/plain|importmap)"/.test(m[1])||!m[2].trim())continue;

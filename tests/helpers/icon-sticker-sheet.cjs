@@ -17,7 +17,7 @@ function section(title,keys){
   output.push('</g>');
  });y+=Math.ceil(keys.length/cols)*row+28;
 }
-section('Illustraties · hout, salie, perkament en messing · 64 / 24 / 32 / 48 px',illustrations);
+section('Contour · salie en goud · 64 / 24 / 32 / 48 px',illustrations);
 section('Bedieningssymbolen · één inktkleur · 64 / 24 / 32 / 48 px',controls);
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${y+28}" viewBox="0 0 ${width} ${y+28}" style="color:#e8dfc6;font-family:system-ui,sans-serif"><rect width="100%" height="100%" fill="#0b2118"/><text x="36" y="52" fill="#f3eedc" font-family="Georgia,serif" font-size="34">Memento · illustratief &amp; sfeervol</text><text x="36" y="80" fill="#9db5a0" font-size="14">27 oktober 2026 · 66 SVG-ontwerpen · licht van linksboven · transparante pictogrammen · namen buiten de beelden</text>${output.join('')}</svg>`;
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${y+28}" viewBox="0 0 ${width} ${y+28}" style="color:#e8dfc6;font-family:system-ui,sans-serif"><rect width="100%" height="100%" fill="#0b2118"/><text x="36" y="52" fill="#f3eedc" font-family="Georgia,serif" font-size="34">Memento · Contour</text><text x="36" y="80" fill="#9db5a0" font-size="14">28 december 2026 · 67 SVG-ontwerpen · transparante contourpictogrammen · namen buiten de beelden</text>${output.join('')}</svg>`;
 fs.writeFileSync(path.resolve(__dirname,'../../docs/icon-sticker-sheet.svg'),svg);

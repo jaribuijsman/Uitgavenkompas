@@ -112,5 +112,5 @@ a:focus-visible .memento-illustrative-icon{
 @media(max-width:375px){#lifeApp #mementoFitness .ft-tabs button{font-size:11px!important;gap:2px!important;padding-inline:3px!important;}#lifeApp #mementoFitness .ft-tabs button .memento-illustrative-icon{width:19px!important;height:19px!important;flex-basis:19px!important;}}
 
 /* Contour keeps its contrast on sage-selected controls and light audit samples. */
-:is(button,a)[aria-pressed=true] .memento-illustrative-icon:not(.memento-illustrative-icon--control),#mementoQuickNav button[aria-current=page] .memento-illustrative-icon:not(.memento-illustrative-icon--control),.light .memento-illustrative-icon{--m-contour-ink:#294e3d;--m-contour-accent:#795819}
+:is(button,a)[aria-pressed=true] .memento-illustrative-icon,#mementoQuickNav button[aria-current=page] .memento-illustrative-icon,.light .memento-illustrative-icon{--m-contour-ink:#294e3d;--m-contour-accent:#795819}
 #mementoMenuGrid button .memento-illustrative-icon{--m-contour-ink:var(--m-sage);--m-contour-accent:var(--m-accent)}

@@ -53,7 +53,8 @@ const server=http.createServer((req,res)=>{
    if(await page.evaluate(()=>document.body.dataset.compassArea)!=='life')
     await page.locator('[data-memento-switch="life"]').click();
    if(androidBundle){
-    assert.equal(await page.locator('#mementoMenuTitle').innerText(),'Meer · Leven');
+    assert.equal(await page.locator('#mementoMenuTitle').innerText(),'Meer');
+    assert.equal(await page.locator('[data-memento-switch="life"]').getAttribute('aria-pressed'),'true');
     assert(await page.locator('#mementoMenuGrid h3').filter({hasText:'Persoonlijk'}).isVisible());
    }
    const menuIdle=await page.evaluate(()=>{
@@ -63,9 +64,14 @@ const server=http.createServer((req,res)=>{
     const writes=observer.takeRecords().length;observer.disconnect();
     return {writes,identity:button===document.querySelector('#mementoMenuGrid [data-memento-dest="life:tasks"]'),focused:document.activeElement===button};
    });assert.deepEqual(menuIdle,{writes:0,identity:true,focused:true});
-   const gradients=await page.evaluate(()=>[...document.querySelectorAll('#mementoQuickNav svg defs [id],#mementoMenuLayer svg defs [id],#lifeNavigation svg defs [id],#sideNav svg defs [id]')].map(el=>el.id));
-   assert(gradients.length>0,'illustrative SVG gradient regression must exercise real icons');
-   assert.equal(new Set(gradients).size,gradients.length,'navigation SVG IDs must remain unique across rendered instances');
+   const art=await page.evaluate(()=>{
+    const icons=[...document.querySelectorAll('#mementoQuickNav svg.memento-illustrative-icon,#mementoMenuLayer svg.memento-illustrative-icon,#lifeNavigation svg.memento-illustrative-icon,#sideNav svg.memento-illustrative-icon')];
+    return {count:icons.length,legacy:icons.filter(svg=>svg.querySelector('defs,linearGradient,ellipse')).length,ids:icons.flatMap(svg=>[...svg.querySelectorAll('[id]')].map(el=>el.id)),empty:icons.filter(svg=>!svg.querySelector('path,circle,rect')).length};
+   });
+   assert(art.count>=13,'Contour regression exercises real navigation icons');
+   assert.equal(art.legacy,0,'Legacy painted SVGs must not remain active');
+   assert.equal(art.empty,0,'Navigation icons must not be empty');
+   assert.equal(new Set(art.ids).size,art.ids.length,'SVG IDs remain unique');
    await page.locator('#mementoMenuSettings[data-memento-dest="life:backup"]').click();
    const diagnostic=await page.evaluate(()=>({
     area:document.body.dataset.compassArea,

@@ -199,3 +199,7 @@ Alleen taakpresentatie gewijzigd: categorie, ruimte, herhalingslabel en stapstat
 
 ### Mijn dag — Quiet Task Design V7 (14 december 2026)
 Vaste rasterkolommen 44 / flexibel / 56+44 px, gecentreerde inhoud, natuurlijke titelafbreking, 4px tussen titel en status, notitie-indicator op menu en aparte leesdialoog. Afspraakkaarten delen raster en oppervlak; bestaande afspraaknotitie-preview behouden. Geen wijziging in tijdsplanning, deadlines, terugkeerintervallen, sorteergedrag of opslag. Testcontract uitgebreid met notitie-onafhankelijke titelbreedte, centrering en preview.
+
+
+### 28 december 2026 — Index & Contour
+Jari kiest Index (compact gegroepeerd Meer-menu) en Contour (appbreed transparant lijnpictogramsysteem) en geeft implementatie- en publicatieakkoord. De zestien menubestemmingen en bestaande routers, instellingen en opgeslagen pictogram-ID's blijven behouden. Verwijder bewezen ongebruikte beeldbestanden, oude SVG-artwork en cacheverwijzingen; behoud actieve branding, achtergronden en historische bewijsrapporten. Exacte prototype- en uitvoerstatus: WORKPACKAGE-0.7.31.md.
