@@ -11,3 +11,7 @@ Basis Android 0.7.23: c4f5c5bc37cca78431370f397a6a17df1fec7e5d. AGENTS.md en DES
 
 ## Bewijs en open punten
 V8-syntaxiscontrole op gewijzigde JS/CJS, CSS-accolades, unieke vereiste HTML-ID's en afwezigheid oude bovenbalk uitgevoerd. Lokale git-checkout geblokkeerd door DNS; echte browser- en APK-rendercontrole nog NIET GEVERIFIEERD. Quick-workflow kan syntax, migratie en bundel controleren, niet de browsergeometrie. Oude masterplan-journey bevat reeds verouderde dashboardselectoren en globale periodekeuze; niet als bewijs voor deze wijziging gebruiken, migratie van die historische journey apart bij toepasselijkheid. Geen publicatie zonder expliciete toestemming.
+
+## CI-bewijs
+- Productcommit `9f226ffca3ead756e1404218db3cc1669f3078a9`: [quick-run 52227836412](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52227836412) voltooid, success voor plan (migratie/opslag) en quick (syntax, webbundel, Android-bundeltest); APK-, browser-, native- en publicatiejobs overgeslagen.
+- Afzonderlijke QA-branch `feature/android-qa-0.7.24`, commit `2846200fd89d4b420e4fd8a22633c26f9f2c7788`: alleen workflow en browsertest verschillen van de productcommit. [Run 52228404975](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52228404975) gestart voor 393px navigatie, transacties opslaan/bewerken/herladen, daggroepering/rijmaten, scroll-einde en historie. Nog geen bevestigd eindresultaat of beoordeelde screenshots. QA-workflow niet integreren in productbranch. Geen APK of publicatie.
