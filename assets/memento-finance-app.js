@@ -1117,6 +1117,14 @@ window.MementoFinancePeriodBridge={state:()=>state,month:()=>selectedMonth,mode:
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-period-manager]')){changeView('settings');window.MementoSettings?.open('finance','salary')}});
 
 // Widgets use the current actual period, never the period selected for browsing.
+function openExpenseInput(allowDemo=false){
+ if(financeStorageBlocked||(!allowDemo&&demoStateBackup!==null)||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
+ if(demoStateBackup===null&&!storageGuard?.writable)return false;
+ if(document.querySelector('#lifeDialog.open,#modalBackdrop.open,dialog[open],#mementoMenuLayer:not([hidden])')||window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.())return false;
+ if(['lifeFastTaskTitle','lifeQuickTitle','lifeShoppingInput'].some(id=>document.getElementById(id)?.value.trim()))return false;
+ if(window.MementoNavigation?.setArea('finance')!==true)return false;
+ transactionModal(null,{type:'expense'});return true;
+}
 window.MementoNativeFinanceBridge={
  budget:(scope='all')=>{
   if(!['all','personalBundle','joint'].includes(scope))return null;
@@ -1130,11 +1138,12 @@ window.MementoNativeFinanceBridge={
   const nextSalary=confirmedSalaryDates().find(d=>d>dateNow())||null;
   return {remaining:Number.isFinite(total)&&total>0?total-spent:null,total:Number.isFinite(total)&&total>0?total:null,spent,scope:scope==='all'?'Alle rekeningen':scope==='joint'?'Gezamenlijk':'Persoonlijk',nextSalary};
  },
- openExpense:()=>{if(financeStorageBlocked||demoStateBackup!==null||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;if(window.MementoNavigation?.setArea('finance')!==true)return false;transactionModal(null,{type:'expense'});return true;}
+ openExpense:()=>openExpenseInput()
 };
 
 /* V9 dashboard bridge: reads existing in-memory state without persisting or migrating. */
 window.MementoFinanceBridgeV9={
+ openInput:()=>openExpenseInput(true),
  state:()=>state,scope:()=>dashboardScope,period:()=>dashboardPeriodMode,month:()=>selectedMonth,range:(key=selectedMonth)=>financeRange(key),
  money:v=>money(v),esc:v=>esc(v),balance:id=>accountBalance(id),missing:(from,to,ids)=>periodCore.missing(state,from,to,ids),parts:t=>txParts(t),flow:key=>dashboardAccountFlow(key),
  dateNow:()=>dateNow(),changeView:view=>changeView(view),edit:id=>transactionModal(id),

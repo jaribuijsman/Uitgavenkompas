@@ -7,8 +7,9 @@ html body #compassAreaBar .memento-life-brand img{max-height:34px!important}
 html body #mementoQuickNav{padding:4px 6px!important;gap:2px!important;box-shadow:none!important}
 html body #mementoQuickNav button{padding:4px 1px!important;gap:3px!important;font-size:10px!important;border-radius:12px!important;white-space:normal!important;line-height:1.15!important}
 html body #mementoQuickNav button svg{width:21px!important;height:21px!important}
-html body #lifeApp .life-main{padding:10px 12px 76px!important}
-html body[data-compass-area=finance]>.app .main{padding-bottom:76px!important}
+html body #lifeApp .life-main{padding:10px 12px max(76px,calc(var(--m-quick-nav-height,64px) + var(--m-plus-clearance,0px)))!important}
+html body[data-compass-area=finance]>.app .main{padding-bottom:max(76px,calc(var(--m-quick-nav-height,64px) + var(--m-plus-clearance,0px)))!important}
+@media(max-width:800px){html[data-memento-plus-ready=true] #lifeApp[data-life-view=tasks] #lifeAdd{display:none!important}}
 html body #lifeApp :is(.life-page-head h1,.life-title),html body[data-compass-area=finance] .app .page-head h1{font-size:23px!important;line-height:1.2!important;letter-spacing:-.4px!important}
 html body #lifeApp .life-page-head{margin:0 0 10px!important;gap:8px!important}
 html body #lifeApp .life-panel:where(:not([data-ms-area] .life-panel)){padding:12px!important;border-radius:var(--m-radius)!important}

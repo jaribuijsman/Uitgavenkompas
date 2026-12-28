@@ -2040,17 +2040,26 @@ function applyNativeAction(action){
   committed=true;undo=null;render();window.MementoStart?.refreshDay?.();return {status:outcome};
  }catch(e){if(!committed){state=before;return {status:'deferred'};}return {status:outcome};}
 }
+// Shared creation entry point; no new persistence path. Android widget retains its native gate.
+function openLifeInput(kind,context=false){
+ if(blocked||modal||!storageGuard?.writable||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
+ if(window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.())return false;
+ if(['lifeFastTaskTitle','lifeQuickTitle','lifeShoppingInput'].some(id=>document.getElementById(id)?.value.trim()))return false;
+ if(document.querySelector('#modalBackdrop.open,dialog[open],#mementoMenuLayer:not([hidden])'))return false;
+ const destination={task:'tasks',product:'groceries',note:'notes',appointment:'agenda'}[kind];if(!destination)return false;
+ const date=context&&document.body.dataset.compassArea==='life'&&document.getElementById('lifeApp')?.dataset.lifeView==='agenda'?document.querySelector('#lifeApp .memento-cal-day.selected')?.dataset.gcalDay||today():today();
+ if(!openLifeView(destination))return false;
+ if(kind==='task')editTask();else if(kind==='product')editGrocery();else if(kind==='appointment')editAppointment(null,date);else if(typeof window.MementoKnowledge?.newNote==='function'){return window.MementoKnowledge.newNote()!==false;}else editNote();
+ return true;
+}
+window.MementoNavigation.openInput=kind=>openLifeInput(kind,true);
 window.MementoNativeLifeBridge={
  meta:nativeMeta,apply:applyNativeAction,
  openAppointment:target=>{
   if(!nativeAndroid()||blocked||modal||typeof target!=='string'||!target.startsWith('local:')||!resolveAppointment(target.slice(6))?.event||!openLifeView('agenda'))return false;
   editAppointment(target.slice(6));return true;
  },
- openInput:kind=>{
-  if(!nativeAndroid()||blocked||modal||document.body.classList.contains('pin-locked')||window.MementoAndroidPin?.locked?.())return false;
-  const destination={task:'tasks',product:'groceries',note:'notes',appointment:'agenda'}[kind];if(!destination||!openLifeView(destination))return false;
-  if(kind==='task')editTask();else if(kind==='product')editGrocery();else if(kind==='appointment')editAppointment();else window.MementoKnowledge?.newNote?.()||editNote();return true;
- },
+ openInput:kind=>nativeAndroid()&&openLifeInput(kind),
  snapshotInput:()=>{if(!nativeAndroid()||blocked||!storageGuard?.writable)throw Error('Leven-opslag niet beschikbaar');storageGuard.assertCurrent();return {life:state,checklistDay:checklistCycleDay,slot:taskTimelineSlot,placement:dayTaskPlacement,appointmentItemsForDay,day:today()};}
 };
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}

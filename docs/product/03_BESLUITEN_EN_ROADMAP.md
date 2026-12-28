@@ -203,3 +203,7 @@ Vaste rasterkolommen 44 / flexibel / 56+44 px, gecentreerde inhoud, natuurlijke 
 
 ### 28 december 2026 — Index & Contour
 Jari kiest Index (compact gegroepeerd Meer-menu) en Contour (appbreed transparant lijnpictogramsysteem) en geeft implementatie- en publicatieakkoord. De zestien menubestemmingen en bestaande routers, instellingen en opgeslagen pictogram-ID's blijven behouden. Verwijder bewezen ongebruikte beeldbestanden, oude SVG-artwork en cacheverwijzingen; behoud actieve branding, achtergronden en historische bewijsrapporten. Exacte prototype- en uitvoerstatus: WORKPACKAGE-0.7.31.md.
+
+
+### 28 december 2026 — Memento Plus / Quick Add v01
+Jari keurt de vier snelacties Taak, Afspraak, Notitie en Transactie en de originele goud/bosgroene knop goed. Bij Startscherm → Mijn dag bewegen uitsluitend de bladeren **binnen de knop**, maximaal circa 840 ms; geen animatie van schermranden of pagina. De normale illustratie blijft daarna statisch. Tikken, vasthouden/slepen en loslaten, annuleren, Android-terug en reduced-motion blijven mogelijk. Bestaande Contour-iconen, navigatie, editors, validatie en opslag blijven leidend. Algemene dubbele toevoegknoppen verdwijnen alleen bij een werkende Plus; contextuele aanmaakroutes blijven. Implementatie en publicatie expliciet geautoriseerd na installatie 0.7.31.

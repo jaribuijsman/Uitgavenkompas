@@ -236,6 +236,8 @@ html body #modalContent.tx-editor .modal-footer .btn{min-height:48px!important;w
 @media(max-width:800px){
  html body[data-compass-area=finance] .app:has(#view-transactions.active) .content{padding:10px var(--m-page-margin) 20px!important}
  body #view-transactions .tx-v01-actionbar{left:0;right:0;width:100%;border-radius:0;border-left:0;border-right:0}
+ html[data-memento-plus-ready=true] body #view-transactions .tx-v01-actionbar{left:12px;right:auto;bottom:calc(var(--m-quick-nav-height,0px) + 7px);width:fit-content;max-width:calc(50% - 52px);padding:0 8px;border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-surface-deep)}
+ html[data-memento-plus-ready=true] body[data-compass-area=finance] .app #view-transactions #addTransaction{display:none}
  html body #modalBackdrop #modalContent.tx-editor{border-radius:var(--m-radius-xl) var(--m-radius-xl) 0 0!important}
 }
 @media(max-width:365px){

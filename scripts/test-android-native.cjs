@@ -57,7 +57,8 @@ async function main(){
  assert.deepEqual(await evaluate("window.Capacitor.Plugins.MementoHealth.read().then(state=>state.rows)"),[]);
  await evaluate("window.MementoTheme.set('superdark')");
  await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('tasks')");
- await evaluate("document.querySelector('#lifeAdd').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
+ await until(()=>evaluate("document.documentElement.dataset.mementoPlusReady==='true'"),'Memento Plus asset not ready');
+ await evaluate("document.querySelector('#mementoPlusButton').click();document.querySelector('[data-memento-create=task]').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),'Task not saved');
  await screenshot('native-task');
  const beforeWidgetDrafts=await evaluate("localStorage.getItem('compass_life_preview_v1')");

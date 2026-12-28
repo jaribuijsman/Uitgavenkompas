@@ -106,12 +106,17 @@ async function go(page,area,view){
  await page.locator('#mementoMenuPanel [data-memento-dest="'+area+':'+view+'"]').click();
  await expect(page.locator('#mementoMenuLayer')).toBeHidden();
 }
+async function openPlus(page,kind){
+ const fab=page.locator('#mementoPlusButton');await expect(fab).toBeVisible();await fab.click();
+ await expect(fab).toHaveAttribute('aria-expanded','true');
+ await page.locator('[data-memento-create="'+kind+'"]').click();
+}
 const readLife=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}'));
 const readFinance=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('uitgavenkompas_v1')||'{}'));
 async function save(page,form){await page.locator('button[type=submit][form='+form+']').click()}
 test('task, appointment and checklist survive reload',async({page},info)=>{
  await boot(page);await go(page,'life','tasks');
- await page.locator('#lifeAdd').click();
+ await openPlus(page,'task');
  await expect(page.locator('#lifeTaskTitle')).toBeVisible();
  expect((await page.locator('#lifeTaskTitle').boundingBox()).height).toBeGreaterThanOrEqual(48);
  await expect(page.locator('#lifeTaskTitle')).toHaveAccessibleName('Omschrijving');
@@ -143,7 +148,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await save(page,'lifeTaskForm');
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA fictieve taak')).toBe(true);
  await go(page,'life','agenda');
- await page.locator('[data-memento-new-event]').click();
+ await openPlus(page,'appointment');
  await expect(page.locator('.dl-appointment-editor')).toBeVisible();
  expect((await page.locator('#mementoEventTitle').boundingBox()).height).toBeGreaterThanOrEqual(48);
  await page.locator('#mementoEventTitle').fill('QA fictieve afspraak');
@@ -163,7 +168,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
  await page.screenshot({path:info.outputPath('qa-appointment.png')});
  await go(page,'life','tasks');
  await expect(page.locator('#lifeFastTaskForm')).toHaveCount(0);
- await page.locator('#lifeAdd').click();
+ await openPlus(page,'task');
  await page.locator('#lifeTaskTitle').fill('QA fictieve checklist');
  await page.locator('.mx-task-checklist summary').click();
  await require('./helpers/task-editor-steps.cjs')(page,['Teststap']);
@@ -177,7 +182,7 @@ test('task, appointment and checklist survive reload',async({page},info)=>{
 });
 test('transaction creation and exact amount survive reload',async({page},info)=>{
  await boot(page);await go(page,'finance','transactions');
- await page.locator('#addTransaction').click();
+ await openPlus(page,'transaction');
  await expect(page.locator('#txDescription')).toBeVisible();
  expect((await page.locator('#txDescription').boundingBox()).height).toBeGreaterThanOrEqual(48);
  await expect(page.locator('label[for=txDescription]')).toHaveCSS('font-size','13px');
@@ -286,7 +291,7 @@ test('populated appointment and transaction card geometry',async({page},info)=>{
  expect(bounds.time.bottom).toBeLessThanOrEqual(bounds.title.top+2);
  await page.screenshot({path:info.outputPath('populated-agenda.png')});
  await go(page,'finance','transactions');
- await page.locator('#addTransaction').click();
+ await openPlus(page,'transaction');
  await page.locator('#txDescription').fill('QA lange transactieomschrijving voor tekstbreedte');
  await page.locator('#txAmount').fill('1234.56');
  await save(page,'txForm');
@@ -328,7 +333,7 @@ test('accessibility and performance diagnostics on all main views',async({page},
 test('functional shortcuts preserve existing records',async({page},info)=>{
  await boot(page);await go(page,'life','tasks');
  await expect(page.locator('#lifeFastTaskForm')).toHaveCount(0);
- await page.locator('#lifeAdd').click();
+ await openPlus(page,'task');
  await page.locator('#lifeTaskTitle').fill('QA sneltaak');
  const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
  await page.locator('#lifeTaskDate').fill(tomorrow);
@@ -346,7 +351,7 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  await expect(page.locator('#shoppingBulkError')).toContainText('al op je lijst');
  await page.locator('#lifeDialog [data-life-close]').first().click();
  await go(page,'life','tasks');
- await page.locator('#lifeAdd').click();
+ await openPlus(page,'task');
  await page.locator('#lifeTaskTitle').fill('QA kaart openen');
  await page.locator('.mx-task-checklist summary').click();
  await require('./helpers/task-editor-steps.cjs')(page,['QA stap']);
@@ -766,4 +771,23 @@ test('Signature scenes crossfade behind stable controls and stop on reduced moti
  await expect(page.locator('#lifeApp')).toHaveCSS('background-image',/memento-misty-horizon\.webp/);
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  expect(await page.evaluate(()=>window.sceneAudit)).toEqual(audit);
+});
+
+// Quick Add must not write a record merely by opening or cancelling its menu/editor.
+test('Memento Plus: four choices, actual drag, safe cancel and button-only motion',async({page},info)=>{
+ await boot(page);await go(page,'life','today');
+ const fab=page.locator('#mementoPlusButton'),menu=page.locator('#mementoPlus'),choices=page.locator('#mementoPlusChoices button');
+ await expect(fab).toBeVisible();const beforeLife=await readLife(page),beforeFinance=await readFinance(page);
+ await page.emulateMedia({reducedMotion:'reduce'});expect(await page.evaluate(()=>window.MementoQuickAdd.intro())).toBe(false);
+ await fab.click();await expect(choices).toHaveCount(4);await expect(choices).toHaveText(['Taak','Afspraak','Notitie','Transactie']);
+ for(const c of await choices.all()){const r=await c.boundingBox(),v=page.viewportSize();expect(r.x).toBeGreaterThanOrEqual(0);expect(r.x+r.width).toBeLessThanOrEqual(v.width+1);expect(r.y).toBeGreaterThanOrEqual(0);}
+ await page.screenshot({path:info.outputPath('qa-memento-plus-open.png')});await page.keyboard.press('Escape');await expect(fab).toHaveAttribute('aria-expanded','false');
+ const cdp=await page.context().newCDPSession(page);const r=await fab.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ const target=await page.locator('[data-memento-create=appointment]').boundingBox();await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:target.x+target.width/2,y:target.y+target.height/2}]});
+ await expect(page.locator('[data-memento-create=appointment]')).toHaveClass(/mp-selected/);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await expect(page.locator('.dl-appointment-editor')).toBeVisible();await page.locator('#lifeDialog [data-life-close]').first().click();
+ await expect(fab).toBeVisible();await go(page,'finance','transactions');await expect(fab).toBeVisible();await expect(page.locator('#addTransaction')).toBeHidden();
+ await openPlus(page,'note');await expect(page.locator('#kc-body')).toBeVisible();expect(await readLife(page)).toEqual(beforeLife);expect(await readFinance(page)).toEqual(beforeFinance);
+ await expect(menu).not.toHaveClass(/mp-open/);
 });

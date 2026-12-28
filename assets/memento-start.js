@@ -128,7 +128,7 @@
   }catch{}
   return false;
  }
- root.querySelector('#ms-continue').addEventListener('click',()=>{if(isLocked()){showPin();return}leave()});
+ root.querySelector('#ms-continue').addEventListener('click',()=>{if(isLocked()){showPin();return}leave();if(document.body.dataset.compassArea==='life'&&document.getElementById('lifeApp')?.dataset.lifeView==='today')window.MementoQuickAdd?.intro()});
  root.querySelectorAll('[data-ms-view]').forEach(btn=>btn.addEventListener('click',()=>{
   if(isLocked()){showPin();return}leave();navigate(btn.dataset.msView);
  }));
@@ -138,11 +138,12 @@
   if(isLocked()){showPin();return}
   leave();
   if(kind==='transaction'){
+   if(typeof window.MementoAndroidVersion==='string'&&window.MementoFinanceBridgeV9?.openInput){window.MementoFinanceBridgeV9.openInput();return;}
    document.querySelector('#compassAreaBar [data-compass-area="finance"]')?.click();
    if(document.body.dataset.compassArea!=='finance')return;
    document.getElementById('addTransactionTop')?.click();
   }else if(kind==='task'){
-   if(navigate('tasks'))document.getElementById('lifeAdd')?.click();
+   if(typeof window.MementoAndroidVersion==='string'&&window.MementoNavigation?.openInput)window.MementoNavigation.openInput('task');else if(navigate('tasks'))document.getElementById('lifeAdd')?.click();
   }else if(kind==='note'&&navigate('notes')){
    // open() preserves a pending concept; the existing Inbox capture owns speech/save/expand.
    window.MementoKnowledge?.open?.();
