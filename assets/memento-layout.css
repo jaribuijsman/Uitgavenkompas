@@ -288,7 +288,8 @@ body #view-analysis .ana-period-bars{display:grid;grid-template-columns:repeat(4
 body #view-analysis .ana-period-col{min-width:0;display:grid;grid-template-rows:minmax(28px,auto) 96px auto;gap:4px;text-align:center;color:var(--m-muted)}
 body #view-analysis .ana-period-amount{font:500 12px/16px var(--m-font-mono);overflow-wrap:anywhere;align-self:end}
 body #view-analysis .ana-period-label{font:400 12px/16px var(--m-font)}
-body #view-analysis .ana-period-plot{display:grid;grid-template-rows:1fr 24px;min-width:0}
+body #view-analysis .ana-period-plot{display:grid;grid-template-rows:1fr 0px;min-width:0}
+body #view-analysis .ana-period-bars.has-negative .ana-period-plot{grid-template-rows:1fr 1fr}
 body #view-analysis .ana-period-positive,body #view-analysis .ana-period-negative{display:flex;justify-content:center;min-height:0}
 body #view-analysis .ana-period-positive{align-items:flex-end;border-bottom:1px solid var(--m-line)}
 body #view-analysis .ana-period-plot i{display:block;width:70%;background:var(--m-secondary);border-radius:var(--m-radius-xs) var(--m-radius-xs) 0 0}

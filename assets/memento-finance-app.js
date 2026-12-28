@@ -237,9 +237,10 @@ function renderAnalysisSignature(keys,totalsFor,sumAll,focusKey,acctValue,compar
  const note=document.getElementById('analysisSpendCompare');
  note.className=diff===null?'ana-muted':diff>0?'ana-negative':diff<0?'ana-positive':'ana-muted';
  note.textContent=gap?'Onvolledige registratie':compare==='none'?'Vergelijking uit':diff===null?'Vergelijking bij Trends':(diff>0?'+':diff<0?'−':'')+Math.abs(diff).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})+'% t.o.v. vorige periode';
- document.getElementById('analysisSpendPace').textContent=gap||!days?'':money(sumAll.expense/days)+' netto per geregistreerde periodedag';
+ document.getElementById('analysisSpendPace').textContent=gap||!days?'':money(sumAll.expense/days)+' netto gemiddeld per dag';
  const history=periodKeys(4,focusKey).map(k=>{const r=financeRange(k);return {k,value:totalsFor(k).expense,missing:missingPeriod(k,ids),partial:r.observedEnd!==r.end||r.status!=='confirmed'}});
  const max=Math.max(1,...history.filter(x=>!x.missing).map(x=>Math.abs(x.value)));
+ document.getElementById('analysisPeriodBars').classList.toggle('has-negative',history.some(x=>!x.missing&&x.value<0));
  document.getElementById('analysisPeriodBars').innerHTML=history.map(x=>`<div class="ana-period-col${x.k===focusKey?' is-focus':''}" aria-label="${esc(periodLabel(x.k))}: ${x.missing?'onvolledig':esc(money(x.value))+(x.partial?' · tussenstand/voorlopig':'')}"><span class="ana-period-amount">${x.missing?'—':esc(money(x.value,{decimals:false}))}</span><div class="ana-period-plot" aria-hidden="true"><div class="ana-period-positive">${!x.missing&&x.value>0?`<i style="height:${x.value/max*100}%"></i>`:''}</div><div class="ana-period-negative">${!x.missing&&x.value<0?`<i style="height:${Math.abs(x.value)/max*100}%"></i>`:''}</div></div><span class="ana-period-label">${esc(monthShort(x.k))}${x.missing||x.partial?'*':''}</span></div>`).join('');
  document.getElementById('analysisPeriodBarsTitle').textContent=financeRange(focusKey).mode==='salary'?'Loonperiodevergelijking':'Maandvergelijking';
  document.getElementById('analysisPeriodBarsNote').textContent=history.some(x=>x.missing||x.partial)?'* Tussenstand, voorlopige grenzen of onvolledige registratie.':'';
