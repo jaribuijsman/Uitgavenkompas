@@ -43,6 +43,9 @@ jobs:
           MEMENTO_CI_POSTMERGE_VERIFIED: ${{ steps.postmerge.outputs.verified }}
           MEMENTO_CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node tests/ci-plan.cjs
+      - name: Validate current regression registry before starting runners
+        if: steps.select.outputs.tier != 'none'
+        run: node tests/ci-plan-regression.cjs
 
   core:
     needs: plan
@@ -57,7 +60,6 @@ jobs:
           set -e
           node --check tests/ci-plan.cjs
           node --check tests/ci-groups.cjs
-          node tests/ci-plan-regression.cjs
           node tests/ci-release-gate-regression.cjs
           node tests/knowledge-prototype-parity-regression.cjs
           node --check tests/ci-postmerge.cjs

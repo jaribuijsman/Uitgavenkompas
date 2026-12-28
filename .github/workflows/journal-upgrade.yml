@@ -47,8 +47,7 @@ jobs:
           JOURNAL_WIDTH: ${{ matrix.width }}
           JOURNAL_SHOT_DIR: ${{ runner.temp }}/diary-review
         run: |
-          node tests/journal-upgrade-browser.cjs
-          node tests/journal-selfcare-browser.cjs
+          node tests/ci-groups.cjs test-journal-selfcare-browser high
       - uses: actions/upload-artifact@v4
         if: always()
         with:

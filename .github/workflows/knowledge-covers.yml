@@ -41,9 +41,9 @@ jobs:
           echo "NODE_PATH=$RUNNER_TEMP/memento-browser/node_modules" >> "$GITHUB_ENV"
       - name: Browser acceptance
         env:
-          COVER_TEST_WIDTH: ${{ matrix.width }}
-          COVER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
-        run: node tests/knowledge-covers-browser.cjs
+          MEMENTO_VISUAL_WIDTH: ${{ matrix.width }}
+          MEMENTO_VISUAL_OUT: ${{ runner.temp }}/screenshots
+        run: node tests/ci-groups.cjs life-knowledge high
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -11,7 +11,18 @@ const server=http.createServer((req,res)=>{
  try{
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve)});
   browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
-  const context=await browser.newContext({viewport:{width,height:860},locale:"nl-NL",timezoneId:"Europe/Amsterdam",hasTouch:true,reducedMotion:"reduce",userAgent:"Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
+  const context=await browser.newContext({viewport:{width,height:860},locale:"nl-NL",timezoneId:"Europe/Amsterdam",hasTouch:true,reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"],userAgent:"Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
+  // Deterministic speech adapter; the real editor and storage are exercised.
+  await context.addInitScript(()=>{
+   window.__diarySpeech=[];
+   window.SpeechRecognition=class {
+    start(){window.__diarySpeech.push(this);this.onstart?.();}
+    stop(){this.onend?.();}
+    emit(final,...phrases){this.onresult?.({resultIndex:0,results:phrases.map(text=>({0:{transcript:text},isFinal:final}))});}
+    end(){this.onend?.();}
+   };
+   window.webkitSpeechRecognition=window.SpeechRecognition;
+  });
   const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
   await page.goto("http://127.0.0.1:"+server.address().port,{waitUntil:"domcontentloaded"});
   await require("./helpers/enter-app.cjs")(page,true);
@@ -26,9 +37,9 @@ const server=http.createServer((req,res)=>{
   assert(rects.scroll<=rects.inner+1,"Horizontal overflow: "+JSON.stringify(rects));
   const openDiary=async()=>{
    await page.locator('[data-memento-menu="open"]').click();
-   await page.locator('#mementoMenuGrid [data-memento-dest="life:notes"]').click();
-   await page.evaluate(()=>window.MementoKnowledge.showJournal(window.MementoKnowledgeCore.journalDate()));
-   await page.locator("#kc-body").waitFor();
+   await page.locator('#mementoMenuGrid [data-memento-dest="life:quality"]').click();
+   await page.locator('[data-mq="sub:diary"]').click();
+   await page.getByRole("textbox",{name:"Dagboektekst"}).waitFor();
   };
   await openDiary();
   assert.equal(await page.locator(".kc-diary-selfcare").count(),0,"No personal-care card should appear");
@@ -121,6 +132,67 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('[data-kc="journal-open"]').count(),1);
   await page.locator('[data-kc="journal-open"]').click();
   assert.equal(await page.locator('#kc-body').inputValue(),'Direct afsluiten bewaart mijn tekst');
+
+  // Preserve the still-current diary contracts from the retired V1 journey.
+  const diaryText=page.getByRole("textbox",{name:"Dagboektekst"});
+  const speech=page.locator('[data-kc="journal-speech"]');
+  await diaryText.fill("Fictieve dagboektekst");
+  await page.evaluate(()=>navigator.clipboard.writeText("Fictieve eerdere clipboardwaarde"));
+  await page.locator('[data-kc="quality-journal-tool"][data-id="options"]').click();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"Fictieve eerdere clipboardwaarde","Opening options must not share diary text");
+  await page.locator('[data-kc="journal-ai-copy"]').click();
+  await page.waitForFunction(()=>document.querySelector("#kc-ai-status")?.textContent.includes("Opdracht gekopieerd"));
+  const prompt=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.match(prompt,/Fictieve dagboektekst/);
+  assert.match(prompt,/Verzin niets/);
+  assert.match(await page.locator(".kc-diary-ai a").getAttribute("href"),/package=com.openai.chatgpt/);
+  await page.locator('[data-kc="quality-journal-tool"][data-id="options"]').click();
+  await speech.click();
+  await page.waitForFunction(()=>window.__diarySpeech.length===1);
+  assert.equal(await speech.getAttribute("aria-pressed"),"true");
+  assert.equal(await page.evaluate(()=>window.__diarySpeech[0].continuous),false);
+  await page.evaluate(()=>window.__diarySpeech[0].emit(false,"Ik","Ik was","Ik was bij mijn werk"));
+  assert.equal(await diaryText.inputValue(),"Fictieve dagboektekst Ik was bij mijn werk");
+  await page.evaluate(()=>window.__diarySpeech[0].emit(true,"Ik","Ik was","Ik was bij mijn werk"));
+  assert.equal(await diaryText.inputValue(),"Fictieve dagboektekst Ik was bij mijn werk");
+  await page.evaluate(()=>window.__diarySpeech[0].end());
+  await page.waitForFunction(()=>window.__diarySpeech.length===2);
+  await page.evaluate(()=>window.__diarySpeech[1].emit(true,"en daarna naar huis"));
+  assert.match(await diaryText.inputValue(),/Ik was bij mijn werk en daarna naar huis$/);
+  await speech.click();
+  assert.equal(await speech.getAttribute("aria-pressed"),"false");
+  await speech.click();
+  await page.waitForFunction(()=>window.__diarySpeech.length===3);
+  await page.evaluate(()=>window.__diarySpeech[2].emit(false,"Tot","Tot slot nog wat"));
+  await speech.click();
+  assert.match(await diaryText.inputValue(),/Tot slot nog wat$/);
+  await speech.click();
+  await page.waitForFunction(()=>window.__diarySpeech.length===4);
+  await page.evaluate(()=>window.__diarySpeech[3].emit(false,"Niet","Niet bewaren"));
+  await diaryText.fill("Mijn handmatige dagboekcorrectie");
+  assert.equal(await diaryText.inputValue(),"Mijn handmatige dagboekcorrectie");
+  assert.equal(await speech.getAttribute("aria-pressed"),"false");
+  // A short viewport approximates an IME, not a physical Android keyboard.
+  await diaryText.focus();
+  await page.setViewportSize({width,height:460});
+  await page.waitForFunction(()=>document.body.classList.contains("memento-diary-keyboard"));
+  assert.equal(await page.locator("#mementoQuickNav").evaluate(el=>getComputedStyle(el).display),"none");
+  assert(await diaryText.evaluate(el=>el.getBoundingClientRect().height<300));
+  await page.setViewportSize({width,height:860});
+  await diaryText.blur();
+  await page.waitForFunction(()=>!document.body.classList.contains("memento-diary-keyboard"));
+  await page.locator('[data-kc="quality-journal-exit"]').click();
+  const diaryRecords=(await stored()).notes.filter(n=>n.journal?.date==="2026-10-28");
+  assert.equal(diaryRecords.length,1,"Dictation and manual editing must not duplicate the day");
+  assert.equal(diaryRecords[0].id,healthNote.id);
+  assert.equal(diaryRecords[0].body,"Mijn handmatige dagboekcorrectie");
+  assert.equal(diaryRecords[0].journal.manualHealth.sleepMinutes,320);
+  assert.equal(diaryRecords[0].journal.manualHealth.steps,13456);
+  await page.locator('[data-mq="sub:diary"]').click();
+  await page.locator('[data-kc="quality-journal-history"]').click();
+  await page.locator('[data-kc-input="journal-search"]').fill("Mijn handmatige dagboekcorrectie");
+  await page.locator('[data-kc="journal-open"]').click();
+  assert.equal(await diaryText.inputValue(),"Mijn handmatige dagboekcorrectie");
   assert.deepEqual(errors,[]);
 
   const dir=process.env.JOURNAL_SHOT_DIR;

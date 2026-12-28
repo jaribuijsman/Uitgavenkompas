@@ -159,6 +159,7 @@ jobs:
       - name: Validate migration and storage before build or browser QA
         if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'finance-copy'
         run: |
+          node tests/ci-plan-regression.cjs
           node --check tests/helpers/storage-fixture.cjs
           npm run test:migration
 
