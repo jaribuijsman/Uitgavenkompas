@@ -109,11 +109,6 @@ html body #lifeApp .dr-list-info :is(small,.dr-list-meta){font-size:12px!importa
 html body #lifeApp .dr-list-open{min-height:48px!important;min-width:48px!important}
 html body #lifeApp .dr-progress{margin-top:2px!important}
 /* Finance: retain all filters and financial definitions; only change their presentation. */
-html body[data-compass-area=finance] .app .topbar{padding:4px 8px!important;gap:5px!important;min-height:54px!important}
-html body[data-compass-area=finance] .app .top-actions{gap:4px!important;min-width:0!important;flex:1}
-html body[data-compass-area=finance] .app .finance-global-period{flex:1;max-width:none!important;min-width:0!important;gap:4px!important}
-html body[data-compass-area=finance] .app .finance-global-period select{min-height:48px!important;font-size:12px!important;padding:5px!important}
-html body[data-compass-area=finance] .app #globalMonth{flex:1;max-width:none!important;width:100%!important}
 html body[data-compass-area=finance] .app .page-head{margin:8px 0!important;gap:6px!important}
 html body[data-compass-area=finance] .app .content{padding-inline:12px!important}
 html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card,.m9-card,.m9-list){border-radius:var(--m-radius)!important;box-shadow:none!important}
@@ -169,10 +164,6 @@ html body #mementoQuickNav button[data-current-section=true]{background:transpar
 html body #mementoQuickNav button[data-current-section=true] svg{box-sizing:content-box;padding:3px 15px;background:var(--mt-active,#b4cdb9);color:var(--mt-active-ink,#14251b);border-radius:20px}
 }
 
-@media(max-width:800px){
-html body[data-compass-area=finance] .app #globalPeriodMode{flex:0 0 74px!important;max-width:74px!important;width:74px!important}
-html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;font-variant-numeric:tabular-nums}
-}
 
 
 /* 0.6.4 — Experience Refinement.

@@ -105,17 +105,10 @@ test('formerly shadowed Android layout declarations have one owner',()=>{
    [
      "html body #lifeApp .dr-progress",
      "height"
-   ],
-   [
-     "html body[data-compass-area=finance] .app #globalPeriodMode",
-     "flex"
-   ],
-   [
-     "html body[data-compass-area=finance] .app #globalPeriodMode",
-     "max-width"
    ]
  ];
  assertSingleNativeOwner(css,checks,assert);
+ assert.ok(!/\.finance-global-period|#globalPeriodMode|#globalMonth/.test(css),'Native CSS must not own removed global period controls');
 });
 
 test('interactive finance layouts load before Glass without a parallel legacy step renderer',()=>{

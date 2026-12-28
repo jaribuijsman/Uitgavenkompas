@@ -34,6 +34,9 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    if(area==='finance'){
     await expect(page.locator('#globalPeriodMode option[value=salary]')).toHaveText('Loon');
     await expect(page.locator('#globalMonth')).toHaveAttribute('title',/.+/);
+     await expect(page.locator('#globalMonth')).toBeHidden();
+     await expect(page.locator('#globalPeriodMode')).toBeHidden();
+     await expect(page.locator('.app .topbar')).toHaveCount(0);
    }
    if(area==='finance'&&view==='budgets'){
     const stats=page.locator('#budgetStats'),more=stats.locator(':scope>details[data-ml-fold="budget-numbers"]');
@@ -205,8 +208,9 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  await expect(page.locator('#deleteTxInModal')).toBeVisible();
  await page.locator('#cancelTx').click();
  await expect(page.locator('#modalBackdrop')).not.toHaveClass(/\bopen\b/);
- const geometry=await card.evaluate(e=>{const row=e.querySelector('.tx-ledger-open'),a=e.querySelector('.tx-card-title'),b=e.querySelector('.tx-card-amount');const r=row.getBoundingClientRect(),ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return {width:r.width,titleWidth:ar.width,titleHeight:ar.height,amountHeight:br.height,right:br.right,rowRight:r.right}});
- expect(geometry.width).toBeGreaterThan(220);expect(geometry.titleWidth).toBeGreaterThan(70);expect(geometry.titleHeight).toBeLessThanOrEqual(24);expect(geometry.amountHeight).toBeLessThanOrEqual(24);expect(geometry.right).toBeLessThanOrEqual(geometry.rowRight+1);
+ const geometry=await card.evaluate(e=>{const row=e.querySelector('.tx-ledger-open'),a=e.querySelector('.tx-card-title'),b=e.querySelector('.tx-card-amount');const r=row.getBoundingClientRect(),ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();const cr=e.getBoundingClientRect(),icon=e.querySelector('.tx-card-emoji').getBoundingClientRect(),style=getComputedStyle(e);return {width:r.width,titleWidth:ar.width,titleHeight:ar.height,amountHeight:br.height,right:br.right,rowRight:r.right,height:cr.height,iconWidth:icon.width,iconHeight:icon.height,topDelta:Math.abs(ar.top-br.top),padding:style.paddingTop,borderRadius:style.borderRadius,background:style.backgroundColor,group:e.parentElement.classList.contains('tx-day-ledger')}});
+ expect(geometry.height).toBeGreaterThanOrEqual(56);expect(geometry.height).toBeLessThanOrEqual(60);expect(geometry.iconWidth).toBeGreaterThanOrEqual(32);expect(geometry.iconWidth).toBeLessThanOrEqual(36);expect(geometry.iconHeight).toBe(geometry.iconWidth);expect(geometry.topDelta).toBeLessThanOrEqual(2);expect(geometry.padding).toBe('0px');expect(geometry.borderRadius).toBe('0px');expect(geometry.background).toBe('rgba(0, 0, 0, 0)');expect(geometry.group).toBe(true);
+  expect(geometry.width).toBeGreaterThan(220);expect(geometry.titleWidth).toBeGreaterThan(70);expect(geometry.titleHeight).toBeLessThanOrEqual(24);expect(geometry.amountHeight).toBeLessThanOrEqual(24);expect(geometry.right).toBeLessThanOrEqual(geometry.rowRight+1);
  await page.locator('#toggleMoreTxFilters').click();
  await expect(page.locator('#txFilterDialog')).toBeVisible();
  await page.locator('#txAccountFilter').selectOption('joint');
@@ -215,7 +219,14 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  await expect(page.locator('#txAccountFilter')).toHaveValue('all');
  await expect(card).toBeVisible();
  expect(await readFinance(page)).toEqual(beforeRead);
- await page.screenshot({path:info.outputPath('qa-transaction.png')});
+ await page.locator('#txPeriodOpen').click();
+  await expect(page.locator('#txFilterDialog')).toBeVisible();
+  await expect(page.locator('#globalMonth')).toBeHidden();
+  await expect(page.locator('#txFrom')).toBeVisible();
+  await expect(page.locator('#txTo')).toBeVisible();
+  await page.locator('#txSelectionClose').click();
+  await expect(page.locator('#txFilterDialog')).toBeHidden();
+  await page.screenshot({path:info.outputPath('qa-transaction.png')});
  await page.reload();
  const state=await readFinance(page);
  expect(state.transactions.filter(t=>t.description==='QA fictieve uitgave')).toHaveLength(1);
