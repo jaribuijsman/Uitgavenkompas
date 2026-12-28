@@ -1,3 +1,20 @@
+/* DESIGN.md — locally bundled OFL fonts. Keep approved screen-specific typography intact until scoped migration. */
+@font-face {
+  font-family:"PT Sans";src:url("./fonts/pt-sans-regular.ttf") format("truetype");
+  font-style:normal;font-weight:400;font-display:swap;
+}
+@font-face {
+  font-family:"PT Sans";src:url("./fonts/pt-sans-bold.ttf") format("truetype");
+  font-style:normal;font-weight:700;font-display:swap;
+}
+@font-face {
+  font-family:"Gelasio";src:url("./fonts/gelasio.ttf") format("truetype");
+  font-style:normal;font-weight:400 700;font-display:swap;
+}
+@font-face {
+  font-family:"Red Hat Mono";src:url("./fonts/red-hat-mono.ttf") format("truetype");
+  font-style:normal;font-weight:300 700;font-display:swap;
+}
 /* Shared presentation tokens. Matte chrome and forest glass are distinct materials;
    glass uses a denser tint instead of a live blur. Runtime viewport/notice values are set by ui.js. */
 :root {
@@ -11,9 +28,40 @@
   --m-on-sage:#15271c;
   --m-danger:#f0b2ac;
   --m-radius:16px;
-  --m-radius-small:11px;
+  --m-radius-small:12px;
   --m-space:12px;
-  --m-font:Inter,system-ui,sans-serif;
+  --m-font:"PT Sans",Inter,system-ui,sans-serif;
+  /* DESIGN.md: semantic palette, spacing, shape and motion primitives. */
+  --m-surface-deep:#0d1812;
+  --m-primary-container:#214c37;
+  --m-secondary:#7da584;
+  --m-positive:#8defb5;
+  --m-on-positive:#0a2014;
+  --m-on-danger:#410002;
+  --m-on-accent:#1f1600;
+  --m-on-secondary:var(--m-bg);
+  --m-accent:var(--mg-gold);
+  --m-radius-xs:8px;
+  --m-radius-lg:20px;
+  --m-radius-xl:26px;
+  --m-radius-full:9999px;
+  --m-space-xs:4px;
+  --m-space-sm:8px;
+  --m-space-lg:16px;
+  --m-space-xl:24px;
+  --m-section-space:28px;
+  --m-page-margin:var(--m-space-lg);
+  --m-touch-min:44px;
+  --m-font-display:"Gelasio",Georgia,serif;
+  --m-font-mono:"Red Hat Mono",ui-monospace,monospace;
+  --m-motion-touch:80ms;
+  --m-motion-select:120ms;
+  --m-motion-complete:180ms;
+  --m-motion-expand:220ms;
+  --m-motion-morph:280ms;
+  --m-motion-sheet:280ms;
+  --m-motion-screen:320ms;
+  --m-motion-ease:cubic-bezier(0.2,0,0,1);
   --m-line-height:1.5;
   --m-touch:48px;
   --m-checkbox:22px;
