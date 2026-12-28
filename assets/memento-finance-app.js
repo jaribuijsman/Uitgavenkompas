@@ -83,7 +83,17 @@ function updateGlobalMonth(){const sel=document.getElementById('globalMonth'),no
 function capitalize(s){return s?s[0].toLocaleUpperCase('nl-NL')+s.slice(1):s}
 function changeView(view){if(!document.getElementById('view-'+view))return;if(view==='dashboard'){dashboardPeriodMode=state.settings.periodModeDefault==='month'?'month':'salary';selectedMonth=dashboardPeriodMode==='salary'?salaryKeyToday():monthKey(new Date());updateGlobalMonth()}activeView=view;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:'Dashboard',transactions:'Transacties',analysis:'Analyse & rapporten',accounts:'Rekeningen',budgets:'Budgetten',planning:'Planning & doelen',smartbuy:'Slim Kopen',moneycoach:'Geldcoach',receipts:'Bonnetjesscanner',settings:'Instellingen & data'};document.getElementById('crumbTitle').textContent=titles[view]||view;renderView(view);window.MementoSyncNav?.();window.scrollTo({top:0,behavior:'smooth'})}
 function renderAll(){updateGlobalMonth();renderView(activeView);window.MementoFinancePeriods?.render()}
-function renderView(view){if(view==='dashboard')renderDashboard();if(view==='transactions')renderTransactions();if(view==='analysis')renderAnalysis();if(view==='accounts')renderAccounts();if(view==='budgets')renderBudgets();if(view==='planning')renderPlanning();if(view==='smartbuy')researchPanel();if(view==='moneycoach')renderMoneyCoachPreview();if(view==='receipts')renderReceipts();if(view==='settings'){renderSettings();renderFinanceTrash()}financeContext(view);window.MementoIconDecorate?.()}
+function syncFinanceHeader(view){
+ const tools=document.querySelector('#view-dashboard .dashboard-title-tools'),bar=document.querySelector('.app .topbar'),search=document.getElementById('quickSearch'),settings=document.getElementById('mobileMenu');
+ if(!tools||!bar||!search||!settings)return;
+ if(view==='dashboard'){
+  if(search.parentElement!==tools||settings.parentElement!==tools)tools.prepend(search,settings);
+ }else{
+  if(settings.parentElement===tools)bar.firstElementChild.prepend(settings);
+  if(search.parentElement===tools)bar.querySelector('.top-actions').insertBefore(search,bar.querySelector('.avatar'));
+ }
+}
+function renderView(view){syncFinanceHeader(view);if(view==='dashboard')renderDashboard();if(view==='transactions')renderTransactions();if(view==='analysis')renderAnalysis();if(view==='accounts')renderAccounts();if(view==='budgets')renderBudgets();if(view==='planning')renderPlanning();if(view==='smartbuy')researchPanel();if(view==='moneycoach')renderMoneyCoachPreview();if(view==='receipts')renderReceipts();if(view==='settings'){renderSettings();renderFinanceTrash()}financeContext(view);window.MementoIconDecorate?.()}
 function statCard(label,value,icon,foot='',cls=''){return `<div class="card stat-card"><div class="stat-top"><span>${label}</span><span class="stat-icon">${iconic(icon)}</span></div><div class="stat-value ${cls}">${value}</div><div class="stat-foot">${foot}</div></div>`}
 function drawBarLineChart(elId,labels,seriesA,seriesB){const el=document.getElementById(elId);if(!el)return;if(!labels.length){el.innerHTML='<div class="empty">Nog geen gegevens om te tonen.</div>';return}const w=640,h=225,pl=8,pr=8,pt=15,pb=24,iw=w-pl-pr,ih=h-pt-pb;const max=Math.max(1,...seriesA,...(seriesB||[]))*1.16;const step=iw/labels.length;let grid='';for(let i=0;i<4;i++){const y=pt+ih*i/3;grid+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="#e8ede7" stroke-width="1" stroke-dasharray="3 4"/>`}let bars='';labels.forEach((lab,i)=>{const bw=Math.min(22,step*.27);const x=pl+step*i+step*.19;let ha=Math.max(0,seriesA[i]/max*ih),hb=Math.max(0,(seriesB?.[i]||0)/max*ih);bars+=`<rect x="${x}" y="${pt+ih-ha}" width="${bw}" height="${ha}" rx="4" fill="#286c59"><title>${esc(lab)} — inkomsten ${money(seriesA[i])}</title></rect>`;if(seriesB)bars+=`<rect x="${x+bw+4}" y="${pt+ih-hb}" width="${bw}" height="${hb}" rx="4" fill="#dea66b"><title>${esc(lab)} — uitgaven ${money(seriesB[i])}</title></rect>`});el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Staafdiagram met bedragen per financiële periode">${grid}${bars}</svg>`;const labelsEl=document.getElementById(elId==='cashflowChart'?'cashflowLabels':'analysisLabels');if(labelsEl)labelsEl.innerHTML=labels.map(x=>`<span>${esc(x)}</span>`).join('')}
 function salaryPeriodSums(from,to,accountIds=null){const arr=state.transactions.filter(t=>t.date>=from&&t.date<=to&&t.type!=='transfer'&&(!accountIds||accountIds.includes(t.account||'personal')));const income=sum(arr.filter(t=>t.type==='income'),t=>Math.abs(Number(t.amount)||0));const expense=sum(arr.filter(t=>t.type!=='income'),txExpenseAmount);const byAccount={};['personal','joint','creditcard'].forEach(id=>{const a=arr.filter(t=>(t.account||'personal')===id);const inc=sum(a.filter(t=>t.type==='income'),t=>Math.abs(Number(t.amount)||0));const exp=sum(a.filter(t=>t.type!=='income'),txExpenseAmount);byAccount[id]={income:inc,expense:exp,net:inc-exp,count:a.length}});const byPerson={};['Jari','Daisy','Jari & Daisy'].forEach(id=>{const a=arr.filter(t=>(t.person||'Jari')===id);const inc=sum(a.filter(t=>t.type==='income'),t=>Math.abs(Number(t.amount)||0));const exp=sum(a.filter(t=>t.type!=='income'),txExpenseAmount);byPerson[id]={income:inc,expense:exp,net:inc-exp,count:a.length}});return {income,expense,net:income-expense,count:arr.length,byAccount,byPerson}}
@@ -257,7 +267,7 @@ function accountCheckModal(id){
 function closeSelectedMonth(){const snap=monthSnapshot(selectedMonth);state.monthClosures=state.monthClosures||{};state.monthClosures[selectedMonth]={...snap,closedAt:new Date().toISOString()};if(!save())return;renderAccounts();toast(`Maandafsluiting voor ${monthName(selectedMonth)} vastgelegd.`)}
 function restoreAutoBackup(){try{const raw=localStorage.getItem(AUTO_BACKUP_KEY);if(raw===null)throw Error('Er is nog geen vorige lokale herstelkopie beschikbaar.');const backup=prepareFinance(JSON.parse(raw));if(!confirm(`Herstel de vorige lokale versie met ${backup.transactions.length} transacties? Je huidige gegevens worden vervangen.`))return;restoreFinanceState(backup);toast('Vorige lokale versie hersteld.')}catch(e){toast(e.message||'Herstelkopie kan niet worden gelezen.','error')}}
 let budgetScope='all';
-function budgetRecord(key=selectedMonth,scope='all'){if(dashboardPeriodMode==='salary')return state.salaryBudgets?.[key]?.[scope]||{categories:{},total:0};const record=state.budgetMonths?.[key]?.[scope];if(record)return record;return scope==='all'?{categories:{...(state.budgets||{})},total:Number(state.totalBudget)||0}:{categories:{},total:0}}
+function budgetRecord(key=selectedMonth,scope='all',mode=dashboardPeriodMode){if(mode==='salary')return state.salaryBudgets?.[key]?.[scope]||{categories:{},total:0};const record=state.budgetMonths?.[key]?.[scope];if(record)return record;return scope==='all'?{categories:{...(state.budgets||{})},total:Number(state.totalBudget)||0}:{categories:{},total:0}}
 function editableBudget(key=selectedMonth,scope=budgetScope){const store=dashboardPeriodMode==='salary'?(state.salaryBudgets=state.salaryBudgets||{}):(state.budgetMonths=state.budgetMonths||{});store[key]=store[key]||{};if(!store[key][scope])store[key][scope]=JSON.parse(JSON.stringify(budgetRecord(key,scope)));return store[key][scope]}
 function budgetExpenses(key,scope='all'){
  const txs=periodTx(key).filter(t=>t.type!=='income'&&t.type!=='transfer'&&transactionMatchesAccountFilter(t,scope)),categories={};
@@ -903,10 +913,10 @@ window.addEventListener('pageshow',()=>{if(pinCheckExpiry())resetPinIdleTimer(fa
 }
 
 function openPeriodSettings(){changeView('settings');window.MementoSettings?.open('finance','salary');window.MementoFinancePeriods?.render();}
-function periodAnalysis(scope,key=selectedMonth){
- const core=window.MementoFinanceArchiveCore,range=financeRange(key),previousKey=periodCore.monthShift(key,-1),prevRange=financeRange(previousKey),ids=core.scopes[scope];if(missingRange(range,ids))range.dataGap=true;
- let previous=null;if(core.closable(range,dateNow())&&core.closable(prevRange,dateNow())&&!missingRange(prevRange,ids)){const p=core.report(state,{period:prevRange,scope,budget:budgetRecord(previousKey,scope),parts:txParts});if(p.transactions.length)previous={period:prevRange,count:p.analysis.count,income:p.analysis.income,netExpenses:p.analysis.netExpenses,result:p.analysis.result};}
- return core.report(state,{period:range,scope,budget:budgetRecord(key,scope),parts:txParts,previous});
+function periodAnalysis(scope,key=selectedMonth,mode=dashboardPeriodMode){
+ const core=window.MementoFinanceArchiveCore,range=financeRange(key,mode),previousKey=periodCore.monthShift(key,-1),prevRange=financeRange(previousKey,mode),ids=core.scopes[scope];if(missingRange(range,ids))range.dataGap=true;
+ let previous=null;if(core.closable(range,dateNow())&&core.closable(prevRange,dateNow())&&!missingRange(prevRange,ids)){const p=core.report(state,{period:prevRange,scope,budget:budgetRecord(previousKey,scope,mode),parts:txParts});if(p.transactions.length)previous={period:prevRange,count:p.analysis.count,income:p.analysis.income,netExpenses:p.analysis.netExpenses,result:p.analysis.result};}
+ return core.report(state,{period:range,scope,budget:budgetRecord(key,scope,mode),parts:txParts,previous});
 }
 function applyAutomaticPeriods(){
  const core=window.MementoFinanceArchiveCore;if(!core||financeStorageBlocked||demoStateBackup!==null||!storageGuard?.writable)return false;
@@ -954,7 +964,12 @@ window.MementoFinancePeriodBridge={state:()=>state,month:()=>selectedMonth,mode:
  preferences:()=>window.MementoSettings?.open('finance','personal'),
  addSalary:()=>transactionModal(null,{type:'income',category:'Salaris',description:'Salaris',account:'personal'}),
  accounts:()=>changeView('accounts'),
- currentKey:()=>dashboardPeriodMode==='salary'?salaryKeyToday():monthKey(new Date()),
+ currentKey:(mode=dashboardPeriodMode)=>mode==='salary'?salaryKeyToday():monthKey(new Date()),
+ preferredMode:()=>state.settings.periodModeDefault==='month'?'month':'salary',
+ historyOldest:mode=>{const current=mode==='salary'?salaryKeyToday():monthKey(new Date()),keys=[periodCore.monthShift(current,-12)];for(const t of state.transactions){if(periodCore.valid(t.date))keys.push(mode==='salary'?periodCore.monthShift(t.date.slice(0,7),-1):t.date.slice(0,7))}for(const record of Object.values(state.periodClosures||{}).flat()){const r=record.report?.period;if(r?.mode===mode&&/^\d{4}-(0[1-9]|1[0-2])$/.test(r.key))keys.push(r.key)}return keys.sort()[0]},
+ historyData:(mode,key,scope)=>periodAnalysis(scope,key,mode),
+ categoryArt,transactionArt,
+ openManager:()=>window.MementoSettings?.open('finance','salary'),
  restoreTrash:(kind,id)=>restoreFinance(kind,id)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-period-manager]')){changeView('settings');window.MementoSettings?.open('finance','salary')}});
 

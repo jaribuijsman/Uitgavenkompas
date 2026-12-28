@@ -28,8 +28,8 @@
 
  const selected={life:null,finance:null};
  const pages=['appearance','personal','assistant','backup','privacy','trash','finance','balance','salary'];
- const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Saldo afstemmen',salary:'Loonperiodes'};
- const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Rekeningsaldi corrigeren en saldomomenten beheren',salary:'Salaris bevestigen, afsluiten en downloaden'};
+ const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Saldo afstemmen',salary:'Loonperiodes',archive:'Eerdere periodes'};
+ const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Rekeningsaldi corrigeren en saldomomenten beheren',salary:'Salaris bevestigen, afsluiten en downloaden',archive:'Historie van inkomsten, uitgaven en transacties'};
  const symbols={
   appearance:'<circle cx="12" cy="12" r="9"/><path d="M12 3a3 3 0 0 0 0 6h2a2.5 2.5 0 0 1 0 5h-1a2 2 0 0 0-2 2v1"/>',
   personal:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
@@ -40,15 +40,15 @@
   life:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2"/>',
   finance:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M3 10h18M7 3h10"/>'
  };
- symbols.salary=symbols.finance;symbols.balance=symbols.finance;
+ symbols.salary=symbols.finance;symbols.balance=symbols.finance;symbols.archive='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
  const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+symbols[id]+'</svg>';
  function section(title,ids,area){
-  return '<section class="ms-group" aria-label="'+title+'"><h2>'+title+'</h2><div class="ms-list">'+ids.map(id=>'<button type="button" class="ms-row" data-ms-target="'+id+'" aria-controls="ms-'+area+'-'+id+'"><span class="ms-icon">'+svg(id)+'</span><span class="ms-copy"><strong>'+labels[id]+'</strong><small>'+descriptions[id]+'</small></span><span class="ms-chevron" aria-hidden="true">›</span></button>').join('')+'</div></section>';
+  return '<section class="ms-group" aria-label="'+title+'"><h2>'+title+'</h2><div class="ms-list">'+ids.map(id=>'<button type="button" class="ms-row" data-ms-target="'+id+'" '+(id==='archive'?'aria-haspopup="dialog"':'aria-controls="ms-'+area+'-'+id+'"')+'><span class="ms-icon">'+svg(id)+'</span><span class="ms-copy"><strong>'+labels[id]+'</strong><small>'+descriptions[id]+'</small></span><span class="ms-chevron" aria-hidden="true">›</span></button>').join('')+'</div></section>';
  }
  function create(area,host){
   const shell=document.createElement('section');shell.className='ms-shell';shell.id='mementoSettings'+(area==='life'?'Life':'Finance');shell.dataset.msArea=area;
   shell.innerHTML='<div class="ms-home"><header class="ms-heading"><p class="ms-eyebrow">MEMENTO</p><h1>Instellingen</h1><p>Beheer Memento op één plek.</p></header>'+
-   section('Algemeen',['appearance','personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',area==='finance'?['finance','balance','salary']:['finance'],area)+
+   section('Algemeen',['appearance','personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',area==='finance'?['finance','balance','archive','salary']:['finance'],area)+
    '</div>'+
    pages.map(id=>'<section class="ms-page" data-ms-page="'+id+'" id="ms-'+area+'-'+id+'" aria-label="'+labels[id]+'" hidden><header class="ms-detail-head"><button type="button" class="ms-back" data-ms-back aria-label="Terug naar instellingen"><span aria-hidden="true">‹</span></button><h2 tabindex="-1">'+labels[id]+'</h2></header><div class="ms-page-body"></div></section>').join('');
   const body=id=>$('.ms-page[data-ms-page="'+id+'"] .ms-page-body',shell);
@@ -92,6 +92,7 @@
   return {shell,body};
  }
  function openPage(shell,id){
+  if(id==='archive'&&shell.dataset.msArea==='finance'){window.MementoFinancePeriods?.openHistory();return;}
   selected[shell.dataset.msArea]=id||null;
   if(id==='salary')window.MementoFinancePeriods?.render();
   if(id==='trash'&&shell.dataset.msArea==='life')mountTrash($('.ms-page[data-ms-page="trash"] .ms-page-body',shell));

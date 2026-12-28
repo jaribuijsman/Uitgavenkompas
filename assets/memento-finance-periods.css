@@ -62,3 +62,42 @@ html body #mementoPeriodManager .mp-inline-footer .mp-inline-cancel{min-height:4
 html body #mementoPeriodManager .mp-inline-panel .btn:after,html body #mementoPeriodManager .mp-inline-panel button:after{content:none!important}
 
 #mementoPeriodManager .mp-inline-panel{scroll-margin:88px 0 96px}#mementoPeriodManager .mp-compact-actions button[aria-expanded=true]:after{content:'⌄'}
+
+/* v02: independent read-only period browser in the existing Finance modal. */
+html body #modalBackdrop #modalContent.mp-archive-dialog{background:var(--m-surface)!important;border-color:var(--m-line)!important;border-radius:var(--m-radius-xl)!important;font-family:var(--m-font);color:var(--m-ink)!important}
+#modalContent.mp-archive-dialog .modal-head h2{font-family:var(--m-font-display);font-weight:600}
+#modalContent.mp-archive-dialog .modal-head p:empty{display:none}
+#modalContent.mp-archive-dialog .modal-body{padding:0 var(--m-page-margin) calc(16px + env(safe-area-inset-bottom))}
+.mp-archive{min-width:0;font:400 14px/20px var(--m-font);font-variant-numeric:tabular-nums;color:var(--m-ink)}
+.mp-archive button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:var(--m-touch-min);touch-action:manipulation}
+.mp-archive button:disabled{opacity:.42;cursor:default}
+.mp-archive :is(button,[tabindex]):focus-visible{outline:2px solid var(--m-sage);outline-offset:2px}
+.mpa-back{display:flex;align-items:center;gap:8px;width:100%;text-align:left;color:var(--m-muted)!important;border-bottom:1px solid var(--m-line)!important;margin:0 0 var(--m-space)}
+.mpa-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--m-line);border-radius:var(--m-radius-small);overflow:hidden}
+.mpa-segments button{min-width:0;padding:4px 6px;font-size:13px;border-radius:0}
+.mpa-segments button[aria-pressed=true]{background:var(--m-sage);color:var(--m-on-sage);font-weight:700}
+.mpa-pager{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:12px 0;touch-action:pan-y}
+.mpa-pager button{font-size:26px}
+.mpa-date{text-align:center;min-width:0}
+.mpa-date strong{display:block;font:700 17px/22px var(--m-font)}
+.mpa-date small{font-size:12px;color:var(--m-muted)}
+.mpa-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:12px 0 8px}
+.mpa-metrics small{display:block;font-size:13px;color:var(--m-muted)}
+.mpa-metrics strong{display:block;font:600 23px/28px var(--m-font-display);overflow-wrap:anywhere;letter-spacing:-.4px}
+.mpa-net{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 12px;border-bottom:1px solid var(--m-line);color:var(--m-muted);font-size:13px}
+.mpa-net strong{font-size:17px;color:var(--m-sage);text-align:right;overflow-wrap:anywhere}
+.mp-archive h3{margin:18px 0 4px;font:700 17px/22px var(--m-font)}
+.mpa-row{min-height:54px;display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,auto);align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--m-line) 55%,transparent)}
+.mpa-icon{display:grid;place-items:center;width:36px;height:36px;background:var(--m-surface-raised);color:var(--m-sage);border-radius:var(--m-radius-small);overflow:hidden}
+.mpa-icon svg,.mpa-icon img{width:24px;height:24px;object-fit:contain}
+.mpa-description{min-width:0;overflow-wrap:anywhere}
+.mpa-description strong{font:700 14px/20px var(--m-font)}
+.mpa-description small{display:block;font-size:12px;color:var(--m-muted)}
+.mpa-value{text-align:right;font-size:15px;overflow-wrap:anywhere;max-width:145px}
+.mpa-track{display:block;height:4px;margin-top:5px;border-radius:var(--m-radius-full);background:var(--m-line);overflow:hidden}
+.mpa-track i{height:100%;display:block;border-radius:inherit;background:var(--m-sage)}
+.mp-archive .mpa-negative{color:var(--m-danger)}
+.mp-archive .mpa-positive{color:var(--m-positive)}
+.mpa-empty{color:var(--m-muted);margin:8px 0 12px}
+.mpa-manager{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;text-align:left;color:var(--m-sage)!important;border-top:1px solid var(--m-line)!important}
+@media(max-width:800px){html body #modalBackdrop #modalContent.mp-archive-dialog{border-radius:var(--m-radius-xl) var(--m-radius-xl) 0 0!important;max-height:min(88dvh,calc(var(--m-viewport-height,100dvh) - var(--m-notice-gap) - 12px))}}

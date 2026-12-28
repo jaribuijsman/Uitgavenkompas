@@ -45,5 +45,38 @@ function history(){const entries=Object.values(b.state().periodClosures||{}).fla
 function stepPeriod(n){const k=window.MementoFinancePeriodCore.monthShift(b.month(),n);b.select(b.mode(),k)}
 function run(id){guard(()=>({prev:()=>stepPeriod(-1),next:()=>stepPeriod(1),salary:confirmSalary,review,download:()=>download(),history,preferences:b.preferences,accounts:b.accounts,add:()=>{closeInline();if($('modalBackdrop')?.classList.contains('open'))b.closeModal();b.addSalary();}}[id]?.()));}
 document.getElementById('modalContent')?.addEventListener('click',event=>{const button=event.target.closest('[data-mp]');if(button)run(button.dataset.mp);});
-window.MementoFinancePeriods={render,confirmSalary};render();
+/* Read-only historical browsing. Never select a period in the live Finance state. */
+function openHistory(){
+ const core=window.MementoFinancePeriodCore;
+ let mode=b.preferredMode(),scope=b.scope(),key=core.monthShift(b.currentKey(mode),-1);
+ const escMoney=n=>e(m(Math.abs(n))),signed=n=>(n<0?'− ':'')+escMoney(n);
+ const last=()=>core.monthShift(b.currentKey(mode),-1);
+ const first=()=>b.historyOldest(mode);
+ const move=n=>{const next=core.monthShift(key,n);if(next>=first()&&next<=last()){key=next;paint()}};
+ const short=d=>new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+ const rangeLabel=r=>r.start.slice(0,4)!==r.end.slice(0,4)?short(r.start)+' '+r.start.slice(0,4)+' – '+short(r.end)+' '+r.end.slice(0,4):short(r.start)+' – '+short(r.end)+' '+r.end.slice(0,4);
+ const button=(attr,value,title,active)=>`<button type="button" ${attr}="${value}" aria-pressed="${active}">${title}</button>`;
+ b.modal('Eerdere periodes','','<div id="mpArchive" class="mp-archive"></div>');
+ const modal=$('modalContent'),root=$('mpArchive');modal.classList.add('mp-archive-dialog');
+ function paint(){
+  const focus=root.contains(document.activeElement)?document.activeElement:null;
+  const focusKey=focus?.getAttribute('data-mpa-action')||null;
+  const focusMode=focus?.dataset.mpaMode,focusScope=focus?.dataset.mpaScope;
+  const data=b.historyData(mode,key,scope),r=data.period,a=data.analysis,ids=c.scopes[scope];
+  const cats=a.categories.filter(x=>x.netExpenses!==0),total=cats.reduce((s,x)=>s+Math.max(0,x.netExpenses),0);
+  const tx=data.transactions.slice().sort((x,y)=>y.date.localeCompare(x.date)||String(y.createdAt||'').localeCompare(String(x.createdAt||'')));
+  const status=r.dataGap?'Onvolledige registratie':r.status==='provisional'?'Voorlopige grenzen':'Afgelopen periode';
+  const categoryRows=cats.map(x=>`<div class="mpa-row"><span class="mpa-icon">${b.categoryArt(x.category)}</span><div class="mpa-description"><strong>${e(x.category)}</strong><span class="mpa-track"><i style="width:${total?Math.max(0,Math.min(100,x.netExpenses/total*100)):0}%"></i></span></div><b class="mpa-value">${signed(x.netExpenses)}</b></div>`).join('');
+  const txRows=tx.map(t=>{const internal=t.type==='transfer'&&ids.includes(t.account||'personal')&&ids.includes(t.transferToAccount),positive=t.type==='income'||t.type==='refund'||t.type==='transfer'&&ids.includes(t.transferToAccount)&&!internal,sign=internal?'↔ ':positive?'+ ':'− ';return `<div class="mpa-row"><span class="mpa-icon">${b.transactionArt(t)}</span><div class="mpa-description"><strong>${e(t.description||t.merchant||'Transactie')}</strong><small>${e(short(t.date))} · ${e(t.type==='transfer'?'Overboeking':t.category||'Overig')}</small></div><b class="mpa-value${internal?'':positive?' mpa-positive':' mpa-negative'}">${sign}${escMoney(Number(t.amount)||0)}</b></div>`}).join('');
+  root.innerHTML=`<button type="button" class="mpa-back" data-mpa-action="back">‹ <span>Financiële instellingen</span></button><div class="mpa-segments" role="group" aria-label="Periodesoort">${button('data-mpa-mode','salary','Loonperiodes',mode==='salary')}${button('data-mpa-mode','month','Kalendermaanden',mode==='month')}</div><div class="mpa-pager" aria-label="Periode kiezen"><button type="button" data-mpa-action="prev" aria-label="Vorige periode" ${key<=first()?'disabled':''}>‹</button><div class="mpa-date" tabindex="-1" aria-live="polite"><strong>${e(rangeLabel(r))}</strong><small>${e(status)}</small></div><button type="button" data-mpa-action="next" aria-label="Volgende periode" ${key>=last()?'disabled':''}>›</button></div><div class="mpa-segments" role="group" aria-label="Rekeningoverzicht">${button('data-mpa-scope','personalBundle','Persoonlijk',scope==='personalBundle')}${button('data-mpa-scope','joint','Gezamenlijk',scope==='joint')}</div><div class="mpa-metrics"><div><small>Inkomsten</small><strong>${signed(a.income)}</strong></div><div><small>Netto uitgaven</small><strong>${signed(a.netExpenses)}</strong></div></div><div class="mpa-net"><span>Netto geldstroom</span><strong class="${a.netCashFlow<0?'mpa-negative':''}">${signed(a.netCashFlow)}</strong></div><h3>Uitgaven per categorie</h3>${categoryRows||'<p class="mpa-empty">Geen geregistreerde categorie-uitgaven.</p>'}<h3>Transacties</h3>${txRows||'<p class="mpa-empty">Geen geregistreerde transacties.</p>'}<button type="button" class="mpa-manager" data-mpa-action="manager">Loonperiodes beheren <span>›</span></button>`;
+  const nextFocus=focusKey?root.querySelector('[data-mpa-action="'+focusKey+'"]'):focusMode?root.querySelector('[data-mpa-mode="'+focusMode+'"]'):focusScope?root.querySelector('[data-mpa-scope="'+focusScope+'"]'):null;
+  if(focus)(nextFocus&&!nextFocus.disabled?nextFocus:root.querySelector('.mpa-date')).focus({preventScroll:true});
+ }
+ root.addEventListener('click',ev=>{const target=ev.target.closest('button');if(!target||target.disabled)return;const action=target.dataset.mpaAction;if(action==='back'){b.closeModal();return}if(action==='manager'){b.closeModal();b.openManager();return}if(action==='prev'){move(-1);return}if(action==='next'){move(1);return}if(target.dataset.mpaMode){mode=target.dataset.mpaMode;key=last();paint()}else if(target.dataset.mpaScope){scope=target.dataset.mpaScope;paint()}});
+ root.addEventListener('keydown',ev=>{if(!ev.target.closest('.mpa-pager'))return;if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();move(ev.key==='ArrowLeft'?-1:1)}});
+ let start=null;root.addEventListener('touchstart',ev=>{if(ev.target.closest('.mpa-pager')&&ev.touches.length===1)start=[ev.changedTouches[0].clientX,ev.changedTouches[0].clientY];else start=null},{passive:true});
+ root.addEventListener('touchend',ev=>{if(!start)return;const [x,y]=start;start=null;const dx=ev.changedTouches[0].clientX-x,dy=ev.changedTouches[0].clientY-y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)},{passive:true});root.addEventListener('touchcancel',()=>start=null);
+ paint();
+}
+window.MementoFinancePeriods={render,confirmSalary,openHistory};render();
 })();
