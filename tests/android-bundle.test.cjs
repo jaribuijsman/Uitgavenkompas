@@ -132,10 +132,13 @@ test('transaction cards render their existing interactive structure at the sourc
  const renderer=finance.split('\n').find(line=>line.includes("document.getElementById('txList').innerHTML=pageList.length"));
  assert.ok(renderer,'Transaction list renderer must be present');
  assert.match(renderer,/<button type="button" class="ml-tx-open tx-ledger-open" data-edit-tx=/);
- assert.match(renderer,/<details class="mg-fold ml-fold ml-tx-details" data-ml-fold="transaction-row"><summary aria-label="Transactiedetails">⋯<\/summary>/);
- assert.match(renderer,/<button class="btn sm" data-edit-tx=/);
- assert.match(renderer,/<button class="btn sm danger" data-delete-tx=/);
- assert.match(renderer,/class="tx-card-note"/);
+ assert.match(renderer,/class="tx-card-title"/);
+ assert.match(renderer,/class="tx-card-amount/);
+ assert.match(renderer,/Bon gekoppeld/);
+ assert.doesNotMatch(renderer,/transaction-row|data-delete-tx/,'Actions are reachable in the approved editor, not duplicate row menus');
+ assert.match(finance,/id="deleteTxInModal">Transactie verwijderen/);
+ assert.match(finance,/id="txNote"/);
+ assert.match(finance,/deleteTxInModal'\)\?\.addEventListener\('click',\(\)=>deleteTransaction\(id\)\)/);
  assert.doesNotMatch(layout,/mlRow|ml-tx-open|transaction-row/,'No second transaction card renderer');
 });
 

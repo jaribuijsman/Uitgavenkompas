@@ -5,13 +5,7 @@
  const fold=(nodes,title,open=false)=>window.MementoDisclosure.fold(nodes,title,{open});
  function decorate(){
   frame=0;
-  // Context and chips expose the real native financial filters; clicking clears that control.
-  const tx=$('#view-transactions');if(tx){
-   let chips=tx.querySelector('.mg-filter-chips');if(!chips){chips=document.createElement('div');chips.className='mg-filter-chips';chips.setAttribute('role','group');chips.setAttribute('aria-label','Actieve transactiefilters');tx.querySelector('#txList')?.before(chips);if(!chips.isConnected)tx.querySelector('.tx-filter-bar,.tx-toolbar')?.after(chips);}
-   if(chips.isConnected){const controls=['txTypeFilter','txAccountFilter','txCategoryFilter','txSubcategoryFilter','txPersonFilter','txFrom','txTo'];
-    const key=controls.map(id=>$("#"+id)?.value||'').join('|');if(chips.dataset.mgValue!==key){chips.dataset.mgValue=key;chips.replaceChildren();for(const id of controls){const input=$("#"+id);if(!input||!input.value||input.value==='all')continue;const b=document.createElement('button');b.type='button';b.dataset.mgClearFinance=id;b.textContent=input.selectedOptions?.[0]?.textContent||input.value;b.setAttribute('aria-label',b.textContent+' wissen');chips.append(b);}}
-   }
-  }
+  // Transaction filters are owned by the source-rendered selection sheet.
   const fitness=$('#mementoFitness');
   if(fitness){const panels=[...fitness.querySelectorAll('.ft-exercise-panel')];panels.forEach((panel,i)=>{if(panel.closest('.mg-exercise-fold'))return;const d=document.createElement('details');d.className='life-panel ft-panel mg-exercise-fold';d.open=openedExercises.has(panel.id)||(!openedExercises.size&&i===0);const head=document.createElement('summary');head.textContent=panel.querySelector('h2')?.textContent||'Oefening '+(i+1);d.append(head);panel.before(d);d.append(panel);d.addEventListener('toggle',()=>{if(d.open)openedExercises.add(panel.id);else openedExercises.delete(panel.id);});});
   }
@@ -30,7 +24,6 @@
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mgCooking!==undefined){const readable=$('.kc-readable');if(readable){const on=readable.classList.toggle('mg-cooking');b.textContent=on?'Normale weergave':'Kookstand';if(on&&!readable.querySelector('[data-mg-next-step]')){const next=document.createElement('button');next.type='button';next.className='kc-btn';next.dataset.mgNextStep='0';next.textContent='Volgende stap';readable.append(next);}}return;}
   if(b.dataset.mgNextStep!==undefined){const items=[...b.parentElement.querySelectorAll('p,li')];if(items.length){items.forEach(x=>x.classList.remove('mg-current-step'));const i=Number(b.dataset.mgNextStep)%items.length;items[i].classList.add('mg-current-step');items[i].scrollIntoView({block:'nearest'});b.dataset.mgNextStep=String(i+1);}return;}
-  if(b.dataset.mgClearFinance){const input=$('#'+b.dataset.mgClearFinance);if(input){input.value=input.tagName==='SELECT'?'all':'';input.dispatchEvent(new Event('change',{bubbles:true}));schedule();}return;}
   if(b.dataset.mgConfirmBalance){const input=$('#'+b.dataset.mgConfirmBalance);if(input){input.dataset.mgConfirm='1';input.dispatchEvent(new Event('change',{bubbles:true}));delete input.dataset.mgConfirm;}return;}
  });
  document.addEventListener('invalid',e=>{let n=e.target.parentElement;while(n){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}},true);

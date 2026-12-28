@@ -7,6 +7,7 @@ const locked=()=>document.body.classList.contains('pin-locked')||!!window.Mement
 const key='memento_android_haptics_v1';
 let lastInteraction=-Infinity,lastHaptic=-Infinity,shareDialog=null,reading=false,suppressed=false,connectionBusy=false,pendingCheck=true;
 const dirty=new WeakSet();
+ document.addEventListener('close',e=>{if(e.target.id==='txFilterDialog')dirty.delete(e.target)},true);
 function haptics(){try{return localStorage.getItem(key)!=='off'}catch{return true}}
 for(const type of ['pointerdown','keydown','input','change'])document.addEventListener(type,e=>{if(e.isTrusted)lastInteraction=performance.now();if(type==='input'||type==='change'){const owner=e.target.closest?.('#lifeDialog,#modalBackdrop,dialog');if(owner)dirty.add(owner)}},true);
 function saved(){const t=performance.now();if(!haptics()||t-lastInteraction>2000||t-lastHaptic<180||locked())return;lastHaptic=t;plugin.haptic().catch(()=>{})}

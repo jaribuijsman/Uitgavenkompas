@@ -1,6 +1,10 @@
 
 (()=>{'use strict';
  const quick=document.getElementById('mementoQuickNav');
+ // Shared dock geometry: the transaction action bar follows the real nav height.
+ const syncDockHeight=()=>{const height=quick.getBoundingClientRect().height+'px';if(document.documentElement.style.getPropertyValue('--m-quick-nav-height')!==height)document.documentElement.style.setProperty('--m-quick-nav-height',height)};
+ if(typeof ResizeObserver==='function')new ResizeObserver(syncDockHeight).observe(quick);
+ syncDockHeight();
  const layer=document.getElementById('mementoMenuLayer');
  const grid=document.getElementById('mementoMenuGrid');
  const closeButton=document.getElementById('mementoMenuClose');

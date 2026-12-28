@@ -19,14 +19,7 @@
  function summary(d,inputs,prefix='Filters'){if(!d)return;const labels=inputs.filter(Boolean).map(e=>e.tagName==='SELECT'?e.selectedOptions[0]?.textContent:e.value).filter(Boolean);text(d.querySelector(':scope>summary'),prefix+(labels.length?' · '+labels.join(' · '):''));}
  function finance(){
   const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
-  const tx=$('#view-transactions');if(tx){
-   once(tx,'mlTransactions',()=>{
-    const filters=fold([$('.tx-filter-toolbar',tx),$('#txMoreFilters')],'Filters','transaction-filters');
-    if(filters){$('.tx-type-chips',tx)?.after(filters);}
-    const sums=$('#txSummary');if(sums){const rest=all(':scope>.tx-summary-card:not(.tx-summary-net)',sums);const details=fold(rest,'Alle selectietotalen','transaction-totals');if(details)sums.append(details);}
-   });
-   summary($('[data-ml-fold=transaction-filters]',tx),[$('#txAccountFilter'),$('#txCategoryFilter')]);
-  }
+  // Transacties v01: source-rendered by the finance owner.
   const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
   const accounts=$('#view-accounts');if(accounts){
    fold([$('#accountOverviewStats')],'Periodecijfers','account-numbers');

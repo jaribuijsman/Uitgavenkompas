@@ -81,22 +81,22 @@ body[data-compass-area="finance"] .app #dashboardStats {gap:8px;margin-bottom:14
 body[data-compass-area="finance"] .app #dashboardStats .stat-card {padding:12px!important;min-height:0!important}
 body[data-compass-area="finance"] .app #dashboardStats .stat-top {margin-bottom:6px;min-height:0}
 body[data-compass-area="finance"] .app #dashboardStats .stat-foot {margin-top:4px;font-size:11px}
-body[data-compass-area="finance"] .app .tx-summary-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px;background:transparent;border:0;padding:0}
-body[data-compass-area="finance"] .app .tx-summary-card {min-width:0;padding:9px 11px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:12px;color:var(--m-ink);box-shadow:none}
-body[data-compass-area="finance"] .app .tx-summary-card span {display:block;margin-bottom:3px;font-size:11px;font-weight:600;color:var(--m-muted)}
-body[data-compass-area="finance"] .app .tx-summary-card strong {display:block;font-size:21px;font-weight:650;line-height:1.3;letter-spacing:-.4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-body[data-compass-area="finance"] .app .tx-summary-card small {display:block;font-size:10px;color:var(--m-muted);margin-top:3px}
-body[data-compass-area="finance"] .app #view-transactions :is(.tx-filter-select,.tx-more-toggle) {min-height:44px;font-size:14px!important;padding:8px 10px}
-body[data-compass-area="finance"] .app #view-transactions .tx-list-heading {flex-direction:row;align-items:center;gap:8px;padding:4px 0;font-size:12px!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-title {font-size:15px!important;font-weight:600;line-height:1.5!important}
-body[data-compass-area="finance"] .app #view-transactions .tx-card-amount {font-size:18px!important;font-weight:700}
-body[data-compass-area="finance"] .app #view-transactions .tx-date-group {margin-top:4px;padding:4px 0;font-size:13px!important}
-body[data-compass-area="finance"] .app #view-transactions .memento-tx-filter-summary {font-size:12px!important;gap:8px}
-body[data-compass-area="finance"] .app #view-transactions #txClearQuick {min-height:44px}
-body[data-compass-area="finance"] .app .tx-summary-net {background:var(--m-surface-raised)}
-body[data-compass-area="finance"] .app #view-transactions #txTotal {display:none}
-body[data-compass-area="finance"] .app #view-transactions .memento-tx-filter-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 8px}
-body[data-compass-area="finance"] .app #view-transactions #txClearQuick {padding:6px 0;font-size:11px;white-space:nowrap}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #lifeApp[data-life-view="agenda"] .memento-cal-toolbar {flex-wrap:wrap;gap:8px}
 #lifeApp[data-life-view="agenda"] .memento-cal-toolbar h3 {flex:1 1 100%;margin:0}
 #lifeApp[data-life-view="agenda"] .memento-cal-actions {width:100%;justify-content:space-between;gap:4px}
@@ -191,9 +191,8 @@ body[data-compass-area="finance"] .app #view-transactions #txClearQuick {padding
   body[data-compass-area="finance"] .app .page-head>div:not(:first-child),body[data-compass-area="finance"] .app .page-head>.btn {grid-row:1}
   body[data-compass-area="finance"] .app .page-head p {grid-row:2;margin:0;line-height:1.5}
   body[data-compass-area="finance"] .app .dashboard-primary-grid {gap:12px}
-  body[data-compass-area="finance"] .app .tx-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  body[data-compass-area="finance"] .app #view-transactions .tx-page-head p {display:none}
-  body[data-compass-area="finance"] .app .tx-summary-card small,body[data-compass-area="finance"] .app #dashboardStats .stat-card:not(:last-child) .stat-foot {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+body[data-compass-area="finance"] .app #dashboardStats .stat-card:not(:last-child) .stat-foot {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body[data-compass-area="finance"] .app #dashboardStats .stat-icon {display:none}
   body[data-compass-area="finance"] .app #dashboardStats {grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body[data-compass-area="finance"] .app #dashboardStats .stat-card {grid-column:auto!important}
