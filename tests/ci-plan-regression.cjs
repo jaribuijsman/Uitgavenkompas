@@ -280,6 +280,33 @@ check("manual workflows reject obsolete V1 browser contracts without losing offl
  assert(kc.includes("if-no-files-found: error"),"missing green visual artifact should fail");
  assert(!kc.includes("cmp \"$RUNNER_TEMP/kc2-review/before"),"old PIN pixel comparison survived");
 });
+check("current Knowledge portal has one runner with the approved reference and Android bundle proof",()=>{
+ const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
+ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+ const runner=read("tests/knowledge-workspace-browser.cjs");
+ assert(runner.includes('/docs/design-review/headquarters-approved-20261103.html'),"Approved reference must be served from checkout");
+ assert(runner.includes('window.MementoAndroidVersion')&&runner.includes('window.MementoKnowledgePortal?.mount'),"Android bundle and renderer checks must remain");
+ assert(runner.includes("require('./helpers/knowledge-portal-browser-checks.cjs')"),"Current shared assertions must run");
+ assert(!runner.includes("knowledge-v2-browser-checks"),"Retired V1 DOM must not run");
+ for(const workflow of ["android-build.yml","settings-bundle-qa.yml"]){
+  const body=read(".github/workflows/"+workflow);
+  assert(body.includes("node tests/knowledge-workspace-browser.cjs"),workflow+" must run the same current journey");
+  assert(!body.includes("node tests/knowledge-v2-browser.cjs --portal"),workflow+" still uses the retired entry");
+ }
+ const old=read("tests/knowledge-v2-browser.cjs");
+ assert(old.includes('if (!process.argv.includes("--portal")) throw Error'),"Retired V1 default must explicitly fail");
+ assert(old.includes('require("./knowledge-workspace-browser.cjs")'),"Explicit old portal command forwards to the current runner");
+});
+check("integrated workbranch QA is explicit and reuses the existing non-release workflow",()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const body=fs.readFileSync(path.join(__dirname,"../.github/workflows/settings-bundle-qa.yml"),"utf8");
+ assert(body.includes("branches: ['work/memento-*']"));
+ assert(body.includes("startsWith(github.event.head_commit.message, 'Validate integrated Android workpackage ')"));
+ assert(body.includes('Validate integrated Android workpackage $version'));
+ assert(body.includes('MEMENTO_CI_BASE_SHA="$BASE" node tests/ci-plan.cjs'));
+ for(const command of ['node tests/ci-plan-regression.cjs','node tests/service-worker-cache.cjs','node --test tests/android-bundle.test.cjs','node tests/layout-completion-browser.cjs','node tests/knowledge-workspace-browser.cjs','node tests/fitness-browser.cjs','node tests/recovery-upgrade-browser.cjs','npm run test:migration'])assert(body.includes(command),"missing integrated QA: "+command);
+ assert(!/gh release|gradlew|assembleRelease|contents: write/.test(body),"workbranch QA must not build or publish APK");
+});
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");
 
 

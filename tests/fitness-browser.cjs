@@ -149,6 +149,10 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#fitnessDialog a[href*="strengthlog.com"]').count(), 1);
     await page.locator('#fitnessDialog [data-fit="close"]').first().click();
     await click("focus-exercise",secondId);
+    assert.equal(await page.locator("#mementoFitness .mg-exercise-fold:visible").count(),1);
+    assert.equal(await page.locator("#mementoFitness .mg-exercise-fold:visible").getAttribute("open"),"");
+    assert(await page.locator('[id="ft-exercise-'+secondId+'"]').isVisible());
+    assert.equal(await page.locator("#mementoFitness .ft-exercise-panel:visible").count(),1);
     await require('./helpers/reveal.cjs')(page,'#mementoFitness [data-fit="alternatives"][data-id="' + secondId + '"]');
     await page.locator('#mementoFitness [data-fit="alternatives"][data-id="' + secondId + '"]').click();
     await page.locator('#fitnessDialog [data-fit="replace-with"]').first().click();

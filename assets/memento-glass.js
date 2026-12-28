@@ -1,19 +1,10 @@
 /* UI integration for the approved review. Moves existing controls; owns no data. */
 (()=>{'use strict';
  const $=s=>document.querySelector(s);
- const openedExercises=new Set();let frame=0;
- const fold=(nodes,title,open=false)=>window.MementoDisclosure.fold(nodes,title,{open});
+ let frame=0;
  function decorate(){
   frame=0;
   // Transaction filters are owned by the source-rendered selection sheet.
-  const fitness=$('#mementoFitness');
-  if(fitness){const panels=[...fitness.querySelectorAll('.ft-exercise-panel')];panels.forEach((panel,i)=>{if(panel.closest('.mg-exercise-fold'))return;const d=document.createElement('details');d.className='life-panel ft-panel mg-exercise-fold';d.open=openedExercises.has(panel.id)||(!openedExercises.size&&i===0);const head=document.createElement('summary');head.textContent=panel.querySelector('h2')?.textContent||'Oefening '+(i+1);d.append(head);panel.before(d);d.append(panel);d.addEventListener('toggle',()=>{if(d.open)openedExercises.add(panel.id);else openedExercises.delete(panel.id);});});
-  }
-  // Finances/settings retain native controls and handlers, with contextual administration.
-  // Settings now use dedicated Material-style pages; do not wrap their native forms in another disclosure.
-  const budget=$('#totalBudgetForm');if(budget&&!budget.closest('.mg-fold'))fold([budget],'Totaalbudget instellen');
-  const scenario=$('#scenarioAmount')?.closest('.card');if(scenario&&!scenario.closest('.mg-fold')){const heading=scenario.previousElementSibling;const nodes=heading?.classList.contains('section-row')?[heading,scenario]:[scenario];fold(nodes,'Scenario berekenen · verandert je gegevens niet');}
-  const receipt=$('#receiptImportJson');if(receipt&&!receipt.closest('.mg-fold')){const nodes=[receipt.closest('.form-field')||receipt.parentElement,$('#receiptApplyJson')].filter(Boolean);fold(nodes,'JSON van ChatGPT invoeren');}
   for(const card of document.querySelectorAll('#lifeContent>.life-panel,#lifeContent .ft-panel,#mementoFinanceV9 .m9-card,.kc-inbox')){
    if(card.dataset.mgLight)continue;card.dataset.mgLight='1';card.classList.add('mg-light','mg-lightfall');
   }
@@ -27,15 +18,22 @@
   if(b.dataset.mgConfirmBalance){const input=$('#'+b.dataset.mgConfirmBalance);if(input){input.dataset.mgConfirm='1';input.dispatchEvent(new Event('change',{bubbles:true}));delete input.dataset.mgConfirm;}return;}
  });
  document.addEventListener('invalid',e=>{let n=e.target.parentElement;while(n){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}},true);
- document.addEventListener('change',schedule);document.addEventListener('input',e=>{if(e.target.id==='txSearch')schedule();});
+ document.addEventListener('change',schedule);
  // Text updates (including the training clock) do not change the control structure.
  // Observe app/modal roots for remaining structural decorators.
+ const lifeRoot=$('#lifeApp');
+ function hasElements(nodes){for(const node of nodes)if(node.nodeType===1)return true;return false;}
  const observer=new MutationObserver(records=>{
-  let structure=false;
+  let structure=false,lifeStructure=false;
   for(const record of records){
-   for(const node of [...record.addedNodes,...record.removedNodes])if(node.nodeType===1)structure=true;
+   if(!hasElements(record.addedNodes)&&!hasElements(record.removedNodes))continue;
+   structure=true;
+   if(lifeRoot?.contains(record.target))lifeStructure=true;
+   if(lifeStructure)break;
   }
-  if(structure){releaseMenus();schedule();}
+  // Financial changes cannot alter a Life menu's containing block.
+  if(lifeStructure)releaseMenus();
+  if(structure)schedule();
  });
  for(const root of document.querySelectorAll('#lifeApp,body>.app,#lifeDialog,#modalBackdrop'))observer.observe(root,{subtree:true,childList:true});
  // Only ancestors of an open menu need to release their glass containing block.

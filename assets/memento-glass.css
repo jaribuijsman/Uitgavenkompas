@@ -57,8 +57,6 @@ body .mg-recipe-check:has(input:checked) span{text-decoration:line-through;color
 body .mg-recipe-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}
 body .mg-recipe-tools label{min-width:110px;flex:1}
 body #lifeApp .ft-session-progress{margin-bottom:12px}
-body #lifeApp .ft-exercise-panel.mg-exercise-fold>summary{font-size:15px;font-weight:650;min-height:54px;cursor:pointer}
-body #lifeApp .ft-exercise-panel.mg-exercise-fold[open]>summary{border-bottom:1px solid var(--mg-line);margin-bottom:12px}
 body #lifeApp .ft-sets input{min-height:48px!important}
 body #lifeApp .ft-timer{background:#183f2df0!important;border-color:var(--mg-line)!important;backdrop-filter:none}
 body #lifeApp .ft-prev{padding:9px 0;border-bottom:1px solid var(--mg-line)}

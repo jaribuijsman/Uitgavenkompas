@@ -298,10 +298,10 @@ html[data-memento-theme="superdark"] body[data-compass-area="finance"] .app :is(
   color:#e9f2e7!important;
   border-color:#3d5645!important;
 }
-html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions :is(.tx-card-title,.tx-card-date,.tx-card-date span,.tx-card-meta,.tx-card-note) {
+html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions :is(.tx-card-title,.tx-card-meta) {
   color:#dbe9dc!important;
 }
-html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions :is(.tx-card-date,.tx-card-note,.tx-more-toggle,.tx-list-empty) {
+html[data-memento-theme="superdark"] body[data-compass-area="finance"] #view-transactions :is(.tx-more-toggle,.tx-list-empty) {
   background:#18251c!important;
   border-color:#3c5644!important;
 }

@@ -119,6 +119,30 @@ test('interactive finance layouts load before Glass without a parallel legacy st
  for(const file of files.slice(1))assert.doesNotMatch(fs.readFileSync(path.join(root,'assets',file),'utf8'),/mg-(?:research|receipt)-steps/,'Legacy step strip must not have a second renderer or cleanup pass');
 });
 
+test('dashboard chart tabs and finance help have a single source owner',()=>{
+ const dashboard=fs.readFileSync(path.join(root,'assets/memento-finance-dashboard-v9.js'),'utf8');
+ const tab=fs.readFileSync(path.join(root,'assets/memento-tab-layout.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
+ assert.equal((dashboard.match(/class="m9-chart-tabs"/g)||[]).length,1);
+ assert.ok(dashboard.indexOf('class="m9-chart-tabs"')<dashboard.indexOf('class="m9-chart-head"'));
+ assert.doesNotMatch(layout,/m9-chart-tabs|smartbuy-intro|moneycoach-intro|smartbuy-guide/);
+ assert.doesNotMatch(tab,/smartbuy-guide|moneycoach-intro|Onderzoeksaanpak & toelichting|Hoe werkt Slim Kopen/);
+ for(const key of ['smart-help','coach-help'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1);
+ assert.match(finance,/view\.insertBefore\(panel,view\.querySelector\('\[data-ml-fold="smart-help"\]'\)\)/);
+});
+
+test('static financial disclosures have one markup owner and no duplicate decorator',()=>{
+ const tab=fs.readFileSync(path.join(root,'assets/memento-tab-layout.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ for(const key of ['account-period','account-numbers','account-reconciliation','planning-assumptions','planning-numbers','planning-scenario','receipt-json'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1,key);
+ assert.doesNotMatch(tab,/accountPeriodBreakdown|accountReconciliation|monthCloseSubtitle|memento-budget-list|memento-budget-total|Wat-als-calculator|receiptGuide/);
+ assert.doesNotMatch(layout,/accountOverviewStats|accountPeriodBreakdown|accountReconciliation|planningStats|dailyBudgetBlock|planningNote/);
+ assert.doesNotMatch(glass,/totalBudgetForm|scenarioAmount|receiptImportJson|txSearch/);
+ assert.match(glass,/if\(lifeStructure\)releaseMenus\(\)/);
+});
+
 test('transaction cards render their existing interactive structure at the source',()=>{
  const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
@@ -148,6 +172,10 @@ test('budget figures and explicit account confirmation are rendered at their sou
  assert.match(account,/data-account-actual="\$\{a\.id\}" data-mg-explicit="1"/);
  assert.match(account,/data-mg-confirm-balance="actual-\$\{a\.id\}">Saldo controleren/);
  assert.match(account,/<summary>Startpositie instellen<\/summary>/);
+ assert.match(account,/class="card account-card ml-account-row"/);
+ assert.match(account,/getElementById\('mlAccountSettings'\)\.innerHTML=data\.map/);
+ assert.equal((html.match(/id="mlAccountSettings"/g)||[]).length,1);
+ assert.doesNotMatch(layout,/mlCompact|mlAccountSettings|data-account-actual/,'No account settings relocation');
  assert.doesNotMatch(glass,/input\.dataset\.mgExplicit='1'/);
  assert.match(glass,/if\(b\.dataset\.mgConfirmBalance\)/);
  assert.match(finance,/if\(ac\.dataset\.mgExplicit&&!ac\.dataset\.mgConfirm\)return/);
@@ -161,7 +189,9 @@ test('Fitness Insights owns its cards without retired routine or proposal decora
  assert.match(fitness,/selected\?strengthPanel\+frequencyPanel:frequencyPanel\+strengthPanel/);
  assert.doesNotMatch(glass,/ft-routine-heading|mgRoutineJump|Spieropbouw · jouw huidige niveau|const progress=fitness\.querySelector/);
  assert.doesNotMatch(layout,/fitness-proposal|Spieropbouw · jouw huidige niveau/);
- assert.match(glass,/openedExercises\.has\(panel\.id\)/,'Keep active training exercise behavior');
+ assert.match(fitness,/const selected=e\.id===current\?\.id/,'Keep the chosen exercise as the focus owner');
+ assert.match(fitness,/mg-exercise-fold"'.*selected\?' open':' hidden'/,'Only selected exercise fold visible and open');
+ assert.doesNotMatch(glass,/openedExercises|ft-exercise-panel|mg-exercise-fold/,'No second exercise renderer');
 });
 
 test('Knowledge owns optional fields and the cooking button without generic DOM reconstruction',()=>{

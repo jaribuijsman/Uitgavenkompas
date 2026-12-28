@@ -20,25 +20,8 @@
  function finance(){
   const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
   // Transacties v01: source-rendered by the finance owner.
-  const dashboard=$('#mementoFinanceV9');if(dashboard){const tabs=$('.m9-chart-tabs',dashboard),head=$('.m9-chart-head',dashboard);if(tabs&&head&&tabs.nextElementSibling!==head)head.before(tabs);}
-  const accounts=$('#view-accounts');if(accounts){
-   fold([$('#accountOverviewStats')],'Periodecijfers','account-numbers');
-   fold([$('#accountPeriodBreakdown')?.closest('.card')],'Mutaties per rekening','account-period');
-   for(const card of all('#accountCards>.account-card'))once(card,'mlCompact',()=>{
-    card.classList.add('ml-account-row');const accountId=$('[data-account-actual]',card)?.dataset.accountActual;
-    const rest=all(':scope>*',card).filter(e=>!e.matches('.card-head,.balance-number,.account-signature-flow,[data-account-transactions]'));
-    const d=fold(rest,$('.card-title',card)?.textContent+' · startpositie en controle','account-settings');if(d){let manage=$('#mlAccountSettings');if(!manage){manage=document.createElement('section');manage.id='mlAccountSettings';accounts.append(manage);}const id=accountId;for(const old of all('[data-ml-account]',manage))if(old.dataset.mlAccount===id)old.remove();d.dataset.mlAccount=id||'';manage.append(d);}
-    if(accountId){const b=document.createElement('button');b.type='button';b.className='btn ml-account-check';b.textContent='Saldo afstemmen ›';b.setAttribute('data-finance-balance-settings','');card.append(b);}
-   });
-   fold([$('#accountReconciliation')?.closest('.card')],'Verschillen en controles','account-reconciliation');
-  }
-  const planning=$('#view-planning');if(planning){
-   fold([$('#planningStats')],'Planningcijfers','planning-numbers');
-   fold([$('#dailyBudgetBlock'),$('#planningNote')],'Aannames bij de raming','planning-assumptions');
-  }
   const smart=$('#view-smartbuy');if(smart){
    once(smart,'mlSmart',()=>{
-    fold([$('.smartbuy-intro',smart),$('.smartbuy-guide',smart)],'Over Slim Kopen','smart-help');
     const form=$('#smartBuyForm'),exclude=$('#smartBuyExclude')?.closest('.form-field');if(form&&exclude){const d=fold([exclude],'Uitsluitingen','smart-exclude');form.querySelector('.smartbuy-fields')?.append(d);}
    });
    const workspace=$('#researchWorkspace');if(workspace&&!$('#ml-research',smart)){
@@ -51,7 +34,6 @@
    const compare=$('#ml-research-compare');if(compare&&!$('.ml-empty',compare)){const hint=document.createElement('p');hint.className='ml-empty';hint.textContent='Maak eerst een onderzoeksopdracht bij Vraag.';compare.prepend(hint);}const output=$('#smartBuyOutputCard');const hint=compare&&$('.ml-empty',compare);if(hint)hint.hidden=Boolean(output&&!output.hidden);if(output&&!output.hidden&&states.get('research')==='question')$('#ml-research')?.mlSelect?.('compare');
   }
   const coach=$('#view-moneycoach');if(coach){once(coach,'mlCoach',()=>{
-   fold([$('.moneycoach-intro',coach)],'Over Geldcoach','coach-help');
    // Stitch: original mode buttons stay visible, without a second selector.
    const fields=['moneyCoachPeriod','moneyCoachAccount','moneyCoachPerson'].map(id=>$('#'+id)?.closest('.form-field'));const d=fold(fields,'Periode, rekening en persoon','coach-context');if(d)$('#moneyCoachForm')?.append(d);
    const label=$('label[for=moneyCoachQuestion]',coach),mic=$('[data-memento-dictate=moneyCoachQuestion]',coach);if(label&&mic){const row=document.createElement('div');row.className='ml-label-row';label.before(row);row.append(label,mic);}
@@ -68,10 +50,8 @@
   });}
   // Central settings navigation owns the back-up entry; avoid a second card.
  }
- function refresh(){finance();for(const id of ['smartbuy','moneycoach']){const host=$('#view-'+id),intro=host&&$('.'+(id==='smartbuy'?'smartbuy':'moneycoach')+'-intro',host),help=intro?.closest('.memento-disclosure');if(help&&help.parentElement===host&&help!==host.lastElementChild)host.append(help);}}
+ function refresh(){finance();}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(['addGoal','addGoalInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('goals');
-  if(['addBill','addBillInline'].includes(b.id))$('#ml-planning')?.mlSelect?.('payments');
   if(b.id==='receiptApplyJson')$('#ml-receipts')?.mlSelect?.('check');
   if(b.id==='researchNew')$('#ml-research')?.mlSelect?.('question');
  });

@@ -139,12 +139,6 @@ function itemRows(items,mode="list",{filtered=false,create=false}={}){
 function collectionRows(items,covers=false){
  return '<div class="kc-collection-rows">'+items.map(c=>'<button type="button" data-kc="collection" data-id="'+esc(c.id)+'" class="kc-collection-row '+(covers?'kc-art-row':'kc-folder-row')+'">'+collectionIcon(c)+'<span><strong>'+esc(c.name)+'</strong><small>'+counts(c.id)+' notities</small></span><span class="kc-card-arrow" aria-hidden="true">›</span>'+(covers?ArtUI?.cards(c)||'':'')+'</button>').join('')+'</div>';
 }
-function quickBox(){
- return '<section class="kc-quick" aria-label="Snelle notitie"><div class="kc-quick-head"><strong>Snel vastleggen</strong><small>Inbox</small></div>'+
- '<label class="kc-sr" for="kc-quick-text">Snelle notitie</label><textarea id="kc-quick-text" data-kc-input="quick" rows="2" maxlength="20000" placeholder="Wat wil je onthouden?">'+esc(quickDraft)+'</textarea>'+
- '<div class="kc-quick-actions"><button id="kc-quick-mic" type="button" data-kc="quick-speech" aria-label="'+(quickListening?'Stop inspreken':'Spraak transcriberen')+'" aria-pressed="'+quickListening+'" class="kc-quick-mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>'+
- btn("Uitwerken","quick-expand")+btn("Bewaar notitie","quick-save","",true)+'</div><p role="status" aria-live="polite" id="kc-quick-status">Controleer de transcriptie voordat je bewaart.</p></section>';
-}
 function quickMsg(t){const el=host?.querySelector("#kc-quick-status");if(el)el.textContent=t;}
 function quickPaint(){const el=host?.querySelector("#kc-quick-mic");if(!el)return;el.classList.toggle("kc-listening",quickListening);el.setAttribute("aria-pressed",String(quickListening));el.setAttribute("aria-label",quickListening?"Stop inspreken":"Spraak transcriberen");}
 function quickStop(){

@@ -1653,7 +1653,6 @@ function renderLibrary(){
 
 let mementoAgendaOffset=0;
 function dutyDetail(iso){const d=window.MementoFitnessCore?.duty?.(iso);return d?fmt(iso)+' · '+d.code+' · '+d.label+' · '+d.time+(d.code==='N'?' (tot de volgende dag)':'')+(d.carryUntil?' · nachtdienst van gisteren eindigt om 06:00':''):'';}
-function rosterLegend(){return '<details class="memento-roster-legend"><summary>Rooster · OOMMVNNVVV</summary><p>Vanaf 28 oktober 2026, dag 1 = O. De cyclus herhaalt elke tien kalenderdagen.</p><div class="memento-duty-cycle" aria-label="Tiendaagse cyclus">'+[...'OOMMVNNVVV'].map((c,i)=>'<span data-duty-code="'+c+'" title="Dag '+(i+1)+'">'+c+'</span>').join('')+'</div><p>O · Ochtenddienst 06:00–14:00<br>M · Middagdienst 14:00–22:00<br>N · Nachtdienst 22:00–06:00 de volgende dag<br>V · Vrije dag: geen nieuwe dienst</p></details>';}
 function renderAgenda(){
  const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+mementoAgendaOffset);
  const year=base.getFullYear(),month=base.getMonth(),label=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric'}).format(base);
