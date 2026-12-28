@@ -56,6 +56,27 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await page.reload();await require('./enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await navigate(page,'life','notes');assert.equal((await read()).knowledge.portal.cards[0].id,Number(ordered[0]));
  await page.waitForFunction(()=>document.querySelector('.mm-hq .kc-cover-custom')?.src.startsWith('blob:'));
  const final=await read();assert.equal(final.knowledge.portal.cards.find(c=>c.id===1).coverFile.id,savedBanner.coverFile.id,'Banner survives restart');assert.equal(JSON.stringify(final.notes.filter(n=>n.body!=='Fictieve snelle inboxnotitie')),notes);assert.equal(await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1')),finance);assert.deepEqual(final.knowledge.collections,original.knowledge.collections,'Legacy artwork and collections are untouched');await page.evaluate(()=>window.MementoKnowledgeBridge.write(life=>{const card=life.knowledge.portal.cards.find(c=>c.name==='Recepten');card.link='https://www.notion.so/02f6147c45b14e00b240b02e69536903';}));await page.reload();await require('./enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await navigate(page,'life','notes');assert.equal(await page.locator('a.mm-open[href="https://www.notion.so/40d8bc13d1af817db914f03400ef8c07"]').count(),1,'Old built-in recipe destination is replaced');assert.equal(await page.locator('a.mm-open[href="https://www.notion.so/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?source=copy_link"]').count(),1,'Custom destination is preserved');checks.push('Portal: isolated config, staged order, cancel/save/restart, real Notion href, Inbox persistence and legacy data preservation');
+
+ // Preserve the former collection-cover ZIP/IndexedDB contract on the current portal.
+ const coverRoundtrip=await page.evaluate(async id=>{
+  const life=JSON.parse(localStorage.getItem("compass_life_preview_v1"));
+  const finance=JSON.parse(localStorage.getItem("uitgavenkompas_v1"));
+  const store=window.MementoKnowledgeStore,backup=window.MementoCompleteBackup;
+  const stored=await store.get(id);
+  const archive=await backup.createArchive({life,finance},store);
+  const restored=await backup.prepareArchive(archive.blob,store);
+  const record=restored.files.find(f=>f.id===id);
+  return {storedSize:stored?.blob?.size,restoredSize:record?.blob?.size,
+   restoredHash:record?.hash,restoredCover:restored.life.knowledge.portal.cards.find(c=>c.id===1)?.coverFile?.id,
+   sameLife:JSON.stringify(restored.life)===JSON.stringify(life),
+   sameFinance:JSON.stringify(restored.finance)===JSON.stringify(finance)};
+ },savedBanner.coverFile.id);
+ assert.equal(coverRoundtrip.storedSize,png.length,"Portal cover bytes must be in IndexedDB");
+ assert.equal(coverRoundtrip.restoredSize,png.length,"ZIP must restore the original image bytes");
+ assert.equal(coverRoundtrip.restoredHash,savedBanner.coverFile.hash);
+ assert.equal(coverRoundtrip.restoredCover,savedBanner.coverFile.id);
+ assert(coverRoundtrip.sameLife&&coverRoundtrip.sameFinance,"Archive roundtrip preserves Life and Finance");
+ checks.push("Current portal cover survives complete ZIP roundtrip with exact attachment ID and integrity");
  // Exercise existing note/recipe detail routes on the actual generated bundle, not portal mock markup.
  const beforeDetails=await read();
  await page.evaluate(()=>window.MementoKnowledge.showNote('visual-note'));

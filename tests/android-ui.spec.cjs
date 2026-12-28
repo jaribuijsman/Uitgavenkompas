@@ -427,6 +427,9 @@ test('Meditation card opens, recovers from temporary storage busy and keeps safe
 
 test('Health Connect and first meditation preserve the existing journal',async({page},info)=>{
  await page.addInitScript(()=>{
+  // Isolate the browser clipboard boundary; do not touch the runner's shared OS clipboard.
+  window.__qaClipboardWrites=[];
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__qaClipboardWrites.push(String(value));}}});
   const fixture=window.healthFixture={enabled:false,permission:true,reads:0,pending:[]};
   const getState=()=>({available:true,enabled:fixture.enabled,permissions:{READ_SLEEP:fixture.permission}});
   window.MementoAndroidIntegration={
@@ -529,7 +532,23 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await tile('journal-mode:archive').click();
  await page.getByText('Export naar ChatGPT',{exact:true}).click();
  await page.locator('[data-mq-form="journal-export"] button[type=submit]').click();
- await expect(page.locator('.mq-root textarea[readonly]')).toHaveValue(/Fictieve observatie voor QA/);
+ const exportPreview=page.locator('.mq-root textarea[readonly]');
+ await expect(exportPreview).toHaveValue(/Fictieve observatie voor QA/);
+ const exported=await exportPreview.inputValue();
+ expect(JSON.parse(exported).fragments.some(row=>row.text==='Fictieve vrije notitie')).toBe(true);
+ expect(await page.evaluate(()=>window.__qaClipboardWrites)).toEqual([]);
+ await tile('journal-copy').click();
+ await expect.poll(()=>page.evaluate(()=>window.__qaClipboardWrites)).toEqual([exported]);
+ // The next preview must respect a reduced selection and never copy automatically.
+ const options=page.locator('[data-mq-form="journal-export"]');
+ if(!await options.isVisible())await page.getByText('Export naar ChatGPT',{exact:true}).click();
+ await options.locator('[name="texts"]').uncheck();
+ await options.locator('[name="metrics"]').check();
+ await options.locator('button[type=submit]').click();
+ const metricsOnly=JSON.parse(await exportPreview.inputValue());
+ expect(metricsOnly.fragments).toBeUndefined();
+ expect(Array.isArray(metricsOnly.days)).toBe(true);
+ expect(await page.evaluate(()=>window.__qaClipboardWrites)).toEqual([exported]);
  await tile('back').click();
 
  await tile('sub:physical').click();

@@ -8,6 +8,26 @@ const swB='const CACHE = "new";\nconst CORE = ["./assets/old.css?v=new"];\nself.
 function read(snapshot){return(p,when)=>snapshot[p]?.[when]??null}
 let count=0;
 function check(title,fn){fn();count++;console.log("PASS "+title)}
+
+check("every workflow and package browser reference uses a current registered suite",()=>{
+ const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
+ const {workflowBrowserReferenceErrors}=require("./ci-suites.cjs");
+ const dir=path.join(root,".github/workflows"),sources={};
+ for(const file of fs.readdirSync(dir).filter(name=>/\.ya?ml$/.test(name))){
+  const relative=".github/workflows/"+file;
+  sources[relative]=fs.readFileSync(path.join(root,relative),"utf8");
+ }
+ if(fs.existsSync(path.join(root,"package.json")))sources["package.json"]=fs.readFileSync(path.join(root,"package.json"),"utf8");
+ const hasPath=file=>fs.existsSync(path.join(root,file));
+ assert.deepEqual(workflowBrowserReferenceErrors(sources,hasPath),[],"Remove stale workflow entrypoints before browser or APK QA");
+ const errors=body=>workflowBrowserReferenceErrors({"fixture.yml":body},()=>true);
+ assert(errors("run: node tests/journal-upgrade-browser.cjs").some(e=>e.includes("retired browser suite")));
+ assert(errors("run: node app/tests/unregistered-browser.cjs").some(e=>e.includes("unregistered browser suite")));
+ assert.deepEqual(errors("# node tests/journal-upgrade-browser.cjs\nrun: node tests/recovery-upgrade-browser.cjs"),[]);
+ assert(workflowBrowserReferenceErrors({"fixture.yml":"run: node tests/recovery-upgrade-browser.cjs"},p=>p!=="tests/recovery-upgrade-browser.cjs").some(e=>e.includes("missing browser suite")));
+ assert(workflowBrowserReferenceErrors({},p=>p!=="tests/fitness-browser.cjs").some(e=>e.includes("Registered browser suite is missing")));
+});
+
 check("documentation-only does not invoke browsers",()=>{
  const a=planFor(["AGENTS.md","docs/readme.md"]);assert.equal(a.tier,"none");assert.deepEqual(a.groups,[]);
 });
