@@ -132,6 +132,17 @@ test('dashboard chart tabs and finance help have a single source owner',()=>{
  assert.match(finance,/view\.insertBefore\(panel,view\.querySelector\('\[data-ml-fold="smart-help"\]'\)\)/);
 });
 
+test('static financial disclosures have one markup owner and no duplicate decorator',()=>{
+ const tab=fs.readFileSync(path.join(root,'assets/memento-tab-layout.js'),'utf8');
+ const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
+ const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
+ for(const key of ['account-period','account-numbers','account-reconciliation','planning-assumptions','planning-numbers','planning-scenario','receipt-json'])assert.equal((html.match(new RegExp('data-ml-fold="'+key+'"','g'))||[]).length,1,key);
+ assert.doesNotMatch(tab,/accountPeriodBreakdown|accountReconciliation|monthCloseSubtitle|memento-budget-list|memento-budget-total|Wat-als-calculator|receiptGuide/);
+ assert.doesNotMatch(layout,/accountOverviewStats|accountPeriodBreakdown|accountReconciliation|planningStats|dailyBudgetBlock|planningNote/);
+ assert.doesNotMatch(glass,/totalBudgetForm|scenarioAmount|receiptImportJson|txSearch/);
+ assert.match(glass,/if\(lifeStructure\)releaseMenus\(\)/);
+});
+
 test('transaction cards render their existing interactive structure at the source',()=>{
  const finance=fs.readFileSync(path.join(root,'assets/memento-finance-app.js'),'utf8');
  const layout=fs.readFileSync(path.join(root,'assets/memento-layout.js'),'utf8');
