@@ -154,6 +154,23 @@ jobs:
           npm run build:web
           node --test tests/android-bundle.test.cjs
 
+      - name: Install existing browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Targeted 393px finance browser regressions
+        env:
+          MEMENTO_WORKPACKAGE_393: '1'
+        run: |
+          npx playwright test --grep 'transaction creation and exact amount survive reload|mobile navigation and visual smoke audit|compact finance groups and settings history at 393px'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-finance-393-evidence
+          path: |
+            test-results/
+            playwright-report/
+
   preview:
     needs: plan
     if: ${{ needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast' }}

@@ -713,3 +713,39 @@ test('dated account reconciliation preserves transactions, gaps and balance afte
  await page.screenshot({path:info.outputPath('balance-align-saved.png'),animations:'disabled'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)).toBe(false);
 });
+
+test('compact finance groups and settings history at 393px',async({page},info)=>{
+ await boot(page);await go(page,'finance','transactions');
+ const initial=await page.locator('#globalMonth').inputValue();
+ for(let i=0;i<9;i++){
+  await page.locator('#addTransaction').click();
+  await page.locator('#txDescription').fill('QA fictieve boeking '+i);
+  await page.locator('#txAmount').fill(String(12+i)+'.34');
+  await save(page,'txForm');
+ }
+ const rows=page.locator('#txList .tx-card');
+ await expect(rows).toHaveCount(9);
+ await expect(page.locator('#txList .tx-day-ledger')).toHaveCount(1);
+ const geometry=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),a=e.querySelector('.tx-card-title').getBoundingClientRect(),b=e.querySelector('.tx-card-amount').getBoundingClientRect();return {height:r.height,topDelta:Math.abs(a.top-b.top),border:getComputedStyle(e).borderBottomWidth}}));
+ console.log('COMPACT_GEOMETRY '+JSON.stringify(geometry));
+ for(const [i,g] of geometry.entries()){expect(g.height).toBeGreaterThanOrEqual(56);expect(g.height).toBeLessThanOrEqual(60);expect(g.topDelta).toBeLessThanOrEqual(2);expect(g.border).toBe(i===8?'0px':'1px');}
+ await page.screenshot({path:info.outputPath('compact-ledger-top.jpg'),type:'jpeg',quality:65,animations:'disabled'});
+ const last=rows.last().locator('.tx-ledger-open');
+ await last.scrollIntoViewIfNeeded();
+ await expect(last).toBeInViewport();
+ await last.click({trial:true});
+ await page.screenshot({path:info.outputPath('compact-ledger-end.jpg'),type:'jpeg',quality:65,animations:'disabled'});
+ const before=await readFinance(page);
+ await page.locator('#txPeriodOpen').click();
+ await expect(page.locator('#txFrom')).toBeVisible();await expect(page.locator('#txTo')).toBeVisible();
+ await page.locator('#txSelectionClose').click();
+ await go(page,'finance','settings');
+ await page.locator('#mementoSettingsFinance [data-ms-target=archive]').click();
+ await expect(page.locator('#mpArchive')).toBeVisible();
+ await page.locator('#mpArchive [data-mpa-action=prev]').click();
+ await page.screenshot({path:info.outputPath('compact-history.jpg'),type:'jpeg',quality:65,animations:'disabled'});
+ await page.locator('#mpArchive [data-mpa-action=back]').click();
+ await go(page,'finance','dashboard');
+ await expect(page.locator('#globalMonth')).toHaveValue(initial);
+ expect(await readFinance(page)).toEqual(before);
+});
