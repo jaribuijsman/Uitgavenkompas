@@ -404,7 +404,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          # AOSP uses Launcher3 instead of the Google image's Pixel Launcher,
+          # whose ANR dialogs repeatedly blocked otherwise healthy Memento QA.
+          # Keep Android 15 and the full native suite; no ANR suppression.
+          target: default
           arch: x86_64
           profile: pixel_6
           disable-animations: true

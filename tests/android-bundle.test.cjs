@@ -288,6 +288,9 @@ test('Android design review verifies provenance and publication follows the simp
  assert(workflow.indexOf(rejectionCheck)<workflow.indexOf('RUNS="$(gh api'));
  assert(!workflow.includes('node scripts/android-design-acceptance.cjs'),'Missing historical receipts must not block publication');
  assert(workflow.includes('["plan","preview","browser-qa","native-qa"]'),'Candidate reuse requires all mandatory jobs');
+ const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  retry-day-qa:\n')[0];
+ assert.match(nativeQA,/api-level: 35\s+(?:#.*\n\s*)*target: default\b/,'Baseline native QA must use Android 15 AOSP without Pixel Launcher');
+ assert.match(nativeQA,/script: node scripts\/test-android-native\.cjs/,'Retain the complete native QA journey');
  assert(workflow.includes('Validate migration and storage before build or browser QA'));
  assert(workflow.includes('Matching candidate $ID did not pass'));
  assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
