@@ -11,7 +11,7 @@ html body #lifeApp .life-main{padding:10px 12px 76px!important}
 html body[data-compass-area=finance]>.app .main{padding-bottom:76px!important}
 html body #lifeApp :is(.life-page-head h1,.life-title),html body[data-compass-area=finance] .app .page-head h1{font-size:23px!important;line-height:1.2!important;letter-spacing:-.4px!important}
 html body #lifeApp .life-page-head{margin:0 0 10px!important;gap:8px!important}
-html body #lifeApp .life-panel:where(:not([data-ms-area] .life-panel)){padding:12px!important;border-radius:14px!important}
+html body #lifeApp .life-panel:where(:not([data-ms-area] .life-panel)){padding:12px!important;border-radius:var(--m-radius)!important}
 html body #lifeApp .life-grid{gap:8px!important}
 html body #mementoMenuPanel{box-sizing:border-box;max-height:92dvh!important;padding:12px 12px 16px!important;border-radius:22px 22px 0 0!important;overscroll-behavior:contain}
 html body #mementoMenuPanel .memento-menu-head{margin-bottom:8px!important;align-items:center!important}
@@ -116,7 +116,7 @@ html body[data-compass-area=finance] .app .finance-global-period select{min-heig
 html body[data-compass-area=finance] .app #globalMonth{flex:1;max-width:none!important;width:100%!important}
 html body[data-compass-area=finance] .app .page-head{margin:8px 0!important;gap:6px!important}
 html body[data-compass-area=finance] .app .content{padding-inline:12px!important}
-html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card,.m9-card,.m9-list){border-radius:13px!important;box-shadow:none!important}
+html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card,.m9-card,.m9-list){border-radius:var(--m-radius)!important;box-shadow:none!important}
 html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card){padding:12px!important}
 html body[data-compass-area=finance] .app .stat-card{min-height:0!important}
 html body[data-compass-area=finance] .app .stat-value{font-size:clamp(20px,6vw,29px)!important;margin:6px 0!important;overflow-wrap:anywhere}
@@ -190,10 +190,10 @@ html body[data-compass-area=finance] .app #globalMonth{min-width:0!important;fon
    native insets, scroll containers and existing form/footer layout owners. */
 @media(max-width:800px){
  :root{
-  --mx-card-radius:14px;--mx-control-radius:10px;
-  --mx-gutter:12px;--mx-gap:8px;--mx-small-gap:4px;
+  --mx-card-radius:var(--m-radius);--mx-control-radius:var(--m-radius-small);
+  --mx-gutter:var(--m-space);--mx-gap:var(--m-space-sm);--mx-small-gap:var(--m-space-xs);
   --mx-title:23px;--mx-section:17px;--mx-body:14px;--mx-meta:12px;
-  --mx-touch:48px;
+  --mx-touch:var(--m-touch);
  }
  /* Common title hierarchy and compact section rhythm. */
  html body #lifeApp .life-page-head h1,
