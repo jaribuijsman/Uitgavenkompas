@@ -100,10 +100,10 @@ const reports=[];
      assert.equal(await group.locator('[data-memento-done-count]').textContent(),'1');
      assert(await group.isVisible(),'Completed group must remain present on the selected day');
      await contained('completed-offscreen-'+i);
-     await group.locator('summary').click();
+     await group.locator(':scope > summary').click();
      assert(await group.locator('[data-order-id="v3-completed-future-'+i+'"]').isVisible());
      await contained('completed-open-'+i);
-     await group.locator('summary').click();
+     await group.locator(':scope > summary').click();
      await contained('completed-closed-'+i);
     }
     await page.locator('[data-life-day-slide="0"]').click();

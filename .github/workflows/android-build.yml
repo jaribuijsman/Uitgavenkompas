@@ -46,6 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ github.ref == 'refs/heads/feature/android-apk' && ((github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release')) }}
           CANDIDATE: ${{ startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate' }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
           set -euo pipefail
@@ -58,6 +59,43 @@ jobs:
           jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
           echo '::notice::Visual review remains a product-quality responsibility; missing evidence is not certified as accepted.'
           TREE="$(git rev-parse 'HEAD^{tree}')"
+          # Explicit test-only retry of a prior failed official release. Fail closed:
+          # never reuse an APK if any product input or unrelated QA definition differs.
+          if [[ "$HEAD_MESSAGE" =~ \[retry-day:([0-9]+)\] ]]; then
+            ID="${BASH_REMATCH[1]}"
+            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
+            jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .event=="push" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="failure"' <<< "$RUN" >/dev/null
+            SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$RUN")"
+            git fetch --depth=1 origin "$SHA"
+            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude)docs/WORKPACKAGE-*.md' ':(exclude).github/workflows/android-build.yml' || { echo "::error::Retry requires identical product source and all other tests."; exit 1; }
+            CANDIDATE_TREE="$(git rev-parse "$SHA^{tree}")"
+            qa_job() {
+              awk -v name="$1" '$0=="  " name ":"{p=1} p && /^  [a-zA-Z0-9_-]+:$/ && $0!="  " name ":"{exit} p{print}'
+            }
+            migration_command() {
+              awk '/^      - name: Validate migration and storage before build or browser QA$/{p=1;next} p && /^  [a-zA-Z0-9_-]+:$/ {exit} p && /^        run:/{r=1} r{print}'
+            }
+            for JOB in preview browser-qa native-qa; do
+              cmp <(git show "$SHA:.github/workflows/android-build.yml" | qa_job "$JOB") <(qa_job "$JOB" < .github/workflows/android-build.yml)
+            done
+            cmp <(git show "$SHA:.github/workflows/android-build.yml" | migration_command) <(migration_command < .github/workflows/android-build.yml)
+            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
+            jq -e '
+              ([.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","native-qa"]|all(. as $name|$ok|index($name)!=null))
+              and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))
+              and any(.jobs[]; .name=="browser-qa" and .conclusion=="failure"
+                and ([.steps[]|select(.conclusion=="failure")|.name]==["Required Mijn dag V7 geometry and interaction contract on Android bundle"])
+                and ([.steps[]|select(.conclusion=="success")|.name] as $ok |
+                  ["Prepare local web bundle","Install browser QA runner","Mobile browser regression audit","Required approved Knowledge portal geometry on Android bundle","Verify current screenshot coverage","Upload visual QA evidence"]|all(. as $name|$ok|index($name)!=null)))
+            ' <<< "$JOBS" >/dev/null || { echo "::error::Retry requires all other mandatory checks to be successful."; exit 1; }
+            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
+            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
+            echo "mode=retry-day" >> "$GITHUB_OUTPUT"
+            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
+            echo "source_tree=$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
+            echo "Reusing verified unchanged APK and successful checks from $ID; retrying only Mijn dag."
+            exit 0
+          fi
           # Reuse an existing full candidate, including one still running, rather than repeat it.
           # The exact QA job definitions and all product/test files must match.
           qa_definition() {
@@ -92,11 +130,11 @@ jobs:
           echo "mode=full" >> "$GITHUB_OUTPUT"
           echo "No reusable candidate; one full build and QA run before publication."
       - uses: actions/setup-node@v4
-        if: steps.route.outputs.mode != 'reuse'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day'
         with:
           node-version: '22'
       - name: Validate migration and storage before build or browser QA
-        if: steps.route.outputs.mode != 'reuse'
+        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day'
         run: |
           node --check tests/helpers/storage-fixture.cjs
           npm run test:migration
@@ -380,9 +418,58 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  retry-day-qa:
+    needs: plan
+    if: needs.plan.outputs.mode == 'retry-day'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: memento-android-release
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.source_run }}
+          path: retry-apk/
+      - name: Verify reused APK provenance and extract its exact web bundle
+        env:
+          SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd retry-apk
+          test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"
+          test "$(cat candidate-version.txt)" = "$(node -p "require('../package.json').version")"
+          sha256sum -c Memento-release.apk.sha256
+          unzip -q Memento-release.apk 'assets/public/*' -d extracted
+          test -f extracted/assets/public/index.html
+          test ! -e ../www
+          mv extracted/assets/public ../www
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
+        run: node tests/day-v3-browser.cjs --android-bundle
+      - name: Upload retry evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memento-day-retry-qa
+          path: day-qa/android-bundle/
+          if-no-files-found: warn
+          retention-days: 14
+
   publish:
-    needs: [plan, preview, browser-qa, native-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    needs: [plan, preview, browser-qa, native-qa, retry-day-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'retry-day' && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -393,7 +480,7 @@ jobs:
         with:
           name: memento-android-release
           github-token: ${{ github.token }}
-          run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
+          run-id: ${{ (needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'retry-day') && needs.plan.outputs.source_run || github.run_id }}
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}

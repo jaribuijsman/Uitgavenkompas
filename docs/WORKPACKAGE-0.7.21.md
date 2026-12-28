@@ -11,3 +11,8 @@
 ## Publicatiebesluit
 
 - Jari: “Publiceer”, 28 december 2026. Definitieve versie 0.7.21. Eén reguliere Android-release, bestaande QA en ondertekeningscontrole ongewijzigd. Fysieke A54-verificatie blijft open.
+
+## Gerichte releasehervatting
+
+- Run 52207132036: plan, ondertekende APK, native QA, 30 algemene browsertests, kennisportal en screenshotdekking geslaagd. Mijn dag faalde bij de nieuwe test, niet bij een geometrieassertie: `group.locator('summary')` vond de groepsknop én het taakmenu (strict mode violation, regel 103). Beide klikken gebruiken nu de directe groepssummary `:scope > summary`; alle functie-, data- en geometrieasserties blijven behouden. Geen productwijziging.
+- Jari vraagt uitsluitend de geraakte test opnieuw uit te voeren. Bestaande workflow uitgebreid met expliciete `retry-day`-route voor een mislukte officiële release met identieke productbron, overige tests en relevante QA-definities. Verifieert server-side de eerdere succesvolle verplichte jobs en browserstappen, precies één mislukte Mijn dag-stap en een beschikbaar ondertekend artifact. Herhaalt de volledige Mijn dag-suite op de webbundel uit dat APK; bestaande publish controleert originele tree, versie, checksum, signing en monotone versiecode. Geen automatische fallback naar volledige build als de bewijscontrole faalt. Nog geen succesvolle herhaling of publicatie geclaimd.
