@@ -1,9 +1,10 @@
 name: Settings Android bundle QA
 on:
   push:
-    branches: ['work/memento-0.7.13']
+    branches: ['work/memento-*']
     paths:
       - '.github/workflows/settings-bundle-qa.yml'
+      - 'docs/WORKPACKAGE-*.md'
       - 'assets/memento-settings.css'
       - 'assets/memento-android-experience.css'
       - 'assets/memento-quality.css'
@@ -52,6 +53,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   focused-settings:
+    # Historical branch keeps its existing behavior; later workpackages opt in once.
+    if: github.ref_name == 'work/memento-0.7.13' || startsWith(github.event.head_commit.message, 'Validate integrated Android workpackage ')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -63,11 +66,17 @@ jobs:
         run: |
           # Run the existing independent journeys together once for the integrated workpackage.
           # A full 393px Playwright project already covers the individual smoke/domain/diagnostic tests.
-          if [ "$(git log -1 --format=%s)" = "Validate integrated Android workpackage 0.7.13" ]; then
+          version="${GITHUB_REF_NAME#work/memento-}"
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$(git log -1 --format=%s)" = "Validate integrated Android workpackage $version" ]; then
             for key in final storage performance domains knowledge fitness day navigation; do echo "$key=true" >> "$GITHUB_OUTPUT"; done
             echo "reuse=false" >> "$GITHUB_OUTPUT"
             echo "Integrated workpackage verification at 393px; no APK or publication."
             exit 0
+          fi
+          # Only the historical branch may use the older incremental scope.
+          if [ "$GITHUB_REF_NAME" != "work/memento-0.7.13" ]; then
+            echo "::error::Use the exact integrated QA commit subject for this workpackage."
+            exit 1
           fi
           # Reuse only independently successful checks from 52078648823.
           if [ "$(git rev-parse HEAD^)" = "4fbd62aac55a10c1ea7d0cb60aad47e33550f132" ] && [ "$(git rev-parse HEAD^^^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^^^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
@@ -110,8 +119,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Integrated risk planner and offline cache contracts
+        id: integrated-risk
+        if: steps.scope.outputs.final == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin feature/android-apk
+          BASE="$(git rev-parse FETCH_HEAD)"
+          echo "baseline=$BASE" >> "$GITHUB_OUTPUT"
+          MEMENTO_CI_BASE_SHA="$BASE" node tests/ci-plan.cjs
+          node tests/ci-plan-regression.cjs
+          node tests/ci-release-gate-regression.cjs
+          node tests/service-worker-cache.cjs
       - name: Syntax and existing finance/assistant core contracts
-        if: steps.scope.outputs.reuse != 'true'
+        if: "!cancelled() && steps.scope.conclusion == 'success' && steps.scope.outputs.reuse != 'true'"
         run: |
           for file in assets/memento-storage-guard.js assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-quality.js assets/memento-knowledge.js assets/memento-fitness.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
           node --check tests/memento-assistant-browser.cjs
@@ -119,25 +140,30 @@ jobs:
           node tests/finance-period-core.cjs
           node tests/memento-assistant-core.cjs
       - uses: actions/cache@v4
+        if: "!cancelled() && steps.scope.conclusion == 'success'"
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-memento-chromium-1.58.2
       - name: Browser dependencies
         id: dependencies
+        if: "!cancelled() && steps.scope.conclusion == 'success'"
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Actual generated Android bundle settings journeys at 393px
-        if: steps.scope.outputs.reuse != 'true'
+        if: "!cancelled() && steps.scope.outputs.reuse != 'true' && steps.dependencies.conclusion == 'success'"
         run: node tests/memento-assistant-browser.cjs --android-bundle
-      - name: Existing Android bundle contracts and all main navigation routes (one viewport)
-        if: steps.scope.outputs.navigation == 'true'
+      - name: Existing generated Android bundle contracts
+        if: "!cancelled() && steps.scope.outputs.navigation == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
-          if [ "${{ steps.scope.outputs.reuse }}" = "true" ]; then
-            node scripts/prepare-android-web.cjs
-          else
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
+          if [ "${{ steps.scope.outputs.reuse }}" != "true" ]; then
             node --test tests/android-bundle.test.cjs
           fi
+      - name: Existing main navigation routes (one viewport)
+        if: "!cancelled() && steps.scope.outputs.navigation == 'true' && steps.dependencies.conclusion == 'success'"
+        run: |
+          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
           if [ "${{ steps.scope.outputs.final }}" = "true" ]; then
             export MEMENTO_WORKPACKAGE_393=1
             npx playwright test tests/android-ui.spec.cjs --project=workpackage-393 --list
@@ -154,6 +180,16 @@ jobs:
           selection='(transaction creation and exact amount survive reload|dated account reconciliation preserves transactions, gaps and balance after reload|Meditation card opens, recovers from temporary storage busy and keeps safety guards|Health Connect and first meditation preserve the existing journal)$'
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
           npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
+      - name: Integrated financial and shared layout browser journey (web source)
+        if: "!cancelled() && steps.scope.outputs.final == 'true' && steps.dependencies.conclusion == 'success'"
+        run: node tests/layout-completion-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.final == 'true'
+        with:
+          name: integrated-layout-qa
+          path: /tmp/memento-layout-completion
+          if-no-files-found: warn
+          retention-days: 14
       - name: Current Knowledge portal and approved geometry (Android bundle)
         if: "!cancelled() && steps.scope.outputs.knowledge == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
@@ -203,6 +239,22 @@ jobs:
       - name: Integrated Android workpackage migration and core verification
         if: "!cancelled() && steps.scope.outputs.final == 'true'"
         run: npm run test:migration
+      - name: Actual offline upgrade from current Android release source
+        if: "!cancelled() && steps.scope.outputs.final == 'true' && steps.integrated-risk.outputs.upgrade == 'true' && steps.dependencies.conclusion == 'success'"
+        env:
+          BASELINE: ${{ steps.integrated-risk.outputs.baseline }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/memento-current-baseline"
+          git archive "$BASELINE" | tar -x -C "$RUNNER_TEMP/memento-current-baseline"
+          MEMENTO_RECOVERY_BASELINE_ROOT="$RUNNER_TEMP/memento-current-baseline" MEMENTO_RECOVERY_BASELINE_SHA="$BASELINE" node tests/recovery-upgrade-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.integrated-risk.outputs.upgrade == 'true'
+        with:
+          name: integrated-offline-upgrade
+          path: /tmp/memento-recovery-upgrade
+          if-no-files-found: warn
+          retention-days: 14
       - name: Real browser storage safety (web source, native Web Locks and IndexedDB)
         if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.dependencies.conclusion == 'success'"
         run: |
@@ -216,7 +268,10 @@ jobs:
         if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.scope.outputs.storage_recovery_reused != 'true'"
         run: |
           node --check assets/memento-storage-guard.js
-          node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
+          # The integrated migration command already ran both Node suites.
+          if [ "${{ steps.scope.outputs.final }}" != "true" ]; then
+            node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
+          fi
           node tests/storage-lock-native.cjs
       - name: Full storage safety and migration contracts
         if: "!cancelled() && steps.scope.outputs.storage == 'true'"
