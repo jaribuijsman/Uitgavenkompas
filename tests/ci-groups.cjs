@@ -1,6 +1,5 @@
 "use strict";
-// High-risk browser coverage is sharded across runners, never removed.
-// For narrow changes, only directly relevant real-browser journeys run.
+// On-demand shared-source compatibility journeys. Ordinary Android QA uses android-ci-domains.
 const fs=require("node:fs"),os=require("node:os"),path=require("node:path"),cp=require("node:child_process");
 const domain=process.argv[2],tier=process.argv[3]||"high";
 const {suitesByGroup,suitesForGroup}=require("./ci-suites.cjs");

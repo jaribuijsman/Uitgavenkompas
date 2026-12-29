@@ -2,10 +2,22 @@
 // Shared by development and release. One owner per existing domain journey.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process');
 const domain=process.argv[2];
-const node=(...args)=>cp.execFileSync(process.execPath,args,{stdio:'inherit',env:process.env});
 const run=(file,args=[],env={})=>cp.execFileSync(process.execPath,['tests/'+file+'.cjs',...args],{stdio:'inherit',env:{...process.env,...env}});
 const git=args=>cp.execFileSync('git',args,{encoding:'utf8'});
+function runUpgrade(baseline){
+ if(!/^[a-f0-9]{40}$/.test(baseline||''))throw Error('Missing verified Android upgrade baseline');
+ git(['fetch','--no-tags','--depth=1','origin',baseline]);
+ if(git(['show',baseline+':sw.js'])===fs.readFileSync('sw.js','utf8'))throw Error('An actual web runtime change requires a distinct worker version; identical service worker cannot demonstrate takeover.');
+ const folder=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'memento-current-baseline-'));
+ const tar=path.join(folder,'source.tar'),dest=path.join(folder,'tree');fs.mkdirSync(dest);
+ cp.execFileSync('git',['archive','--format=tar','-o',tar,baseline],{stdio:'inherit'});
+ cp.execFileSync('tar',['-xf',tar,'-C',dest],{stdio:'inherit'});
+ try{run('recovery-upgrade-browser',[],{MEMENTO_RECOVERY_BASELINE_ROOT:dest,MEMENTO_RECOVERY_BASELINE_SHA:baseline});}finally{fs.rmSync(folder,{recursive:true,force:true})}
+}
 switch(domain){
+ case 'historical-upgrade':
+  runUpgrade('248a5dd811b90b293aebda134e67c32338563e86');
+  break;
  case 'settings':
   run('memento-assistant-browser',['--android-bundle']);
   run('layout-completion-browser');
@@ -43,14 +55,7 @@ switch(domain){
   }
   if(process.env.MEMENTO_ANDROID_UPGRADE==='true'){
    const baseline=reason==='historical-harness'?'248a5dd811b90b293aebda134e67c32338563e86':process.env.MEMENTO_ANDROID_BASE;
-   if(!/^[a-f0-9]{40}$/.test(baseline||''))throw Error('Missing verified Android upgrade baseline');
-   git(['fetch','--no-tags','--depth=1','origin',baseline]);
-   if(git(['show',baseline+':sw.js'])===fs.readFileSync('sw.js','utf8'))throw Error('An actual web runtime change requires a distinct worker version; identical service worker cannot demonstrate takeover.');
-   const folder=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'memento-current-baseline-'));
-   const tar=path.join(folder,'source.tar'),dest=path.join(folder,'tree');fs.mkdirSync(dest);
-   cp.execFileSync('git',['archive','--format=tar','-o',tar,baseline],{stdio:'inherit'});
-   cp.execFileSync('tar',['-xf',tar,'-C',dest],{stdio:'inherit'});
-   try{run('recovery-upgrade-browser',[],{MEMENTO_RECOVERY_BASELINE_ROOT:dest,MEMENTO_RECOVERY_BASELINE_SHA:baseline});}finally{fs.rmSync(folder,{recursive:true,force:true})}
+   runUpgrade(baseline);
   }
   break;
  }

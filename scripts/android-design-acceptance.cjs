@@ -37,7 +37,7 @@ const safePath=s=>nonempty(s)&&!s.startsWith('/')&&!s.includes('\\')&&s.split('/
 const nonRuntime=p=>/^(?:docs\/|tests\/|\.agents\/|\.github\/|AGENTS\.md$|LEESMIJ\.txt$)/.test(p)||p==='scripts/android-design-acceptance.cjs';
 function affects(label,p){
  const scope=label.split('/')[0];
- if(['assets/memento-knowledge-portal.js','tests/helpers/knowledge-portal-browser-checks.cjs','tests/knowledge-v2-browser.cjs','tests/knowledge-workspace-browser.cjs'].includes(p))return scope==='life:notes';
+ if(['assets/memento-knowledge-portal.js','tests/helpers/knowledge-portal-browser-checks.cjs','tests/knowledge-workspace-browser.cjs'].includes(p))return scope==='life:notes';
  if(p==='assets/memento-finance-periods.css'||p==='tests/helpers/finance-periods-browser-checks.cjs')return scope.startsWith('finance:')||scope==='life:backup';
  return true;
 }

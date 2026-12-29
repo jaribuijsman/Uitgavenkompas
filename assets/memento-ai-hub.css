@@ -46,9 +46,7 @@
 #lifeDialog:has([data-hub]) .life-close,#lifeDialog:has([data-hub]) .ai-header-back{display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #66816d;border-radius:12px;background:transparent;color:#f1f5ed;font-size:22px;cursor:pointer}
 #lifeDialog:has([data-hub]) .life-dialog-body{flex:1;min-height:0;max-height:none;overflow-y:auto;display:block;padding:16px 15px 24px}
 #lifeDialog:has([data-hub]) .life-dialog-footer{flex:none;padding:12px 15px max(12px,env(safe-area-inset-bottom));background:#173629;border-top:1px solid #56735d}
-#lifeDialog:has([data-hub]) .ai-card .ai-icon,#lifeDialog:has([data-hub]) .ai-hero>span{background:#315740;color:#d9eee0}
 #lifeDialog:has([data-hub]) .ai-card strong{font-size:13px}
-#lifeDialog:has([data-hub]) .ai-card small{font-size:11px}
 #lifeDialog:has([data-hub]) #mementoNoteAIPreview{min-height:205px;background:#173c2b!important;border-color:#65836c!important;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace!important}
 #lifeDialog:has([data-hub]) .life-dialog-footer [data-hub=open],#lifeDialog:has([data-hub]) .life-dialog-footer [data-hub=archive]{background:#b7dfc3!important;border-color:#b7dfc3!important;color:#173b26!important}
 #lifeDialog:has([data-hub]) .ai-card.primary{background:#1e3f2f!important;border-color:#789f7f;color:#f0f6ed!important}

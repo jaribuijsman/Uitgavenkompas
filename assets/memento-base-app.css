@@ -174,7 +174,6 @@
 
 /* Lokale app-vergrendeling */
 #pinLock{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#102f29,#1e5145 62%,#2c6252);color:#f5f8f4;}
-#pinLock.visible{display:flex}
 .pin-panel{width:min(100%,370px);text-align:center;padding:30px 24px;border:1px solid rgba(255,255,255,.16);border-radius:25px;background:rgba(255,255,255,.08);box-shadow:0 24px 70px rgba(0,0,0,.22);backdrop-filter:blur(14px)}
 .pin-mark{width:58px;height:58px;margin:0 auto 17px;border-radius:19px;display:grid;place-items:center;background:#d9e9a7;color:#193b33;font-size:28px}
 .pin-panel h1{font-size:24px;letter-spacing:-.6px;margin:0 0 8px}.pin-panel p{font-size:13px;color:#c8d9d0;margin:0 0 20px}.pin-digits{width:100%;padding:14px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.16);color:white;text-align:center;font-size:25px;letter-spacing:12px;outline-offset:3px}.pin-digits::placeholder{color:rgba(255,255,255,.42);letter-spacing:7px}.pin-submit{width:100%;margin-top:12px;padding:13px;border:0;border-radius:13px;background:#d9e9a7;color:#193b33;font-weight:800}.pin-error{min-height:20px;margin-top:12px!important;margin-bottom:0!important;color:#ffd1c9!important;font-size:12px!important}.pin-foot{margin-top:16px!important;font-size:10px!important;color:#b9cec4!important}
