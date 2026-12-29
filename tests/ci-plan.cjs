@@ -133,13 +133,29 @@ function collectAndroid(){
  return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan)};
 }
 
+// Promotion allows only the current workpackage's narrative and the roadmap.
+function promotionPathsCompatible(paths,version){
+ if(!/^\d+\.\d+\.\d+$/.test(version)||!Array.isArray(paths))return false;
+ const allowed=new Set(['docs/TECHNISCHE_ROADMAP.md','docs/WORKPACKAGE-'+version+'.md']);
+ return paths.every(p=>allowed.has(p));
+}
+function checkPromotionSource(sha){
+ if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Invalid candidate SHA');
+ const version=JSON.parse(fs.readFileSync('package.json','utf8')).version;
+ const paths=git(['diff','--name-only','--no-renames','-z',sha,'HEAD','--']).split('\0').filter(Boolean);
+ return promotionPathsCompatible(paths,version);
+}
 if(require.main===module){
+ if(process.argv[2]==='--promotion-compatible'){
+  if(!checkPromotionSource(process.argv[3]))process.exitCode=1;
+ }else{
  if(!process.argv.includes('--android'))throw Error('Use --android: the historical web planner is retired');
  const plan=collectAndroid();
  const outputs={scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs)};
  console.log('MEMENTO_ANDROID_PLAN '+JSON.stringify(plan));
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(outputs).map(([k,v])=>k+'='+v).join('\n')+'\n');
 
+ }
 }
-module.exports={versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
+module.exports={promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
 

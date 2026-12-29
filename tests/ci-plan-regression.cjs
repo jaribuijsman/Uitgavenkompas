@@ -160,4 +160,21 @@ check("Android browser matrix retains all current navigation and responsive cont
 });
 
 
+check("candidate promotion excludes only exact narrative paths and never code, tests or version changes",()=>{
+ const {promotionPathsCompatible}=require('./ci-plan.cjs');
+ const v='0.7.37',roadmap='docs/TECHNISCHE_ROADMAP.md',work='docs/WORKPACKAGE-'+v+'.md';
+ assert(promotionPathsCompatible([],v));
+ assert(promotionPathsCompatible([roadmap,work],v));
+ for(const p of ['package.json','AGENTS.md','DESIGN.md','tests/ci-plan.cjs','docs/design-review/android-acceptance.json','docs/WORKPACKAGE-0.7.36.md','docs/WORKPACKAGE-0.7.37.md.js','assets/memento-life-app.js','native/android/MainActivity.java','.github/workflows/android-build.yml','docs/'+String.fromCharCode(10)+'TECHNISCHE_ROADMAP.md'])assert(!promotionPathsCompatible([roadmap,p],v),p);
+ assert(!promotionPathsCompatible([work],'bad-version'));
+ const fs=require('node:fs'),path=require('node:path');
+ const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
+ assert.equal((workflow.match(/node tests\/ci-plan\.cjs --promotion-compatible/g)||[]).length,2,'Plan and publish both verify source equivalence');
+ assert(workflow.includes('test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"'));
+ assert(workflow.includes('test "$(cat candidate-base.txt)" = "$BASELINE"'));
+ assert(workflow.includes('test "$(cat candidate-version.txt)" = "$(node -p "require(\'./package.json\').version")"'));
+ assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
+ assert(workflow.includes('[[ "$CERT_OLD" == "$CERT_NEW" ]]'));
+ assert(workflow.includes('Set the final next Android version before candidate QA'));
+});
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");

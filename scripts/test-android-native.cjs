@@ -39,12 +39,14 @@ async function connect(expectedPid){
 }
 async function evaluate(expression){const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ws.removeEventListener('message',on);reject(Error('CDP timeout: '+expression.slice(0,100)))},15000);function on(event){const x=JSON.parse(event.data);if(x.id!==n)return;clearTimeout(timer);ws.removeEventListener('message',on);if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));else resolve(x.result.result.value)}ws.addEventListener('message',on);ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}))})}
 const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
-const ready=()=>until(startupProbe(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),async()=>{
+async function reconnectForeground(){
  if(!connectedPid||!appFocused(readFocus()))throw Error('Cannot reconnect outside the foreground app');
- console.warn('Stalled startup probe. Reconnecting to the foreground WebView.');
+ console.warn('Stalled read-only startup probe. Reconnecting to the foreground WebView.');
  ws.close();
  await connect(connectedPid);
-}),'Native runtime not ready',45000);
+}
+const ready=()=>until(startupProbe(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),reconnectForeground),'Native runtime not ready',45000);
+const readStartupVersion=()=>startupProbe(()=>evaluate('window.MementoAndroidVersion'),reconnectForeground)();
 const evidence=[];
 const evidenceState=()=>evaluate("({visible:!document.hidden,focused:document.hasFocus(),pinLocked:document.body.classList.contains('pin-locked'),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,area:document.body.dataset.compassArea||'',lifeView:document.querySelector('#lifeApp')?.dataset.lifeView||'',version:window.MementoAndroidVersion||''})");
 function writeEvidence(){fs.writeFileSync(out+'/native-evidence.json',JSON.stringify(evidence,null,2));}
@@ -106,7 +108,7 @@ async function main(){
  selectDisposableDevice();writeEvidence();
  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');adb('shell','pm','clear',pkg);
  launch();await recoverLauncherAnr();await connect();await ready();await dismiss();
- assert.equal(await evaluate('window.MementoAndroidVersion'),require('../package.json').version);
+ assert.equal(await readStartupVersion(),require('../package.json').version);
  assert.equal(await evaluate("typeof window.Capacitor.Plugins.MementoUpdates.openRelease"),'function');
  const health=await evaluate("window.Capacitor.Plugins.MementoHealth.getState()");
  const sleep=await evaluate("window.Capacitor.Plugins.MementoSleep.getState()");assert.equal(sleep.enabled,false);assert.equal(typeof sleep.available,'boolean');assert.deepEqual(await evaluate("window.Capacitor.Plugins.MementoSleep.read().then(x=>x.rows)"),[]);

@@ -79,3 +79,20 @@ test('startup reconnects once for a stalled debugging socket without accepting a
  await assert.rejects(broken(),/Bridge failed/);
  assert.equal(reconnections,1);
 });
+
+test('version read recovers once after successful readiness, but cannot accept a wrong version or replay a write',async()=>{
+ const {startupProbe}=require('./helpers/android-native-evidence.cjs');
+ let reads=0,connections=0,writes=0;
+ const reconnect=async()=>{connections++};
+ const ready=startupProbe(async()=>true,reconnect);
+ assert.equal(await ready(),true);
+ writes++; // The preceding dismissal is intentionally outside the read-only recovery.
+ const version=startupProbe(async()=>{if(++reads===1)throw Error('CDP timeout: window.MementoAndroidVersion');return '0.7.36'},reconnect);
+ const observed=await version();
+ assert.equal(observed,'0.7.36');
+ assert.notEqual(observed,'0.7.37'); // A transport recovery does not validate mismatched versions.
+ assert.equal(reads,2);assert.equal(connections,1);assert.equal(writes,1);
+ const failed=startupProbe(async()=>{throw Error('CDP timeout: window.MementoAndroidVersion')},reconnect);
+ await assert.rejects(failed(),/CDP timeout/);
+ assert.equal(connections,2);
+});

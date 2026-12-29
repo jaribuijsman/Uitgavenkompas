@@ -40,6 +40,7 @@ jobs:
       release: ${{ steps.route.outputs.release }}
       source_run: ${{ steps.route.outputs.source_run }}
       source_tree: ${{ steps.route.outputs.source_tree }}
+      source_sha: ${{ steps.route.outputs.source_sha }}
       scope: ${{ steps.coverage.outputs.scope }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
@@ -65,22 +66,30 @@ jobs:
           RELEASE: ${{ github.ref == 'refs/heads/feature/android-apk' && ((github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release')) }}
           CANDIDATE: ${{ startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate' }}
           REQUIRED_JOBS: ${{ steps.coverage.outputs.required_jobs }}
+          BASELINE_TAG: ${{ steps.coverage.outputs.baseline_tag }}
         shell: bash
         run: |
           set -euo pipefail
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
           if [[ "$RELEASE" != true ]]; then
-            if [[ "$CANDIDATE" == true ]]; then echo "mode=full" >> "$GITHUB_OUTPUT"; else echo "mode=quick" >> "$GITHUB_OUTPUT"; fi
+            if [[ "$CANDIDATE" == true ]]; then
+              VERSION="$(node -p "require('./package.json').version")"
+              [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$BASELINE_TAG" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              TAG="android-v$VERSION"
+              [[ "$TAG" != "$BASELINE_TAG" && "$(printf '%s\n%s\n' "$BASELINE_TAG" "$TAG" | sort -V | tail -1)" == "$TAG" ]] || { echo "::error::Set the final next Android version before candidate QA."; exit 1; }
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=quick" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
-          TREE="$(git rev-parse 'HEAD^{tree}')"
-          # Exact immutable candidate only: no per-release bypass or test-only source exception.
+          # Compare the complete candidate source; only two narrative status files may differ.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv')"
           while IFS=$'\t' read -r ID SHA BRANCH REPO; do
             [[ "$ID" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ && ( "$BRANCH" == feature/android-* || "$BRANCH" == work/memento-* ) && "$REPO" == "$GITHUB_REPOSITORY" ]] || continue
             git fetch --depth=1 origin "$SHA" >/dev/null 2>&1 || continue
-            [[ "$(git rev-parse "$SHA^{tree}")" == "$TREE" ]] || continue
+            node tests/ci-plan.cjs --promotion-compatible "$SHA" || continue
             RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             if [[ "$(jq -r '.status' <<< "$RUN")" != completed ]]; then
               timeout 1800 gh run watch "$ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
@@ -93,8 +102,9 @@ jobs:
             jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
             echo "mode=reuse" >> "$GITHUB_OUTPUT"
             echo "source_run=$ID" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$TREE" >> "$GITHUB_OUTPUT"
-            echo "Reusing exact fully validated candidate $ID."
+            echo "source_tree=$(git rev-parse "$SHA^{tree}")" >> "$GITHUB_OUTPUT"
+            echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
+            echo "Reusing fully validated candidate $ID (identical product and QA source)."
             exit 0
           done <<< "$RUNS"
           echo "mode=full" >> "$GITHUB_OUTPUT"
@@ -386,6 +396,7 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: node scripts/test-android-native.cjs
       - name: Upload native QA evidence
@@ -414,13 +425,21 @@ jobs:
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
+          SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
           BASELINE: ${{ needs.plan.outputs.baseline }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$SOURCE_TREE" ]]; then SOURCE_TREE="$(git rev-parse 'HEAD^{tree}')"; fi
+          if [[ -n "$SOURCE_SHA" ]]; then
+            [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ && "$SOURCE_TREE" =~ ^[a-f0-9]{40}$ ]]
+            git fetch --depth=1 origin "$SOURCE_SHA"
+            test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+            node tests/ci-plan.cjs --promotion-compatible "$SOURCE_SHA"
+          else
+            test -z "$SOURCE_TREE"
+            SOURCE_TREE="$(git rev-parse 'HEAD^{tree}')"
+          fi
           test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
           test "$(cat candidate-base.txt)" = "$BASELINE"
           test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
           sha256sum -c Memento-release.apk.sha256
