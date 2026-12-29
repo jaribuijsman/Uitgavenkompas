@@ -6,9 +6,9 @@
 
 | Onderwerp | Status / volgende actie |
 | --- | --- |
-| Operation Clean Slate | IN UITVOERING — geautoriseerd op 29 december 2026; [werkpakket 0.7.36](WORKPACKAGE-0.7.36.md). Geen publicatieopdracht. |
+| Operation Clean Slate | Technische sanering afgerond op [fd93b20](https://github.com/jaribuijsman/Uitgavenkompas/commit/fd93b20e064896c50cef1cdb6b16ae1fe9fc6ecd). [Android-controle geslaagd](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52586522611). [Werkpakket en meetresultaten](WORKPACKAGE-0.7.36.md). Geen APK gepubliceerd. |
 | CI 3.0 | Android 0.7.35 gepubliceerd op [release 0.7.35](https://github.com/jaribuijsman/Uitgavenkompas/releases/tag/android-v0.7.35); [geslaagde run 52516877894](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52516877894). [Werkpakket 0.7.35](WORKPACKAGE-0.7.35.md) bevat de exacte dekkings- en promotiecontracten. |
-| Governance / G2 | Historische main-bescherming niet geverifieerd; Android als default, Pages en noodzakelijke bescherming op bevoegdheidsgrens beoordelen. Geen force-push. |
+| Governance / G2 | Main is standaardbranch en actieve Pages-bron. Geen bescherming gemeld voor main of feature/android-apk. Behoud tot PR’s 134 en 135, branchbescherming en migratie van lokale webgegevens zijn afgehandeld. Zie [uitfaseringscontrole](WORKPACKAGE-0.7.36.md#branches-en-uitfasering). |
 | F3-B2/B3 / AE2-C | Historische globale referentiedekking was onvolledig. Gebruik per actuele route de exacte werkelijk goedgekeurde referentie; controleer de nieuwere privébundels uit deze roadmap en historische workpackages. Fysieke A54/TalkBack niet generiek geverifieerd. |
 | F4/F5/F6 / AE2-B | Eerdere afgebakende UI/CSS/moduleverbeteringen zijn historisch bewezen; resterende cascade en gemengde Life/Finance-modules risicogestuurd saneren, geen risicodowngrade. |
 | F7-A / AE2-D | Bestaande ADB/CDP/Logcat- en browserroute behouden; fysieke Android- en effectmeting per relevante wijziging nog nodig. Geen parallelle testinfrastructuur zonder aangetoonde meerwaarde. |

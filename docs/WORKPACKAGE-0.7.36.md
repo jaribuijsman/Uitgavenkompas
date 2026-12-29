@@ -22,3 +22,58 @@
 
 - All 24 runtime external CSS files scanned for exact unconditional top-level duplicate selector/declaration pairs. Three identical earlier rules removed (two AI Hub, one base app PIN display); identical later definitions retained. Version URLs synchronized in index and worker; cache v247. No UI redesign, storage, migration, native dependency or JS behavior changes. Conditional and nonidentical overrides, inline styles and uncertain assets retained pending actual visual/runtime evidence. Static service worker syntax parsed. No claim of computed-style equality without browser QA.
 - Integrated QA requested through exact existing workbranch commit-message trigger. Result not yet established. No APK publication, merge, or branch administration. Git tree workpackage is durable; remaining repo administration, comprehensive runtime reachability and visual/native proof are open.
+
+## Afronding op de Android-werkbasis
+
+De cijfers hieronder vervangen de voorlopige status van de drie eerdere mijlpalen. Uitvoering op 29 december 2026 vanaf `f7bcc038c5b5c2d7a8e87528c1d6fef431795b76`. De oorspronkelijke lokale branch `work` is wegens de Git-naamconflictregel behouden als `local-work-before-clean-slate` op `8401d44`. De Android-releasebasis bleef op `edf9a14`. De laatste app- en testbron is [fd93b20](https://github.com/jaribuijsman/Uitgavenkompas/commit/fd93b20e064896c50cef1cdb6b16ae1fe9fc6ecd), tree `1e1c01be14c2ddb8494a125ae4ff221937ebf5f0`. Versie 0.7.35 en updatekanaal behouden. Geen merge of publicatie.
+
+### Sanering en meting
+
+| Maatstaf | Voor Clean Slate, edf9a14 | Bij hervatting, f7bcc03 | Geteste bron, fd93b20 |
+| --- | ---: | ---: | ---: |
+| Git-bestanden | 1.300 | 316 | 316 |
+| Git-blobgegevens in bytes | 65.687.270 | 14.826.161 | 14.824.638 |
+| Workflows | 10 | 3 | 3 |
+| Bestanden onder tests | 110 | 99 | 99 |
+| JS onder assets in bytes | 2.246.550 | 2.246.550 | 2.244.665 |
+| CSS onder assets in bytes | 649.642 | 649.430 | 644.705 |
+| Externe CSS-regels volgens PostCSS | — | 5.583 | 5.538 |
+| Gegenereerde www in bytes | — | 11.495.315 | 11.488.480 |
+
+Git-metingen via `git ls-tree -rl` vóór deze eindnotitie. Beide gegenereerde bundels bevatten 119 bestanden. De besparing in deze ronde bedraagt 6.835 bytes. Git-pack, gecomprimeerde APK en energieverbruik zijn afzonderlijke grootheden.
+
+- Acorn en eslint-scope vonden 30 ongelezen lokale bindingen in negen modules. Alle 30 verwijderd, inclusief de ongebruikte reflectierenderer, twee overbodige valutaformatters en dubbele maandontleding. De vijf DOM-aanroepen voor de boslagen en de actuele schrijf- en conflictcontroles blijven actief. Dezelfde scopecontrole op alle 63 JS-bestanden onder assets gaf daarna nul kandidaten. Een dynamisch bereikbare functie kan buiten deze analyse vallen.
+- PostCSS op 24 stylesheets, controle tegen HTML, renderers, geschiedenis en tests. Rekeningbeheer verving het oude scherm in `63adb50`. Regels voor de oude accountkaarten en de oude dicteerstatus verwijderd. Gedeelde selectors voor budgetten, planning en AI-status behouden. De uitsluiting met `:not(.balance-card)` blijft vanwege de CSS-specificiteit. Cache v249 en URL's gesynchroniseerd.
+- Alle 115 assets op bestandsnaam gecontroleerd zonder de lijst in sw.js als gebruiksbewijs. 111 hebben verwijzingen in runtime of build, waaronder vier fonts, zes PNG's en dertien WebP's. De drie OFL-bestanden en de Sortable-licentie blijven bij hun distributies. Geen identieke assetblobs. Capacitor core, Android en CLI zijn nodig voor de native build en synchronisatie. Geen nieuwe dependency.
+- Alle 110 bestanden onder scripts en tests gecontroleerd op consumenten, inclusief indirecte groepsselectie. De bundelgenerator schrijft de definitieve HTML en worker rechtstreeks. De oude en nieuwe generator leverden op dezelfde bron een identieke map op. De drie gelijke browserinstallaties in Visual Review delen één YAML-anker, met identieke geparseerde stappen. Het oude desktopformaat in de optionele visuele route is vervangen door 480 px. Alle zes groepen en 27 optionele journeys blijven selecteerbaar.
+
+### Branches en uitfasering
+
+Alle 145 remote tips bij de start vergeleken met f7bcc03 via volledige Git-geschiedenis. Inclusief de werkbasis waren 69 tips bereikbaar, vijf verdere tips hadden uitsluitend equivalente patches. Bij 71 tips bleven afwijkende commits over. Van 417 commits buiten de basis bleven er 411 zonder overeenkomstige stabiele patch-ID, inclusief een merge. Voor elk van de 71 tips is de nettodiff vanaf de gemeenschappelijke voorouder beoordeeld. Bij 63 leverde vergelijking van toegevoegde en verwijderde regels per pad met de Android-geschiedenis geen nieuwe tekstregels in runtime, native, build, tests of CI op. Dit is geen bewijs van semantische gelijkheid of toestemming om refs te wissen.
+
+| Afwijkende bron | Besluit |
+| --- | --- |
+| codex/consolidate-task-menu-size en fix/task-menu-css-clean-main-20261031 | 44px-bediening heeft al een eigenaar in memento-ui.css. Geen oudere cascade teruggezet. |
+| feature/android-candidate-0.7.29 en work/ci-regression-integrity-20261228 | Zes illustraties blobgelijk. Actuele motion met stabiele tikvlakken, reduced motion en tests tegen terugkeer van oude suites behouden. |
+| feature/android-qa-0.7.24 | Unieke controle op negen boekingen, groepering, scheidingen en bereikbaarheid van de laatste rij overgenomen via de huidige Plus-knop. Archiefnavigatie en onveranderde selectie worden al in finance-periods-browser-checks gecontroleerd. |
+| work/memento-0.7.24 | De rechtstreeks gerenderde transactiekaart en geometriecontroles zijn aanwezig. Oude promotieworkflows blijven verwijderd. |
+| export/jari-agents-refined en work/memento-0.7.11-browser-repair | Eenmalige export en herstel van een oude kandidaat hebben geen actieve rol. |
+
+GitHub meldde admin, maintain en push. Geen ontbrekend beheerdersrecht vastgesteld. Beide gecontroleerde branches main en feature/android-apk meldden geen bescherming. Geen actieve rulesets gevonden. De twee open PR's [134](https://github.com/jaribuijsman/Uitgavenkompas/pull/134) en [135](https://github.com/jaribuijsman/Uitgavenkompas/pull/135) richten zich op main. Main is standaardbranch en bron van de geslaagde legacy Pages-build uit de root op `fd5b70fc687b56535a7f3a1a21bd7c864ccedf84`. De Android-updater leest GitHub Releases. De drie afwijkende documentatiecommits en de back-upport van main rechtvaardigen geen integrale merge.
+
+**Uitfasering nog onveilig.** Eerst PR's afhandelen, de gewenste standaardbranch en bescherming regelen en bestaande webgebruikers de gelegenheid geven hun lokale gegevens en bijlagen te exporteren en herstel te verifiëren. De Android-app kan de opslag van de Pages-origin niet rechtstreeks lezen. Geen refs, Pages-instellingen of standaardbranch gewijzigd. Ook bestaande back-upbranches behouden.
+
+### Controle en bewijs
+
+- [Eerste kandidaat ce652d8](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52584977358) liep vast bij de eerste alleen-lezen CDP-handshake van de platformtest. De app stond volgens focusdump en foutbeeld op de voorgrond. De test kan voortaan eenmaal opnieuw verbinden bij een CDP-time-out met hetzelfde proces en foregroundcontrole. Geen schrijfactie wordt herhaald. De nieuwe negatieve test dekt een blijvende storing en een andere fout. De geslaagde eindrun had geen herverbinding nodig. De precieze oorzaak van de eerste time-out blijft onzeker.
+- [Eindrun 52586522611 op fd93b20](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52586522611) geslaagd. Build en 52 Playwright-tests op 360/393/411/480 px (12/16/12/12), telkens 57 beelden gecontroleerd op aanwezigheid. Vijf domeinen geslaagd, inclusief opslag en upgrade vanaf android-v0.7.35 (`2c5c2a3`), Fitness, Mijn dag, Kennis en Instellingen. Beide Android 15-emulatorjobs groen. Publicatiestap overgeslagen. Laatste publieke release bleef 0.7.35.
+- Tien native beelden met focusmetadata bekeken uit [platform](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52586522611/artifacts/18172528828) en [mindfulness](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52586522611/artifacts/18172244384). Onder meer PIN, herstart, taken, afspraakeditor, meldingen, dagcheck en reflectie. PSS-momentopname 113.431 kB. Fysieke A54, TalkBack, energie en echte cloudaccounts niet geverifieerd.
+- Lokaal `node scripts/android-ci-core.cjs --compatibility` geslaagd, inclusief 90 regressietests, 23 app-reviewchecks, 23 opslagchecks en 72 Node-migratietests. Daarnaast 20 bundel- en 11 native-bewijstests groen. Onjuiste aannames over salarisdoelen, de oude checklistpagina, DOM-events, contrasttokens en vaste navigatieversies hersteld. Een inkomensdoel telt pas mee als er daadwerkelijk inkomen geboekt is. De afzonderlijke app-review-browserroute slaagt op 360/393/412 px. Fitness opent al de tab Train. Geen overname van de fout uit main.
+- De optionele historische upgrade vanaf `248a5dd811b90b293aebda134e67c32338563e86` faalde op twee legitieme migraties. De test vereist nu exact de twee salarisvelden en één taak met herleidbare checklist, originele stappen en herstelbare bron op de vaste testtijd. Andere financiële bytes, bestaande Life-velden, PIN, bijlagehash en een tweede offline herstart met vergiftigde oude cache blijven gecontroleerd. Dezelfde historische test slaagde daarna op cache v249 met Playwright 1.62.1. De overige optionele browsergroepen zijn niet integraal gedraaid.
+- Afzonderlijk met de echte back-upmodules van main en Android in beide richtingen een versleutelde volledige ZIP aangemaakt, ontsleuteld en voorbereid voor herstel. Een fictieve taak, notitie, PDF-hash, transactie van 123,45 en voorkeur bleven gelijk. Verkeerd wachtwoord geweigerd. Geen productiegegevens gebruikt.
+
+### Visueel resultaat en prestaties
+
+Beide Android-bundels op 393 × 852 px met Playwright 1.58.2, Chromium 145.0.7632.6 en axe-core 4.10.3. De 57 scherm/themacombinaties leverden een identiek geometriebestand op (SHA-256 `326b451384bf58b1721251c1105e401dd74aab35ffee8d6ba3d1a5d60d5469bb`). In 30 beeldparen verschilde de rastering van hoogstens twee pixels op y=812, in totaal 48 pixels met maximaal 3/255 kanaalverschil. De overige 27 beeldparen waren pixelgelijk. Geen aantoonbare layoutwijziging. Beide axe-runs hadden nul gemelde overtredingen en 69 onbesliste regel/schermcombinaties. Dit is geen volledige toegankelijkheidsverklaring.
+
+De lokale navigatiemediaan tijdens de 57 axe-metingen steeg van 753 naar 872 ms en het maximum van 1.316 naar 2.074 ms. Er liepen ook andere tests. In GitHub Actions daalde het maximum van 649 naar 634 ms ten opzichte van [de hervattingsbasis](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52575093217). In een aanvullende geïsoleerde vergelijking met reduced motion, nieuwe browsercontexten en volgorde oud–nieuw–nieuw–oud over 19 routes per ronde was de mediaan 231 versus 214,5 ms en het maximum 379 versus 536 ms. De variatie geeft geen basis om structurele versnelling te claimen.
