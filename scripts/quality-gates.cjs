@@ -10,9 +10,9 @@ function versionAt(cwd){
  if(typeof version!=='string'||!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid final version');
  return version;
 }
-function sourceDigest(cwd,version=versionAt(cwd)){
+function sourceDigest(cwd,version=versionAt(cwd),ref='HEAD'){
  const excluded=new Set(['docs/TECHNISCHE_ROADMAP.md','docs/WORKPACKAGE-'+version+'.md']);
- const entries=git(cwd,'ls-tree','-r','-z','--full-tree','HEAD').toString('utf8').split('\0').filter(Boolean);
+ const entries=git(cwd,'ls-tree','-r','-z','--full-tree',ref).toString('utf8').split('\0').filter(Boolean);
  return hash(entries.filter(entry=>!excluded.has(entry.slice(entry.indexOf('\t')+1))).join('\0'));
 }
 function readReceipt(markdown){
@@ -20,9 +20,10 @@ function readReceipt(markdown){
  if(matches.length!==1)throw Error('Exactly one quality-gate block required in the active workpackage');
  return JSON.parse(matches[0][1]);
 }
-function validateReceipt(record,{version,baseline,digest,mode}){
+function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest}){
  if(!['candidate','release'].includes(mode)||!sha(baseline,40)||!sha(digest,64))throw Error('Invalid verification context');
- if(record?.schema!==1||record.version!==version||record.baseline!==baseline||record.sourceDigest!==digest)throw Error('Quality gate source, baseline or version mismatch');
+ const binding=record&&((sha(record.sourceDigest,64)&&record.sourceCommit===undefined&&record.sourceDigest===digest)||(sha(record.sourceCommit,40)&&record.sourceDigest===undefined&&sourceCommitDigest===digest));
+ if(record?.schema!==1||record.version!==version||record.baseline!==baseline||!binding)throw Error('Quality gate source, baseline or version mismatch');
  if(!nonempty(record.scope)||!nonempty(record.authorization))throw Error('Missing scope or authorization reference');
  if(!Array.isArray(record.blockers)||record.blockers.length)throw Error('Unresolved quality gate blockers');
  if(!record.review||!['self','independent'].includes(record.review.kind)||!nonempty(record.review.evidence))throw Error('Missing traceable review');
@@ -41,7 +42,13 @@ function validateReceipt(record,{version,baseline,digest,mode}){
 function checkWorkpackage(cwd,baseline,mode){
  const version=versionAt(cwd),digest=sourceDigest(cwd,version);
  const content=git(cwd,'show','HEAD:docs/WORKPACKAGE-'+version+'.md').toString('utf8');
- return validateReceipt(readReceipt(content),{version,baseline,digest,mode});
+ const record=readReceipt(content);let sourceCommitDigest;
+ if(sha(record?.sourceCommit,40)&&record.sourceDigest===undefined){
+  try{git(cwd,'rev-parse','--verify','--quiet',record.sourceCommit+'^{commit}');}catch{git(cwd,'fetch','--no-tags','--depth=1','origin',record.sourceCommit);}
+  if(git(cwd,'rev-parse',record.sourceCommit+'^{commit}').toString().trim()!==record.sourceCommit)throw Error('Invalid source commit');
+  sourceCommitDigest=sourceDigest(cwd,version,record.sourceCommit);
+ }
+ return validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest});
 }
 function runPrototype(html,report,command,args=[]){
  if(!nonempty(command)||!Array.isArray(args))throw Error('Explicit test command required');

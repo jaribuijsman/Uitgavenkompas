@@ -11,6 +11,10 @@ test('requires exactly one parseable receipt',()=>{
 });
 test('rejects stale version, baseline, source, missing review and blockers',()=>{
  assert.equal(validateReceipt(record(),context),true);
+ const remote=record();delete remote.sourceDigest;remote.sourceCommit='c'.repeat(40);
+ assert.throws(()=>validateReceipt(remote,context),/mismatch/);
+ assert.equal(validateReceipt(remote,{...context,sourceCommitDigest:digest}),true);
+ assert.throws(()=>validateReceipt({...remote,sourceDigest:digest},{...context,sourceCommitDigest:digest}),/mismatch/);
  assert.throws(()=>validateReceipt(record(),{...context,mode:'unknown'}),/context/);
  for(const change of [{version:'0.7.39'},{baseline:'c'.repeat(40)},{sourceDigest:'d'.repeat(64)},{scope:''},{authorization:''},{review:null},{blockers:['unresolved']},{blockers:null},{gates:{}},{schema:2}])assert.throws(()=>validateReceipt({...record(),...change},context));
 });
@@ -52,4 +56,16 @@ test('failed command or command modifying the prototype cannot generate a passin
  const dir=temp(t),html=path.join(dir,'prototype.html');fs.writeFileSync(html,'fixture');
  assert.throws(()=>runPrototype(html,path.join(dir,'failed.json'),process.execPath,['-e','process.exit(2)']),/did not complete/);
  assert.throws(()=>runPrototype(html,path.join(dir,'changed.json'),process.execPath,['-e','require("fs").writeFileSync(process.argv[1],"changed")',html]),/changed/);
+});
+
+test('GitHub-only agent can cite an exact source commit; shallow CI fetches it and still rejects stale code',t=>{
+ const cwd=temp(t),clone=temp(t),git=(dir,...args)=>cp.execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim();
+ git(cwd,'init','-q');git(cwd,'config','user.email','qa@example.invalid');git(cwd,'config','user.name','QA');
+ fs.mkdirSync(path.join(cwd,'docs'));fs.writeFileSync(path.join(cwd,'package.json'),JSON.stringify({version}));fs.writeFileSync(path.join(cwd,'app.js'),'original');git(cwd,'add','.');git(cwd,'commit','-qm','source');
+ const r=record();delete r.sourceDigest;r.sourceCommit=git(cwd,'rev-parse','HEAD');
+ fs.writeFileSync(path.join(cwd,'docs','WORKPACKAGE-'+version+'.md'),block(r));git(cwd,'add','.');git(cwd,'commit','-qm','evidence');
+ git(clone,'clone','-q','--depth=1','file://'+cwd,'.');
+ assert.equal(checkWorkpackage(clone,baseline,'release'),true);
+ fs.writeFileSync(path.join(clone,'app.js'),'changed');git(clone,'config','user.email','qa@example.invalid');git(clone,'config','user.name','QA');git(clone,'add','.');git(clone,'commit','-qm','changed');
+ assert.throws(()=>checkWorkpackage(clone,baseline,'release'),/mismatch/);
 });
