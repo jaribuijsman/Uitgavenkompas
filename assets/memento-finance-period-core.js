@@ -51,5 +51,64 @@ function autoCloseEligible(state,period,ids,today){
  // no unknown/estimated balance, no inferred missing registration, no automatic reclosure.
  return ids.every(id=>{const a=anchors(state,id).find(x=>x.date===period.endExclusive);return a&&a.missingFrom===null&&a.previousBalance===a.balance&&balanceAt(state,id,period.endExclusive)===a.balance;});
 }
-return {valid,shift,monthShift,range,currentSalaryKey,anchors,balanceAt,missing,upsertAnchor,automaticSalary,autoCloseEligible};
+
+/* A monthly obligation is identified by its month, never by its paid day.
+   Legacy occurrence dates remain intact; weekly series retain a day identity. */
+const billNameKey=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('nl-NL');
+function billCycle(b,date){if(!valid(date))return null;return b.frequency==='weekly'?date:date.slice(0,7);}
+function matchingBillPayment(b,transactions,date,exceptId=null){
+ const cycle=billCycle(b,date);
+ if(!cycle)return null;
+ return (transactions||[]).find(t=>t.id!==exceptId&&t.type==='expense'&&t.billId===b.id&&billCycle(b,t.billOccurrenceDate||t.date)===cycle)||null;
+}
+function billOccurrenceDates(b,key,transactions=[]){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!valid(b.nextDate))return [];
+ const from=key+'-01',end=monthShift(key,1)+'-01',dates=[];
+ const [y,m]=key.split('-').map(Number),[ay,am,ad]=b.nextDate.split('-').map(Number);
+ const diff=(y-ay)*12+m-am,step=b.frequency==='quarterly'?3:b.frequency==='yearly'?12:1;
+ if(b.frequency==='weekly'){
+  const delta=Math.round((Date.parse(from+'T12:00:00Z')-Date.parse(b.nextDate+'T12:00:00Z'))/86400000);
+  for(let d=shift(from,((7-delta%7)%7+7)%7);d<end;d=shift(d,7))if(d>=b.nextDate&&(!b.stoppedFrom||d<b.stoppedFrom))dates.push(d);
+ }else if(diff>=0&&diff%step===0&&(!b.stoppedFrom||key<b.stoppedFrom.slice(0,7)))dates.push(expected(key,ad));
+ for(const t of transactions){
+  const d=t.billOccurrenceDate||t.date;
+  if(t.type==='expense'&&t.billId===b.id&&valid(d)&&d.slice(0,7)===key&&(!dates.length||b.frequency==='weekly'&&!dates.includes(d)))dates.push(d);
+ }
+ // Preserve a historic marking even if the schedule changed, without inventing a transaction.
+ if(!dates.length&&b.paidMonth===key)dates.push(expected(key,ad));
+ return dates.sort();
+}
+function suggestBills(bills,query){
+ const key=billNameKey(query);if(!key)return [];
+ return (bills||[]).filter(b=>!b.stoppedFrom&&billNameKey(b.name).includes(key)).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+}
+function linkRecurringPayment(state,item,{billId=null,mark=false,occurrenceDate=null,newId=null,today}={}){
+ const fail=error=>({ok:false,error});
+ if(item.type!=='expense')return {ok:true,item:{...item,billId:null,billOccurrenceDate:null},bill:null};
+ const bills=state.bills||[],txs=state.transactions||[];
+ let b=billId?bills.find(x=>x.id===billId):null,created=false;
+ if(billId&&!b)return fail('Deze vaste last bestaat niet meer.');
+ if(mark&&!b){
+  const matches=suggestBills(bills,item.description).filter(x=>billNameKey(x.name)===billNameKey(item.description));
+  if(matches.length>1)return fail('Kies de juiste bestaande vaste last onder de omschrijving.');
+  b=matches[0]||null;
+  if(!b){
+   if(!newId||bills.some(x=>x.id===newId))return fail('Vaste last kan niet worden aangemaakt.');
+   b={id:newId,name:item.description,amount:item.amount,account:item.account||'personal',category:item.category||'',subcategory:item.subcategory||'',person:item.person||'',nextDate:item.date,frequency:'monthly',note:'',paidMonth:''};
+   created=true;
+  }
+ }
+ if(!b)return {ok:true,item:{...item,billId:null,billOccurrenceDate:null},bill:null};
+ if(!valid(today)||!valid(item.date)||item.date>today)return fail('Kies de werkelijke betaaldatum, vandaag of eerder.');
+ const date=occurrenceDate||item.date;
+ if(!valid(date)||date.slice(0,7)>today.slice(0,7))return fail('Kies een geldig betaalmoment.');
+ const known=billOccurrenceDates(b,date.slice(0,7),txs);
+ if(b.frequency==='weekly'&&!known.includes(date))return fail('Kies een bestaand wekelijks betaalmoment.');
+ if(b.frequency!=='weekly'&&!known.length)return fail('Voor deze maand is geen vaste last gepland.');
+ if(matchingBillPayment(b,txs,date,item.id))return fail('Voor dit betaalmoment bestaat al een transactie.');
+ const old=txs.find(t=>t.id===item.id);
+ if(b.paidMonth===date.slice(0,7)&&!txs.some(t=>t.type==='expense'&&t.billId===b.id&&(t.billOccurrenceDate||t.date).slice(0,7)===date.slice(0,7))&&!(old?.billId===b.id))return fail('Dit betaalmoment heeft een oude betaalmarkering. Hef die eerst op in Vaste lasten.');
+ return {ok:true,item:{...item,billId:b.id,billOccurrenceDate:date},bill:created?b:null};
+}
+return {valid,shift,monthShift,range,currentSalaryKey,anchors,balanceAt,missing,upsertAnchor,automaticSalary,autoCloseEligible,billNameKey,billCycle,matchingBillPayment,billOccurrenceDates,suggestBills,linkRecurringPayment};
 });

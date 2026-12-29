@@ -58,3 +58,31 @@ require('./finance-archive-core.cjs');
  assert.equal(P.autoCloseEligible({...state,transactions:[...state.transactions,{id:'late',type:'expense',account:'personal',date:'2026-10-03',amount:1}]},period,['personal'],'2026-10-26'),false);
  console.log('PASS automatic salary recognition and guarded reconciliation-based closure');
 }
+
+
+{
+ const assert=require('node:assert/strict'),P=require('../assets/memento-finance-period-core.js');
+ const b={id:'fixed-a',name:'Energie Noord',amount:92,frequency:'monthly',nextDate:'2026-12-29',account:'personal',category:'Vaste lasten'};
+ const tx={id:'paid-a',description:'Energie Noord',amount:92,type:'expense',date:'2027-01-27',account:'personal',category:'Vaste lasten'};
+ const s={bills:[b],transactions:[tx],settings:{accountOpening:{personal:1000}}};
+ const before=JSON.stringify(s);
+ const linked=P.linkRecurringPayment(s,tx,{mark:true,newId:'new-b',today:'2027-02-02'});
+ assert.equal(linked.ok,true);assert.equal(linked.bill,null);assert.equal(linked.item.billId,b.id);assert.equal(linked.item.billOccurrenceDate,'2027-01-27');
+ assert.equal(JSON.stringify(s),before);
+ const after={...s,transactions:[linked.item]};
+ assert.equal(P.balanceAt(s,'personal'),P.balanceAt(after,'personal'));
+ assert.equal(P.matchingBillPayment(b,after.transactions,'2027-01-29').id,tx.id);
+ assert.equal(P.linkRecurringPayment(after,{...tx,id:'duplicate',date:'2027-02-01'},{billId:b.id,occurrenceDate:'2027-01-01',today:'2027-02-02'}).ok,false);
+ assert.equal(P.linkRecurringPayment(after,{...tx,id:'late',date:'2027-02-01'},{billId:b.id,occurrenceDate:'2026-12-01',today:'2027-02-02'}).ok,true);
+ assert.equal(P.linkRecurringPayment(after,{...tx,id:'future',date:'2027-02-03'},{billId:b.id,today:'2027-02-02'}).ok,false);
+ assert.deepEqual(P.suggestBills([{...b,stoppedFrom:'2027-02-01'}, {id:'other',name:'Supermarkt'}],'ener'),[]);
+ assert.deepEqual(P.suggestBills([b],' ENER ').map(x=>x.id),[b.id]);
+ assert.deepEqual(P.billOccurrenceDates(b,'2027-02',[]),['2027-02-28']);
+ assert.deepEqual(P.billOccurrenceDates({...b,stoppedFrom:'2027-02-01'},'2027-02',[]),[]);
+ assert.deepEqual(P.billOccurrenceDates({...b,stoppedFrom:'2027-02-01'},'2027-01',after.transactions),['2027-01-29']);
+ assert.equal(P.matchingBillPayment({...b,frequency:'weekly'},after.transactions,'2027-01-29'),null);
+ const fresh=P.linkRecurringPayment({bills:[],transactions:[tx]},tx,{mark:true,newId:'fresh',today:'2027-02-02'});
+ assert.equal(fresh.ok,true);assert.equal(fresh.bill.frequency,'monthly');assert.equal(fresh.item.id,tx.id);assert.equal(fresh.item.amount,tx.amount);
+ assert.equal(P.linkRecurringPayment({...s,bills:[{...b,paidMonth:'2027-01'}]},tx,{billId:b.id,today:'2027-02-02'}).ok,false);
+ console.log('PASS recurring: month identity, late payment, duplicate, historical balance, suggestions, stop, legacy and future guard');
+}
