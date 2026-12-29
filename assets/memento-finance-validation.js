@@ -43,7 +43,7 @@ function validate(s){
    if(v.length)check(Math.abs(total-t.amount)<=.009,q+'.amount');
   },p);
  }
- function bill(b,p){record(b,p);id(b.id,p+'.id');id(b.name,p+'.name');number(b.amount,p+'.amount',0);date(b.nextDate,p+'.nextDate');check(['weekly','monthly','quarterly','yearly'].includes(b.frequency),p+'.frequency');optional(b,'account',account,p);for(const k of ['category','note','paidMonth'])optional(b,k,text,p);}
+ function bill(b,p){record(b,p);id(b.id,p+'.id');id(b.name,p+'.name');number(b.amount,p+'.amount',0);date(b.nextDate,p+'.nextDate');check(['weekly','monthly','quarterly','yearly'].includes(b.frequency),p+'.frequency');optional(b,'account',account,p);for(const k of ['category','subcategory','person','note','paidMonth'])optional(b,k,text,p);optional(b,'stoppedFrom',date,p);}
  function goal(g,p){record(g,p);id(g.id,p+'.id');id(g.name,p+'.name');number(g.target,p+'.target',0);number(g.saved,p+'.saved',0);optional(g,'deadline',(v,q)=>{if(v!=='')date(v,q);},p);optional(g,'contributions',(v,q)=>{list(v,q);const ids=new Set();v.forEach((c,i)=>{const r=q+'['+i+']';record(c,r);id(c.id,r+'.id');check(!ids.has(c.id),r+'.id');ids.add(c.id);date(c.date,r+'.date');number(c.amount,r+'.amount',0);});},p);}
  function receipt(r,p){record(r,p);id(r.id,p+'.id');optional(r,'date',date,p);optional(r,'total',(v,q)=>{if(v!==null)number(v,q,0);},p);optional(r,'transactionId',(v,q)=>{if(v!==null)text(v,q);},p);optional(r,'products',list,p);for(const k of ['store','text','number'])optional(r,k,text,p);}
  function research(r,p){record(r,p);id(r.id,p+'.id');for(const k of ['product','result','answers','wishId','purchaseId'])optional(r,k,text,p);}
