@@ -15,6 +15,54 @@
 7. Notion-only v02 met lokale Markdown/CSV/ZIP, selectieve preview, bronidentiteit en hash, veilige verwerking, crashherstel en gerichte rollback.
 8. Gemigreerde oude fixtures, back-up/herstel, PIN/offline en gegevensbehoud aantoonbaar. Exacte kandidaat doorloopt toepasselijke geïntegreerde CI, visuele en native controles. Ondertekende APK, monotone versionCode en werkend updatekanaal na publicatie geverifieerd.
 
-## Status
+## Bewijs en status vóór kandidaat
 
-Implementatie gestart. Productieacceptatie en publicatie staan open.
+- Implementatie en lokale voorcontrole voltooid. Geïntegreerde Android-kandidaat met ondertekening, upgrade-, browser- en emulatorjobs wordt via de bestaande workflow gecontroleerd. De visuele kandidaatvergelijking en officiële publicatie staan open.
+- `tests/knowledge-3-core.test.cjs` toetst stabiele document-/sjabloon-ID’s, oude schalen, conflictbehoud, lokale mapping, getypeerde relaties en berekeningen, importstaging, herimport, terugdraaien en integriteit van scoped ZIP-back-ups. De gerichte Node-testset en `knowledge-v2-safety.cjs` slaagden. Serviceworker-cachecontrole slaagde. De zeven bestaande statische AI-promptteksten blijven behouden. De AI-browserjourney doorliep 17 modi, expliciete contextselectie, behoud van bewerkte prompts en bewaakte archivering.
+- `tests/knowledge-workspace-browser.cjs` op de gegenereerde `www` met fictieve fixture: 19 beelden, geen runtimefouten, de bestaande pixelart-, Notion-intent-, sorteer-, legacy-recept-/notitie- en back-upasserties behouden. De nieuwe routes voor Schrijfblad, Sjablonen B, Inbox, Atlas, slimme lijst/tabel, AI-bronselectie en gekoppelde terugkeer, Ritual en lokale Notion-import/rollback zijn opgenomen. Schrijfblad is ook op 360 × 430 gecontroleerd. `tests/android-ui.spec.cjs` doorliep gericht Health Connect, de eerste meditatie en conceptbehoud, de tijdelijke opslagblokkade van de meditatiekaart en Memento Plus. Dit is browserbewijs, geen A54-installatie.
+- Zelfstandige tweede controle: bestaande legacy editor lokaal opnieuw bereikt na herstel van onvoorwaardelijke Schrijfblad-rendering; nieuwe Ritual-schemaversie end-to-end door gevalideerde meditatieopslag; importherstel verwijdert alleen bij de transactie horende, ongerefereerde blobs; werkelijke touchblokkade van oude appchrome in Schrijfblad/Inbox verholpen. Oude paneelgeometrie en Notion-cardlocators vervangen in de browserjourney, behoud van unieke data-, touch- en integriteitsasserties. Zie `tests/helpers/knowledge-portal-browser-checks.cjs`, `tests/helpers/knowledge-3-browser-checks.cjs` en `tests/ai-hub-browser.cjs`.
+- Originele lokale uitvoer en beelden staan in de private uitvoerlocatie `/workspace/scratch/mk3-evidence/`. Broncommit bindt product- en QA-bestanden; oorspronkelijke ontwerpbundels blijven privé. APK-publicatie vereist daarnaast de definitieve visuele kandidaatvergelijking en groene workflowjobs.
+
+```quality-gate
+{
+  "schema": 1,
+  "version": "0.7.38",
+  "baseline": "90fab817bde60e0d19d6ad4cf776e093b54ce559",
+  "sourceCommit": "d5e8bbb713fff212d40075ae23b717e566414729",
+  "scope": "MK3-1–7 · Schrijfblad, sjablonen, Inbox en AI Hub, Ritual, Atlas, slimme verzamelingen en lokale Notion-import",
+  "authorization": "Gebruikersopdracht en docs/TECHNISCHE_ROADMAP.md op a66900304eb0060349f113777b07baf4ed2776c0",
+  "blockers": [],
+  "review": {
+    "kind": "self",
+    "evidence": "Tweede controle in dit werkpakket, met regressiedekking op document, Ritual en importjournaal"
+  },
+  "gates": {
+    "preparation": {
+      "status": "pass",
+      "evidence": [
+        "Gecontroleerde basis en releasehash, exacte privé-bundels en module-eigenaars bovenaan dit werkpakket"
+      ]
+    },
+    "design": {
+      "status": "pass",
+      "evidence": [
+        "Bindende ontwerpregistratie 3834c6facffdd39d0865b7eae2cc15ddd37939a1; SHA256SUMS en REFERENTIES.md uit overdracht",
+        "Acht geïntegreerde criteria in dit werkpakket"
+      ]
+    },
+    "delivery": {
+      "status": "pass",
+      "evidence": [
+        "tests/knowledge-3-core.test.cjs en gerichte oude opslag-, tile-, widget- en cachecontracts",
+        "Gegenereerde www en browserjourney tests/knowledge-workspace-browser.cjs, lokaal rapport en uitvoer in mk3-evidence"
+      ]
+    },
+    "visual": {
+      "status": "pending",
+      "evidence": [
+        "Lokale gegenereerde Android-www-beelden; definitieve getekende kandidaat en visuele acceptatie via de kandidaatworkflow nog te verifiëren"
+      ]
+    }
+  }
+}
+```
