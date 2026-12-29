@@ -336,7 +336,19 @@ jobs:
           SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$DATA")"
           jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '.head_repository.full_name==$repo and .head_branch==$branch and .event=="push" and .path==".github/workflows/settings-bundle-qa.yml" and .status=="completed" and .conclusion=="failure"' <<< "$DATA" >/dev/null
           git fetch --no-tags --depth=1 origin "$SHA"
+          JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?filter=latest&per_page=100")"
+          BACKUP_RETRY=false
+          if [[ -z "$LAYOUT_RUN" ]] && jq -e '
+            [.jobs[]|select(.name=="focused-settings")] as $j |
+            ($j|length)==1 and ($j[0].conclusion=="failure") and
+            ([$j[0].steps[]|select(.conclusion=="failure")|.name]|sort)==(["Actual generated Android bundle settings journeys at 393px","Full storage safety and migration contracts"]|sort)
+          ' <<< "$JOBS" >/dev/null; then
+            BACKUP_RETRY=true
+            # This profile only permits the two corrected test inputs, not product changes.
+            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/helpers/finance-periods-browser-checks.cjs' ':(exclude)tests/storage-safety.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+          else
           git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/memento-assistant-browser.cjs' ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+          fi
           # Documentation-only contract synchronization cannot relax the tested product.
           if ! git diff --quiet "$SHA" HEAD -- AGENTS.md; then
             git fetch --no-tags --depth=1 origin feature/android-apk
@@ -352,7 +364,17 @@ jobs:
           end = "\n  retry-browser-navigation:"
           assert before.split(start,1)[1].rstrip() == after.split(start,1)[1].split(end,1)[0].rstrip(), "Original full QA job changed"
           PY
-          JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?filter=latest&per_page=100")"
+          if [[ "$BACKUP_RETRY" == true ]]; then
+            jq -e '
+              [.jobs[]|select(.name=="focused-settings")] as $j |
+              ($j|length)==1 and
+              ([$j[0].steps[]|select(.conclusion=="success")|.name] as $ok |
+                ["Integrated risk planner and offline cache contracts","Syntax and existing finance/assistant core contracts","Existing generated Android bundle contracts","Existing main navigation routes (one viewport)","Integrated financial and shared layout browser journey (web source)","Current Knowledge portal and approved geometry (Android bundle)","Existing fitness storage and rest timer journey (web source)","Affected task, agenda and day contracts on generated Android bundle","Integrated Android workpackage migration and core verification","Actual offline upgrade from current Android release source","Real browser storage safety (web source, native Web Locks and IndexedDB)","Storage recovery, no-op writes, native lock lifetime and backup encryption","Independent trash, finance archive and day storage contracts"]|all(. as $name|$ok|index($name)!=null))
+            ' <<< "$JOBS" >/dev/null
+            echo "backup_retry=true" >> "$GITHUB_OUTPUT"
+            echo "Verified unchanged product and successful independent checks from run $RUN ($SHA); retrying only Settings and full storage safety."
+            exit 0
+          fi
           jq -e '
             [.jobs[]|select(.name=="focused-settings")] as $j |
             ($j|length)==1 and ($j[0].conclusion=="failure") and
@@ -409,8 +431,15 @@ jobs:
         if: steps.retry-proof.outputs.settings_reused != 'true'
         run: node tests/memento-assistant-browser.cjs --android-bundle
       - name: Retry current shared layout browser journey
-        if: "!cancelled() && steps.retry-dependencies.conclusion == 'success'"
+        if: "!cancelled() && steps.retry-dependencies.conclusion == 'success' && steps.retry-proof.outputs.backup_retry != 'true'"
         run: node tests/layout-completion-browser.cjs
+      - uses: actions/setup-node@v4
+        if: "!cancelled() && steps.retry-proof.outputs.backup_retry == 'true' && steps.retry-dependencies.conclusion == 'success'"
+        with:
+          node-version: '24'
+      - name: Retry full storage safety and migration contracts
+        if: "!cancelled() && steps.retry-proof.outputs.backup_retry == 'true' && steps.retry-dependencies.conclusion == 'success'"
+        run: node tests/storage-safety.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

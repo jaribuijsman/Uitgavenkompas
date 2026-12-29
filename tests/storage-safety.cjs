@@ -155,9 +155,26 @@ async function test(name, run) { await run(); passed++; console.log("PASS", name
     resume();assert.equal(await importing,true);assert.deepEqual(JSON.parse(s.storage.get(Guard.KEYS.life)),restored);assert(s.MementoKnowledgeStore.map.has(file.id));
   });
   await test("ordinary full export uses a stable guarded snapshot and retains ZIP version 2", async () => {
-    const s=await tab();s.fin.state.transactions.push(tx("export"));assert(s.fin.save());assert(s.life.save());let downloaded;
-    s.MementoCompleteBackup.download=blob=>{downloaded=blob};await s.life.exportBackup();assert(downloaded);
-    const archive=await ZIP.prepareArchive(downloaded,s.MementoKnowledgeStore);assert.equal(archive.manifest.version,2);assert.equal(archive.finance.transactions[0].id,"export");assert.equal(s.MementoStorageGuard.writable,true);s.MementoStorageGuard.close();
+    const s=await tab();s.fin.state.transactions.push(tx("export"));assert(s.fin.save());assert(s.life.save());let downloaded,name,unlocked;
+    // The full export now hands an immutable archive to save(), not download().
+    // Keep the storage boundary mocked; native save/verification is tested separately.
+    s.Event=class {constructor(type){this.type=type}};s.dispatchEvent=()=>{};
+    s.MementoCompleteBackup.save=async(blob,filename)=>{downloaded=blob;name=filename;unlocked=s.MementoStorageGuard.writable;return {state:"unconfirmed"};};
+    await s.life.exportBackup();assert(downloaded);assert.match(name,/^memento-volledig-.*\.zip$/);assert.equal(unlocked,true);
+    const archive=await ZIP.prepareArchive(downloaded,s.MementoKnowledgeStore);assert.equal(archive.manifest.version,2);assert.equal(archive.finance.transactions[0].id,"export");assert.equal(s.MementoStorageGuard.writable,true);
+    assert(s.storage.has("memento_last_backup_v1"));assert.equal(s.storage.has("memento_last_verified_backup_v1"),false);s.MementoStorageGuard.close();
+  });
+  await test("cancelled or failed full export never updates the backup receipt or holds the writer lock", async () => {
+    for(const outcome of ["cancelled","failed"]){
+      const s=await tab();assert(s.fin.save());assert(s.life.save());
+      const previous="2026-10-26T08:30:00Z",verified=JSON.stringify({at:previous,local:true});
+      s.storage.set("memento_last_backup_v1",previous);s.storage.set("memento_last_verified_backup_v1",verified);
+      let calls=0;s.MementoCompleteBackup.save=async()=>{calls++;if(outcome==="failed")throw Error("Fictieve opslagfout");return {state:"cancelled"};};
+      await s.life.exportBackup();assert.equal(calls,1);assert.equal(s.MementoStorageGuard.writable,true);
+      assert.equal(s.storage.get("memento_last_backup_v1"),previous);assert.equal(s.storage.get("memento_last_verified_backup_v1"),verified);
+      assert.match(s.get("lifeMessage").innerHTML,outcome==="failed"?/Fictieve opslagfout/:/Back-up geannuleerd/);
+      s.MementoStorageGuard.close();
+    }
   });
   await test("asynchronous restore excludes same-tab mutations and standalone bridges", async () => {
     const s = await tab(); assert(s.fin.save()); assert(s.life.save()); const token = s.MementoStorageGuard.beginOperation();
