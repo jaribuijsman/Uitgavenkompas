@@ -1,7 +1,7 @@
 // Runs only against a fresh debug APK on a disposable Android emulator.
 const {execFileSync}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert/strict');
 const pkg='nl.memento.personal',out='native-qa';fs.mkdirSync(out,{recursive:true});
-const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground}=require('../tests/helpers/android-native-evidence.cjs');
+const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground,createLauncherAnrRecovery}=require('../tests/helpers/android-native-evidence.cjs');
 let serial;
 const rawAdb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();
 function selectDisposableDevice(){
@@ -12,7 +12,18 @@ function selectDisposableDevice(){
  serial=target;
 }
 const adb=(...args)=>{if(!serial)throw Error('No verified disposable emulator');return rawAdb('-s',serial,...args);};
-const readFocus=()=>focusComponent(adb('shell','dumpsys','window','displays'));
+const readWindow=()=>adb('shell','dumpsys','window','displays');
+const readFocus=()=>focusComponent(readWindow());
+const recoverLauncherAnr=createLauncherAnrRecovery({
+ readWindow,
+ record:target=>{
+  // A diagnostic is not verified screenshot evidence. Never suppress ANRs globally.
+  const entry={target,reason:'Focused stock launcher ANR',at:new Date().toISOString()};
+  fs.writeFileSync(out+'/launcher-anr-recovery.json',JSON.stringify(entry,null,2));
+  console.warn('Native QA infrastructure recovery: stopping '+target+' on verified disposable emulator');
+ },
+ stopLauncher:target=>adb('shell','am','force-stop','--user','0',target)
+});
 const readPng=()=>{if(!serial)throw Error('No verified disposable emulator');return execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:16000000});};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=30000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await delay(400)}throw Error(label+(last?': '+last.message:''))}
@@ -31,20 +42,26 @@ const evidenceState=()=>evaluate("({visible:!document.hidden,focused:document.ha
 function writeEvidence(){fs.writeFileSync(out+'/native-evidence.json',JSON.stringify(evidence,null,2));}
 async function screenshot(name){
  const file=out+'/'+name+'.png';fs.rmSync(file,{force:true});
- const result=await until(()=>captureForeground({readFocus,readState:evidenceState,readPng,settle:()=>delay(350),pinLocked:name==='native-pin-locked'?true:undefined}),'Native screenshot foreground/state not verified: '+name,20000);
+ const result=await until(async()=>{
+  const shot=await captureForeground({readFocus,readState:evidenceState,readPng,settle:()=>delay(350),pinLocked:name==='native-pin-locked'?true:undefined});
+  if(shot)return shot;
+  // Continue the same assertion, never accept a screenshot obscured by a dialog.
+  await recoverLauncherAnr();
+  return null;
+ },'Native screenshot foreground/state not verified: '+name,30000);
  fs.writeFileSync(file,result.bytes);
  evidence.push({name,focus:result.focus,state:result.state,pixels:result.size,at:new Date().toISOString()});writeEvidence();
 }
 function diagnosticScreenshot(name){
  if(!serial)return;
- try{const before=readFocus(),bytes=readPng(),pixels=pngSize(bytes),after=readFocus();fs.writeFileSync(out+'/'+name+'.png',bytes);fs.writeFileSync(out+'/'+name+'.json',JSON.stringify({name,focusBefore:before,focusAfter:after,pixels,at:new Date().toISOString(),verified:false},null,2));}
+ try{const beforeDump=readWindow(),before=focusComponent(beforeDump),bytes=readPng(),pixels=pngSize(bytes),afterDump=readWindow(),after=focusComponent(afterDump);fs.writeFileSync(out+'/'+name+'-window.txt',beforeDump+'\n--- after capture ---\n'+afterDump);fs.writeFileSync(out+'/'+name+'.png',bytes);fs.writeFileSync(out+'/'+name+'.json',JSON.stringify({name,focusBefore:before,focusAfter:after,pixels,at:new Date().toISOString(),verified:false},null,2));}
  catch(error){console.warn('Native failure capture unavailable: '+error.message);}
 }
 async function dismiss(){await evaluate("(()=>{const e=document.querySelector('#ms-continue');if(e&&e.getBoundingClientRect().width)e.click();return true})()")}
 async function main(){
  selectDisposableDevice();writeEvidence();
  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');adb('shell','pm','clear',pkg);
- launch();await connect();await ready();await dismiss();
+ launch();await recoverLauncherAnr();await connect();await ready();await dismiss();
  assert.equal(await evaluate('window.MementoAndroidVersion'),require('../package.json').version);
  assert.equal(await evaluate("typeof window.Capacitor.Plugins.MementoUpdates.openRelease"),'function');
  const health=await evaluate("window.Capacitor.Plugins.MementoHealth.getState()");
