@@ -19,6 +19,15 @@ Approved by Jari for the entire app: content determines the shape and size, not 
 
 This is the default for all future designs and authorized changes. The explicit correction to the shared period toolbar and oversized transaction rows supersedes those parts of the earlier approved designs; other approved interactions and data remain intact. Do not silently redesign unrelated approved screens or publish an APK solely because this document was updated.
 
+## End-to-End User Experience — binding refinement (29 December 2026)
+
+Approved by Jari for the entire app: design the complete user journey, not isolated screens. Begin with the user's intent and the first actual tap, including entry points from other screens. Follow every materially affected action through intermediate states, confirmation, the resulting data/state and the next natural destination. A visually polished first screen does not compensate for an awkward or unfinished subsequent flow.
+
+- **Continuity and context:** preserve the selected item, filters, scroll position, draft and relevant focus on returning where appropriate. Make the current location, action result and next step clear; do not force the user to find the saved result again.
+- **Compact, intentional interactions:** prefer contextual inline expansion, morphing and direct manipulation when they reduce effort; use a sheet or separate editor when the task genuinely needs space. Avoid unnecessary taps, duplicated actions, nested dialogs, forced keyboard opening, excessive scrolling and abrupt context loss. Keep touch targets, accessibility and reduced-motion behavior intact.
+- **Complete branches:** design meaningful empty, loading, selection, editing, success, failure, cancellation, back, undo/retry and permission/offline states where applicable. Show success only after confirmed completion; preserve input on failure. Cross-domain or external handoffs require deliberate selection and truthful feedback, not assumed completion.
+- **Prototype and evidence:** every materially changed journey must be interactively traversable from its entry to its end state, including relevant branches and returning/reopening. Simulate only with explicit disclosure outside the product interface. Review the sequence of real mobile actions and intermediate/end states at 393 CSS-px, not merely static screens. Keep the existing approved references, data, safety and release contracts; this refinement does not authorize unrelated redesign or publication.
+
 ## Colors
 
 Memento uses a single unified dark forest-green palette across both Leven and Financiën. Deep moss and pine surfaces establish calm depth; sage (`#b9cebd`) anchors primary actions and active navigation; refined gold (`#edcc81`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.
