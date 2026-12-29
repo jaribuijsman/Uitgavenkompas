@@ -360,9 +360,9 @@ jobs:
           import sys
           from pathlib import Path
           before, after = [Path(p).read_text() for p in sys.argv[1:]]
-          start = "  focused-settings:\n"
           end = "\n  retry-browser-navigation:"
-          assert before.split(start,1)[1].rstrip() == after.split(start,1)[1].split(end,1)[0].rstrip(), "Original full QA job changed"
+          assert before.count(end) == after.count(end) == 1, "Retry job boundary missing or ambiguous"
+          assert before.split(end,1)[0].rstrip() == after.split(end,1)[0].rstrip(), "Original full QA definition changed"
           PY
           if [[ "$BACKUP_RETRY" == true ]]; then
             jq -e '
