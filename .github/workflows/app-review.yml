@@ -82,6 +82,7 @@ jobs:
           node tests/finance-validation.cjs
           node tests/finance-period-core.cjs
           node tests/fitness-regression.cjs
+          node --test tests/performance.test.cjs
           node tests/storage-lock-native.cjs
           node tests/knowledge-workspace-core.cjs
           node tests/knowledge-regression.cjs

@@ -58,3 +58,11 @@ test('launcher recovery never stops another app or a changed dialog and does not
  const recover=createLauncherAnrRecovery({readWindow:()=>anr('com.android.launcher3'),record:()=>{},stopLauncher:()=>{calls++;throw Error('stop failed')}});
  await assert.rejects(recover(),/stop failed/);assert.equal(await recover(),false);assert.equal(calls,1);
 });
+
+test('native shards partition the complete journey and reject unknown selections',()=>{
+ const {nativeSuitePlan}=require('./helpers/android-native-evidence.cjs');
+ assert.deepEqual(nativeSuitePlan(),{platform:true,mindfulness:true});
+ assert.deepEqual(nativeSuitePlan('platform'),{platform:true,mindfulness:false});
+ assert.deepEqual(nativeSuitePlan('mindfulness'),{platform:false,mindfulness:true});
+ assert.throws(()=>nativeSuitePlan('unknown'),/Unknown native QA suite/);
+});

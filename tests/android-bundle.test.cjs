@@ -318,8 +318,10 @@ test('Android design review verifies provenance and publication follows the simp
  assert(workflow.includes(rejectionCheck));
  assert(workflow.indexOf(rejectionCheck)<workflow.indexOf('RUNS="$(gh api'));
  assert(!workflow.includes('node scripts/android-design-acceptance.cjs'),'Missing historical receipts must not block publication');
- assert(workflow.includes('["plan","preview","browser-qa","native-qa"]'),'Candidate reuse requires all mandatory jobs');
- const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  retry-day-qa:\n')[0];
+ assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('--argjson required "$REQUIRED_JOBS"'),'Candidate reuse requires the complete selected job set');
+ assert(workflow.includes('candidate-base.txt')&&workflow.includes('Published baseline changed'),'Candidate baseline must stay identical');
+ const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  publish:\n')[0];
+ assert(nativeQA.includes('suite: [platform, mindfulness]'));
  assert.match(nativeQA,/api-level: 35\s+(?:#.*\n\s*)*target: default\b/,'Baseline native QA must use Android 15 AOSP without Pixel Launcher');
  assert.match(nativeQA,/script: node scripts\/test-android-native\.cjs/,'Retain the complete native QA journey');
  assert(workflow.includes('Validate migration and storage before build or browser QA'));

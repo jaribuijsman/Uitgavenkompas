@@ -55,4 +55,8 @@ function createLauncherAnrRecovery({readWindow,stopLauncher,record}){
   return true;
  };
 }
-module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery};
+function nativeSuitePlan(suite='all'){
+ if(!['all','platform','mindfulness'].includes(suite))throw Error('Unknown native QA suite: '+suite);
+ return {platform:suite!=='mindfulness',mindfulness:suite!=='platform'};
+}
+module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery,nativeSuitePlan};

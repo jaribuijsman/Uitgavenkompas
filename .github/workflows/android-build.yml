@@ -2,7 +2,7 @@ name: Memento Android preview
 run-name: ${{ (startsWith(github.event.head_commit.message, 'Release Android ') || inputs.mode == 'release') && 'Android release' || (startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate') && 'Android candidate' || 'Android quick' }} · ${{ github.ref_name }}
 on:
   push:
-    branches: ['feature/android-*']
+    branches: ['feature/android-*', 'work/memento-*']
     paths:
       - 'assets/**'
       - 'native/**'
@@ -31,6 +31,8 @@ permissions:
   actions: read
 jobs:
   plan:
+    # Development pushes are not candidate builds. A candidate is explicitly requested once.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'feature/android-') || startsWith(github.event.head_commit.message, 'Candidate Android ')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
@@ -38,15 +40,30 @@ jobs:
       release: ${{ steps.route.outputs.release }}
       source_run: ${{ steps.route.outputs.source_run }}
       source_tree: ${{ steps.route.outputs.source_tree }}
+      scope: ${{ steps.coverage.outputs.scope }}
+      projects: ${{ steps.coverage.outputs.projects }}
+      domains: ${{ steps.coverage.outputs.domains }}
+      upgrade: ${{ steps.coverage.outputs.upgrade }}
+      baseline: ${{ steps.coverage.outputs.baseline }}
+      baseline_tag: ${{ steps.coverage.outputs.baseline_tag }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Determine coverage from the published Android baseline
+        id: coverage
+        if: startsWith(github.event.head_commit.message, 'Release Android ') || startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'release' || inputs.mode == 'candidate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tests/ci-plan.cjs --android
       - name: Choose quick, full or verified promotion
         id: route
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ github.ref == 'refs/heads/feature/android-apk' && ((github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Android ')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release')) }}
           CANDIDATE: ${{ startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate' }}
-          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+          REQUIRED_JOBS: ${{ steps.coverage.outputs.required_jobs }}
         shell: bash
         run: |
           set -euo pipefail
@@ -55,184 +72,34 @@ jobs:
             if [[ "$CANDIDATE" == true ]]; then echo "mode=full" >> "$GITHUB_OUTPUT"; else echo "mode=quick" >> "$GITHUB_OUTPUT"; fi
             exit 0
           fi
-          # One explicit release decision; missing historical receipts are not a technical failure.
           jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
-          echo '::notice::Visual review remains a product-quality responsibility; missing evidence is not certified as accepted.'
           TREE="$(git rev-parse 'HEAD^{tree}')"
-          # Explicitly approved one-time presentation-only 0.7.27 release. Fail closed.
-          if [[ "$HEAD_MESSAGE" == *"[finance-copy-027]"* ]]; then
-            BASE="ce64bad17ae150f3b6494faa1743eeae545b83a6"
-            git fetch --depth=1 origin "$BASE"
-            test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$BASE" || { echo "::error::Unexpected release parent"; exit 1; }
-            diff -u <(printf '%s\n' '.github/workflows/android-build.yml' 'assets/memento-finance-dashboard-v9.js' 'docs/WORKPACKAGE-0.7.27.md' 'index.html' 'package.json' 'sw.js' 'tests/android-bundle.test.cjs' 'tests/android-ui.spec.cjs' | sort) <(git diff --name-only "$BASE" HEAD | sort)
-            test "$(git rev-parse HEAD:assets/memento-finance-dashboard-v9.js)" = "268b38b6ddb3fc393edc3d4b353d7fc3f72e84f0" || { echo "::error::Unexpected file content: assets/memento-finance-dashboard-v9.js"; exit 1; }
-            test "$(git rev-parse HEAD:tests/android-ui.spec.cjs)" = "1faf10dd2eecc6d75ca79cb0bb7a7404caedf873" || { echo "::error::Unexpected file content: tests/android-ui.spec.cjs"; exit 1; }
-            test "$(git rev-parse HEAD:tests/android-bundle.test.cjs)" = "38c5ea13c728c6370c628a9214f9485d9bf237e4" || { echo "::error::Unexpected file content: tests/android-bundle.test.cjs"; exit 1; }
-            test "$(git rev-parse HEAD:index.html)" = "b12a53db2bca26cc2945b49b18e7871fd27507c0" || { echo "::error::Unexpected file content: index.html"; exit 1; }
-            test "$(git rev-parse HEAD:sw.js)" = "168dad40b6e51006d206dbbbdbee4985542393f3" || { echo "::error::Unexpected file content: sw.js"; exit 1; }
-            test "$(git rev-parse HEAD:package.json)" = "4763600300681c3e7daec57c3af1ea5b12d396e5" || { echo "::error::Unexpected file content: package.json"; exit 1; }
-            test "$(git rev-parse HEAD:docs/WORKPACKAGE-0.7.27.md)" = "778852c1ef153c4337a195ae393d9ef6200c44c5" || { echo "::error::Unexpected file content: docs/WORKPACKAGE-0.7.27.md"; exit 1; }
-            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52252766121")"
-            jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_sha=="3d9f6381d3f8006a161b5a92a23ba026ca166eed" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52252766121/jobs?filter=latest&per_page=100")"
-            jq -e '([.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","browser-qa","native-qa"]|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null
-            RELEASE_RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52254465763")"
-            jq -e --arg sha "$BASE" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' <<< "$RELEASE_RUN" >/dev/null
-            echo "mode=finance-copy" >> "$GITHUB_OUTPUT"
-            echo "Scoped finance presentation QA; unchanged safety coverage from 52252766121."
-            exit 0
-          fi
-          # Test-only follow-up: the newly signed composer repair is unchanged.
-          # The preceding run passed Plus at all widths and failed only the
-          # health journey's scroll/hit assertion. Preserve the exact APK.
-          if [[ "$HEAD_MESSAGE" == *"[retry-composer:52315799945]"* ]]; then
-            BASE=2d6e7f8ea2d6512e9a990166d4bd92d3fdd7feec
-            ID=52315799945
-            git fetch --depth=1 origin "$BASE"
-            test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$BASE"
-            diff -u <(printf '%s\n' '.github/workflows/android-build.yml' 'docs/WORKPACKAGE-0.7.32.md' 'tests/android-ui.spec.cjs' | sort) <(git diff --name-only "$BASE" HEAD | sort)
-            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
-            jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$BASE" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .head_sha==$sha and .path==".github/workflows/android-build.yml" and .event=="push" and .status=="completed" and .conclusion=="failure"' <<< "$RUN" >/dev/null
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e '
-              ([.jobs[]|select(.conclusion=="success")|.name] as $ok|["plan","preview"]|all(. as $name|$ok|index($name)!=null))
-              and any(.jobs[];.name=="preview" and any(.steps[];.name=="Validate bundled Android assets" and .conclusion=="success") and any(.steps[];.name=="Align and sign release APK" and .conclusion=="success"))
-              and any(.jobs[];.name=="retry-day-qa" and .conclusion=="failure"
-                and ([.steps[]|select(.conclusion=="failure")|.name]==["Verify fixed journal composer and Plus on freshly signed APK bundle"])
-                and ([.steps[]|select(.conclusion=="success")|.name] as $ok|["Verify reused APK provenance and extract its exact web bundle","Verify current browser route registry and helper","Upload retry evidence"]|all(. as $name|$ok|index($name)!=null)))
-            ' <<< "$JOBS" >/dev/null
-            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
-            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .id==18059770270 and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
-            echo "mode=retry-composer" >> "$GITHUB_OUTPUT"
-            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$(git rev-parse "$BASE^{tree}")" >> "$GITHUB_OUTPUT"
-            echo "Reusing identical signed APK; rerun the affected health journey at all three widths."
-            exit 0
-          fi
-          # Scoped UI-only repair after the reviewed 0.7.32 browser retry.
-          # The exact approved CSS and cache-version delta cannot change data/native logic.
-          # Rebuild and sign a fresh APK; reuse only unrelated successful evidence.
-          if [[ "$HEAD_MESSAGE" == *"[plus-composer-fix]"* ]]; then
-            BASE=0b30eb401319f22c98abc451ea8eae4457c54f77
-            git fetch --depth=1 origin "$BASE"
-            test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$BASE"
-            diff -u <(printf '%s\n' '.github/workflows/android-build.yml' 'assets/memento-quick-add.css' 'docs/WORKPACKAGE-0.7.32.md' 'index.html' 'sw.js' 'tests/android-ui.spec.cjs' | sort) <(git diff --name-only "$BASE" HEAD | sort)
-            test "$(git rev-parse HEAD:assets/memento-quick-add.css)" = af3036bf9db90912a3b75c5570b274651c8e0bee
-            test "$(git rev-parse HEAD:index.html)" = d87deaf894b1fe206eb179d106fcae548bfa76d6
-            test "$(git rev-parse HEAD:sw.js)" = 1cb146257dc93c030ceeeb6f8cdeae3509c6f110
-            test "$(git rev-parse HEAD:tests/android-ui.spec.cjs)" = ebcfc3d0223f92c679f6762e5e2fe871b0059bd0
-            ORIGINAL="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52300429975")"
-            RETRY="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52303745180")"
-            jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .head_sha=="f7664e62d31522b4967fc276fe960715001ec7f0" and .path==".github/workflows/android-build.yml" and .event=="push" and .status=="completed" and .conclusion=="failure"' <<< "$ORIGINAL" >/dev/null
-            jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$BASE" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .head_sha==$sha and .path==".github/workflows/android-build.yml" and .event=="push" and .status=="completed" and .conclusion=="failure"' <<< "$RETRY" >/dev/null
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52300429975/jobs?filter=latest&per_page=100")"
-            jq -e '
-              ([.jobs[]|select(.conclusion=="success")|.name] as $ok|["plan","preview","native-qa"]|all(. as $name|$ok|index($name)!=null))
-              and any(.jobs[];.name=="plan" and any(.steps[];.name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))
-              and any(.jobs[];.name=="browser-qa" and ([.steps[]|select(.conclusion=="failure")|.name]==["Mobile browser regression audit","Required Mijn dag V7 geometry and interaction contract on Android bundle"]) and any(.steps[];.name=="Required approved Knowledge portal geometry on Android bundle" and .conclusion=="success"))
-            ' <<< "$JOBS" >/dev/null
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52303745180/jobs?filter=latest&per_page=100")"
-            jq -e '
-              any(.jobs[];.name=="plan" and .conclusion=="success")
-              and any(.jobs[];.name=="retry-day-qa" and .conclusion=="failure"
-                and ([.steps[]|select(.conclusion=="failure")|.name]==["Targeted Playwright browser cases"])
-                and ([.steps[]|select(.conclusion=="success")|.name] as $ok | ["Verify reused APK provenance and extract its exact web bundle","Verify current browser route registry and helper","Required Mijn dag V7 geometry and interaction contract on Android bundle","Verify current screenshot coverage using unchanged source evidence","Upload retry evidence"]|all(. as $name|$ok|index($name)!=null)))
-            ' <<< "$JOBS" >/dev/null
-            echo "mode=plus-composer" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$TREE" >> "$GITHUB_OUTPUT"
-            echo "Rebuild signed APK; rerun only affected journal and Plus interactions. Unrelated previously verified checks retained."
-            exit 0
-          fi
-          # Explicit test-only retry of a prior failed official release. Fail closed:
-          # never reuse an APK if any product input or unrelated QA definition differs.
-          if [[ "$HEAD_MESSAGE" =~ \[retry-(day|browser):([0-9]+)\] ]]; then
-            KIND="${BASH_REMATCH[1]}"
-            ID="${BASH_REMATCH[2]}"
-            if [[ "$KIND" == browser && "$ID" != 52300429975 ]]; then echo "::error::Unreviewed browser retry source"; exit 1; fi
-            RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
-            jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_branch=="feature/android-apk" and .event=="push" and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="failure"' <<< "$RUN" >/dev/null
-            SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$RUN")"
-            git fetch --depth=1 origin "$SHA"
-            EXTRA=()
-            if [[ "$KIND" == browser ]]; then
-              test "$SHA" = f7664e62d31522b4967fc276fe960715001ec7f0
-              EXTRA=(':(exclude)tests/android-ui.spec.cjs' ':(exclude)tests/helpers/quick-note-browser-checks.cjs' ':(exclude)tests/helpers/open-create.cjs' ':(exclude)tests/ci-plan-regression.cjs')
-            fi
-            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude)docs/WORKPACKAGE-*.md' ':(exclude).github/workflows/android-build.yml' "${EXTRA[@]}" || { echo "::error::Retry requires identical product source and unrelated tests."; exit 1; }
-            CANDIDATE_TREE="$(git rev-parse "$SHA^{tree}")"
-            qa_job() {
-              awk -v name="$1" '$0=="  " name ":"{p=1} p && /^  [a-zA-Z0-9_-]+:$/ && $0!="  " name ":"{exit} p{print}'
-            }
-            migration_command() {
-              awk '/^      - name: Validate migration and storage before build or browser QA$/{p=1;next} p && /^  [a-zA-Z0-9_-]+:$/ {exit} p && /^        run:/{r=1} r{print}'
-            }
-            for JOB in preview browser-qa native-qa; do
-              cmp <(git show "$SHA:.github/workflows/android-build.yml" | qa_job "$JOB") <(qa_job "$JOB" < .github/workflows/android-build.yml)
-            done
-            cmp <(git show "$SHA:.github/workflows/android-build.yml" | migration_command) <(migration_command < .github/workflows/android-build.yml)
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e --arg kind "$KIND" '
-              ([.jobs[]|select(.conclusion=="success")|.name] as $ok | ["plan","preview","native-qa"]|all(. as $name|$ok|index($name)!=null))
-              and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))
-              and any(.jobs[]; .name=="browser-qa" and .conclusion=="failure"
-                and ([.steps[]|select(.conclusion=="failure")|.name]==(if $kind=="browser" then ["Mobile browser regression audit","Required Mijn dag V7 geometry and interaction contract on Android bundle"] else ["Required Mijn dag V7 geometry and interaction contract on Android bundle"] end))
-                and ([.steps[]|select(.conclusion=="success")|.name] as $ok |
-                  (["Prepare local web bundle","Install browser QA runner","Required approved Knowledge portal geometry on Android bundle","Upload visual QA evidence"] + (if $kind=="day" then ["Mobile browser regression audit","Verify current screenshot coverage"] else [] end))|all(. as $name|$ok|index($name)!=null)))
-            ' <<< "$JOBS" >/dev/null || { echo "::error::Retry requires all other mandatory checks to be successful."; exit 1; }
-            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
-            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
-            if [[ "$KIND" == browser ]]; then
-              jq -e '[.artifacts[]|select(.name=="memento-mobile-qa" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null
-            fi
-            echo "mode=retry-$KIND" >> "$GITHUB_OUTPUT"
-            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
-            echo "Reusing verified unchanged APK and successful checks from $ID; targeted $KIND retry."
-            exit 0
-          fi
-          # Reuse an existing full candidate, including one still running, rather than repeat it.
-          # The exact QA job definitions and all product/test files must match.
-          qa_definition() {
-            awk '/^      - uses: actions\/setup-node@v4$/ && !seen {seen=1} /^  publish:$/ {exit} seen'
-          }
+          # Exact immutable candidate only: no per-release bypass or test-only source exception.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv')"
           while IFS=$'\t' read -r ID SHA BRANCH REPO; do
             [[ "$ID" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ && ( "$BRANCH" == feature/android-* || "$BRANCH" == work/memento-* ) && "$REPO" == "$GITHUB_REPOSITORY" ]] || continue
             git fetch --depth=1 origin "$SHA" >/dev/null 2>&1 || continue
-            CANDIDATE_TREE="$(git rev-parse "$SHA^{tree}")"
-            if [[ "$TREE" != "$CANDIDATE_TREE" ]]; then
-              git diff --quiet "$SHA" HEAD -- . ':(exclude)AGENTS.md' ':(exclude)docs/WORKPACKAGE-*.md' ':(exclude)docs/TECHNISCHE_ROADMAP.md' ':(exclude).agents/skills/release-guardian/SKILL.md' ':(exclude).github/workflows/android-build.yml' || continue
-              cmp -s <(git show "$SHA:.github/workflows/android-build.yml" | qa_definition) <(qa_definition < .github/workflows/android-build.yml) || continue
-            fi
+            [[ "$(git rev-parse "$SHA^{tree}")" == "$TREE" ]] || continue
             RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             if [[ "$(jq -r '.status' <<< "$RUN")" != completed ]]; then
-              echo "Waiting for existing candidate run $ID instead of repeating tests."
               timeout 1800 gh run watch "$ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
               RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             fi
             jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null || { echo "::error::Matching candidate $ID did not pass; resolve its failed checks."; exit 1; }
             JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e '([.jobs[] | select(.conclusion=="success") | .name] as $ok | ["plan","preview","browser-qa","native-qa"] | all(. as $name | $ok | index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
+            jq -e --argjson required "$REQUIRED_JOBS" '([.jobs[]|select(.conclusion=="success")|.name] as $ok | $required|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
             ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
-            jq -e '[.artifacts[] | select(.name=="memento-android-release" and .expired==false)] | length==1' <<< "$ARTIFACTS" >/dev/null || continue
+            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
             echo "mode=reuse" >> "$GITHUB_OUTPUT"
             echo "source_run=$ID" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
-            echo "Reusing fully validated signed APK from run $ID (candidate tree $CANDIDATE_TREE)."
+            echo "source_tree=$TREE" >> "$GITHUB_OUTPUT"
+            echo "Reusing exact fully validated candidate $ID."
             exit 0
           done <<< "$RUNS"
           echo "mode=full" >> "$GITHUB_OUTPUT"
-          echo "No reusable candidate; one full build and QA run before publication."
-      - uses: actions/setup-node@v4
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'retry-browser' && steps.route.outputs.mode != 'finance-copy' && steps.route.outputs.mode != 'plus-composer' && steps.route.outputs.mode != 'retry-composer'
-        with:
-          node-version: '22'
       - name: Validate migration and storage before build or browser QA
-        if: steps.route.outputs.mode != 'reuse' && steps.route.outputs.mode != 'retry-day' && steps.route.outputs.mode != 'retry-browser' && steps.route.outputs.mode != 'finance-copy' && steps.route.outputs.mode != 'plus-composer' && steps.route.outputs.mode != 'retry-composer'
-        run: |
-          node tests/ci-plan-regression.cjs
-          node --check tests/helpers/storage-fixture.cjs
-          npm run test:migration
+        if: steps.route.outputs.mode != 'reuse'
+        run: node scripts/android-ci-core.cjs
 
   quick:
     needs: plan
@@ -251,7 +118,7 @@ jobs:
 
   preview:
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast' || needs.plan.outputs.mode == 'finance-copy' || needs.plan.outputs.mode == 'plus-composer' }}
+    if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -269,14 +136,6 @@ jobs:
           javac --release 11 -d "$classes" native/android/MementoDriveTransfer.java native/android/MementoCloudCipher.java native/android/MementoDriveQueue.java tests/MementoDriveTransferTest.java tests/MementoDriveQueueTest.java
           java -cp "$classes" nl.memento.personal.MementoDriveTransferTest
           java -cp "$classes" nl.memento.personal.MementoDriveQueueTest
-      - name: Validate fast release essentials
-        if: needs.plan.outputs.mode == 'fast'
-        run: |
-          node --check assets/memento-life-app.js
-          node --check assets/memento-android-integration.js
-          node --check assets/memento-unified-nav.js
-          node --check assets/memento-android-notifications.js
-          node --check scripts/prepare-android-web.cjs
       - name: Validate migration code
         if: needs.plan.outputs.mode == 'full'
         run: |
@@ -326,17 +185,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Build debug APK
-        if: needs.plan.outputs.mode == 'full'
-        working-directory: android
-        run: bash gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        if: needs.plan.outputs.mode == 'full'
-        with:
-          name: memento-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
       - name: Check permanent signing configuration
         id: signing
         env:
@@ -353,10 +201,21 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Build unsigned release APK
-        if: steps.signing.outputs.enabled == 'true'
+      - name: Build debug and unsigned release APK in one Gradle invocation
         working-directory: android
-        run: bash gradlew assembleRelease --no-daemon
+        run: |
+          if [ "${{ steps.signing.outputs.enabled }}" = "true" ]; then
+            bash gradlew assembleDebug assembleRelease --no-daemon
+          else
+            bash gradlew assembleDebug --no-daemon
+          fi
+      - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.mode == 'full'
+        with:
+          name: memento-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Align and sign release APK
         if: steps.signing.outputs.enabled == 'true'
         env:
@@ -377,6 +236,7 @@ jobs:
         if: steps.signing.outputs.enabled == 'true'
         run: |
           git rev-parse 'HEAD^{tree}' > candidate-tree.txt
+          printf '%s\n' '${{ needs.plan.outputs.baseline }}' > candidate-base.txt
           node -p "require('./package.json').version" > candidate-version.txt
           sha256sum Memento-release.apk > Memento-release.apk.sha256
       - uses: actions/upload-artifact@v4
@@ -388,104 +248,114 @@ jobs:
             Memento-release.apk.sha256
             candidate-tree.txt
             candidate-version.txt
+            candidate-base.txt
           if-no-files-found: error
           retention-days: 30
 
   browser-qa:
+    name: browser-qa (${{ matrix.project }})
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'full' }}
+    if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-memento-npm-${{ hashFiles('package.json', 'package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-memento-npm-
       - name: Prepare local web bundle
-        id: android_web_bundle
         run: npm run build:web
       - uses: actions/cache@v4
+        id: chromium-cache
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-memento-chromium-1.58.2
       - name: Install browser QA runner
-        id: browser_dependencies
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Mobile browser regression audit
-        id: mobile_audit
-        run: npx playwright test
-      - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
-        if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
-        run: node tests/day-v3-browser.cjs --android-bundle
-      - name: Required approved Knowledge portal geometry on Android bundle
-        if: "!cancelled() && steps.android_web_bundle.conclusion == 'success' && steps.browser_dependencies.conclusion == 'success'"
+          if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Selected Android browser project
         run: |
-          node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
-          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-workspace-browser.cjs
+          npx playwright test --project='${{ matrix.project }}' --list
+          npx playwright test --project='${{ matrix.project }}'
       - name: Verify current screenshot coverage
-        if: "!cancelled() && steps.mobile_audit.conclusion == 'success'"
-        run: node scripts/compare-android-visuals.cjs --verify test-results
-      - name: Find recent successful visual reference
-        id: baseline
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?branch=feature%2Fandroid-apk&status=success&per_page=30" --jq '.workflow_runs[].id' || true)"
-          while read -r ID; do
-            [[ "$ID" =~ ^[0-9]+$ && "$ID" != "$GITHUB_RUN_ID" ]] || continue
-            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100" || true)"
-            if jq -e 'any(.artifacts[]?; .name=="memento-mobile-qa" and .expired==false)' <<< "$ARTIFACTS" >/dev/null 2>&1; then
-              echo "run=$ID" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done <<< "$RUNS"
-      - name: Download visual reference
-        id: reference
-        if: steps.baseline.outputs.run != ''
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: memento-mobile-qa
-          path: visual-reference/
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.baseline.outputs.run }}
-      - name: Compare visual reference (diagnostic)
-        if: steps.reference.outcome == 'success'
-        continue-on-error: true
-        run: |
-          npm install --no-save --package-lock=false pngjs@7.0.0 pixelmatch@5.3.0
-          node scripts/compare-android-visuals.cjs visual-reference test-results visual-diffs
-      - name: Report unavailable reference
-        if: steps.reference.outcome != 'success'
-        run: echo '::warning::Visual reference expired or unavailable; verified current screenshots and functional layout tests are retained.'
-      - name: Upload visual QA evidence
+        run: node scripts/compare-android-visuals.cjs --verify test-results --project '${{ matrix.project }}'
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: memento-mobile-qa
+          name: memento-mobile-qa-${{ matrix.project }}
           path: |
             playwright-report/
             test-results/
-            visual-diffs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  domain-qa:
+    name: domain-qa (${{ matrix.domain }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.plan.outputs.domains) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - uses: actions/cache@v4
+        id: chromium-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Run existing domain contracts
+        env:
+          MEMENTO_ANDROID_BASE: ${{ needs.plan.outputs.baseline }}
+          MEMENTO_ANDROID_UPGRADE: ${{ needs.plan.outputs.upgrade }}
+        run: node scripts/android-ci-domains.cjs '${{ matrix.domain }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memento-domain-${{ matrix.domain }}
+          path: |
+            domain-qa/
+            settings-qa/android-bundle/
             day-qa/android-bundle/
-            domain-qa/knowledge/
+            /tmp/memento-layout-completion
+            /tmp/memento-recovery-upgrade
           if-no-files-found: warn
           retention-days: 14
 
   native-qa:
+    name: native-qa (${{ matrix.suite }})
     needs: [plan, preview]
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [platform, mindfulness]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -504,6 +374,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Native Android 15 emulator test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MEMENTO_NATIVE_SUITE: ${{ matrix.suite }}
         with:
           api-level: 35
           # AOSP uses Launcher3 instead of the Google image's Pixel Launcher,
@@ -518,138 +390,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: memento-native-qa
+          name: memento-native-qa-${{ matrix.suite }}
           path: native-qa/
           if-no-files-found: warn
           retention-days: 14
 
-  retry-day-qa:
-    needs: [plan, preview]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && ((needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser' || needs.plan.outputs.mode == 'retry-composer') || (needs.plan.outputs.mode == 'plus-composer' && needs.preview.result == 'success')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: memento-android-release
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.plan.outputs.mode == 'plus-composer' && github.run_id || needs.plan.outputs.source_run }}
-          path: retry-apk/
-      - name: Verify reused APK provenance and extract its exact web bundle
-        env:
-          SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd retry-apk
-          test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"
-          test "$(cat candidate-version.txt)" = "$(node -p "require('../package.json').version")"
-          sha256sum -c Memento-release.apk.sha256
-          unzip -q Memento-release.apk 'assets/public/*' -d extracted
-          test -f extracted/assets/public/index.html
-          test ! -e ../www
-          mv extracted/assets/public ../www
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-memento-chromium-1.58.2
-      - name: Install browser QA runner
-        run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Verify current browser route registry and helper
-        if: needs.plan.outputs.mode == 'retry-browser' || needs.plan.outputs.mode == 'plus-composer' || needs.plan.outputs.mode == 'retry-composer'
-        run: node tests/ci-plan-regression.cjs
-      - name: Targeted Playwright browser cases
-        if: needs.plan.outputs.mode == 'retry-browser'
-        run: |
-          set -euo pipefail
-          FILTER='Memento Plus:|Health Connect and first meditation|task, appointment and checklist survive reload|transaction creation and exact amount survive reload|populated appointment and transaction card geometry|functional shortcuts preserve existing records'
-          npx playwright test --list --grep "$FILTER" | tee "$RUNNER_TEMP/targeted-browser-list.txt"
-          grep -F 'Total: 18 tests in 1 file' "$RUNNER_TEMP/targeted-browser-list.txt"
-          npx playwright test --grep "$FILTER"
-      - name: Verify fixed journal composer and Plus on freshly signed APK bundle
-        if: needs.plan.outputs.mode == 'plus-composer'
-        run: |
-          set -euo pipefail
-          FILTER='Memento Plus:|Health Connect and first meditation'
-          npx playwright test --list --grep "$FILTER" | tee "$RUNNER_TEMP/targeted-composer-list.txt"
-          grep -F 'Total: 6 tests in 1 file' "$RUNNER_TEMP/targeted-composer-list.txt"
-          npx playwright test --grep "$FILTER"
-      - name: Retry journal touch and persistence after explicit unobstructed scrolling
-        if: needs.plan.outputs.mode == 'retry-composer'
-        run: |
-          set -euo pipefail
-          FILTER='Health Connect and first meditation'
-          npx playwright test --list --grep "$FILTER" | tee "$RUNNER_TEMP/targeted-composer-retry-list.txt"
-          grep -F 'Total: 3 tests in 1 file' "$RUNNER_TEMP/targeted-composer-retry-list.txt"
-          npx playwright test --grep "$FILTER"
-      - name: Required Mijn dag V7 geometry and interaction contract on Android bundle
-        if: "!cancelled() && needs.plan.outputs.mode != 'plus-composer' && needs.plan.outputs.mode != 'retry-composer'"
-        run: node tests/day-v3-browser.cjs --android-bundle
-      - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.mode == 'retry-browser' && !cancelled()
-        with:
-          name: memento-mobile-qa
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.plan.outputs.source_run }}
-          path: prior-browser-evidence/
-      - name: Verify current screenshot coverage using unchanged source evidence
-        if: needs.plan.outputs.mode == 'retry-browser' && !cancelled()
-        run: node scripts/compare-android-visuals.cjs --verify prior-browser-evidence/test-results
-      - name: Upload retry evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: memento-day-retry-qa
-          path: |
-            day-qa/android-bundle/
-            test-results/
-            playwright-report/
-          if-no-files-found: warn
-          retention-days: 14
-
-  finance-copy-qa:
-    needs: plan
-    if: needs.plan.outputs.mode == 'finance-copy'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Validate finance presentation and build web bundle
-        run: |
-          node --check assets/memento-finance-dashboard-v9.js
-          node --check tests/android-ui.spec.cjs
-          npm run build:web
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-memento-chromium-1.58.2
-      - name: Install browser QA runner
-        run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Finance overview only at 393px
-        run: MEMENTO_WORKPACKAGE_393=1 npx playwright test --grep "approved finance v07 dashboard"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: memento-finance-copy-qa
-          path: |
-            test-results/
-            playwright-report/
-          if-no-files-found: warn
-          retention-days: 14
-
   publish:
-    needs: [plan, preview, browser-qa, native-qa, retry-day-qa, finance-copy-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'finance-copy' && needs.preview.result == 'success' && needs['finance-copy-qa'].result == 'success') || ((needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser' || needs.plan.outputs.mode == 'retry-composer') && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'plus-composer' && needs.preview.result == 'success' && needs['retry-day-qa'].result == 'success') || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
+    needs: [plan, preview, browser-qa, domain-qa, native-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -660,15 +408,18 @@ jobs:
         with:
           name: memento-android-release
           github-token: ${{ github.token }}
-          run-id: ${{ (needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'retry-day' || needs.plan.outputs.mode == 'retry-browser' || needs.plan.outputs.mode == 'retry-composer') && needs.plan.outputs.source_run || github.run_id }}
+          run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
+          BASELINE: ${{ needs.plan.outputs.baseline }}
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "$SOURCE_TREE" ]]; then SOURCE_TREE="$(git rev-parse 'HEAD^{tree}')"; fi
           test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(cat candidate-base.txt)" = "$BASELINE"
           test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
           sha256sum -c Memento-release.apk.sha256
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
@@ -681,6 +432,7 @@ jobs:
       - name: Publish signed Android APK
         env:
           GH_TOKEN: ${{ github.token }}
+          BASELINE_TAG: ${{ needs.plan.outputs.baseline_tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -694,6 +446,7 @@ jobs:
           # Refuse stale candidate versions or non-monotonic Android update codes.
           TAGS="$(gh release list --limit 100 --json tagName --jq '.[].tagName')"
           PREVIOUS="$(printf '%s\n' "$TAGS" | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          test "$PREVIOUS" = "$BASELINE_TAG" || { echo '::error::Published baseline changed; build a fresh candidate.'; exit 1; }
           if [[ -n "$PREVIOUS" ]]; then
             [[ "$(printf '%s\n%s\n' "$PREVIOUS" "$TAG" | sort -V | tail -1)" == "$TAG" ]] || { echo "::error::Release version is older than $PREVIOUS"; exit 1; }
             mkdir -p "$RUNNER_TEMP/previous"

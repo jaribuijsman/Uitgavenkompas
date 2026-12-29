@@ -18,9 +18,10 @@ const scopes=Object.freeze({
  'finance:transactions':['overview','filters','empty','editor','details'],
  'finance:analysis':['overview','filters','detail'],
  'finance:budgets':['overview','controls','editor'],
- 'finance:planning':['payments','goals','editor','scenario'],
+ 'finance:planning':['payments','editor'],
+ 'finance:goals':['overview','editor'],
  'finance:smartbuy':['question','requirements','compare','choice'],
- 'finance:moneycoach':['overview','context','result'],
+ 'finance:moneycoach':['overview','context','result','scenario'],
  'finance:receipts':['input','check','link','import-error'],
  'finance:settings':['overview','personal','categories','salary','salary-confirm','privacy','backup','account-management','account-detail','account-reconcile','account-history','month-closure']
 });
@@ -179,8 +180,17 @@ function cli(){
   qaFor:(id,label)=>{
    if(!jobs.has(id))jobs.set(id,api('actions/runs/'+id+'/jobs?filter=latest&per_page=100').jobs||[]);
    const list=jobs.get(id),run=proof.runFor(id);
-   if(run.path==='.github/workflows/android-build.yml')return ['plan','preview','browser-qa','native-qa'].every(name=>list.some(j=>j.name===name&&j.conclusion==='success'));
+   if(run.path==='.github/workflows/android-build.yml'){
+    const ok=name=>list.some(j=>j.name===name&&j.conclusion==='success');
+    if(!['plan','preview','browser-qa (primary-393)','native-qa (platform)','native-qa (mindfulness)','domain-qa (storage)'].every(ok))return false;
+    if(label.startsWith('life:notes/'))return ok('domain-qa (knowledge)');
+    if(label.startsWith('life:fitness/'))return ok('domain-qa (fitness)');
+    if(label.startsWith('life:today/')||label.startsWith('life:tasks/')||label.startsWith('life:agenda/'))return ok('domain-qa (day)');
+    if(label.startsWith('life:backup/')||label.startsWith('finance:settings/'))return ok('domain-qa (settings)');
+    return true;
+   }
    const step=name=>list.some(j=>j.conclusion==='success'&&j.steps?.some(s=>s.name===name&&s.conclusion==='success'));
+   if(step('Validate shared core and migration contracts')&&step('Primary phone journeys')&&step('Verify current screenshot coverage'))return true;
    if(step('Integrated Android workpackage migration and core verification')&&step('Existing Android bundle contracts and all main navigation routes (one viewport)'))return true;
    if(label.startsWith('life:notes/'))return step('Current Knowledge portal and approved geometry (Android bundle)');
    if(label.startsWith('life:backup/')||label.startsWith('finance:settings/'))return step('Actual generated Android bundle settings journeys at 393px');

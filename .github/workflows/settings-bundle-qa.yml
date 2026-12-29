@@ -1,454 +1,133 @@
-name: Settings Android bundle QA
+name: Android workpackage QA
 on:
   push:
     branches: ['work/memento-*']
     paths:
-      - '.github/workflows/settings-bundle-qa.yml'
-      - 'docs/WORKPACKAGE-*.md'
-      - 'assets/memento-settings.css'
-      - 'assets/memento-android-experience.css'
-      - 'assets/memento-quality.css'
-      - 'assets/memento-ui.css'
-      - 'assets/memento-android-experience.js'
-      - 'assets/memento-android-security.js'
-      - 'assets/memento-finance-periods.css'
+      - 'assets/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'android/**'
       - 'index.html'
-      - 'assets/memento-settings.js'
-      - 'assets/memento-life-app.js'
-      - 'assets/memento-finance-app.js'
-      - 'assets/memento-quality.js'
-      - 'assets/memento-knowledge.js'
-      - 'assets/memento-knowledge.css'
-      - 'scripts/android-design-acceptance.cjs'
-      - '.github/workflows/android-build.yml'
+      - 'sw.js'
+      - 'package*.json'
       - 'playwright.config.cjs'
-      - 'assets/memento-fitness.js'
-      - 'tests/fitness-browser.cjs'
-      - 'tests/knowledge-workspace-browser.cjs'
-      - 'tests/helpers/knowledge-portal-browser-checks.cjs'
-      - 'assets/memento-knowledge-portal.js'
-      - 'assets/memento-layout.js'
-      - 'assets/memento-storage-guard.js'
-      - 'assets/memento-backup.js'
-      - 'tests/android-storage-recovery.test.cjs'
-      - 'tests/android-backup-encryption.test.cjs'
-      - 'tests/storage-safety.cjs'
-      - 'tests/storage-safety-browser.cjs'
-      - 'tests/storage-lock-native.cjs'
-      - 'tests/helpers/storage-fixture.cjs'
-      - 'tests/helpers/reveal.cjs'
-      - 'assets/memento-glass.js'
-      - 'assets/memento-finance-periods.js'
-      - 'assets/memento-unified-nav.js'
-      - 'scripts/prepare-android-web.cjs'
-      - 'tests/memento-assistant-browser.cjs'
-      - 'tests/layout-completion-browser.cjs'
-      - 'tests/helpers/finance-periods-browser-checks.cjs'
-      - 'tests/android-bundle.test.cjs'
-      - 'tests/android-ui.spec.cjs'
-      - 'tests/day-v3-browser.cjs'
+      - '.github/workflows/**'
+      - 'docs/WORKPACKAGE-*.md'
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: settings-bundle-qa-${{ github.ref }}
-  cancel-in-progress: false
+  group: memento-workpackage-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  focused-settings:
-    # Historical branch keeps its existing behavior; later workpackages opt in once.
-    if: github.ref_name == 'work/memento-0.7.13' || startsWith(github.event.head_commit.message, 'Validate integrated Android workpackage ')
+  plan:
+    if: startsWith(github.event.head_commit.message, 'Validate integrated Android workpackage ')
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    outputs:
+      scope: ${{ steps.coverage.outputs.scope }}
+      projects: ${{ steps.coverage.outputs.projects }}
+      domains: ${{ steps.coverage.outputs.domains }}
+      upgrade: ${{ steps.coverage.outputs.upgrade }}
+      baseline: ${{ steps.coverage.outputs.baseline }}
+      baseline_tag: ${{ steps.coverage.outputs.baseline_tag }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 4
-      - name: Determine shared navigation scope
-        id: scope
-        run: |
-          # Run the existing independent journeys together once for the integrated workpackage.
-          # A full 393px Playwright project already covers the individual smoke/domain/diagnostic tests.
-          version="${GITHUB_REF_NAME#work/memento-}"
-          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$(git log -1 --format=%s)" = "Validate integrated Android workpackage $version" ]; then
-            for key in final storage performance domains knowledge fitness day navigation; do echo "$key=true" >> "$GITHUB_OUTPUT"; done
-            echo "reuse=false" >> "$GITHUB_OUTPUT"
-            echo "Integrated workpackage verification at 393px; no APK or publication."
-            exit 0
-          fi
-          # Only the historical branch may use the older incremental scope.
-          if [ "$GITHUB_REF_NAME" != "work/memento-0.7.13" ]; then
-            echo "::error::Use the exact integrated QA commit subject for this workpackage."
-            exit 1
-          fi
-          # Reuse only independently successful checks from 52078648823.
-          if [ "$(git rev-parse HEAD^)" = "4fbd62aac55a10c1ea7d0cb60aad47e33550f132" ] && [ "$(git rev-parse HEAD^^^)" = "ae6611993521fad4c63caaeb2c034db1c52308fd" ] && git diff --quiet HEAD^^^ HEAD -- . ':(exclude)tests/day-v3-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)docs/WORKPACKAGE-0.7.13.md'; then
-            echo "reuse=true" >> "$GITHUB_OUTPUT"
-            echo "day=true" >> "$GITHUB_OUTPUT"
-            echo "day_reload_reused=true" >> "$GITHUB_OUTPUT"
-            echo "Reusing green checks from 52078648823; rerun the incomplete day-v3 journey only."
-            exit 0
-          fi
-          echo "reuse=false" >> "$GITHUB_OUTPUT"
-          base=HEAD^
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-(storage-guard|backup)\.js|tests/(android-storage-recovery\.test|android-backup-encryption\.test|storage-safety(-browser)?|storage-lock-native)\.cjs|tests/helpers/(storage-fixture|reveal)\.cjs)$'; then
-            echo "storage=true" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-(storage-guard|layout|glass|unified-nav|android-experience)\.(js|css)|tests/android-ui\.spec\.cjs)$'; then
-            echo "performance=true" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-finance-app\.js|assets/memento-quality\.js|assets/memento-knowledge\.js|assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
-            echo "domains=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "domains=false" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-knowledge(-portal)?\.(js|css)|tests/knowledge-workspace-browser\.cjs|tests/helpers/knowledge-portal-browser-checks\.cjs)$'; then
-            echo "knowledge=true" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-fitness\.js|tests/fitness-browser\.cjs)$'; then
-            echo "fitness=true" >> "$GITHUB_OUTPUT"
-          fi
-          day_files='^(assets/memento-life-app\.js|assets/memento-glass\.js|assets/memento-android-experience\.css|assets/memento-ui\.css|assets/memento-quality\.css|tests/day-v3-browser\.cjs)$'
-          if git diff --name-only "$base" HEAD | grep -Eq "$day_files"; then
-            echo "day=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "day=false" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --name-only "$base" HEAD | grep -Eq '^(assets/memento-unified-nav\.js|scripts/prepare-android-web\.cjs|scripts/android-design-acceptance\.cjs|playwright\.config\.cjs|\.github/workflows/android-build\.yml|tests/android-bundle\.test\.cjs|tests/android-ui\.spec\.cjs|\.github/workflows/settings-bundle-qa\.yml)$'; then
-            echo "navigation=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "navigation=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Integrated risk planner and offline cache contracts
-        id: integrated-risk
-        if: steps.scope.outputs.final == 'true'
-        run: |
-          set -euo pipefail
-          git fetch --no-tags --depth=1 origin feature/android-apk
-          BASE="$(git rev-parse FETCH_HEAD)"
-          echo "baseline=$BASE" >> "$GITHUB_OUTPUT"
-          MEMENTO_CI_BASE_SHA="$BASE" node tests/ci-plan.cjs
-          node tests/ci-plan-regression.cjs
-          node tests/ci-release-gate-regression.cjs
-          node tests/service-worker-cache.cjs
-      - name: Syntax and existing finance/assistant core contracts
-        if: "!cancelled() && steps.scope.conclusion == 'success' && steps.scope.outputs.reuse != 'true'"
-        run: |
-          for file in assets/memento-storage-guard.js assets/memento-unified-nav.js assets/memento-android-experience.js assets/memento-android-security.js assets/memento-settings.js assets/memento-life-app.js assets/memento-finance-app.js assets/memento-quality.js assets/memento-knowledge.js assets/memento-fitness.js assets/memento-layout.js assets/memento-glass.js; do node --check "$file"; done
-          node --check tests/memento-assistant-browser.cjs
-          node --check tests/helpers/finance-periods-browser-checks.cjs
-          node tests/finance-period-core.cjs
-          node tests/memento-assistant-core.cjs
-      - uses: actions/cache@v4
-        if: "!cancelled() && steps.scope.conclusion == 'success'"
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-memento-chromium-1.58.2
-      - name: Browser dependencies
-        id: dependencies
-        if: "!cancelled() && steps.scope.conclusion == 'success'"
-        run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Actual generated Android bundle settings journeys at 393px
-        if: "!cancelled() && steps.scope.outputs.reuse != 'true' && steps.dependencies.conclusion == 'success'"
-        run: node tests/memento-assistant-browser.cjs --android-bundle
-      - name: Existing generated Android bundle contracts
-        if: "!cancelled() && steps.scope.outputs.navigation == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
-          if [ "${{ steps.scope.outputs.reuse }}" != "true" ]; then
-            node --test tests/android-bundle.test.cjs
-          fi
-      - name: Existing main navigation routes (one viewport)
-        if: "!cancelled() && steps.scope.outputs.navigation == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
-          if [ "${{ steps.scope.outputs.final }}" = "true" ]; then
-            export MEMENTO_WORKPACKAGE_393=1
-            npx playwright test tests/android-ui.spec.cjs --project=workpackage-393 --list
-            npx playwright test tests/android-ui.spec.cjs --project=workpackage-393
-          else
-            # Playwright filters the complete title (project/file/test).
-            selection='mobile navigation and visual smoke audit$'
-            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
-            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
-          fi
-      - name: Bundled finance and health journeys on Android
-        if: steps.scope.outputs.domains == 'true' && steps.scope.outputs.final != 'true'
-        run: |
-          selection='(transaction creation and exact amount survive reload|dated account reconciliation preserves transactions, gaps and balance after reload|Meditation card opens, recovers from temporary storage busy and keeps safety guards|Health Connect and first meditation preserve the existing journal)$'
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
-      - name: Integrated financial and shared layout browser journey (web source)
-        if: "!cancelled() && steps.scope.outputs.final == 'true' && steps.dependencies.conclusion == 'success'"
-        run: node tests/layout-completion-browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.final == 'true'
-        with:
-          name: integrated-layout-qa
-          path: /tmp/memento-layout-completion
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Current Knowledge portal and approved geometry (Android bundle)
-        if: "!cancelled() && steps.scope.outputs.knowledge == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          node --check tests/knowledge-workspace-browser.cjs
-          node --check tests/helpers/knowledge-portal-browser-checks.cjs
-          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
-          node tests/helpers/visual-fixture.cjs > "$RUNNER_TEMP/knowledge-fixture.json"
-          MEMENTO_VISUAL_ROOT=www MEMENTO_VISUAL_WIDTH=393 MEMENTO_VISUAL_OUT=domain-qa/knowledge MEMENTO_VISUAL_FIXTURE="$RUNNER_TEMP/knowledge-fixture.json" node tests/knowledge-workspace-browser.cjs
-      - name: Existing fitness storage and rest timer journey (web source)
-        if: "!cancelled() && steps.scope.outputs.fitness == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          node --check tests/fitness-browser.cjs
-          if [ "${{ steps.scope.outputs.fitness_core_reused }}" != "true" ]; then node tests/fitness-regression.cjs; fi
-          SCREENSHOT_DIR=domain-qa/fitness node tests/fitness-browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: "always() && (steps.scope.outputs.domains == 'true' || steps.scope.outputs.knowledge == 'true' || steps.scope.outputs.fitness == 'true')"
-        with:
-          name: bundled-domain-qa
-          path: domain-qa/
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Affected task, agenda and day contracts on generated Android bundle
-        if: "!cancelled() && steps.scope.outputs.day == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
-          node --check tests/day-v3-browser.cjs
-          if [ "${{ steps.scope.outputs.day_reload_reused }}" != "true" ] && [ "${{ steps.scope.outputs.final }}" != "true" ]; then
-            selection='task, appointment and checklist survive reload$'
-            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
-            npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
-          fi
-          node tests/day-v3-browser.cjs --android-bundle
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.day == 'true'
-        with:
-          name: day-android-bundle-qa
-          path: day-qa/android-bundle/
-          if-no-files-found: warn
-          retention-days: 14
-      - name: App-wide accessibility and navigation performance diagnostics
-        if: "!cancelled() && steps.scope.outputs.performance == 'true' && steps.scope.outputs.final != 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          if [ ! -f www/index.html ]; then node scripts/prepare-android-web.cjs; fi
-          selection='accessibility and performance diagnostics on all main views$'
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection" --list
-          npx playwright test tests/android-ui.spec.cjs --project=standard-411 --grep "$selection"
-      - name: Integrated Android workpackage migration and core verification
-        if: "!cancelled() && steps.scope.outputs.final == 'true'"
-        run: npm run test:migration
-      - name: Actual offline upgrade from current Android release source
-        if: "!cancelled() && steps.scope.outputs.final == 'true' && steps.integrated-risk.outputs.upgrade == 'true' && steps.dependencies.conclusion == 'success'"
+      - name: Determine coverage from the published Android baseline
+        id: coverage
         env:
-          BASELINE: ${{ steps.integrated-risk.outputs.baseline }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/memento-current-baseline"
-          git archive "$BASELINE" | tar -x -C "$RUNNER_TEMP/memento-current-baseline"
-          MEMENTO_RECOVERY_BASELINE_ROOT="$RUNNER_TEMP/memento-current-baseline" MEMENTO_RECOVERY_BASELINE_SHA="$BASELINE" node tests/recovery-upgrade-browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.integrated-risk.outputs.upgrade == 'true'
-        with:
-          name: integrated-offline-upgrade
-          path: /tmp/memento-recovery-upgrade
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Real browser storage safety (web source, native Web Locks and IndexedDB)
-        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.dependencies.conclusion == 'success'"
-        run: |
-          node --check tests/storage-safety-browser.cjs
-          node tests/storage-safety-browser.cjs
-      - uses: actions/setup-node@v4
-        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
-        with:
-          node-version: '24'
-      - name: Storage recovery, no-op writes, native lock lifetime and backup encryption
-        if: "!cancelled() && steps.scope.outputs.storage == 'true' && steps.scope.outputs.storage_recovery_reused != 'true'"
-        run: |
-          node --check assets/memento-storage-guard.js
-          # The integrated migration command already ran both Node suites.
-          if [ "${{ steps.scope.outputs.final }}" != "true" ]; then
-            node --test tests/android-storage-recovery.test.cjs tests/android-backup-encryption.test.cjs
-          fi
-          node tests/storage-lock-native.cjs
-      - name: Full storage safety and migration contracts
-        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
-        run: |
-          node tests/storage-safety.cjs
-      - name: Independent trash, finance archive and day storage contracts
-        if: "!cancelled() && steps.scope.outputs.storage == 'true'"
-        run: |
-          failed=0
-          for suite in trash-regression finance-archive-storage day-rhythm-storage; do
-            node "tests/$suite.cjs" || failed=1
-          done
-          exit "$failed"
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.reuse != 'true'
-        with:
-          name: settings-android-bundle-qa
-          path: settings-qa/android-bundle/
-          if-no-files-found: warn
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: "always() && (steps.scope.outputs.navigation == 'true' || steps.scope.outputs.performance == 'true')"
-        with:
-          name: shared-navigation-qa
-          path: test-results/
-          if-no-files-found: warn
-          retention-days: 14
-
-  retry-browser-navigation:
-    # Reuse completed checks only for an explicitly selected failed run and
-    # a strictly test-only diff. A changed product tree needs normal QA.
-    if: startsWith(github.event.head_commit.message, 'Retry integrated Android workpackage ')
+          version="${GITHUB_REF_NAME#work/memento-}"
+          test "$(git log -1 --format=%s)" = "Validate integrated Android workpackage $version"
+          node tests/ci-plan.cjs --android
+      - name: Validate shared core and migration contracts
+        run: node scripts/android-ci-core.cjs
+  browser-qa:
+    needs: plan
+    if: needs.plan.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Verify the previous run and unchanged product/test inputs
-        id: retry-proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#work/memento-}"
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          SUBJECT="$(git log -1 --format=%s)"
-          PREFIX="Retry integrated Android workpackage $VERSION [run:"
-          [[ "$SUBJECT" == "$PREFIX"*"]" ]]
-          RUN="${SUBJECT#"$PREFIX"}"
-          RUN="${RUN%]}"
-          LAYOUT_RUN=""
-          if [[ "$RUN" =~ ^([0-9]+),layout:([0-9]+)$ ]]; then
-            LAYOUT_RUN="${BASH_REMATCH[2]}"
-            RUN="${BASH_REMATCH[1]}"
-          fi
-          [[ "$RUN" =~ ^[0-9]+$ ]]
-          DATA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN")"
-          SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$DATA")"
-          jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '.head_repository.full_name==$repo and .head_branch==$branch and .event=="push" and .path==".github/workflows/settings-bundle-qa.yml" and .status=="completed" and .conclusion=="failure"' <<< "$DATA" >/dev/null
-          git fetch --no-tags --depth=1 origin "$SHA"
-          JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?filter=latest&per_page=100")"
-          BACKUP_RETRY=false
-          if [[ -z "$LAYOUT_RUN" ]] && jq -e '
-            [.jobs[]|select(.name=="focused-settings")] as $j |
-            ($j|length)==1 and ($j[0].conclusion=="failure") and
-            ([$j[0].steps[]|select(.conclusion=="failure")|.name]|sort)==(["Actual generated Android bundle settings journeys at 393px","Full storage safety and migration contracts"]|sort)
-          ' <<< "$JOBS" >/dev/null; then
-            BACKUP_RETRY=true
-            # Permit only the corrected test inputs and their regression guard, not product changes.
-            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/helpers/finance-periods-browser-checks.cjs' ':(exclude)tests/ci-plan-regression.cjs' ':(exclude)tests/storage-safety.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
-          else
-          git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/memento-assistant-browser.cjs' ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
-          fi
-          # Documentation-only contract synchronization cannot relax the tested product.
-          if ! git diff --quiet "$SHA" HEAD -- AGENTS.md; then
-            git fetch --no-tags --depth=1 origin feature/android-apk
-            git diff --quiet FETCH_HEAD HEAD -- AGENTS.md
-          fi
-          # The original full job must remain byte-identical except EOF whitespace.
-          git show "$SHA:.github/workflows/settings-bundle-qa.yml" > "$RUNNER_TEMP/full-before.yml"
-          python3 - "$RUNNER_TEMP/full-before.yml" .github/workflows/settings-bundle-qa.yml <<'PY'
-          import sys
-          from pathlib import Path
-          before, after = [Path(p).read_text() for p in sys.argv[1:]]
-          end = "\n  retry-browser-navigation:"
-          assert before.count(end) == after.count(end) == 1, "Retry job boundary missing or ambiguous"
-          assert before.split(end,1)[0].rstrip() == after.split(end,1)[0].rstrip(), "Original full QA definition changed"
-          PY
-          if [[ "$BACKUP_RETRY" == true ]]; then
-            jq -e '
-              [.jobs[]|select(.name=="focused-settings")] as $j |
-              ($j|length)==1 and
-              ([$j[0].steps[]|select(.conclusion=="success")|.name] as $ok |
-                ["Integrated risk planner and offline cache contracts","Syntax and existing finance/assistant core contracts","Existing generated Android bundle contracts","Existing main navigation routes (one viewport)","Integrated financial and shared layout browser journey (web source)","Current Knowledge portal and approved geometry (Android bundle)","Existing fitness storage and rest timer journey (web source)","Affected task, agenda and day contracts on generated Android bundle","Integrated Android workpackage migration and core verification","Actual offline upgrade from current Android release source","Real browser storage safety (web source, native Web Locks and IndexedDB)","Storage recovery, no-op writes, native lock lifetime and backup encryption","Independent trash, finance archive and day storage contracts"]|all(. as $name|$ok|index($name)!=null))
-            ' <<< "$JOBS" >/dev/null
-            echo "backup_retry=true" >> "$GITHUB_OUTPUT"
-            echo "Verified unchanged product and successful independent checks from run $RUN ($SHA); retrying only Settings and full storage safety."
-            exit 0
-          fi
-          jq -e '
-            [.jobs[]|select(.name=="focused-settings")] as $j |
-            ($j|length)==1 and ($j[0].conclusion=="failure") and
-            ([$j[0].steps[]|select(.conclusion=="failure")|.name]|sort)==(["Actual generated Android bundle settings journeys at 393px","Integrated financial and shared layout browser journey (web source)"]|sort) and
-            ([$j[0].steps[]|select(.conclusion=="success")|.name] as $ok |
-              ["Integrated risk planner and offline cache contracts","Syntax and existing finance/assistant core contracts","Existing generated Android bundle contracts","Existing main navigation routes (one viewport)","Current Knowledge portal and approved geometry (Android bundle)","Existing fitness storage and rest timer journey (web source)","Affected task, agenda and day contracts on generated Android bundle","Integrated Android workpackage migration and core verification","Actual offline upgrade from current Android release source","Real browser storage safety (web source, native Web Locks and IndexedDB)","Storage recovery, no-op writes, native lock lifetime and backup encryption","Full storage safety and migration contracts","Independent trash, finance archive and day storage contracts"]|all(. as $name|$ok|index($name)!=null))
-          ' <<< "$JOBS" >/dev/null
-          echo "Verified unchanged product and successful independent checks from run $RUN ($SHA)."
-          if [[ -n "$LAYOUT_RUN" ]]; then
-            PRIOR="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAYOUT_RUN")"
-            PRIOR_SHA="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$PRIOR")"
-            jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '.head_repository.full_name==$repo and .head_branch==$branch and .event=="push" and .path==".github/workflows/settings-bundle-qa.yml" and .status=="completed" and .conclusion=="failure"' <<< "$PRIOR" >/dev/null
-            git fetch --no-tags --depth=1 origin "$PRIOR_SHA"
-            git diff --quiet "$PRIOR_SHA" HEAD -- . ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
-            [[ "$(git show -s --format=%s "$PRIOR_SHA")" == "Retry integrated Android workpackage $VERSION [run:$RUN]" ]]
-            git show "$PRIOR_SHA:.github/workflows/settings-bundle-qa.yml" > "$RUNNER_TEMP/retry-before.yml"
-            python3 - "$RUNNER_TEMP/retry-before.yml" .github/workflows/settings-bundle-qa.yml <<'PY'
-          import sys
-          from pathlib import Path
-          before, after = [Path(p).read_text().split("  retry-browser-navigation:\n",1)[1] for p in sys.argv[1:]]
-          start = "      - uses: actions/setup-node@v4\n"
-          end = "      - name: Retry current shared layout browser journey\n"
-          def settings_steps(s):
-              lines = s.splitlines(keepends=True)
-              # Match whole YAML lines, not quoted copies inside this script.
-              first, last = lines.index(start), lines.index(end)
-              return "".join(lines[first:last]).replace("        if: steps.retry-proof.outputs.settings_reused != 'true'\n", "")
-          assert settings_steps(before) == settings_steps(after), "Settings test environment or command changed"
-          PY
-            PRIOR_JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$LAYOUT_RUN/jobs?filter=latest&per_page=100")"
-            jq -e '
-              [.jobs[]|select(.name=="retry-browser-navigation")] as $j |
-              ($j|length)==1 and ($j[0].conclusion=="failure") and
-              ([$j[0].steps[]|select(.conclusion=="failure")|.name]==["Retry current shared layout browser journey"]) and
-              ([$j[0].steps[]|select(.conclusion=="success")|.name] as $ok |
-                ["Verify the previous run and unchanged product/test inputs","Browser dependencies","Retry current Settings and finance journeys on generated Android bundle"]|all(. as $name|$ok|index($name)!=null))
-            ' <<< "$PRIOR_JOBS" >/dev/null
-            echo "settings_reused=true" >> "$GITHUB_OUTPUT"
-            echo "Verified unchanged green Settings/finance journey from run $LAYOUT_RUN ($PRIOR_SHA)."
-          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Prepare local web bundle
+        run: npm run build:web
       - uses: actions/cache@v4
+        id: chromium-cache
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-memento-chromium-1.58.2
-      - name: Browser dependencies
-        id: retry-dependencies
+      - name: Install browser QA runner
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Verify the expanded creation-route regression guard
-        if: steps.retry-proof.outputs.backup_retry == 'true'
-        run: node tests/ci-plan-regression.cjs
-      - name: Retry current Settings and finance journeys on generated Android bundle
-        if: steps.retry-proof.outputs.settings_reused != 'true'
-        run: node tests/memento-assistant-browser.cjs --android-bundle
-      - name: Retry current shared layout browser journey
-        if: "!cancelled() && steps.retry-dependencies.conclusion == 'success' && steps.retry-proof.outputs.backup_retry != 'true'"
-        run: node tests/layout-completion-browser.cjs
-      - uses: actions/setup-node@v4
-        if: "!cancelled() && steps.retry-proof.outputs.backup_retry == 'true' && steps.retry-dependencies.conclusion == 'success'"
-        with:
-          node-version: '24'
-      - name: Retry full storage safety and migration contracts
-        if: "!cancelled() && steps.retry-proof.outputs.backup_retry == 'true' && steps.retry-dependencies.conclusion == 'success'"
-        run: node tests/storage-safety.cjs
+          if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Validate actual generated Android bundle
+        run: node --test tests/android-bundle.test.cjs
+      - name: Primary phone journeys
+        run: npx playwright test --project=primary-393
+      - name: Verify current screenshot coverage
+        run: node scripts/compare-android-visuals.cjs --verify test-results --project primary-393
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: integrated-navigation-retry-qa
-          path: |
-            settings-qa/android-bundle/
-            /tmp/memento-layout-completion
+          name: memento-workpackage-primary
+          path: test-results/
           if-no-files-found: warn
           retention-days: 14
+  domain-qa:
+    name: domain-qa (${{ matrix.domain }})
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.plan.outputs.domains) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - uses: actions/cache@v4
+        id: chromium-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Run existing domain contracts
+        env:
+          MEMENTO_ANDROID_BASE: ${{ needs.plan.outputs.baseline }}
+          MEMENTO_ANDROID_UPGRADE: ${{ needs.plan.outputs.upgrade }}
+        run: node scripts/android-ci-domains.cjs '${{ matrix.domain }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memento-domain-${{ matrix.domain }}
+          path: |
+            domain-qa/
+            settings-qa/android-bundle/
+            day-qa/android-bundle/
+            /tmp/memento-layout-completion
+            /tmp/memento-recovery-upgrade
+          if-no-files-found: warn
+          retention-days: 14
+
