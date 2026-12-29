@@ -19,7 +19,7 @@
 | Fase | Scope | Status |
 | --- | --- | --- |
 | MK3-1 | Notitie-editor 3.0, keyboard, echte blokken, opslagfeedback en terugkeer Inbox | v04 met correctie GOEDGEKEURD; productie-implementatie OPEN |
-| MK3-2 | 24 sjablonen, eigen sjabloon en eigenschappen | v01 drie interactieve varianten VOORSTEL; ontwerpkeuze OPEN |
+| MK3-2 | 24 sjablonen, eigen sjabloon en eigenschappen | v01 B Inklapbaar GOEDGEKEURD; productie-implementatie OPEN |
 | MK3-3 | Inbox, verzamelingenkiezer en AI Hub | Richting akkoord; ontwerp OPEN |
 | MK3-4 | Beide check-inroutes, toelichtingen en maatstaven | Richting akkoord; precieze schaalankers/data/ontwerp OPEN |
 | MK3-5 | Lokale Kenniscentrum 3.0, mappen en pagina's | Richting akkoord; ontwerp OPEN |
@@ -38,7 +38,9 @@
 
 **Bewijs MK3-2:** Chromium touch op 393×780 voor A/B/C zoeken, preview, invoegen, behoud bestaande tekst, geen contenteditable focus, invullen Porties, save/reopen; eigen sjabloon en eigenschappen 360×500; 24 presets, favorieten, lege zoekresultaten, mapstandaard, huidige notitie als sjabloon bewaren en hernoemen, ongeldig JSON afwijzen, geldige JSON-preview/import; korte viewports 360×360/393×360/412×370 invoegen bereikbaar zonder horizontale documentoverflow. Screenshotreview en correctie van overlappende tabs en sticky header uitgevoerd. Alle opslag is in-memory; fysieke Android-IME/TalkBack, productie-opslag en volledige functie-/versiepariteit NIET GEVERIFIEERD. Prototype-import beperkt tot v1 text/heading/quote/check en text/number/date; volledige importcompatibiliteit incl. marks, update bestaand sjabloon en ontbrekende velden/versiebeheer/back-up/guard nog open; geen bijlagen/verwijzingen automatisch kopiëren. Niet alle bloktypen, menu's en eerdere editorjourneys herhaald.
 
-**Volgende ontwerpactie MK3-2:** laat Jari A/B/C kiezen; bij feedback herzie vanuit exacte v01; na expliciet akkoord bevries exacte gekozen variant/referentie en akkoordbron. Geen nieuwe APK. MK3-1 blijft goedgekeurd maar nog niet geïmplementeerd; de hieronder vastgelegde pre-code-eisen blijven gelden.
+**MK3-2 Sjablonen v01 B · Inklapbaar — GOEDGEKEURD (29 december 2026).** Jari: “B is goed.” Exact originele HTML SHA-256 `9e1c8d42f5e702190d906e067a61e89a4a6cb14737e113016ee3eee8b8622171`, selecteer B in de launcher; A/C zijn historische alternatieven, geen productievarianten. Alle oorspronkelijke bestanden van het voorstel en hun manifest byte-identiek behouden. **Goedgekeurde ZIP SHA-256** `91acaae8589ac085e7d375221486bb5146518efc2500dbffbd42eba17ec96613`; [privé bibliotheek](https://chatgpt.com/library/d/6b33987022a8819185358fa8c1bc3293) `/Memento/Knowledge 3.0/Memento-Knowledge-sjablonen-v01-B-goedgekeurd.zip` (file_id `file_0000000008f09210ac3d1363a2c886e9`, library_file_id `libfile_20c2852135448191a36a099a538b9741`). ZIP en alle manifesthashes gecontroleerd, aangevuld met AKKOORD.md en akkoordmanifest. Geen nieuwe browsertests bij deze docs-only registratie; eerdere prototypebewijzen/beperkingen blijven gelden. MK3-1 en MK3-2 zijn ontwerpgoedgekeurd, niet productiegeïmplementeerd; volledige importcompatibiliteit, schema, bewaakte opslag, migratie en fysieke Android blijven open. 
+
+**Volgende ontwerpactie:** MK3-3 Inbox, verzamelingenkiezer en AI Hub volgens vastgelegde productscope, actuele AGENTS.md/DESIGN.md, relevante bron/skills en Awesome DESIGN.md. Behoud beide bevroren referenties en hun integratiecontracten. Geen nieuwe APK.
 
 **Eerstvolgende actie (ook in nieuwe chat):** gebruik uitsluitend de bevroren goedgekeurde v04-referentie voor MK3-1. Vóór productiecode open functiedekking/schema-/IME-vragen oplossen en relevante veiligheidskeuzes expliciet laten goedkeuren; map op bestaande handlers/renderer/guards, behoud geldige oude tests. Stem actuele werkbranch/releasebasis af. Gebundelde ontwikkeling en eindcontrole volgens AGENTS.md; geen release zonder expliciete opdracht.
 
