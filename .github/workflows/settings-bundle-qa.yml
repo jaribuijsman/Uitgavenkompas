@@ -29,6 +29,7 @@ jobs:
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
       upgrade: ${{ steps.coverage.outputs.upgrade }}
+      upgrade_reason: ${{ steps.coverage.outputs.upgrade_reason }}
       baseline: ${{ steps.coverage.outputs.baseline }}
       baseline_tag: ${{ steps.coverage.outputs.baseline_tag }}
     steps:
@@ -117,6 +118,7 @@ jobs:
         env:
           MEMENTO_ANDROID_BASE: ${{ needs.plan.outputs.baseline }}
           MEMENTO_ANDROID_UPGRADE: ${{ needs.plan.outputs.upgrade }}
+          MEMENTO_ANDROID_UPGRADE_REASON: ${{ needs.plan.outputs.upgrade_reason }}
         run: node scripts/android-ci-domains.cjs '${{ matrix.domain }}'
       - uses: actions/upload-artifact@v4
         if: always()

@@ -353,10 +353,10 @@ check("Android journeys never directly activate superseded create controls",()=>
 
 
 check("Android planner fails closed against complete verified baseline",()=>{
- const {androidPlanFor,androidRequiredJobs,latestAndroidTag,ANDROID_PROJECTS,ANDROID_DOMAINS}=require('./ci-plan.cjs');
- const css='assets/memento-knowledge.css',snapshot={[css]:{before:'a{}',after:'a{color:red}'},'index.html':{before:htmlA,after:htmlB},'sw.js':{before:swA,after:swB},'package.json':{before:'{"version":"0.7.34","private":true}',after:'{"version":"0.7.35","private":true}'}};
+ const {androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,ANDROID_PROJECTS,ANDROID_DOMAINS}=require('./ci-plan.cjs');
+ const css='assets/memento-knowledge.css',snapshot={[css]:{before:'a{color:#fff}',after:'a{color:#000}'},'index.html':{before:htmlA,after:htmlB},'sw.js':{before:swA,after:swB},'package.json':{before:'{"version":"0.7.34","private":true}',after:'{"version":"0.7.35","private":true}'}};
  const narrow=androidPlanFor(Object.keys(snapshot),read(snapshot),true);
- assert.equal(narrow.scope,'local-presentation');assert.deepEqual(narrow.projects,['primary-393','compact-360']);assert.deepEqual(narrow.domains,['storage','knowledge']);assert.equal(narrow.upgrade,false);
+ assert.equal(narrow.scope,'local-presentation');assert.deepEqual(narrow.projects,['primary-393','compact-360']);assert.deepEqual(narrow.domains,['storage','knowledge','day']);assert.equal(narrow.upgrade,true);assert.equal(narrow.upgradeReason,'worker-transition');
  for(const file of ['assets/memento-life-app.js','assets/memento-finance-app.js','assets/memento-storage-guard.js','native/android/MementoIntegration.java','scripts/test-android-native.cjs','assets/memento-ui.css','new-unknown-file','tests/android-ui.spec.cjs','.github/workflows/android-build.yml']){
   const plan=androidPlanFor([...Object.keys(snapshot),file],read(snapshot),true);
   assert.equal(plan.scope,'full',file);assert.deepEqual(plan.projects,ANDROID_PROJECTS);assert.deepEqual(plan.domains,ANDROID_DOMAINS);assert.equal(plan.upgrade,true);
@@ -364,6 +364,19 @@ check("Android planner fails closed against complete verified baseline",()=>{
  for(const changed of [{...snapshot,'sw.js':{...snapshot['sw.js'],after:swB+"self.addEventListener('install',()=>{});"}},{...snapshot,'index.html':{...snapshot['index.html'],after:htmlB+'<script>write()</script>'}},{...snapshot,'package.json':{...snapshot['package.json'],after:'{"version":"0.7.35","private":false}'}},{...snapshot,[css]:{before:null,after:'a{}'}}])assert.equal(androidPlanFor(Object.keys(changed),read(changed),true).scope,'full');
  assert.equal(androidPlanFor(Object.keys(snapshot),read(snapshot),false).scope,'full');
  assert.equal(androidPlanFor([],()=>null,true).scope,'full');
+ const qa=androidPlanFor(['.github/workflows/android-build.yml','tests/ci-plan.cjs','scripts/android-qa-matrix.cjs','package.json'],read(snapshot),true);
+ assert.equal(qa.scope,'full');assert.equal(qa.upgrade,false);assert.equal(qa.upgradeReason,'identical-web-runtime');
+ assert.equal(androidRequiredJobs(qa).length,13);
+ assert.equal(androidPlanFor(['native/android/Change.java'],()=>null,true).upgrade,false);
+ assert.equal(androidPlanFor(['tests/recovery-upgrade-browser.cjs'],()=>null,true).upgradeReason,'historical-harness');
+ assert.equal(androidPlanFor(['tests/helpers/visual-fixture.cjs'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['scripts/prepare-android-web.cjs'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['assets/memento-life-app.js'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['.github/workflows/android-build.yml'],()=>null,false).upgrade,true);
+ const colorOnly=androidPlanFor([css],read(snapshot),true);assert.equal(colorOnly.upgrade,false);assert.equal(colorOnly.upgradeReason,'local-cosmetic');
+ assert(cosmeticCssOnly('a{color:#abc;outline-color:#aabbcc}','a{color:#123456;outline-color:#11223344}'));
+ for(const [a,b] of [['a{color:#fff}','body{color:#000}'],['a{color:#fff}','a{display:none}'],['a{color:#fff}','a{color:#000;pointer-events:none}'],['a{--shade:#fff}','a{--shade:#000}'],['a{content:"{color:#fff}"}','a{content:"{color:#000}"}'],['/*{color:#fff}*/a{}','/*{color:#000}*/a{}'],['a{color:#fff','a{color:#000'],['a{color:#fff}','a{color:#000} @import "x";']])assert.equal(cosmeticCssOnly(a,b),false,a+' -> '+b);
+
  assert(androidRequiredJobs(narrow).includes('native-qa (platform)'));assert(androidRequiredJobs(narrow).includes('native-qa (mindfulness)'));assert(androidRequiredJobs(narrow).includes('domain-qa (storage)'));
  const full=androidPlanFor(['assets/memento-finance-app.js'],()=>null,true);
  assert.equal(new Set(androidRequiredJobs(full)).size,androidRequiredJobs(full).length);
