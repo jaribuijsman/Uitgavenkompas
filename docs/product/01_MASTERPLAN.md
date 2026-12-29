@@ -36,7 +36,7 @@ Bij conflict: noem het conflict; achterhaal welke beslissing recenter en explici
 
 ## 3. Onderzoek versus uitvoering
 
-Een brainstorm of ontwerp is geen opdracht om GitHub te wijzigen. Bij expliciete implementatie: inspecteer `main` en alleen relevante bronnen, volg de risicogestuurde controles van `AGENTS.md` en rapporteer uitsluitend aantoonbaar uitgevoerde verificaties. Een kleine wijziging vereist geen volledige historische audit of alle vier kennisdocumenten.
+Een brainstorm of ontwerp is geen opdracht om GitHub te wijzigen. Bij expliciete implementatie: inspecteer de actuele Android-release-/doelbranch en alleen relevante bronnen, volg de risicogestuurde controles van `AGENTS.md` en rapporteer uitsluitend aantoonbaar uitgevoerde verificaties. Een kleine wijziging vereist geen volledige historische audit of alle vier kennisdocumenten.
 
 ## 4. Bestaande architectuur: uitgangspunten, geen onbeperkt contract
 
@@ -60,12 +60,12 @@ Volgens de actuele `AGENTS.md` hebben domeinmodules eigenaarschap van data en be
 Primaire interne bronnen in `main`:
 
 - [AGENTS.md](../../AGENTS.md)
-- [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/masterplan-final-report.md)
-- [Masterplan implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/masterplan-implementation.md)
-- [Visuele audit 29 oktober](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/visual-audit-20261029.md)
-- [Glasontwerp-implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/app-glass-implementation.md)
-- [Kenniscentrum V2](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/knowledge-v2.md)
-- [Fitness](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/fitness.md)
+- [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/masterplan-final-report.md)
+- [Masterplan implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/masterplan-implementation.md)
+- [Visuele audit 29 oktober](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/visual-audit-20261029.md)
+- [Glasontwerp-implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/app-glass-implementation.md)
+- [Kenniscentrum V2](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/knowledge-v2.md)
+- [Fitness](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/fitness.md)
 
 Onderhoud het besluit-/roadmapdocument bij een **wezenlijk nieuw of gewijzigd productbesluit**; niet bij iedere cosmetische patch. Verander geen historische testsuccessen achteraf. Upload een nieuwe documentversie naar ChatGPT-projectbronnen als er inhoudelijk iets wijzigt; deze bestanden synchroniseren niet vanzelf met GitHub of ChatGPT-projectbestanden. Controleer bij wijzigingen ook de kruisverwijzingen met `02_DESIGN_SYSTEM.md`, `03_BESLUITEN_EN_ROADMAP.md` en `04_HISTORISCHE_BESLUITENAUDIT.md`.
 

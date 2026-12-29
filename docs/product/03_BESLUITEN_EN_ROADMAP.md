@@ -118,12 +118,12 @@ De volgende **technische documentatie** is in GitHub `main` aangetroffen op de r
 | Stabilisatie vóór uitbreiden | Besloten | Eerst dubbele CSS/JS, inconsistenties en regressies oplossen, niet telkens extra override-lagen toevoegen. |
 | Hoofdscherm Financiën | Besloten | Focus op transacties, uitgaven en categorieën; budgetten in eigen onderdeel. |
 | Overboekingen | Aangetoond in eerdere commit, actueler resultaat verifiëren | Inkomende interne overboeking telt als rekeningmutatie, niet als externe inkomen in totaaloverzichten; voorkom dubbeltelling. Historische SHA `52ac8c2` (28 oktober). |
-| Achterstallige taken | Besloten, eerder geïmplementeerd | Blijven standaard zichtbaar in 'Nog te doen — eerder gepland' met oorspronkelijke datum/relatief te laat. Niet dupliceren of automatisch verplaatsen. [Patch-evidence](https://github.com/jaribuijsman/Uitgavenkompas/tree/main/docs/patches-001-002-004). |
+| Achterstallige taken | Besloten, eerder geïmplementeerd | Blijven standaard zichtbaar in 'Nog te doen — eerder gepland' met oorspronkelijke datum/relatief te laat. Niet dupliceren of automatisch verplaatsen. [Patch-evidence](https://github.com/jaribuijsman/Uitgavenkompas/tree/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/patches-001-002-004). |
 | Mijn dag: taken als afspraken | Aangetoond in meest recente bekende commit | 30 oktober commit `667577354f980232df195dd135cf4639b7811ad4`: taken volgen compacte indeling van afspraken. Controleren in de echte app blijft zinvol. |
 | Notitiebanners | Aangetoond in commit | 30 oktober commit `83461b9e0dfa6fce9e61b38834dd1b45cbaba211`: herstel full-width illustraties en CSS-conflict; check op mobiele runtime. |
-| Mobiele glaseffecten | Aangetoond in commits | 29 oktober dure blur verwijderd; scrollprestaties verbeteren zonder dat fysieke FPS is bewezen. `0da3f963`, `86a6efd9`. [Rapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/glass-performance-20261029/README.md). |
+| Mobiele glaseffecten | Aangetoond in commits | 29 oktober dure blur verwijderd; scrollprestaties verbeteren zonder dat fysieke FPS is bewezen. `0da3f963`, `86a6efd9`. [Rapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/glass-performance-20261029/README.md). |
 | Data-/UI-herstel | Aangetoond in commit | 29 oktober `7503b542`: recovery met kern-/browser-/PWA-acceptatie, voortbouwend op de repo-documentatie. |
-| Fitness | Besloten + aangetoond in repo | A/B/C-split: borst/triceps, rug/biceps, benen/schouders/buik; circa 45 min, flexibel rond diensten; vorige sets/actieve training behouden. [fitness.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/fitness.md). |
+| Fitness | Besloten + aangetoond in repo | A/B/C-split: borst/triceps, rug/biceps, benen/schouders/buik; circa 45 min, flexibel rond diensten; vorige sets/actieve training behouden. [fitness.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/fitness.md). |
 | Gezondheid / Samsung Health | Besloten en deels aangetoond | Handmatige invoer met herkenbare bronstatus; geen onbevestigde live koppeling. Slaapdatum hoort bij wakker-word-datum. App-status herverifiëren. |
 | Leven-lijsten | Besloten | Boodschappen, Aankopen en Aankoopwensen afzonderlijk houden; favorieten, bestaande invoer en Slim Kopen-koppeling behouden. |
 | Startschermweer | Besloten voor eerder ontwerp | Rustige, compacte weerkaart en warme dynamische bosidentiteit behouden; daadwerkelijke live weerbron voor actuele verwachting afzonderlijk testen. |
@@ -164,9 +164,9 @@ Gebruik bij ieder nieuw gebruikersbesluit:
 - [Actuele repo](https://github.com/jaribuijsman/Uitgavenkompas)
 - [Recente commit — taken op Mijn dag](https://github.com/jaribuijsman/Uitgavenkompas/commit/667577354f980232df195dd135cf4639b7811ad4)
 - [Bannerherstel](https://github.com/jaribuijsman/Uitgavenkompas/commit/83461b9e0dfa6fce9e61b38834dd1b45cbaba211)
-- [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/masterplan-final-report.md)
-- [Audit 29 oktober](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/visual-audit-20261029.md)
-- [Kenniscentrum implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/knowledge-v2.md)
+- [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/masterplan-final-report.md)
+- [Audit 29 oktober](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/visual-audit-20261029.md)
+- [Kenniscentrum implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/knowledge-v2.md)
 
 
 ## 7. V1.0 — expliciet teruggevonden beslissingen

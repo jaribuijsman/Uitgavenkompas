@@ -63,9 +63,9 @@ Alle beelden zijn echte browserbeelden met duidelijk fictieve testtaken en -afsp
 
 | Breedte | Datum en achterstallige taken | Afspraken en dienstcapsule |
 |---|---|---|
-| 360 | [Mijn dag](day-360.png) | [Afspraken](appointments-360.png) |
-| 393 | [Mijn dag](day-393.png) | [Afspraken](appointments-393.png) |
-| 412 | [Mijn dag](day-412.png) | [Afspraken](appointments-412.png) |
+| 360 | [Mijn dag](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/day-360.png) | [Afspraken](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/appointments-360.png) |
+| 393 | [Mijn dag](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/day-393.png) | [Afspraken](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/appointments-393.png) |
+| 412 | [Mijn dag](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/day-412.png) | [Afspraken](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/patches-001-002-004/appointments-412.png) |
 
 ## Publicatie
 

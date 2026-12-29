@@ -68,7 +68,7 @@
 | Integratie/release | [release-guardian](.agents/skills/release-guardian/SKILL.md), actuele workflow/bewijs; PR-route alleen indien werkelijk toepasselijk |
 | Voortgang, hervatten, overdracht | [Technische roadmap](docs/TECHNISCHE_ROADMAP.md), actief `docs/WORKPACKAGE-<versie>.md`, relevante goedgekeurde referenties |
 
-Lees passende verdieping vóór handeling; combineer disciplines. Deze routekaart vervangt oudere procedureteksten, niet geldige code-/data-/testcontracten. `docs/agent-efficiency.md` is historisch/niet normatief. Verifieer werkelijke commando's, geen fictieve npm/Gradle-opdrachten. Historische bewijzen buiten standaard leesroute. Iedere regel één normatieve eigenaar; onderhoud bestaande documenten/skills, geen dubbele handleidingen. Evalueer op bewijs, geen claim over tijd/energie zonder meting.
+Lees passende verdieping vóór handeling; combineer disciplines. Deze routekaart vervangt oudere procedureteksten, niet geldige code-/data-/testcontracten. Verifieer werkelijke commando's, geen fictieve npm/Gradle-opdrachten. Historische bewijzen buiten standaard leesroute. Iedere regel één normatieve eigenaar; onderhoud bestaande documenten/skills, geen dubbele handleidingen. Evalueer op bewijs, geen claim over tijd/energie zonder meting.
 
 ## 7. Eén Android-eindmoment en publicatie
 

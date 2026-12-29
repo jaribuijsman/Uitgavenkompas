@@ -1,7 +1,0 @@
-# Memento 0.7.27 — financiële overzichtstekst
-
-Explicit user approval: simplify finance overview copy and publish with only finance-specific QA, not unrelated repeat runs. Base ce64bad17ae150f3b6494faa1743eeae545b83a6; full candidate 3d9f6381d3f8006a161b5a92a23ba026ca166eed, run 52252766121 (plan/migration, preview, browser and native successful), released via 52254465763.
-
-Only dashboard presentation: remove cashflow detail markup and unused state/style; rename disclosure to Grafieken; simplify day label and donut center; show missing-period legend only when needed; remove redundant period footer. Keep all financial calculations, storage, accounts, data and remaining routes unchanged. Remove obsolete cashflow expansion assertion and replace it with absence and retained chart interaction checks. Increment version and cache references only.
-
-Source syntax and anchored replacements checked. The existing Android release workflow has no active domain-only release mode; Jari explicitly requested this scoped exception. One-time finance-copy-027 route verifies exact immutable baseline, successful previous full QA and an allowlist of changed file hashes; only this exact presentation patch may use it. Standard full release and identical-candidate reuse gates otherwise unchanged. Rebuild and sign APK; one 393px finance journey and normal bundle integrity checks. No new full native or unrelated browser matrix. Physical device and visual comparison remain unverified until real evidence inspected.

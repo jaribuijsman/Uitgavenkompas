@@ -36,8 +36,8 @@ Versiebehouden fictieve 393px-vergelijkingen:
 
 | Scherm | Voor | Na |
 |---|---|---|
-| Agenda, Bosgroen | [Voor](day-tasks-agenda-20261108/before-393-forest-agenda.png) | [Na](day-tasks-agenda-20261108/after-393-forest-agenda.png) |
-| Mijn dag, Bosgroen | [Voor](day-tasks-agenda-20261108/before-393-forest-day.png) | [Na](day-tasks-agenda-20261108/after-393-forest-day.png) |
-| Taken, Super Dark | [Voor](day-tasks-agenda-20261108/before-393-superdark-tasks.png) | [Na](day-tasks-agenda-20261108/after-393-superdark-tasks.png) |
+| Agenda, Bosgroen | [Voor](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/before-393-forest-agenda.png) | [Na](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/after-393-forest-agenda.png) |
+| Mijn dag, Bosgroen | [Voor](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/before-393-forest-day.png) | [Na](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/after-393-forest-day.png) |
+| Taken, Super Dark | [Voor](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/before-393-superdark-tasks.png) | [Na](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/design-review/day-tasks-agenda-20261108/after-393-superdark-tasks.png) |
 
 NIET GEVERIFIEERD: fysieke Samsung A54/TalkBack en een geïnstalleerde productie-PWA. Geen merge/publicatie uitgevoerd als onderdeel van dit lokale bewijs. De PR-workflow bewaart de uiteindelijke agenda-beelden ook op groene runs.

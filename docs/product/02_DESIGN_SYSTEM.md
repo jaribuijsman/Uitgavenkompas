@@ -32,7 +32,7 @@ Visuele gelijkheid omvat niet alleen kleur maar ook **de volgorde en groepering 
 
 ## 3. Prestatiebesluit: geen dure live glass-blur
 
-In `main` is op 29 oktober de permanente `backdrop-filter` van diverse oppervlakken verwijderd ten gunste van visueel vergelijkbare maar beter presterende dekkende groene lagen. Mobiele bosachtergrond mag meescrollen in plaats van vastgeprikt zijn. Zet geen zware live-blur, nieuwe wereldwijde overrides of DOM-observers terug voor cosmetische redenen. Bron: [glasprestatierapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/glass-performance-20261029/README.md).
+In `main` is op 29 oktober de permanente `backdrop-filter` van diverse oppervlakken verwijderd ten gunste van visueel vergelijkbare maar beter presterende dekkende groene lagen. Mobiele bosachtergrond mag meescrollen in plaats van vastgeprikt zijn. Zet geen zware live-blur, nieuwe wereldwijde overrides of DOM-observers terug voor cosmetische redenen. Bron: [glasprestatierapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/glass-performance-20261029/README.md).
 
 ## 4. Schermprincipes
 
@@ -58,10 +58,10 @@ Vergelijk alleen het **geraakte component en zijn relevante toestanden** met het
 
 ## 6. Ontwerparchief en bronnen
 
-- [Eerdere visuele audit](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/visual-audit-20261029.md)
-- [App-glass implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/app-glass-implementation.md)
-- [Startschermontwerp](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/start-design-20261029/README.md)
-- [Ontwerpreview en voor/na-bewijs](https://github.com/jaribuijsman/Uitgavenkompas/tree/main/docs/design-review)
+- [Eerdere visuele audit](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/visual-audit-20261029.md)
+- [App-glass implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/app-glass-implementation.md)
+- [Startschermontwerp](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/start-design-20261029/README.md)
+- [Ontwerpreview en voor/na-bewijs](https://github.com/jaribuijsman/Uitgavenkompas/tree/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/design-review)
 - [AGENTS.md — exacte tap-/testregels](../../AGENTS.md)
 
 
