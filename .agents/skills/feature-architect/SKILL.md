@@ -5,6 +5,8 @@ description: Translate a Memento feature request into a bounded Android contract
 
 # Workflow
 
+Use AGENTS.md §0.1 Quality Gates: close preparation before architectural choices; map affected owners/consumers, alternatives and complete journeys before prototype work.
+
 1. Clarify intended behavior only when the task truly cannot proceed; otherwise use explicit assumptions and record them.
 2. Inspect AGENTS.md, current Android target/release branch and actual owning modules; map existing input flows, edit paths, state and storage schema.
    - Apply mandatory function re-evaluation in AGENTS.md §4 and DESIGN.md: assess every affected capability and connected handler, prompt, validation and data route against its actual user goal, friction, overlap, alternatives and risks. Compare retain/simplify/improve/consolidate/replace (removal only as an explicit proposal), justify the choice in the existing coverage matrix, and specify measurable or testable outcomes. Reuse sound owners and contracts, not blindly the old implementation; material changes require approval.

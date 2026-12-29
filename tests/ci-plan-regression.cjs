@@ -119,7 +119,7 @@ check("Android planner fails closed against complete verified baseline",()=>{
  for(const changed of [{...snapshot,'sw.js':{...snapshot['sw.js'],after:swB+"self.addEventListener('install',()=>{});"}},{...snapshot,'index.html':{...snapshot['index.html'],after:htmlB+'<script>write()</script>'}},{...snapshot,'package.json':{...snapshot['package.json'],after:'{"version":"0.7.35","private":false}'}},{...snapshot,[css]:{before:null,after:'a{}'}}])assert.equal(androidPlanFor(Object.keys(changed),read(changed),true).scope,'full');
  assert.equal(androidPlanFor(Object.keys(snapshot),read(snapshot),false).scope,'full');
  assert.equal(androidPlanFor([],()=>null,true).scope,'full');
- const qa=androidPlanFor(['.github/workflows/android-build.yml','tests/ci-plan.cjs','scripts/android-qa-matrix.cjs','package.json'],read(snapshot),true);
+ const qa=androidPlanFor(['.github/workflows/android-build.yml','tests/ci-plan.cjs','scripts/android-qa-matrix.cjs','scripts/quality-gates.cjs','tests/quality-gates.test.cjs','package.json'],read(snapshot),true);
  assert.equal(qa.scope,'full');assert.equal(qa.upgrade,false);assert.equal(qa.upgradeReason,'identical-web-runtime');
  assert.equal(androidRequiredJobs(qa).length,13);
  assert.equal(androidPlanFor(['native/android/Change.java'],()=>null,true).upgrade,false);
@@ -176,5 +176,17 @@ check("candidate promotion excludes only exact narrative paths and never code, t
  assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
  assert(workflow.includes('[[ "$CERT_OLD" == "$CERT_NEW" ]]'));
  assert(workflow.includes('Set the final next Android version before candidate QA'));
+});
+check("Quality Gates preserve candidate promotion and require evidence before release and publish",()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
+ assert(workflow.includes('node --test tests/quality-gates.test.cjs'));
+ assert.equal((workflow.match(/node scripts\/quality-gates\.cjs --check "\$BASELINE" release/g)||[]).length,2);
+ assert(workflow.includes('node scripts/quality-gates.cjs --check "$BASELINE" candidate'));
+ assert(workflow.indexOf('node scripts/quality-gates.cjs --check "$BASELINE" release')<workflow.indexOf('RUNS="$(gh api'));
+ assert(workflow.lastIndexOf('node scripts/quality-gates.cjs --check "$BASELINE" release')<workflow.indexOf('sha256sum -c Memento-release.apk.sha256'));
+ assert(workflow.includes('steps.coverage.outputs.baseline'));
+ assert.equal(androidPlanFor(['scripts/quality-gates.cjs'],()=>null,true).upgradeReason,'identical-web-runtime');
+ assert.equal(androidPlanFor(['scripts/quality-gates.cjs','assets/memento-life-app.js'],()=>null,true).upgradeReason,'worker-transition');
 });
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");

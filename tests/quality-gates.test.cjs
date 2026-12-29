@@ -1,0 +1,55 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),cp=require('node:child_process');
+const {sourceDigest,readReceipt,validateReceipt,checkWorkpackage,runPrototype,checkPrototype}=require('../scripts/quality-gates.cjs');
+const version='0.7.38',baseline='a'.repeat(40),digest='b'.repeat(64),context={version,baseline,digest,mode:'release'};
+const pass=()=>({status:'pass',evidence:['fixture evidence']});
+const record=()=>({schema:1,version,baseline,sourceDigest:digest,scope:'fictional fixture',authorization:'fixture',blockers:[],review:{kind:'self',evidence:'fixture review'},gates:{preparation:pass(),design:pass(),delivery:pass(),visual:pass()}});
+const block=r=>'```quality-gate\n'+JSON.stringify(r)+'\n```\n';
+test('requires exactly one parseable receipt',()=>{
+ assert.deepEqual(readReceipt(block(record())),record());
+ for(const text of ['',block(record())+block(record()),'```quality-gate\n{bad}\n```\n'])assert.throws(()=>readReceipt(text));
+});
+test('rejects stale version, baseline, source, missing review and blockers',()=>{
+ assert.equal(validateReceipt(record(),context),true);
+ assert.throws(()=>validateReceipt(record(),{...context,mode:'unknown'}),/context/);
+ for(const change of [{version:'0.7.39'},{baseline:'c'.repeat(40)},{sourceDigest:'d'.repeat(64)},{scope:''},{authorization:''},{review:null},{blockers:['unresolved']},{blockers:null},{gates:{}},{schema:2}])assert.throws(()=>validateReceipt({...record(),...change},context));
+});
+test('each mandatory gate requires evidence; pending is candidate-only and exceptions need an explicit reference',()=>{
+ for(const key of ['preparation','design','delivery','visual']){
+  const r=record();r.gates[key]={status:'pass',evidence:[]};assert.throws(()=>validateReceipt(r,context));
+  r.gates[key]={status:'fail',evidence:['fixture']};assert.throws(()=>validateReceipt(r,context));
+ }
+ const r=record();r.gates.visual={status:'pending',evidence:['await candidate visual review']};
+ assert.equal(validateReceipt(r,{...context,mode:'candidate'}),true);assert.throws(()=>validateReceipt(r,context));
+ r.gates.visual={status:'exception',evidence:['unverified']};assert.throws(()=>validateReceipt(r,context));
+ r.gates.visual.approval='explicit fixture exception';assert.equal(validateReceipt(r,context),true);
+ r.gates.preparation={status:'not-applicable',evidence:['fixture']};assert.throws(()=>validateReceipt(r,context));
+});
+function temp(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'quality-gates-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
+test('committed tree digest excludes only current narrative files; changed code or QA invalidates evidence',t=>{
+ const cwd=temp(t),git=(...args)=>cp.execFileSync('git',args,{cwd,stdio:'ignore'}),write=(p,s)=>fs.writeFileSync(path.join(cwd,p),s),commit=()=>{git('add','.');git('commit','-qm','fixture');};
+ git('init','-q');git('config','user.email','qa@example.invalid');git('config','user.name','QA');fs.mkdirSync(path.join(cwd,'docs'));
+ write('package.json',JSON.stringify({version}));write('app.js','old');write('test.cjs','old');commit();
+ const original=sourceDigest(cwd),r={...record(),sourceDigest:original};
+ write('docs/WORKPACKAGE-'+version+'.md',block(r));write('docs/TECHNISCHE_ROADMAP.md','progress');commit();
+ assert.equal(sourceDigest(cwd),original);assert.equal(checkWorkpackage(cwd,baseline,'release'),true);
+ write('docs/TECHNISCHE_ROADMAP.md','more progress');commit();assert.equal(checkWorkpackage(cwd,baseline,'release'),true);
+ for(const file of ['app.js','test.cjs','docs/WORKPACKAGE-0.7.37.md']){
+  const target=path.join(cwd,file),old=fs.existsSync(target)?fs.readFileSync(target):null;
+  write(file,'changed');commit();assert.throws(()=>checkWorkpackage(cwd,baseline,'release'),/mismatch/);
+  if(old===null)fs.unlinkSync(target);else write(file,old);commit();assert.equal(checkWorkpackage(cwd,baseline,'release'),true);
+ }
+});
+test('prototype command records actual outcome; final HTML and raw log must match',t=>{
+ const dir=temp(t),html=path.join(dir,'prototype.html'),report=path.join(dir,'result.json');fs.writeFileSync(html,'<p>fixture</p>');
+ assert.equal(runPrototype(html,report,process.execPath,['-e','console.log("fixture test")']),true);
+ assert.equal(checkPrototype(html,report),true);assert.throws(()=>runPrototype(html,report,process.execPath,['-e','']),/new report/);
+ fs.writeFileSync(html,'<p>changed</p>');assert.throws(()=>checkPrototype(html,report),/changed/);
+ fs.writeFileSync(html,'<p>fixture</p>');fs.appendFileSync(report+'.log','tampered');assert.throws(()=>checkPrototype(html,report),/log changed/);
+ fs.unlinkSync(report+'.log');assert.throws(()=>checkPrototype(html,report));
+});
+test('failed command or command modifying the prototype cannot generate a passing report',t=>{
+ const dir=temp(t),html=path.join(dir,'prototype.html');fs.writeFileSync(html,'fixture');
+ assert.throws(()=>runPrototype(html,path.join(dir,'failed.json'),process.execPath,['-e','process.exit(2)']),/did not complete/);
+ assert.throws(()=>runPrototype(html,path.join(dir,'changed.json'),process.execPath,['-e','require("fs").writeFileSync(process.argv[1],"changed")',html]),/changed/);
+});

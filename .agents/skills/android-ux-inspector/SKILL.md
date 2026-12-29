@@ -12,6 +12,8 @@ Use this skill for mobile layout, navigation, dialogs, forms, overflow, gestures
 Gebruik bij werk in Memento de [Android-PWA UX-standaard](../../../docs/android-pwa-ux-standaard.md) en de relevante richtlijnen van developer.android.com. De Android-ervaring bepaalt de UX, maar dit is een **Android-only Capacitor/WebView-app**: gebruik bestaande native integraties en passende web-API’s; neem geen Compose-API of nieuwe dependencies zonder verificatie over. Een bestaande goedgekeurde Memento-component en de eigen visuele identiteit blijven leidend. Inspecteer daadwerkelijke browser-hit-testing/scroll en de primaire gebruikersroute.
 
 ## Preparation
+
+Use AGENTS.md §0.1 Quality Gates: inspect the actual affected entry/transition/end states before design and record tested final prototype or candidate identity, journey evidence and explicit limitations.
 1. Read `AGENTS.md`, the current Android target/release SHA, the affected UI modules and any relevant acceptance contract. Reuse existing browser tests and artifacts before proposing new tooling.
    - Before substantive design, inspect current real app images, relevant states and actual assets; retrieve matching release/CI/APK images yourself first, request current device screenshots early only when necessary. Follow Visual First in AGENTS.md.
 2. Determine the target behavior and the exact affected states, including keyboard open/closed, long content, empty lists, accessibility labels and touch reachability.

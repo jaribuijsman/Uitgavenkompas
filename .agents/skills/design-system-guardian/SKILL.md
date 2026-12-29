@@ -5,6 +5,8 @@ description: Maintain Memento visual consistency and prevent conflicting CSS and
 
 # Workflow
 
+Use AGENTS.md §0.1 Quality Gates: evidence of the actual affected screens and alternative interactions before design; verify final-state visual evidence before delivery.
+
 **Standaard:** [Memento Android-PWA UX-standaard](../../../docs/android-pwa-ux-standaard.md), toegepast op alle tabbladen en schermvarianten. Gebruik Android Developers voor UX-principes en het Memento-designsysteem voor de concrete stijl. Behoud bekende interfacebesluiten; bij onzekerheid in een ontwerp niet stilzwijgend eigen keuzes in productie implementeren.
 
 

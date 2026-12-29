@@ -5,6 +5,8 @@ description: Validate one Memento release against actual scope, CI evidence and 
 
 # Android
 
+Use AGENTS.md §0.1 Quality Gates: commit the real workpackage evidence against the exact product/QA tree, check its receipt for release, and still verify actual required jobs, visual acceptance and signed artifact. Never claim final CI success in preflight.
+
 1. Read AGENTS.md and the active workpackage; confirm authorized completed scope under AGENTS §7 (no separate publication approval), version, current releasebase and relevant diff. Honor explicit hold/test-only/stop instructions and unresolved release blockers.
    - For substantive function changes, verify the existing workpackage evidence of approved function re-evaluation, preserved contracts and relevant outcome tests. Do not add a separate release form or approval round; report unresolved material deviations under AGENTS.md.
 2. Check only actually changed UI states against approved designs using available real screenshots; report missing proof as NIET GEVERIFIEERD. Do not invent acceptance. Known unaccepted material defects block release.

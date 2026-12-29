@@ -5,6 +5,8 @@ description: Perform read-only evidence-based audits of Memento duplication, com
 
 # Workflow
 
+Use AGENTS.md §0.1 Quality Gates for retrospective review: separate original from newly collected evidence; challenge completeness, negative cases, artifact identity and conclusions. Never count the audit itself as proof of the original work.
+
 1. Read Android target SHA and AGENTS.md. Inventory only relevant module owners, then identify duplicate functions, stale CSS, shadowed event listeners and dead code using precise locations.
    - Apply AGENTS.md §4 function re-evaluation to affected capabilities and connected logic, including prompts, calculations, state and validation. Compare retaining, simplifying, consolidating or replacing the current implementation; verify shared consumers and preserve behavioral/data contracts. Recommend removal only with evidence and required approval. Do not equate code reuse or shorter code with better user outcomes; define proportionate before/after evidence.
 2. Separate demonstrated defects, plausible smells and uncertain findings; cite file paths and lines.

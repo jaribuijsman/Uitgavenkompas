@@ -78,7 +78,7 @@ function versionOnlyPackage(before,after){
 // Files that cannot change the shipped web/PWA runtime. Unknown paths fail closed.
 const ANDROID_QA_SCRIPTS=new Set([
  'scripts/android-ci-core.cjs','scripts/android-ci-domains.cjs','scripts/android-qa-matrix.cjs',
- 'scripts/compare-android-visuals.cjs','scripts/test-android-native.cjs','scripts/android-design-acceptance.cjs',
+ 'scripts/compare-android-visuals.cjs','scripts/test-android-native.cjs','scripts/android-design-acceptance.cjs','scripts/quality-gates.cjs',
  'playwright.config.cjs','AGENTS.md','DESIGN.md','LEESMIJ.txt','README.md','capacitor.config.json'
 ]);
 function identicalWebRuntime(paths,read){
