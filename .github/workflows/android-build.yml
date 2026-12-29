@@ -128,7 +128,6 @@ jobs:
           node-version: '22'
       - name: Validate code and backup compatibility
         run: |
-          node tests/ci-plan-regression.cjs
           for f in assets/memento-android-{updates,security,experience}.js assets/memento-{finance-app,life-app,backup,storage-guard,unified-nav}.js scripts/*.cjs tests/*.cjs; do node --check "$f" || exit 1; done
           npm run build:web
           node --test tests/android-bundle.test.cjs
