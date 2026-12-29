@@ -35,4 +35,24 @@ async function captureForeground({readFocus,readState,readPng,settle,pinLocked})
  const after=await sample();if(!valid(after)||!same(stable,after))return null;
  return {bytes,focus:after.focus,state:after.state,size};
 }
-module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground};
+// Recover only a currently focused, positively identified stock-launcher ANR.
+const launcherPackages=new Set(['com.android.launcher3','com.google.android.apps.nexuslauncher']);
+function launcherAnrPackage(output){
+ const rows=String(output).split(/\r?\n/).filter(l=>/^\s*mCurrentFocus=/.test(l));
+ if(rows.length!==1)return null;
+ const match=rows[0].match(/^\s*mCurrentFocus=Window\{[^{}]*\bApplication Not Responding: ([\w.]+)\}\s*$/);
+ return match&&launcherPackages.has(match[1])?match[1]:null;
+}
+function createLauncherAnrRecovery({readWindow,stopLauncher,record}){
+ let attempted=false;
+ return async()=>{
+  if(attempted)return false;
+  const target=launcherAnrPackage(await readWindow());
+  if(!target||launcherAnrPackage(await readWindow())!==target)return false;
+  attempted=true; // Never loop on a recurrent system fault or a failed stop.
+  await record(target);
+  await stopLauncher(target);
+  return true;
+ };
+}
+module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery};

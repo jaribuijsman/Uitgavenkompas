@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground}=require('./helpers/android-native-evidence.cjs');
+const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery}=require('./helpers/android-native-evidence.cjs');
 const devices=rows=>'List of devices attached\n'+rows+'\n';
 const app='nl.memento.personal/nl.memento.personal.MainActivity',launcher='com.google.android.apps.nexuslauncher/.NexusLauncherActivity';
 const dump=c=>'  mCurrentFocus=Window{abc u0 '+c+'}\n';
@@ -35,4 +35,26 @@ test('a focus/state race before or after screencap invalidates evidence',async()
  const a=fixture([app,launcher]);assert.equal(await captureForeground(a.options),null);assert.equal(a.counts().shots,0);
  const b=fixture([app,app,launcher]);assert.equal(await captureForeground(b.options),null);assert.equal(b.counts().shots,1);
  const c=fixture([app,app,app],[visible,visible,{...visible,width:360}]);assert.equal(await captureForeground(c.options),null);assert.equal(c.counts().shots,1);
+});
+
+const anr=p=>'  mCurrentFocus=Window{bc82bf0 u0 Application Not Responding: '+p+'}\n';
+test('only an unambiguous currently focused stock launcher ANR is recoverable',()=>{
+ assert.equal(launcherAnrPackage(anr('com.android.launcher3')),'com.android.launcher3');
+ assert.equal(launcherAnrPackage(anr('com.google.android.apps.nexuslauncher')),'com.google.android.apps.nexuslauncher');
+ for(const bad of [anr('nl.memento.personal'),anr('com.android.systemui'),anr('com.android.launcher3.fake'),dump(app),dump(launcher),'mCurrentFocus=null',anr('com.android.launcher3')+dump(app),'mFocusedApp=Application Not Responding: com.android.launcher3'])assert.equal(launcherAnrPackage(bad),null);
+});
+test('launcher recovery rechecks active dialog, records and stops only once',async()=>{
+ const events=[],windows=[anr('com.android.launcher3'),anr('com.android.launcher3'),anr('com.android.launcher3')];
+ const recover=createLauncherAnrRecovery({readWindow:()=>windows.shift(),record:p=>events.push('record:'+p),stopLauncher:p=>events.push('stop:'+p)});
+ assert.equal(await recover(),true);assert.equal(await recover(),false);
+ assert.deepEqual(events,['record:com.android.launcher3','stop:com.android.launcher3']);
+});
+test('launcher recovery never stops another app or a changed dialog and does not retry a failed stop',async()=>{
+ for(const windows of [[anr('nl.memento.personal')],[anr('com.android.launcher3'),dump(app)],[anr('com.android.launcher3'),anr('com.google.android.apps.nexuslauncher')]]){
+  const recover=createLauncherAnrRecovery({readWindow:()=>windows.shift(),record:()=>{throw Error('unexpected record')},stopLauncher:()=>{throw Error('unexpected stop')}});
+  assert.equal(await recover(),false);
+ }
+ let calls=0;
+ const recover=createLauncherAnrRecovery({readWindow:()=>anr('com.android.launcher3'),record:()=>{},stopLauncher:()=>{calls++;throw Error('stop failed')}});
+ await assert.rejects(recover(),/stop failed/);assert.equal(await recover(),false);assert.equal(calls,1);
 });
