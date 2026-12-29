@@ -344,8 +344,8 @@ jobs:
             ([$j[0].steps[]|select(.conclusion=="failure")|.name]|sort)==(["Actual generated Android bundle settings journeys at 393px","Full storage safety and migration contracts"]|sort)
           ' <<< "$JOBS" >/dev/null; then
             BACKUP_RETRY=true
-            # This profile only permits the two corrected test inputs, not product changes.
-            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/helpers/finance-periods-browser-checks.cjs' ':(exclude)tests/storage-safety.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
+            # Permit only the corrected test inputs and their regression guard, not product changes.
+            git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/helpers/finance-periods-browser-checks.cjs' ':(exclude)tests/ci-plan-regression.cjs' ':(exclude)tests/storage-safety.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
           else
           git diff --quiet "$SHA" HEAD -- . ':(exclude)tests/memento-assistant-browser.cjs' ':(exclude)tests/layout-completion-browser.cjs' ':(exclude).github/workflows/settings-bundle-qa.yml' ':(exclude)AGENTS.md' ":(exclude)docs/WORKPACKAGE-$VERSION.md"
           fi
@@ -427,6 +427,9 @@ jobs:
         run: |
           npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
           npx playwright install --with-deps chromium
+      - name: Verify the expanded creation-route regression guard
+        if: steps.retry-proof.outputs.backup_retry == 'true'
+        run: node tests/ci-plan-regression.cjs
       - name: Retry current Settings and finance journeys on generated Android bundle
         if: steps.retry-proof.outputs.settings_reused != 'true'
         run: node tests/memento-assistant-browser.cjs --android-bundle

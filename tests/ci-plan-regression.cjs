@@ -343,7 +343,7 @@ check("Android journeys never directly activate superseded create controls",()=>
    if(child.startsWith('tests/')||child.startsWith('scripts/'))walk(child);
   }
  };
- for(const file of ['tests/android-ui.spec.cjs','tests/day-v3-browser.cjs','tests/knowledge-workspace-browser.cjs','scripts/test-android-native.cjs'])walk(file);
+ for(const file of ['tests/android-ui.spec.cjs','tests/day-v3-browser.cjs','tests/knowledge-workspace-browser.cjs','scripts/test-android-native.cjs','tests/memento-assistant-browser.cjs'])walk(file);
 });
 
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");
