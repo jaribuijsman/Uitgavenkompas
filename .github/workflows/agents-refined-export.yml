@@ -1,0 +1,43 @@
+name: One-time Agents Refined instruction export
+on:
+  push:
+    branches: ['export/jari-agents-refined']
+    paths: ['.github/workflows/agents-refined-export.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'edf9a14ce529e96e42e9351017b7afdee35f7630'
+          persist-credentials: false
+      - name: Export pinned instruction files without executing project code
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, subprocess, zipfile
+          commit = 'edf9a14ce529e96e42e9351017b7afdee35f7630'
+          paths = ["AGENTS.md","DESIGN.md","docs/TECHNISCHE_ROADMAP.md","docs/product/01_MASTERPLAN.md","docs/product/02_DESIGN_SYSTEM.md","docs/product/03_BESLUITEN_EN_ROADMAP.md","docs/product/04_HISTORISCHE_BESLUITENAUDIT.md","docs/product/README.md","docs/android-pwa-ux-standaard.md","docs/agent-efficiency.md","docs/WORKPACKAGE-0.7.35.md","docs/mijn-dag-v3-acceptance.md","docs/taken-v4-acceptance.md","docs/salary-period-acceptance.md","docs/data-safety-phase-1.md","docs/design-review/knowledge-prototype-parity-20261102.md",".agents/skills/design-system-guardian/SKILL.md",".agents/skills/android-ux-inspector/SKILL.md",".agents/skills/feature-architect/SKILL.md",".agents/skills/code-auditor/SKILL.md",".agents/skills/smart-regression/SKILL.md",".agents/skills/release-guardian/SKILL.md","package.json","capacitor.config.json","assets/memento-tokens.css","scripts/prepare-android-web.cjs","tests/ci-plan.cjs","tests/ci-plan-regression.cjs","tests/ci-groups.cjs","tests/ci-postmerge.cjs",".github/workflows/android-build.yml",".github/workflows/app-review.yml",".github/workflows/settings-bundle-qa.yml",".github/workflows/visual-review.yml"]
+          manifest = []
+          with zipfile.ZipFile('Jari-Agents-Refined-EXACT-SOURCES.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
+              for path in paths:
+                  data = subprocess.check_output(['git', 'show', commit + ':' + path])
+                  blob = subprocess.check_output(['git', 'rev-parse', commit + ':' + path]).decode().strip()
+                  assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == blob, path
+                  manifest.append({'path':path,'bytes':len(data),'git_blob_sha1':blob,'sha256':hashlib.sha256(data).hexdigest()})
+                  z.writestr(path, data)
+              source = subprocess.check_output(['git','show',commit+':AGENTS.md']).decode()
+              links = [p.split('#')[0] for p in re.findall(r'\]\(([^)]+)\)', source) if not p.startswith('http')]
+              assert all(p in paths for p in links), links
+              z.writestr('SOURCE_MANIFEST.json', json.dumps({'repository':'jaribuijsman/Uitgavenkompas','source_commit':commit,'source_branch':'feature/android-apk','source_files':manifest,'agents_internal_link_occurrences':links}, indent=2, ensure_ascii=False))
+          print('Verified', len(manifest), 'exact source files and', len(links), 'AGENTS.md internal link occurrences')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jari-Agents-Refined-exact-sources
+          path: Jari-Agents-Refined-EXACT-SOURCES.zip
+          retention-days: 1
+          if-no-files-found: error
