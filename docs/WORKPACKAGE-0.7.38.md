@@ -22,13 +22,14 @@
 - `tests/knowledge-workspace-browser.cjs` op de gegenereerde `www` met fictieve fixture: 19 beelden, geen runtimefouten, de bestaande pixelart-, Notion-intent-, sorteer-, legacy-recept-/notitie- en back-upasserties behouden. De nieuwe routes voor Schrijfblad, Sjablonen B, Inbox, Atlas, slimme lijst/tabel, AI-bronselectie en gekoppelde terugkeer, Ritual en lokale Notion-import/rollback zijn opgenomen. Schrijfblad is ook op 360 × 430 gecontroleerd. `tests/android-ui.spec.cjs` doorliep gericht Health Connect, de eerste meditatie en conceptbehoud, de tijdelijke opslagblokkade van de meditatiekaart en Memento Plus. Dit is browserbewijs, geen A54-installatie.
 - Zelfstandige tweede controle: bestaande legacy editor lokaal opnieuw bereikt na herstel van onvoorwaardelijke Schrijfblad-rendering; nieuwe Ritual-schemaversie end-to-end door gevalideerde meditatieopslag; importherstel verwijdert alleen bij de transactie horende, ongerefereerde blobs; werkelijke touchblokkade van oude appchrome in Schrijfblad/Inbox verholpen. Oude paneelgeometrie en Notion-cardlocators vervangen in de browserjourney, behoud van unieke data-, touch- en integriteitsasserties. Zie `tests/helpers/knowledge-portal-browser-checks.cjs`, `tests/helpers/knowledge-3-browser-checks.cjs` en `tests/ai-hub-browser.cjs`.
 - Originele lokale uitvoer en beelden staan in de private uitvoerlocatie `/workspace/scratch/mk3-evidence/`. Broncommit bindt product- en QA-bestanden; oorspronkelijke ontwerpbundels blijven privé. APK-publicatie vereist daarnaast de definitieve visuele kandidaatvergelijking en groene workflowjobs.
+- De [eerste kandidaat](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52629486517) stopte in de voorcontrole op een verouderde eis voor het vervangen hoofdkwartierenprototype. De actuele regressietest controleert nog steeds de gegenereerde Android-bundel, de gedeelde portaljourney en de MK3-journey. `android-ci-core.cjs` slaagde daarna lokaal. De gerichte visuele vergelijking leidde tot herstel van de afzonderlijke AI-deelpreview, het selectieve Notion-importoverzicht, het sjabloonvoorbeeld en de slimme collectie. Schrijfblad houdt de tekst als duurzaam concept tot een bewuste actie. De AI-Hub-browserjourney slaagde na die wijzigingen opnieuw voor 17 modi, promptbehoud en veilig archiveren.
 
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.38",
   "baseline": "90fab817bde60e0d19d6ad4cf776e093b54ce559",
-  "sourceCommit": "d5e8bbb713fff212d40075ae23b717e566414729",
+  "sourceCommit": "17a827b7c550e563119c28f001712079ed97b93f",
   "scope": "MK3-1–7 · Schrijfblad, sjablonen, Inbox en AI Hub, Ritual, Atlas, slimme verzamelingen en lokale Notion-import",
   "authorization": "Gebruikersopdracht en docs/TECHNISCHE_ROADMAP.md op a66900304eb0060349f113777b07baf4ed2776c0",
   "blockers": [],
