@@ -8,6 +8,11 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  const viewport=page.viewportSize();
  await page.locator('[data-action=new-note]').click();await main().waitFor();
  await input().fill('Een fictieve gedachte voor Knowledge 3.0.');
+ await page.waitForTimeout(1000);
+ assert(!(await publicLife()).notes.some(n=>n.body.includes('Een fictieve gedachte')),'The durable draft must not become a note before Save');
+ await action('back','.kc-write-sheet').click();
+ await action('editor-sheet-close','#kc-write-leave-sheet').click();
+ assert.equal(await input().innerText(),'Een fictieve gedachte voor Knowledge 3.0.');
  await action('ws-blocks','.kc-write-sheet').click();
  const pages=main().locator('.kc-write-page');
  assert.equal(await pages.count(),6);
@@ -46,9 +51,11 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('[data-hub=group][data-group=Begrijpen]').click();
  await page.locator('[data-hub=mode][data-mode=summary]').click();
  const prompt=page.locator('#mementoNoteAIPreview');
- assert(!(await prompt.inputValue()).includes('Een fictieve gedachte'));
+ await page.locator('[data-hub=preview]').click();
+ assert(!await prompt.count(),'A note must be selected before the handoff preview');
  await page.getByText('Bronselectie',{exact:true}).click();
  await page.locator('[data-ai-context-block]').first().check();
+ await page.locator('[data-hub=preview]').click();
  assert((await prompt.inputValue()).includes('Een fictieve gedachte'));
  await shot(page,'knowledge-3-ai-preview');
  await page.locator('[data-hub=answer]').click();
@@ -68,6 +75,9 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await shot(page,'knowledge-3-smart-table');
  await page.evaluate(()=>window.MementoKnowledge.openImport());
  await page.locator('#kc-notion-import-file').setInputFiles({name:'Fictieve pagina aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md',mimeType:'text/markdown',buffer:Buffer.from('# Fictief\n\nImport van een fictieve Notion-pagina.')});
+ await action('notion-select').waitFor();
+ assert.equal(await action('notion-select').first().getAttribute('aria-pressed'),'false');
+ await action('notion-select').first().click();
  await action('notion-commit').waitFor();await shot(page,'knowledge-3-notion-preview');
  await action('notion-commit').click();await action('notion-rollback').waitFor();
  assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));

@@ -213,7 +213,8 @@ function routeWorkspace(panel){
 }
 function importPanel(){
  const life=read(),trail=ws().notionImports;
- const heading=header(workspacePanel==='notion-history'?'Importgeschiedenis':workspacePanel==='notion-rollback'?'Import terugdraaien':'Importeren',true);
+ const title=workspacePanel==='notion-history'?'Importgeschiedenis':workspacePanel==='notion-rollback'?'Importdetails':importPlan?'Import controleren':'Uit Notion importeren';
+ const heading='<header class="kc-header kc-import-head"><div class="kc-head-label"><h2>'+title+'</h2></div><button type="button" class="kc-icon-btn" data-kc="back" aria-label="Sluiten">×</button></header>';
  const error='<p role="alert" class="kc-import-error">'+esc(importError)+'</p>';
  if(workspacePanel==='notion-history')return heading+error+(trail?.batches||[]).map(b=>'<article class="kc-import-item"><strong>'+esc(b.name)+'</strong><small>'+esc(readable(b.date))+' · '+b.records.length+' '+(b.records.length===1?'notitie':'notities')+'</small>'+btn('Bekijk batch','notion-rollback-preview',b.id)+'</article>').join('');
  if(workspacePanel==='notion-rollback'){
@@ -224,24 +225,30 @@ function importPanel(){
  }
  const choose='<label class="kc-import-picker">Notion-export kiezen<input type="file" id="kc-notion-import-file" accept=".md,.csv,.zip,text/markdown,text/csv,application/zip"></label>';
  if(!importPlan)return heading+error+choose+'<p class="kc-muted">Markdown, CSV of ZIP · maximaal 180 MB</p>'+btn('Importgeschiedenis','notion-history');
- const destinations='<label>Bestemming<select id="kc-notion-destination"><option value="inbox">Inbox</option>'+collections().filter(c=>!c.special).map(c=>'<option value="'+esc(c.id)+'" '+(importDestination===c.id?'selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></label>';
- return heading+error+destinations+'<h3>'+esc(importPlan.name)+'</h3>'+importPlan.items.map((item,i)=>{
+ const destinations='<label class="kc-import-destination">'+symbol('folder')+'<span><small>Bestemming</small><select id="kc-notion-destination"><option value="inbox">Inbox</option>'+collections().filter(c=>!c.special).map(c=>'<option value="'+esc(c.id)+'" '+(importDestination===c.id?'selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></span></label>';
+ const selected=importPlan.items.filter((item,i)=>!item.blocked&&['create','update','copy'].includes(importChoices[i]?.action)&&(!item.warnings.length||importChoices[i]?.acceptWarning)).length;
+ const duplicates=importPlan.items.filter(item=>item.match.type==='duplicate').length;
+ return heading+error+'<button type="button" class="kc-import-back" data-kc="notion-source">‹ Bron kiezen</button>'+destinations+'<p class="kc-import-summary" aria-live="polite">'+esc(importPlan.name)+' · '+selected+' geselecteerd · '+duplicates+' dubbel</p><div class="kc-import-rows">'+importPlan.items.map((item,i)=>{
   const choice=importChoices[i]||{},s=item.match.type,target=life.notes.find(n=>n.id===item.match.id);
   const options=[['skip','Overslaan'],[s==='new'?'create':'copy',s==='new'?'Importeren':'Nieuwe kopie'],...(s==='conflict'?[['update','Bestaande notitie bijwerken']]:[])];
-  return '<article class="kc-import-item"><strong>'+esc(item.title)+'</strong><small>'+esc(item.path)+'</small>'+
-   '<details><summary>Voorbeeld en herkomst</summary><p>'+esc(item.body)+'</p><small>'+esc(item.notionId||item.path)+' · '+esc(item.hash)+'</small></details>'+
-   (item.blocked?'<p role="alert">'+esc(item.blocked)+'</p>':'<label>'+({new:'Nieuw',duplicate:'Al geïmporteerd',conflict:'Gewijzigde bron',ambiguous:'Meerdere overeenkomsten'}[s])+'<select data-notion-choice="'+i+'">'+options.map(([id,label])=>'<option value="'+id+'" '+(choice.action===id?'selected':'')+'>'+label+'</option>').join('')+'</select></label>')+
+  const ready=!item.blocked&&s==='new'&&!item.warnings.length,on=choice.action!=='skip',state=item.blocked||({new:item.warnings.length?'Controle nodig':(/\.csv(\/|$)/i.test(item.path)?'CSV':'Markdown')+' · nieuw',duplicate:'Al geïmporteerd',conflict:'Gewijzigde bron',ambiguous:'Meerdere overeenkomsten'}[s]);
+  const name='<span class="kc-import-mark" aria-hidden="true">'+(item.blocked?'!':(on||s==='duplicate')?'✓':'○')+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(state)+'</small></span>';
+  return '<article class="kc-import-entry"><div class="kc-import-line">'+(ready?'<button type="button" data-kc="notion-select" data-id="'+i+'" aria-pressed="'+on+'">'+name+'</button>':'<div>'+name+'</div>')+
+   '<button type="button" class="kc-icon-btn" data-kc="notion-detail" data-id="'+i+'" aria-expanded="'+(importExpanded===i)+'" aria-label="Voorbeeld '+esc(item.title)+'">›</button></div>'+
+   (importExpanded===i?'<div class="kc-import-item"><p>'+esc(item.body)+'</p><small>'+esc(item.path)+' · '+esc(item.notionId||item.hash)+'</small>'+
+   (item.blocked||ready?'':'<label>Actie<select data-notion-choice="'+i+'">'+options.map(([id,label])=>'<option value="'+id+'" '+(choice.action===id?'selected':'')+'>'+label+'</option>').join('')+'</select></label>')+
    (target&&choice.action==='update'?'<p>Bestaande versie '+(target.revision||1)+' · '+esc(target.title)+'</p>':'')+
-   (item.warnings.length?'<ul>'+item.warnings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><label class="kc-v3-sheet-check"><input type="checkbox" data-notion-warning="'+i+'" '+(choice.acceptWarning?'checked':'')+'>Importeer met deze waarschuwing</label>':'')+'</article>';
- }).join('')+(importPlan.ignored.length?'<details><summary>Overgeslagen bestanden · '+importPlan.ignored.length+'</summary><ul>'+importPlan.ignored.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+
- btn('Importeren','notion-commit','',true)+choose+btn('Importgeschiedenis','notion-history');
+   (item.warnings.length?'<ul>'+item.warnings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(!item.blocked?'<label class="kc-v3-sheet-check"><input type="checkbox" data-notion-warning="'+i+'" '+(choice.acceptWarning?'checked':'')+'>Importeer met deze waarschuwing</label>':''):'')+'</div>':'')+'</article>';
+ }).join('')+'</div>'+(importPlan.ignored.length?'<details><summary>Overgeslagen bestanden · '+importPlan.ignored.length+'</summary><ul>'+importPlan.ignored.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+
+ '<p class="kc-muted">Niet-ondersteunde items worden overgeslagen. Bron en bestaande notities blijven intact.</p>'+(selected?btn('Importeer '+selected+' '+(selected===1?'notitie':'notities'),'notion-commit','',true):'<p class="kc-muted" role="status">Selecteer minimaal één notitie.</p>');
 }
+let importExpanded=-1;
 async function loadNotion(file){
  if(!file||workspaceBusy)return;
  workspaceBusy=true;importError='';
  try{
   const next=await NI.prepare(file,C.clone(read()),S);
-  importPlan=next;importChoices=Object.fromEntries(next.items.map((item,i)=>[i,{action:item.match.type==='new'&&!item.blocked&&!item.warnings.length?'create':'skip'}]));
+  importPlan=next;importExpanded=-1;importChoices=Object.fromEntries(next.items.map((item,i)=>[i,{action:'skip'}]));
  }catch(error){importError=error.message;}
  finally{workspaceBusy=false;render();}
 }
@@ -252,7 +259,8 @@ async function performNotion(action){
  try{
   if(action==='notion-commit'){
    if(!importPlan)return;
-   const batch=await NI.commit(importPlan,importChoices,importDestination,services);
+   const choices=Object.fromEntries(Object.entries(importChoices).filter(([index,choice])=>!importPlan.items[index]?.warnings.length||choice.acceptWarning));
+   const batch=await NI.commit(importPlan,choices,importDestination,services);
    importPlan=null;importChoices={};importBatchId=batch.id;workspacePanel='notion-rollback';importError=batch.records.length+' notities opgeslagen.';
   }else if(action==='notion-rollback'){
    const result=await NI.rollback(importBatchId,services);
@@ -338,7 +346,7 @@ function renderSmartCollection(c,config,searchTools,subs){
  const visibleFields=config.fields.filter(f=>!f.hidden&&(!view.visible||view.visible.includes(f.id)));
  const rows=notes=>'<div class="kc-smart-list">'+notes.map(n=>{
   const v=values(n),progress=W.smartPercentage(config,v),theme=v.theme||v.place||'';
-  return '<div class="kc-smart-row"><button type="button" data-kc="open" data-id="'+esc(n.id)+'">'+itemIcon(n)+'<span><strong>'+esc(n.title)+'</strong>'+(theme?'<small>'+esc(theme)+'</small>':'')+'</span></button><div>'+(status?smartInput(status,v[status.id],n,c.id):'')+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+btn('···','smart-properties',n.id)+'</div></div>';
+  return '<div class="kc-smart-row"><button type="button" data-kc="open" data-id="'+esc(n.id)+'">'+symbol(W.smartPresets[config.preset]?.icon||'document')+'<span><strong>'+esc(n.title)+'</strong>'+(theme?'<small>'+esc(theme)+'</small>':'')+'</span></button><div class="kc-smart-progress" data-status="'+esc(v[status?.id])+'">'+(status?smartInput(status,v[status.id],n,c.id):'')+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+'</div><button type="button" class="kc-smart-more" data-kc="smart-properties" data-id="'+esc(n.id)+'" aria-label="Eigenschappen van '+esc(n.title)+'">···</button></div>';
  }).join('')+'</div>';
  let content=rows(items.slice(0,100));
  if(view.type==='table')content='<div class="kc-smart-table"><table><thead><tr><th>Titel</th>'+visibleFields.map(f=>'<th>'+esc(f.label)+'</th>').join('')+'</tr></thead><tbody>'+items.slice(0,100).map(n=>'<tr><th>'+btn(esc(n.title),'open',n.id)+'</th>'+visibleFields.map(f=>'<td>'+smartInput(f,values(n)[f.id],n,c.id)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -346,10 +354,12 @@ function renderSmartCollection(c,config,searchTools,subs){
  if(view.type==='calendar'&&date){const dates=[...new Set(items.map(n=>values(n)[date.id]||''))].sort();content=dates.map(d=>'<h3>'+esc(d||'Zonder datum')+'</h3>'+rows(items.filter(n=>(values(n)[date.id]||'')===d))).join('');}
  if(view.type==='gallery')content=itemRows(items.slice(0,100),'gallery');
  if(view.type==='lens'){const result=items.map(n=>view.metric?W.smartResult(state,n,c.id,view.metric):W.smartPercentage(config,values(n))??undefined).filter(v=>v!==undefined);const total=W.summarizeSmart(result,view.metric?'sum':'avg');content='<p>'+items.length+' items'+(total===undefined?'':' · '+esc(smartDisplay(total))+(view.metric?'':'% gemiddeld'))+'</p>'+content;}
- return header('Kenniscentrum',true,btn('Organiseren','smart-manage'))+'<div class="kc-smart-hero"><div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('＋ Nieuw','smart-new','',true)+'</div>'+
+ const parent=c.parentId?state.knowledge.collections.find(map=>map.id===c.parentId):null;
+ const headerActions='<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Instellingen van deze verzameling">☰</summary><div>'+btn('Organiseren','smart-manage')+btn('Uit Notion importeren','notion-import')+btn('Map bewerken','edit-collection',c.id)+'</div></details></div>';
+ return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('＋ Nieuw','smart-new','',true)+'</div>'+
  (subs.length?'<details class="kc-compact-fold"><summary>Submappen · '+subs.length+'</summary>'+collectionRows(subs)+'</details>':'')+
  '<label class="kc-smart-view"><span class="kc-sr">Weergave</span><select id="kc-smart-view">'+config.views.map(v=>'<option value="'+v.id+'" '+(v.id===view.id?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label>'+searchTools+
- (!items.length?'<p class="kc-muted">Geen passende notities.</p>':content)+renderWorkspaceWidgets(c.id);
+ (!items.length?'<p class="kc-muted">Geen passende notities.</p>':content)+'<details class="kc-smart-dashboard"><summary>Mapdashboard</summary>'+renderWorkspaceWidgets(c.id)+'</details></div>';
 }
 
 function renderList(){
@@ -650,6 +660,7 @@ function renderEditor(){
  renderVisualDocument()+renderTemplateFields(e)+(isLink?'<label>Website<input type="url" id="kc-source" data-kc-edit="sourceUrl" value="'+esc(e.sourceUrl||'')+'"></label>':'')+recipeFields+
  '</div><div class="kc-write-save-state" id="kc-save-state" role="status" aria-live="polite"></div>'+writeDock():'';
  return (writeSheet?writeEditor:legacy)+
+ (writeSheet?kcV3Sheet('kc-write-leave-sheet','Concept behouden?',btn('Opslaan','save','',true)+btn('Verder schrijven','editor-sheet-close')+btn('Niet bewaren','ws-leave-discard')):'')+
  (writeSheet?kcV3Sheet('kc-write-dictation-sheet','Dicteren','<label>Transcriptie<textarea id="kc-write-dictation" rows="6" maxlength="20000"></textarea></label>'+(root.MementoDictation?.button?.('kc-write-dictation')||'')+btn('Tekst invoegen','ws-dictate-insert','',true))+kcV3Sheet('kc-write-kind-sheet','Notitietype',kind)+kcV3Sheet('kc-write-templates-sheet','Sjablonen',renderTemplateLibrary('ws-template-insert'))+
  kcV3Sheet('kc-write-reference-sheet','Verwijzing','<label>Naam<input id="kc-reference-name" maxlength="180"></label><label>Webadres<input type="url" id="kc-reference-url" maxlength="2048"></label><label>Notitie<select id="kc-reference-note"><option value="">Geen</option>'+life.notes.filter(n=>!n.deletedAt&&n.id!==e.id).map(n=>'<option value="'+esc(n.id)+'">'+esc(n.title)+'</option>').join('')+'</select></label>'+btn('Verwijzing bewaren','ws-reference-save','',true)):'')+
  kcV3Sheet('kc-v3-folder-sheet','Verzameling kiezen','<p class="kc-v3-sheet-help">Kies de hoofdverzameling van dit item. Andere mapkoppelingen blijven apart.</p>'+folderChoices)+
@@ -885,11 +896,11 @@ function renderTemplateLibrary(mode){
  ((!query&&!filter?groups:[null]).map(group=>{
   const rows=list.filter(t=>!group||group===t.group);
   return rows.length?(group?'<h4>'+esc(group)+'</h4>':'')+rows.map(t=>'<div class="kc-template-row">'+
-   '<button type="button" class="kc-template-expand" data-kc="ws-template-preview" data-id="'+esc(t.id)+'" aria-expanded="'+(editorTemplateOpen===t.id)+'">'+symbol('document')+'<strong>'+esc(t.name)+'</strong><span>⌄</span></button>'+
+   '<button type="button" class="kc-template-expand" data-kc="ws-template-preview" data-id="'+esc(t.id)+'" aria-expanded="'+(editorTemplateOpen===t.id)+'">'+symbol('document')+'<span><strong>'+esc(t.name)+'</strong><small>'+esc(t.document.blocks.filter(b=>b.type==='heading').map(b=>b.text).join(', '))+'</small></span><span aria-hidden="true">⌄</span></button>'+
    '<button type="button" aria-label="Favoriet: '+esc(t.name)+'" aria-pressed="'+favorites.includes(t.id)+'" data-kc="ws-template-favorite" data-id="'+esc(t.id)+'">'+(favorites.includes(t.id)?'★':'☆')+'</button></div>'+
-   (editorTemplateOpen===t.id?'<div class="kc-template-preview"><small>'+esc((t.fields||[]).map(f=>f.label).join(' · '))+'</small>'+renderDocumentRead(t.document)+btn('Sjabloon invoegen',mode,t.id,true)+btn('Sjabloon beheren','ws-template-manage',t.id)+'</div>':'')).join(''):'';
+   (editorTemplateOpen===t.id?'<div class="kc-template-preview"><div class="kc-template-paper"><small>'+esc((t.fields||[]).map(f=>f.label).join(' · '))+'</small>'+renderDocumentRead(t.document)+'</div>'+btn('Sjabloon invoegen',mode,t.id,true)+btn('Sjabloon beheren','ws-template-manage',t.id)+'</div>':'')).join(''):'';
  }).join('')||'<p class="kc-muted">Geen passende sjablonen.</p>')+
- '<footer>'+btn('+ Eigen sjabloon','ws-template-draft')+'<label class="kc-file-upload">Importeren<input type="file" id="kc-ws-template-file" accept=".json,application/json"></label></footer></div>';
+ '<footer>'+btn('+ Eigen sjabloon','ws-template-draft')+'<label class="kc-template-file">Importeren<input type="file" aria-label="Sjabloon importeren" id="kc-ws-template-file" accept=".json,application/json"></label></footer></div>';
 }
 function refreshTemplateLibrary(){
  const library=host.querySelector('.kc-template-library');
@@ -901,7 +912,7 @@ function recordTemplate(life,id){
 }
 function renderWorkspacePanel(){
  if(workspacePanel==='conflict'){let actual=null;try{actual=JSON.parse(localStorage.getItem('compass_life_preview_v1'))?.notes?.find(n=>n.id===selectedId);}catch{}return header('Bewerkingsconflict',true)+'<p>Je concept is behouden. De opgeslagen versie wordt niet overschreven.</p><div class="kc-compare"><div><h3>Jouw concept</h3><pre>'+esc(editing?.body||'')+'</pre></div><div><h3>Actueel opgeslagen</h3><pre>'+esc(actual?.body||'Niet beschikbaar')+'</pre></div></div>'+btn('Concept kopiëren','ws-copy');}
- if(workspacePanel==='templates')return header('Sjablonen',true)+renderTemplateLibrary('ws-template-use')+'<label class="kc-file-upload">Sjabloonbestand importeren<input type="file" id="kc-ws-template-file" accept=".json,application/json"></label><p class="kc-muted">JSON met toegestane inhoudsblokken. Je ziet eerst een voorbeeld. Bestaande notities veranderen niet.</p>';
+ if(workspacePanel==='templates')return header('Sjablonen',true)+renderTemplateLibrary('ws-template-use');
  if(workspacePanel==='template-preview')return header('Sjabloonvoorbeeld',true)+'<label>Toevoegen of bestaand sjabloon bijwerken<select id="kc-ws-template-target"><option value="">Nieuw sjabloon</option>'+W.templates(read()).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</select></label><h3>'+esc(workspacePendingImport?.template?.name)+'</h3><div class="kc-readable">'+renderDocumentRead(workspacePendingImport?.template?.document)+'</div>'+btn('Sjabloon toevoegen','ws-template-confirm','',true);
  if(workspacePanel==='conversion')return header('Visueel bewerken',true)+'<p>Je Markdown wordt als letterlijke tekst omgezet; opmaaktekens blijven zichtbaar. Gebruik de oorspronkelijke editor als je de bestaande opmaak wilt blijven bewerken.</p><p>Je oorspronkelijke tekst wordt behouden in de versiegeschiedenis. Controleer de omzetting hieronder.</p><div class="kc-compare"><pre>'+esc(editing?.body)+'</pre><div>'+renderDocumentRead(workspaceConvert)+'</div></div>'+btn('Omzetten & bewerken','ws-convert-confirm','',true)+btn('Oorspronkelijke editor','ws-original');
  if(workspacePanel==='locations'){const n=editing||read().notes.find(n=>n.id===selectedId),ids=C.memberships(read(),n);return header('Mappen koppelen',true)+'<p>Eén notitie, dezelfde inhoud op iedere plek.</p>'+['inbox',...allCollections().map(c=>c.id)].map(id=>'<label class="kc-location-check"><input type="checkbox" data-ws-location="'+esc(id)+'"'+(ids.includes(id)?' checked':'')+'>'+esc(C.collectionPath(read(),id))+'</label>').join('')+btn('Koppelingen bewaren','ws-locations-save','',true);}
@@ -1203,7 +1214,8 @@ function flush(){
  setSaveIndicator("Opgeslagen");root.MementoFeedback?.success(host?.querySelector("#kc-save-state"));return true;
 }
 function setSaveIndicator(label){const el=host?.querySelector("#kc-save-state");if(el){el.textContent=label;if(/mislukt|nieuwere versie/i.test(label)){el.insertAdjacentHTML?.('beforeend',btn('Opnieuw proberen','save')+btn('Tekst kopiëren','ws-copy')+btn('Versies vergelijken','ws-conflict'));}}}
-function schedule(){dirty=true;const durable=rememberDraft();setSaveIndicator(durable?"Concept":"Concept in dit venster · opslag niet beschikbaar");clearTimeout(timer);if(!aiEditMode)timer=setTimeout(()=>flush(),850);}
+function visualDraft(){return Boolean(editing?.document&&!editing.journal&&!aiEditMode&&screen==='edit');}
+function schedule(){dirty=true;const durable=rememberDraft();setSaveIndicator(durable?"Concept":"Concept in dit venster · opslag niet beschikbaar");clearTimeout(timer);if(!aiEditMode&&!visualDraft())timer=setTimeout(()=>flush(),850);}
 function leave(next,id=""){
  stopDiaryDictation();
  clearTimeout(timer);if(!flush())return false;
@@ -1232,6 +1244,7 @@ function cancelAIEdit(){
 function back(){
  if(journalHome){if(screen==="edit"){exitQualityJournal();return;}if(!flush())return;openJournal(editing?.journal?.date||journalFilter||C.journalDate());return;}
  if(screen==="edit"&&aiEditMode){cancelAIEdit();return;}
+ if(visualDraft()&&dirty){host.querySelector('#kc-write-leave-sheet')?.showModal();return;}
  if(screen==="detail"&&searchReturn){const y=searchReturn.y;searchReturn=null;screen="search";render();requestAnimationFrame(()=>window.scrollTo(0,y));return;}
  if(screen==='sort'){screen=sortState.parentId?'collection':'home';if(sortState.parentId)collectionId=sortState.parentId;sortState=null;render();return;}
  if(screen==='collection-editor'){cancelCollection();return;}
@@ -1501,11 +1514,18 @@ function click(event){
  }
  if(op==="recover-draft"){recoverDraft();return;}
  if(op==="discard-draft"){if(!confirm("Niet opgeslagen concept verwerpen? Opgeslagen tekst blijft behouden."))return;clearTimeout(timer);forgetDraft();dirty=false;aiEditMode=false;editing=null;if(journalHome){openJournal(journalFilter||C.journalDate());return;}screen=selectedId?"detail":"home";render();return;}
+ if(op==='ws-leave-discard'){clearTimeout(timer);forgetDraft();dirty=false;back();return;}
  if(op==="writing-mode"){focusWriting=!focusWriting;host.classList.toggle("kc-focus-writing",focusWriting);el.textContent=focusWriting?"Normaal":"Schrijfstand";return;}
  if(screen==="detail"&&dirty&&!flush())return;
  if(op.startsWith('notion-')&&NI&&workspaceReady()){
   if(op==='notion-import'){importDestination=screen==='collection'?collectionId:'inbox';importError='';routeWorkspace('notion-import');}
   if(op==='notion-history'){importError='';routeWorkspace('notion-history');}
+  if(op==='notion-source'){importPlan=null;importError='';render();}
+  if(op==='notion-detail'&&importPlan?.items[id]){importExpanded=importExpanded===Number(id)?-1:Number(id);render();}
+  if(op==='notion-select'){
+   const item=importPlan?.items[id];
+   if(item&&item.match.type==='new'&&!item.blocked&&!item.warnings.length){importChoices[id].action=importChoices[id].action==='create'?'skip':'create';render();host.querySelector('[data-kc="notion-select"][data-id="'+id+'"]')?.focus();}
+  }
   if(op==='notion-rollback-preview'){importBatchId=id;importError='';routeWorkspace('notion-rollback');}
   if(op==='notion-commit'||op==='notion-rollback')performNotion(op);
   if(op==='notion-snapshot'){
@@ -1850,7 +1870,7 @@ function onChange(event){
  if(el.id==='kc-notion-destination'){importDestination=el.value;return;}
  if(el.dataset.notionChoice!==undefined||el.dataset.notionWarning!==undefined){
   const i=el.dataset.notionChoice??el.dataset.notionWarning;importChoices[i]||={};
-  if(el.dataset.notionChoice!==undefined)importChoices[i].action=el.value;else importChoices[i].acceptWarning=el.checked;return;
+  if(el.dataset.notionChoice!==undefined)importChoices[i].action=el.value;else importChoices[i].acceptWarning=el.checked;render();return;
  }
  if(el.id==='kc-smart-view'){
   if(workspaceWrite(life=>{W.smartConfig(life,collectionId).selectedView=el.value;}))render();return;
@@ -1941,8 +1961,8 @@ function mount(container,b){
  if(workspaceReady()&&NI&&ws().notionImports?.pending&&guard?.ready)guard.ready.then(()=>{if(!workspaceBusy&&guard.writable){workspaceBusy=true;NI.recover(bridge,S,guard).catch(error=>notify(error.message)).finally(()=>{workspaceBusy=false;});}});
 }
 function hasPending(){return Boolean(root.MementoKnowledgePortal?.hasPending?.()||workspaceBusy||editing&&dirty||colDraft?.dirty||ArtUI?.hasDraft()||quickDraft.trim()||quickListening||diaryDictating);}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){quickStop();stopDiaryDictation();if(hasPending())flush();}});
-window.addEventListener("beforeunload",e=>{if(colDraft?.dirty||quickDraft.trim()||hasPending()&&!flush()){e.preventDefault();e.returnValue="";}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){quickStop();stopDiaryDictation();if(visualDraft()||aiEditMode)rememberDraft();else if(hasPending())flush();}});
+window.addEventListener("beforeunload",e=>{if(colDraft?.dirty||quickDraft.trim()||hasPending()&&!(visualDraft()||aiEditMode?rememberDraft():flush())){e.preventDefault();e.returnValue="";}});
 document.addEventListener("toggle",e=>{if(e.target.id==="kc-filter-drawer")filtersExpanded=e.target.open;},true);
 document.addEventListener('keydown',e=>{
  const field=e.target;

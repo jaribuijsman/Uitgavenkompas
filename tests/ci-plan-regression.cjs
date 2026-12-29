@@ -57,13 +57,13 @@ check("Android risk routing never mistakes changed markup, code, data or worker 
   const p=androidPlanFor([...Object.keys(snapshot),file],read(snapshot),true);assert.equal(p.scope,'full',file);assert(androidRequiredJobs(p).includes('domain-qa (storage)'));assert(p.upgrade,file);
  }
 });
-check("current Knowledge portal has one runner with the approved reference and Android bundle proof",()=>{
+check("current Atlas and Knowledge journeys share a runner with Android bundle proof",()=>{
  const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
  const read=p=>fs.readFileSync(path.join(root,p),"utf8");
  const runner=read("tests/knowledge-workspace-browser.cjs");
- assert(runner.includes('/docs/design-review/headquarters-approved-20261103.html'),"Approved reference must be served from checkout");
  assert(runner.includes('window.MementoAndroidVersion')&&runner.includes('window.MementoKnowledgePortal?.mount'),"Android bundle and renderer checks must remain");
  assert(runner.includes("require('./helpers/knowledge-portal-browser-checks.cjs')"),"Current shared assertions must run");
+ assert(runner.includes("require('./helpers/knowledge-3-browser-checks.cjs')"),"Current Knowledge routes must run in the same journey");
  assert(!runner.includes("knowledge-v2-browser-checks"),"Retired V1 DOM must not run");
  for(const workflow of ["android-build.yml","settings-bundle-qa.yml"]){
   const body=read(".github/workflows/"+workflow);
