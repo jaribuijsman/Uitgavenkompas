@@ -32,18 +32,14 @@ body #view-accounts .ml-account-row>.ml-fold{grid-column:1/-1;grid-row:4;margin:
 body #view-accounts .ml-account-row>[data-account-transactions]{min-height:44px;text-align:left}
 body #view-accounts .ml-account-check{font-size:12px}
 body #view-planning .planner-grid{grid-template-columns:1fr!important}
-body #view-planning .goal-grid{grid-template-columns:1fr!important;gap:10px}
-body #view-planning .goal-card{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
-body #view-planning .goal-card h3{margin:0;font-size:17px}
-body #view-planning .goal-card>.goal-top{grid-column:2;grid-row:1;margin:0}
-body #view-planning .goal-icon{display:none}
-body #view-planning .goal-amount{font-size:24px;margin:0}
-body #view-planning .goal-progress,body #view-planning .goal-actions,body #view-planning .goal-contribution-history{grid-column:1/-1}
-body #view-planning .bill-row{grid-template-columns:42px minmax(0,1fr);gap:9px;padding:12px 0}
-body #view-planning .bill-amount{grid-column:2;display:flex;align-items:center;flex-wrap:wrap;gap:7px;text-align:left}
-body #view-planning .bill-amount .btn{margin:0}
+body #view-goals .goal-grid{grid-template-columns:1fr!important;gap:10px}
+body #view-goals .goal-card{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+body #view-goals .goal-card h3{margin:0;font-size:17px}
+body #view-goals .goal-card>.goal-top{grid-column:2;grid-row:1;margin:0}
+body #view-goals .goal-icon{display:none}
+body #view-goals .goal-amount{font-size:24px;margin:0}
+body #view-goals .goal-progress,body #view-goals .goal-actions,body #view-goals .goal-contribution-history{grid-column:1/-1}
 /* Keep the existing edit icon; enlarge its independent touch target. */
-body #view-planning .bill-amount .mini-icon-btn,body #view-planning .goal-top .mini-icon-btn{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
 body #view-smartbuy .smartbuy-layout,body #view-moneycoach .moneycoach-layout{display:block!important}
 body .ml-coach-choice{display:grid;gap:6px;font-size:13px;margin:0 0 12px}
 body .ml-coach-choice select{width:100%}
@@ -372,21 +368,14 @@ body #view-budgets .budget-number{max-width:100%;font-variant-numeric:tabular-nu
 body #view-budgets .budget-item .budget-foot{gap:8px;flex-wrap:wrap}
 body #view-budgets .budget-item .text-btn{min-height:44px}
 body #view-budgets .memento-other-budgets>summary,body #budgetLimitEditor>summary{min-height:44px}
-body #view-planning .planning-signature-hero #freeToSpend{font:600 clamp(24px,7vw,36px)/1.2 var(--m-font-display)!important;color:var(--m-ink)!important;margin:0;overflow-wrap:anywhere}
-body #view-planning .planning-signature-hero .card-head{margin:0}
-body #view-planning .planning-signature-hero .card-subtitle{margin:0}
-body #view-planning .fin-planning-bills{margin:16px 0}
-body #view-planning #billList{display:grid;gap:8px}
-body #view-planning .bill-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,auto);gap:8px;align-items:center;padding:12px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius);min-width:0}
-body #view-planning .bill-date{background:var(--m-surface-deep);border-radius:var(--m-radius-small);color:var(--m-sage)}
-body #view-planning .bill-title,body #view-planning .bill-meta{overflow-wrap:anywhere}
-body #view-planning .bill-amount{max-width:135px;white-space:normal;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-body #view-planning .bill-amount .btn{min-height:44px;white-space:normal;font-size:12px}
-body #view-planning :is(.bill-amount,.goal-top) .mini-icon-btn{min-width:44px;min-height:44px}
-body #view-planning .goal-card{min-width:0}
-body #view-planning .goal-card .goal-amount{font:600 25px/30px var(--m-font-display);overflow-wrap:anywhere;white-space:normal}
-body #view-planning .goal-actions{grid-column:1/-1;flex-wrap:wrap}
-body #view-planning .goal-actions .btn{min-height:44px;white-space:normal}
+body #financePlanningEstimate .planning-signature-hero #freeToSpend{font:600 clamp(24px,7vw,36px)/1.2 var(--m-font-display)!important;color:var(--m-ink)!important;margin:0;overflow-wrap:anywhere}
+body #financePlanningEstimate .planning-signature-hero .card-head{margin:0}
+body #financePlanningEstimate .planning-signature-hero .card-subtitle{margin:0}
+body #view-goals .goal-top .mini-icon-btn{min-width:44px;min-height:44px}
+body #view-goals .goal-card{min-width:0}
+body #view-goals .goal-card .goal-amount{font:600 25px/30px var(--m-font-display);overflow-wrap:anywhere;white-space:normal}
+body #view-goals .goal-actions{grid-column:1/-1;flex-wrap:wrap}
+body #view-goals .goal-actions .btn{min-height:44px;white-space:normal}
 body #view-planning .fin-alias[hidden]{display:none!important}
 body #view-accounts .fin-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 body #view-accounts .account-signature-flow{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid var(--m-line);padding:8px 0}
@@ -398,7 +387,7 @@ body #view-accounts .ml-account-check{min-height:44px;white-space:normal}
 body #view-accounts .month-close-actions{display:flex;flex-wrap:wrap;gap:8px}
 body #view-accounts .month-close-actions .btn{min-height:44px;white-space:normal}
 @media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-budgets,#view-planning,#view-accounts)) .content{padding-inline:var(--m-page-margin)!important}}
-@media(max-width:360px){body #view-planning .bill-row{grid-template-columns:40px minmax(0,1fr);gap:6px}body #view-planning .bill-amount{grid-column:2;max-width:none;text-align:left}body #view-accounts .ml-account-row>.balance-number{max-width:115px;font-size:21px!important}}
+@media(max-width:360px){body #view-accounts .ml-account-row>.balance-number{max-width:115px;font-size:21px!important}}
 
 /* Slim Kopen and Geldcoach: original Stitch composition, existing research and privacy flows. */
 body :is(#view-smartbuy,#view-moneycoach){font-family:var(--m-font);font-variant-numeric:tabular-nums}
@@ -430,3 +419,51 @@ body :is(#view-smartbuy,#view-moneycoach) :is(.fin-advice-chips button,.moneycoa
 @media(max-width:360px){body #view-moneycoach .moneycoach-mode{flex-direction:column;min-height:110px;padding:8px;gap:5px}}
 
 #txTypeChips [hidden]{display:none!important}
+
+/* Vaste lasten v01 B Register — one source-owned composition. */
+#view-planning .bill-register-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}
+#view-planning .bill-register-header h1{font:600 26px/32px var(--m-font-display);margin:0;color:var(--m-ink);text-align:right}
+#view-planning .bill-register-header button,#view-planning .bill-register-month button{width:44px;min-width:44px;min-height:44px;background:transparent;color:var(--m-sage);border:0;border-radius:12px;box-shadow:none;font-size:20px}
+#view-planning .bill-register-month button{border:1px solid var(--m-line)}
+#view-planning .bill-register-month{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+#view-planning .bill-register-month strong{font:700 15px/20px var(--m-font)}
+#view-planning .bill-register-summary{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 28px;font-variant-numeric:tabular-nums}
+#view-planning .bill-register-summary>div{display:grid;min-width:0}
+#view-planning .bill-register-summary>div:last-child{text-align:right}
+#view-planning .bill-register-summary small,#view-planning .bill-register-copy small,.bill-register-detail small{font-size:12px;color:var(--m-muted)}
+#billRegisterOpen{font:600 30px/36px var(--m-font-display);color:var(--m-accent);overflow-wrap:anywhere}
+#billRegisterPaid{color:var(--m-positive);font:700 16px/20px var(--m-font)}
+#billRegisterLegacy{font-size:12px;color:var(--m-muted)}
+#view-planning .bill-register-filters{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--m-surface-deep);margin-bottom:10px}
+#view-planning .bill-register-filters button{flex:1;min-width:0;min-height:44px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--m-ink)}
+#view-planning .bill-register-filters button[aria-pressed=true]{background:var(--m-surface-raised);color:var(--m-sage)}
+.bill-register-group{border-radius:16px;background:var(--m-surface);overflow:hidden;padding:0 12px}
+.bill-register-entry+.bill-register-entry{border-top:1px solid var(--m-line)}
+.bill-register-row,.bill-register-link{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;text-align:left;background:transparent;border:0;box-shadow:none;color:var(--m-ink);padding:4px 0;font:inherit}
+.bill-register-row strong{font:700 14px/20px var(--m-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bill-register-copy{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}
+.bill-register-copy b{font:700 15px/20px var(--m-font)}
+.bill-register-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;background:var(--m-surface-raised);border-radius:10px}
+.bill-register-icon svg{width:30px;height:30px}
+.bill-paid-mark{color:var(--m-positive)}.bill-open-mark{color:var(--m-accent)}
+.bill-register-detail{padding:0 0 12px;display:grid;gap:8px}
+.bill-register-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bill-register-actions button{min-height:48px}
+.bill-register-link{min-height:48px;color:var(--m-sage);justify-content:space-between}
+.bill-register-link+.bill-register-link{border-top:1px solid var(--m-line)}
+.bill-register-empty{padding:16px 0;margin:0;color:var(--m-muted)}
+.bill-register-section{font:700 15px/20px var(--m-font);margin:20px 0 8px}
+.bill-register-add{width:100%;margin-top:16px;min-height:48px}
+#view-planning [hidden],#txBillControls[hidden],#txBillSuggestions[hidden],#txBillPeriodField[hidden],#txBillLinked[hidden]{display:none!important}
+.tx-bill-suggestions{display:grid;gap:0;border-radius:12px;background:var(--m-surface);margin-top:6px;overflow:hidden}
+.tx-bill-suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 12px;border:0;background:transparent;text-align:left;color:var(--m-ink)}
+.tx-bill-suggestion+.tx-bill-suggestion{border-top:1px solid var(--m-line)}
+.tx-bill-suggestion>span{display:grid;min-width:0}.tx-bill-suggestion small{color:var(--m-muted)}
+.tx-bill-controls{margin-top:8px;border-top:1px solid var(--m-line);padding:4px 0}
+.tx-bill-mark{display:flex;align-items:center;gap:12px;min-height:48px;color:var(--m-ink)}
+.tx-bill-mark input{width:22px!important;height:22px;min-height:0!important;accent-color:var(--m-sage)}
+.tx-bill-linked{font-size:12px;color:var(--m-sage);margin:4px 0}
+#financePlanningEstimate{margin:12px auto;max-width:900px}
+#view-goals .goal-grid{display:grid;grid-template-columns:1fr;gap:10px}
+#view-goals .goal-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:no-preference){.bill-register-detail{animation:bill-register-appear 220ms ease-out}@keyframes bill-register-appear{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}}
