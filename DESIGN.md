@@ -28,6 +28,14 @@ Approved by Jari for the entire app: design the complete user journey, not isola
 - **Complete branches:** design meaningful empty, loading, selection, editing, success, failure, cancellation, back, undo/retry and permission/offline states where applicable. Show success only after confirmed completion; preserve input on failure. Cross-domain or external handoffs require deliberate selection and truthful feedback, not assumed completion.
 - **Prototype and evidence:** every materially changed journey must be interactively traversable from its entry to its end state, including relevant branches and returning/reopening. Simulate only with explicit disclosure outside the product interface. Review the sequence of real mobile actions and intermediate/end states at 393 CSS-px, not merely static screens. Keep the existing approved references, data, safety and release contracts; this refinement does not authorize unrelated redesign or publication.
 
+## Function Re-evaluation — binding refinement (29 December 2026)
+
+Every substantive development or redesign begins by re-evaluating the affected capabilities, not by copying their existing implementation. The current app is evidence of behavior, not a prescription for the best interaction. Assess the actual user goal, necessity, friction, overlapping actions, alternative workflows and end-to-end outcomes, including relevant prompts, settings, validation and connected features.
+
+- Prefer the simplest effective solution: retain what works, simplify unnecessary steps, consolidate overlapping actions, and improve or replace awkward implementations where justified. Consider contextual controls, sensible defaults, automation with explicit consent, and native interaction patterns when they genuinely reduce effort. Never add functions or rewrite code merely for novelty.
+- Compare alternatives against the same user goal, data and safety constraints. Measure meaningful gains where possible: fewer unnecessary actions, better discoverability, clearer output, less duplicated logic, or improved performance. For AI prompts, evaluate representative outputs rather than assuming shorter is better.
+- Record the chosen approach and reason in the existing coverage/acceptance record, including why a sound existing function is retained. Preserve approved designs, functionality, accessibility, data and security until any material change has been explicitly approved. This applies proportionally to affected journeys only; it does not authorize unrelated redesign, automatic deletion or publication.
+
 ## Colors
 
 Memento uses a single unified dark forest-green palette across both Leven and Financiën. Deep moss and pine surfaces establish calm depth; sage (`#b9cebd`) anchors primary actions and active navigation; refined gold (`#edcc81`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.

@@ -7,6 +7,7 @@ description: Choose minimum sufficient Memento tests by change impact while pres
 
 1. GPT/ChatGPT, Codex and Work must follow the same `AGENTS.md` workflow, with no tool-specific exceptions. Read `AGENTS.md`, `tests/ci-plan.cjs`, `tests/ci-plan-regression.cjs`, `tests/ci-groups.cjs` and workflow; these are authoritative until changed in a separately reviewed PR.
 2. Inspect the actual diff, affected dependency graph, side effects and event handlers. Distinguish narrow change from shared application entrypoint.
+   - For approved function improvements, test the intended user outcome and applicable preserved contracts, not merely legacy markup or implementation details. Use comparable fixtures for before/after behavior, and relevant output evaluations for AI changes; migrate valid unique assertions to the current owner. Do not weaken safety or skip required tests to claim efficiency.
 3. Use planner's low/medium/high groups. Never manually demote high-risk files or skip mandatory upgrade tests.
 4. Run the smallest relevant local test first. Push one coherent final branch commit before PR CI, not a stream of interim pushes. Avoid manually duplicated workflows; inspect only failing logs and fix the cause. If a local browser or shell is not available, report that evidence as unverified.
 5. Propose any path-to-tier refinement with matching regression tests, negative tests and evidence that state mutations cannot be misclassified. Keep the mixed `memento-life-app.js` module high until a tested presentation/persistence split exists.

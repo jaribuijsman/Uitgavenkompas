@@ -10,6 +10,7 @@ description: Maintain Memento visual consistency and prevent conflicting CSS and
 
 1. Read AGENTS.md and inspect existing token, base, glass, layout and UI CSS, plus owning JS before writing rules.
 2. Identify existing reusable component and cascade owner; prefer consolidation to additional override layers or `!important`.
+   - Re-evaluate the affected function and complete interaction per AGENTS.md §4 and DESIGN.md before reusing a component. Compare simpler contextual controls and consolidated actions; preserve proven functionality, data, accessibility and approved references. Assess actual usability gains on the same journey; do not restyle or duplicate a poor interaction merely because it exists.
 3. State visual invariants and affected states (default, expanded, error, loading, disabled, dark theme as applicable).
 4. Test actual browser interaction, geometry and horizontal overflow at the required widths. Compare before/after captures on the same content and viewport.
 5. For Mijn dag follow `docs/mijn-dag-v3-acceptance.md` exactly. Do not claim physical Android verification based on emulation.

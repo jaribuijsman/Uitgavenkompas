@@ -29,6 +29,7 @@ Bij conflict: noem het conflict; achterhaal welke beslissing recenter en explici
 - Alle bestaande financiële gegevens, opslagidentiteiten, back-ups, links, notities en offline functionaliteit blijven veilig.
 - Bestaande functionele invoervelden blijven bereikbaar, ook bij compacte snelle invoer.
 - Maak onderscheid tussen *besloten ontwerp*, *zichtbare broncode*, *uitgevoerde test* en *geverifieerde productie*.
+- **Duurzame functieherbeoordeling (29 december 2026):** bij iedere inhoudelijke ontwikkeling worden alle geraakte functies opnieuw beoordeeld op gebruikersdoel, nut, overlap, kwaliteit en efficiëntie; bewezen goede werking blijft behouden, betere oplossingen worden onderbouwd voorgesteld. Bestaande code is geen verplicht ontwerp. Volg de bindende uitwerking in de actuele [AGENTS.md](../../AGENTS.md) en [DESIGN.md](../../DESIGN.md); geen ongevraagde verwijdering, migratie of extra procedure.
 - **Technische uitvoering:** zie de actuele `AGENTS.md` en taakgerichte repositoryskills. Herhaal de processtappen, testmatrix, GitHub-autorisatie en opleverformaten niet hier; die zijn daar de bron van waarheid.
 
 ## 3. Onderzoek versus uitvoering
