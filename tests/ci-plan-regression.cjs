@@ -310,7 +310,8 @@ check("current Knowledge portal has one runner with the approved reference and A
  assert(!runner.includes("knowledge-v2-browser-checks"),"Retired V1 DOM must not run");
  for(const workflow of ["android-build.yml","settings-bundle-qa.yml"]){
   const body=read(".github/workflows/"+workflow);
-  assert(body.includes("node tests/knowledge-workspace-browser.cjs"),workflow+" must run the same current journey");
+  assert(body.includes("node scripts/android-ci-domains.cjs"),workflow+" must run the shared current domain owner");
+  assert(read("scripts/android-ci-domains.cjs").includes("run('knowledge-workspace-browser'"),"Current Knowledge journey must remain");
   assert(!body.includes("node tests/knowledge-v2-browser.cjs --portal"),workflow+" still uses the retired entry");
  }
  const old=read("tests/knowledge-v2-browser.cjs");
@@ -318,13 +319,17 @@ check("current Knowledge portal has one runner with the approved reference and A
  assert(old.includes('require("./knowledge-workspace-browser.cjs")'),"Explicit old portal command forwards to the current runner");
 });
 check("integrated workbranch QA is explicit and reuses the existing non-release workflow",()=>{
- const fs=require("node:fs"),path=require("node:path");
- const body=fs.readFileSync(path.join(__dirname,"../.github/workflows/settings-bundle-qa.yml"),"utf8");
+ const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
+ const read=p=>fs.readFileSync(path.join(root,p),'utf8'),body=read('.github/workflows/settings-bundle-qa.yml');
  assert(body.includes("branches: ['work/memento-*']"));
  assert(body.includes("startsWith(github.event.head_commit.message, 'Validate integrated Android workpackage ')"));
  assert(body.includes('Validate integrated Android workpackage $version'));
- assert(body.includes('MEMENTO_CI_BASE_SHA="$BASE" node tests/ci-plan.cjs'));
- for(const command of ['node tests/ci-plan-regression.cjs','node tests/service-worker-cache.cjs','node --test tests/android-bundle.test.cjs','node tests/layout-completion-browser.cjs','node tests/knowledge-workspace-browser.cjs','node tests/fitness-browser.cjs','node tests/recovery-upgrade-browser.cjs','npm run test:migration'])assert(body.includes(command),"missing integrated QA: "+command);
+ assert(body.includes('node tests/ci-plan.cjs --android'));
+ for(const cmd of ['node scripts/android-ci-core.cjs','node --test tests/android-bundle.test.cjs','node scripts/android-ci-domains.cjs','--project=primary-393'])assert(body.includes(cmd),'Missing current workpackage contract: '+cmd);
+ const domains=read('scripts/android-ci-domains.cjs'),core=read('scripts/android-ci-core.cjs');
+ for(const suite of ['layout-completion-browser','knowledge-workspace-browser','fitness-browser','recovery-upgrade-browser','storage-safety-browser','day-v3-browser','memento-assistant-browser','storage-lock-native','storage-safety','trash-regression','finance-archive-storage','day-rhythm-storage'])assert(domains.includes("run('"+suite+"'"),'Missing migrated domain suite: '+suite);
+ for(const suite of ['ci-plan-regression','service-worker-cache','ci-release-gate-regression','memento-assistant-core'])assert(core.includes("'"+suite+"'"));
+ assert(core.includes("'run','test:migration'"));
  assert(!/gh release|gradlew|assembleRelease|contents: write/.test(body),"workbranch QA must not build or publish APK");
 });
 // Check the dependency graph of Android journeys, not historical web-only tests.
@@ -344,6 +349,59 @@ check("Android journeys never directly activate superseded create controls",()=>
   }
  };
  for(const file of ['tests/android-ui.spec.cjs','tests/day-v3-browser.cjs','tests/knowledge-workspace-browser.cjs','scripts/test-android-native.cjs','tests/memento-assistant-browser.cjs'])walk(file);
+});
+
+
+check("Android planner fails closed against complete verified baseline",()=>{
+ const {androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,ANDROID_PROJECTS,ANDROID_DOMAINS}=require('./ci-plan.cjs');
+ const css='assets/memento-knowledge.css',snapshot={[css]:{before:'a{color:#fff}',after:'a{color:#000}'},'index.html':{before:htmlA,after:htmlB},'sw.js':{before:swA,after:swB},'package.json':{before:'{"version":"0.7.34","private":true}',after:'{"version":"0.7.35","private":true}'}};
+ const narrow=androidPlanFor(Object.keys(snapshot),read(snapshot),true);
+ assert.equal(narrow.scope,'local-presentation');assert.deepEqual(narrow.projects,['primary-393','compact-360']);assert.deepEqual(narrow.domains,['storage','knowledge','day']);assert.equal(narrow.upgrade,true);assert.equal(narrow.upgradeReason,'worker-transition');
+ for(const file of ['assets/memento-life-app.js','assets/memento-finance-app.js','assets/memento-storage-guard.js','native/android/MementoIntegration.java','scripts/test-android-native.cjs','assets/memento-ui.css','new-unknown-file','tests/android-ui.spec.cjs','.github/workflows/android-build.yml']){
+  const plan=androidPlanFor([...Object.keys(snapshot),file],read(snapshot),true);
+  assert.equal(plan.scope,'full',file);assert.deepEqual(plan.projects,ANDROID_PROJECTS);assert.deepEqual(plan.domains,ANDROID_DOMAINS);assert.equal(plan.upgrade,true);
+ }
+ for(const changed of [{...snapshot,'sw.js':{...snapshot['sw.js'],after:swB+"self.addEventListener('install',()=>{});"}},{...snapshot,'index.html':{...snapshot['index.html'],after:htmlB+'<script>write()</script>'}},{...snapshot,'package.json':{...snapshot['package.json'],after:'{"version":"0.7.35","private":false}'}},{...snapshot,[css]:{before:null,after:'a{}'}}])assert.equal(androidPlanFor(Object.keys(changed),read(changed),true).scope,'full');
+ assert.equal(androidPlanFor(Object.keys(snapshot),read(snapshot),false).scope,'full');
+ assert.equal(androidPlanFor([],()=>null,true).scope,'full');
+ const qa=androidPlanFor(['.github/workflows/android-build.yml','tests/ci-plan.cjs','scripts/android-qa-matrix.cjs','package.json'],read(snapshot),true);
+ assert.equal(qa.scope,'full');assert.equal(qa.upgrade,false);assert.equal(qa.upgradeReason,'identical-web-runtime');
+ assert.equal(androidRequiredJobs(qa).length,13);
+ assert.equal(androidPlanFor(['native/android/Change.java'],()=>null,true).upgrade,false);
+ assert.equal(androidPlanFor(['tests/recovery-upgrade-browser.cjs'],()=>null,true).upgradeReason,'historical-harness');
+ assert.equal(androidPlanFor(['tests/helpers/visual-fixture.cjs'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['scripts/prepare-android-web.cjs'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['assets/memento-life-app.js'],()=>null,true).upgrade,true);
+ assert.equal(androidPlanFor(['.github/workflows/android-build.yml'],()=>null,false).upgrade,true);
+ const colorOnly=androidPlanFor([css],read(snapshot),true);assert.equal(colorOnly.upgrade,false);assert.equal(colorOnly.upgradeReason,'local-cosmetic');
+ assert(cosmeticCssOnly('a{color:#abc;outline-color:#aabbcc}','a{color:#123456;outline-color:#11223344}'));
+ for(const [a,b] of [['a{color:#fff}','body{color:#000}'],['a{color:#fff}','a{display:none}'],['a{color:#fff}','a{color:#000;pointer-events:none}'],['a{--shade:#fff}','a{--shade:#000}'],['a{content:"{color:#fff}"}','a{content:"{color:#000}"}'],['/*{color:#fff}*/a{}','/*{color:#000}*/a{}'],['a{color:#fff','a{color:#000'],['a{color:#fff}','a{color:#000} @import "x";']])assert.equal(cosmeticCssOnly(a,b),false,a+' -> '+b);
+
+ assert(androidRequiredJobs(narrow).includes('native-qa (platform)'));assert(androidRequiredJobs(narrow).includes('native-qa (mindfulness)'));assert(androidRequiredJobs(narrow).includes('domain-qa (storage)'));
+ const full=androidPlanFor(['assets/memento-finance-app.js'],()=>null,true);
+ assert.equal(new Set(androidRequiredJobs(full)).size,androidRequiredJobs(full).length);
+ assert.throws(()=>androidRequiredJobs({...full,domains:['storage']}),/Incomplete/);
+ assert.throws(()=>androidRequiredJobs({...full,projects:['compact-360']}),/Invalid/);
+ assert.throws(()=>androidRequiredJobs({...full,upgrade:false}),/Incomplete/);
+ const release=(tagName,isDraft=false,isPrerelease=false)=>({tagName,isDraft,isPrerelease});
+ assert.equal(latestAndroidTag([release('android-v0.7.9'),release('android-v0.7.34'),release('android-v0.8.0',true),release('android-v9.0.0',false,true)]),'android-v0.7.34');
+ assert.throws(()=>latestAndroidTag([release('invalid')]),/No verified/);
+});
+check("Android browser matrix retains all current navigation and responsive contracts",()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
+ const {projects,primary,primaryOnly,responsiveExclude,screenshotKeys,finance,life}=require('../scripts/android-qa-matrix.cjs');
+ const spec=fs.readFileSync(path.join(root,'tests/android-ui.spec.cjs'),'utf8');
+ const titles=[...spec.matchAll(/^\s*test\('([^']+)'/gm)].map(m=>m[1]);
+ assert.equal(new Set(titles).size,titles.length);
+ for(const title of primaryOnly)assert.equal(titles.filter(t=>t===title).length,1,'Unknown primary-only test: '+title);
+ assert.deepEqual(titles.filter(t=>responsiveExclude.test(t)).sort(),[...primaryOnly].sort());
+ for(const title of ['mobile navigation and visual smoke audit','all themes and critical control geometry','transaction creation and exact amount survive reload','Memento Plus: four choices, actual drag, safe cancel and button-only motion','Health Connect and first meditation preserve the existing journal'])assert(titles.includes(title)&&!responsiveExclude.test(title),'Lost responsive touch/geometry: '+title);
+ assert(finance.includes('goals'));assert.equal(projects.find(p=>p.name===primary).use.viewport.width,393);
+ for(const project of projects)assert.equal(screenshotKeys([project.name]).length,3*(life.length+finance.length));
+ assert.throws(()=>screenshotKeys(['unknown']),/Unknown/);
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/android-build.yml'),'utf8');
+ for(const obsolete of ['finance-copy-027','plus-composer-fix','retry-composer:','retry-day-qa:','finance-copy-qa:'])assert(!workflow.includes(obsolete),'Old release-specific path: '+obsolete);
+ for(const job of ["needs['browser-qa'].result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(workflow.includes(job));
 });
 
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");

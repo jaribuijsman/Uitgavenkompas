@@ -106,9 +106,7 @@
     },
     "finance:planning": {
       "payments": null,
-      "goals": null,
-      "editor": null,
-      "scenario": null
+      "editor": null
     },
     "finance:smartbuy": {
       "question": null,
@@ -119,7 +117,8 @@
     "finance:moneycoach": {
       "overview": null,
       "context": null,
-      "result": null
+      "result": null,
+      "scenario": null
     },
     "finance:receipts": {
       "input": null,
@@ -140,6 +139,10 @@
       "account-reconcile": null,
       "account-history": null,
       "month-closure": null
+    },
+    "finance:goals": {
+      "overview": null,
+      "editor": null
     }
   }
 }

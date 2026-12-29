@@ -2,10 +2,17 @@ name: Visual review
 # Manual specialist suites; automated checks are consolidated in app-review.yml.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Web visual review or full Android accessibility diagnostics
+        type: choice
+        options: [web, android]
+        default: web
 permissions:
   contents: read
 jobs:
   screenshots:
+    if: inputs.mode == 'web'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -59,3 +66,43 @@ jobs:
         with:
           name: memento-visual-${{ matrix.width }}
           path: ${{ runner.temp }}/memento-visual
+
+  android-diagnostics:
+    if: inputs.mode == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [primary-393, compact-360, standard-411, large-480]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - uses: actions/cache@v4
+        id: chromium-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Install browser QA runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Full accessibility and performance diagnostic
+        env:
+          MEMENTO_ANDROID_FULL_MATRIX: '1'
+        run: npx playwright test --project='${{ matrix.project }}' --grep 'accessibility and performance diagnostics on all main views$'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-diagnostics-${{ matrix.project }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14

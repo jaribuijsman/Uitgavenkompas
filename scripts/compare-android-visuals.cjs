@@ -1,10 +1,12 @@
 // Compare current QA screenshots against an explicitly selected successful run.
 const fs=require('node:fs'),path=require('node:path');
 const {screenshotKeys,projects}=require('./android-qa-matrix.cjs');
-const [baseline,current,out]=process.argv.slice(2);
+const args=process.argv.slice(2),flag=args.indexOf('--project');
+const selected=flag<0?undefined:[args[flag+1]];if(flag>=0)args.splice(flag,2);
+const [baseline,current,out]=args;
 if(!baseline||!current||(baseline!=='--verify'&&!out))throw Error('Usage: compare baseline current output, or --verify current');
 function collect(dir){const m=new Map();function walk(p){for(const e of fs.readdirSync(p,{withFileTypes:true})){const f=path.join(p,e.name);if(e.isDirectory())walk(f);else if(/^(forest|glass|superdark)-(life|finance)-.*\.png$/.test(e.name)){const project=projects.find(p=>f.includes(p.name))?.name||f.match(/(?:compact-360|standard-411|large-480)/)?.[0];if(!project)throw Error('Missing project: '+f);const key=project+'/'+e.name;if(m.has(key))throw Error('Duplicate screenshot '+key);m.set(key,f)}}}walk(dir);return m}
-const b=collect(current),expected=new Set(screenshotKeys());
+const b=collect(current),expected=new Set(screenshotKeys(selected));
 const absent=[...expected].filter(key=>!b.has(key)),extra=[...b.keys()].filter(key=>!expected.has(key));
 if(absent.length||extra.length)throw Error('Current screenshot coverage mismatch: '+JSON.stringify({missing:absent,extra}));
 console.log('Verified current screenshot coverage: '+b.size);
