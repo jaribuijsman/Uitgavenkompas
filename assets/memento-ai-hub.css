@@ -55,3 +55,12 @@
 #lifeDialog:has([data-hub]) .ai-card small{font-size:11px}
 #lifeDialog:has([data-hub]) .ai-edit{margin-top:4px}
 #lifeDialog:has([data-hub]) .life-dialog-body>*+*{margin-top:8px}
+
+.ai-groups {display:grid;gap:0;border:1px solid var(--m-line);border-radius:var(--m-radius);overflow:hidden;background:var(--m-surface);}
+.ai-groups>section+section {border-top:1px solid var(--m-line);}
+.ai-groups .ai-card,.ai-recent .ai-card {width:100%;margin:0;min-height:52px;border:0;border-radius:0;background:transparent;}
+.ai-groups .ai-card>strong,.ai-recent .ai-card>strong {flex:1;text-align:left;}
+.ai-groups .ai-submode {min-height:44px;padding-inline-start:50px;}
+.ai-groups .ai-card[aria-expanded="true"] {background:var(--m-surface-raised);}
+.ai-recent {margin-block:8px;}
+.ai-field>summary {display:flex;align-items:center;min-height:44px;}

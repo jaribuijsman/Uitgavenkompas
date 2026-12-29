@@ -628,8 +628,10 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await tile('sub:physical').click();
  await expect(page.getByText('Nog geen gezondheidsimport')).toBeVisible();
  await tile('pain-edit').click();
- await expect(page.locator('[data-mq-form="pain-only"]')).toBeVisible();
- await tile('pain-close').click();
+ const pain=page.locator('.mq-ritual[open]');
+ await expect(pain.getByRole('heading',{name:'Lichamelijke pijn'})).toBeVisible();
+ await measure('signature-physical-edit',['[data-ritual="back"]','[data-ritual-input="intensity"]','[data-ritual="commit"]']);
+ await pain.locator('[data-ritual="back"]').click();
  await tile('sub:health-settings').click();
  await expect(page.getByRole('button',{name:'Inschakelen'})).toBeVisible();
  expect(await page.evaluate(()=>window.healthFixture.reads)).toBe(0);
@@ -717,21 +719,23 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await complete('test-meditation-first');
  await tile('mindfulness').click();
  const dialog=page.locator('#mementoMindfulness');
- await expect(dialog.getByText(/Stap 1 van 8/)).toBeVisible();
- await measure('ritual-energy',['[data-mind-close]','[data-mind-daily-score]','[data-mind-daily-save]']);
- await dialog.locator('[data-mind-daily-score]').fill('7');
- await dialog.locator('[data-mind-daily-save]').click();
+ const ritual=page.locator('.mq-ritual[open]');
+ await expect(ritual.getByRole('heading',{name:'Blijf nog even bij jezelf.'})).toBeVisible();
+ await ritual.locator('[data-ritual="guided"]').click();
+ await measure('ritual-energy',['[data-ritual="back"]','[data-ritual="value"][data-value="4"]','.mq-ritual footer .mq-ritual-primary']);
+ await ritual.locator('[data-ritual="value"][data-value="4"]').click();
+ expect((await readLife(page)).notes.find(n=>n.body==='Fictieve dagboektekst').journal.ritual).toBeUndefined();
+ await ritual.locator('footer .mq-ritual-primary').click();
+ await ritual.locator('[data-ritual="value"][data-value="1"]').click();
+ await ritual.locator('[data-ritual="overview"]').click();
+ await ritual.locator('[data-ritual="back"]').click();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
  await tile('mindfulness').click();
  await dialog.locator('[data-mind-daily]').click();
- await expect(dialog.getByText(/Stap 2 van 8/)).toBeVisible();
- await dialog.locator('[data-mind-daily-score]').fill('0');
- await dialog.locator('[data-mind-daily-save]').click();
- for(let step=3;step<=8;step++){
-  await expect(dialog.getByText(new RegExp('Stap '+step+' van 8'))).toBeVisible();
-  await dialog.locator('[data-mind-daily-skip]').click();
- }
+ await expect(ritual.getByRole('heading',{name:'Jouw check-in'})).toBeVisible();
+ await expect(ritual.locator('[data-ritual="metric:energy"]')).toContainText('Energiek');
+ await ritual.locator('[data-ritual="commit"]').click();
  await expect(dialog.getByText(/Stap 1 van 2/)).toBeVisible();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
@@ -742,8 +746,8 @@ test('Health Connect and first meditation preserve the existing journal',async({
  const life=await readLife(page),journal=life.notes.find(note=>note.body==='Fictieve dagboektekst').journal;
  expect(journal.health.sleepMinutes).toBe(421);
  expect(journal.manualHealth.sleepMinutes).toBe(390);
- expect(journal.quality.mood).toBe(0);
- expect(journal.quality.energy).toBe(7);
+ expect(journal.ritual.metrics.mood).toEqual({scale:'ritual-ordinal-5',value:1});
+ expect(journal.ritual.metrics.energy).toEqual({scale:'ritual-ordinal-5',value:4});
  expect(life.quality.mindfulness.sessions.map(row=>row.dailyCheckin?.step)).toEqual([8,undefined]);
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
@@ -753,7 +757,7 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(tile('mindfulness')).toBeVisible();
  await tile('back').click();
  await tile('sub:mental').click();
- await expect(tile('metric-view:energy').locator('strong')).toHaveText('7/10');
+ await expect(tile('metric-view:energy').locator('strong')).toHaveText('Energiek');
  await tile('metric-view:mood').click();
  await expect(tile('metric-view:mood')).toHaveAttribute('aria-pressed','true');
  expect(errors).toEqual([]);
@@ -849,7 +853,7 @@ test('Memento Plus: four choices, actual drag, safe cancel and button-only motio
  // baseline. Its first-use hierarchy migration is covered independently.
  await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
  await go(page,'life','notes');
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').knowledge?.hierarchyVersion===1);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').knowledge?.workspace?.version===2);
  await go(page,'life','today');
  const fab=page.locator('#mementoPlusButton'),menu=page.locator('#mementoPlus'),choices=page.locator('#mementoPlusChoices button');
  await expect(fab).toBeVisible();const beforeLife=await readLife(page),beforeFinance=await readFinance(page);
@@ -863,7 +867,7 @@ test('Memento Plus: four choices, actual drag, safe cancel and button-only motio
  await expect(page.locator('[data-memento-create=appointment]')).toHaveClass(/mp-selected/);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await expect(page.locator('.dl-appointment-editor')).toBeVisible();await page.locator('#lifeDialog [data-life-close]').first().click();
  await expect(fab).toBeVisible();await go(page,'finance','transactions');await expect(fab).toBeVisible();await expect(page.locator('#addTransaction')).toBeHidden();
- await openPlus(page,'note');await expect(page.locator('#kc-body')).toBeVisible();expect(await readLife(page)).toEqual(beforeLife);expect(await readFinance(page)).toEqual(beforeFinance);
+ await openPlus(page,'note');await expect(page.locator('.kc-write-sheet [data-ws-block]').first()).toBeVisible();expect(await readLife(page)).toEqual(beforeLife);expect(await readFinance(page)).toEqual(beforeFinance);
  await expect(menu).not.toHaveClass(/mp-open/);
 });
 

@@ -22,7 +22,7 @@ function uniqueRows(list,label,map){
  for(const item of list){if(!item||!token(item.id)||ids.has(item.id))throw Error('Ongeldige of dubbele '+label+'-identiteit');ids.add(item.id);const r=map(item);if(r)out.push(r);}
  return out;
 }
-function project({now,validUntil,generation,revision,day,zone,life,appointments=[],checklistDay,checkin,finance,windows=[]}){
+function project({now,validUntil,generation,revision,day,zone,life,appointments=[],checklistDay,checkin,checkinScales,finance,windows=[]}){
  if(!finite(now)||!finite(validUntil)||validUntil<=now||validUntil-now>30*DAY||!token(generation)||!token(revision)||!isDay(day)||!token(zone)||!life||!Array.isArray(life.tasks))throw Error('Ongeldige native projectie');
  const tasks=uniqueRows(life.tasks,'taak',t=>{
   if(t.deletedAt||t.archived)return null;
@@ -42,10 +42,16 @@ function project({now,validUntil,generation,revision,day,zone,life,appointments=
   const key=JSON.stringify([a.id,a.occurrence]);if(eventIds.has(key))continue;eventIds.add(key);
   if(!a.deleted)events.push({id:a.id,occurrence:a.occurrence,title:bounded(a.title),at:a.at,allDay:a.allDay===true,done:a.done===true,...(finite(a.endAt)?{endAt:a.endAt}:{}),location:bounded(a.location,250),...(Array.isArray(a.leadMinutesList)?{leadMinutesList:a.leadMinutesList}:{}),...(typeof a.url==='string'&&/^https:\/\//.test(a.url)?{url:bounded(a.url,1000)}:{})});
  }
- const scores={};for(const k of ['energy','sleepQuality','pain','mood','vitality','lifeLust','stress'])if(finite(checkin?.[k])&&checkin[k]>=0&&checkin[k]<=10)scores[k]=checkin[k];
+ const scores={},scales={};
+ for(const k of ['energy','sleepQuality','pain','mood','vitality','lifeLust','stress']){
+  const value=checkin?.[k],scale=checkinScales?.[k];
+  if(scale==='ritual-ordinal-5'||scale==='legacy-5'){
+   if(Number.isInteger(value)&&value>=1&&value<=5){scores[k]=value;scales[k]=scale;}
+  }else if(finite(value)&&value>=0&&value<=10){scores[k]=value;if(scale==='intensity-10'||scale==='legacy-10')scales[k]=scale;}
+ }
  const budget=finite(finance?.remaining)?{remaining:finance.remaining,scope:bounded(finance.scope,40),nextSalary:isDay(finance.nextSalary)?finance.nextSalary:null,...(finite(finance.total)?{total:finance.total}:{}),...(finite(finance.spent)?{spent:finance.spent}:{})}:null;
  const awake=windows.map(w=>{if(!isDay(w.day)||!finite(w.wakeAt)||!finite(w.sleepAt)||w.sleepAt<=w.wakeAt)throw Error('Ongeldig wakker-venster');return {day:w.day,shift:bounded(w.shift,10),wakeAt:w.wakeAt,sleepAt:w.sleepAt}});
- return {version:1,generation,revision,generatedAt:now,validUntil,day,zone,tasks,routines,appointments:events,checkin:Object.keys(scores).length?scores:null,finance:budget,windows:awake};
+ return {version:1,generation,revision,generatedAt:now,validUntil,day,zone,tasks,routines,appointments:events,checkin:Object.keys(scores).length?scores:null,...(Object.keys(scales).length?{checkinScales:scales}:{}),finance:budget,windows:awake};
 }
 const signature=a=>JSON.stringify([a.generation,a.kind,a.target,a.occurrence,a.step??null,a.day??null]);
 function validAction(a){return !!a&&token(a.id)&&token(a.generation)&&token(a.target)&&token(a.occurrence)&&finite(a.createdAt)&&['taskDone','stepDone'].includes(a.kind)&&(a.kind!=='stepDone'||token(a.step)&&isDay(a.day));}

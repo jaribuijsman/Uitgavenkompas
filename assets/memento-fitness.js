@@ -163,10 +163,10 @@
   function readiness(){
     const q=bridge.checkin?.(C.date())||{};
     const present=v=>typeof v==="number"&&Number.isFinite(v);
-    const energy=present(q.energy)?q.energy<=4?"low":q.energy>=8?"high":"normal":"normal";
-    const sleep=present(q.sleepQuality)?q.sleepQuality<=4?"poor":q.sleepQuality>=7?"good":"unknown":present(q.sleepMinutes)?q.sleepMinutes<360?"poor":"unknown":"unknown";
+    const energy=present(q.energyLevel)?q.energyLevel<=2?"low":q.energyLevel>=4?"high":"normal":present(q.energy)?q.energy<=4?"low":q.energy>=8?"high":"normal":"normal";
+    const sleep=present(q.sleepLevel)?q.sleepLevel<=2?"poor":q.sleepLevel>=4?"good":"unknown":present(q.sleepQuality)?q.sleepQuality<=4?"poor":q.sleepQuality>=7?"good":"unknown":present(q.sleepMinutes)?q.sleepMinutes<360?"poor":"unknown":"unknown";
     const pain=present(q.pain)&&q.pain>=4;
-    const known=[q.energy,q.sleepQuality,q.sleepMinutes,q.pain].some(present);
+    const known=[q.energy,q.energyLevel,q.sleepQuality,q.sleepLevel,q.sleepMinutes,q.pain].some(present);
     const caution=pain||energy==="low"||sleep==="poor";
     return {q,energy,sleep,pain,known,caution};
   }

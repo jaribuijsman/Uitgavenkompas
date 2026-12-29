@@ -1,6 +1,6 @@
 {
   "name": "memento-android",
-  "version": "0.7.37",
+  "version": "0.7.38",
   "private": true,
   "scripts": {
     "test:migration": "node --test tests/android-drive-transport.test.cjs tests/android-google-calendar.test.cjs tests/android-backup-encryption.test.cjs tests/android-storage-recovery.test.cjs tests/android-reminder-planner.test.cjs tests/android-integration-core.test.cjs tests/android-widget-resources.test.cjs tests/android-forest.test.cjs tests/android-signature-sounds.test.cjs tests/android-reflection.test.cjs tests/android-health-ritual.test.cjs && node tests/finance-period-core.cjs && node tests/finance-validation.cjs",

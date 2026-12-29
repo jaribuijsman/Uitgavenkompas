@@ -504,3 +504,76 @@ html body #lifeApp[data-life-view="today"] #lifeDayTrack :is(.d4-past,.memento-d
 .mq-home{touch-action:pan-y}.mq-home .mq-signature-intro{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px}.mq-day-switch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:2px;margin:6px -2px 0}.mq-home .mq-day-switch button{width:44px;height:44px;min-height:44px;border:0;border-radius:12px;background:var(--mq-tint);color:var(--mq-accent);font-size:26px;text-align:center;line-height:1;padding:0}.mq-day-switch button:disabled{opacity:.3}.mq-day-title{text-align:center;min-width:0}.mq-day-title small{font-size:9px;letter-spacing:1.2px;color:var(--mq-gold)}.mq-home .mq-day-title h3{font-size:clamp(15px,4.2vw,20px);line-height:1.2;margin:3px 0;overflow-wrap:normal}.mq-home .mq-today-link{background:none;border:0;min-height:44px;color:var(--mq-accent);font-size:12px;padding:0 6px}.mq-home .mq-signature-intro>div{min-width:0}.mq-home .mq-signature-intro .mq-quick-note{min-width:48px;width:48px;padding:4px;box-sizing:border-box;font-size:10px}.mq-sleep-warning{color:#e4c990;font-size:12px;line-height:1.4;margin:8px 0}.mq-sleep-labels small{font-size:11px}.mq-sleep-axis{padding:0 24px;margin-top:3px}.mq-time-scale{position:relative;height:19px;color:var(--mq-sub);font-size:9px;font-variant-numeric:tabular-nums}.mq-time-scale span{position:absolute;white-space:nowrap;transform:translateX(-50%);top:0}.mq-time-track{position:relative;height:96px;touch-action:none}.mq-time-track .mq-sleep-edit-track{position:absolute;left:0;right:0;top:44px;height:8px;margin:0;background:repeating-linear-gradient(90deg,#ffffff22 0 1px,transparent 1px 12.5%),#102018}.mq-signature .mq-time-handle{position:absolute;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;transform:translateX(-50%);background:transparent!important;box-shadow:none;display:grid;place-items:center;touch-action:none;cursor:grab;color:#bdd5b9;z-index:2}.mq-time-handle:active{cursor:grabbing}.mq-time-handle:focus-visible{outline:2px solid #c5b28b;border-radius:12px}.mq-time-start{top:0}.mq-time-end{bottom:0}.mq-time-handle span{display:grid;place-items:center;width:25px;height:25px;border:2px solid #bdd5b9;border-radius:50%;background:#21382b;font-size:13px;line-height:1;color:#bdd5b9;box-sizing:border-box;position:relative}.mq-time-start span{align-self:end;margin-bottom:3px}.mq-time-end span{align-self:start;margin-top:3px;border-color:#c5b28b;color:#c5b28b}.mq-time-start span:after,.mq-time-end span:before{content:'';position:absolute;left:50%;height:7px;width:2px;background:currentColor}.mq-time-start span:after{top:100%}.mq-time-end span:before{bottom:100%}.mq-time-fine{display:flex;align-items:center;gap:5px}.mq-sleep-edit-preview>span:last-child .mq-time-fine{justify-content:flex-end}.mq-signature .mq-time-fine button{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid var(--mq-hair);background:#21382b;color:var(--mq-accent);border-radius:11px;font-size:21px;padding:0}.mq-time-fine small{white-space:nowrap;font-size:10px}.mq-sleep-confirm{display:flex!important;gap:8px;align-items:center;color:#e4c990;font-size:12px;line-height:1.4}.mq-sleep-confirm[hidden]{display:none!important}.mq-sleep-confirm input{width:24px!important;height:24px!important;flex:none;accent-color:#bdd5b9}.mq-time-range{gap:9px}
 @media(max-width:360px){.mq-home .mq-day-title h3{font-size:14px}.mq-time-scale{font-size:8px}.mq-time-fine{gap:3px}.mq-sleep-edit-preview{gap:6px}}
 .mq-day-context{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}.mq-home .mq-day-context .mq-contextdate{min-width:0;max-width:100%;padding-right:4px}.mq-home .mq-day-context .mq-today-link{margin-left:auto;white-space:nowrap}
+
+/* Shared Ritual used by direct registration and the existing meditation route. */
+.mq-ritual {position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);border:0;background:var(--m-bg);color:var(--m-ink);font:15px/1.5 var(--m-font);}
+.mq-ritual[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto;}
+.mq-ritual header,.mq-ritual footer {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 12px;border-bottom:1px solid var(--m-line);}
+.mq-ritual footer {border:0;border-top:1px solid var(--m-line);flex-wrap:wrap;}
+.mq-ritual main {overflow:auto;padding:16px;}
+.mq-ritual h2 {font:700 26px/1.22 var(--m-font-display);margin:8px 0 16px;}
+.mq-ritual button {min-width:44px;min-height:44px;padding:6px 10px;border:0;border-radius:var(--m-radius-small);color:var(--m-ink);background:var(--m-surface);font:inherit;}
+.mq-ritual .mq-ritual-primary {min-height:48px;background:var(--m-sage);color:var(--m-on-sage);font-weight:700;}
+.mq-ritual .mq-ritual-quiet {background:transparent;color:var(--m-muted);}
+.mq-ritual-intro {display:grid;justify-items:center;align-content:center;min-height:100%;text-align:center;animation:mq-ritual-arrive 650ms var(--m-ease-out,ease-out) both;}
+.mq-ritual-intro svg {width:112px;height:112px;margin-bottom:12px;}
+@keyframes mq-ritual-arrive {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce) {.mq-ritual-intro{animation:none}}
+.mq-ritual-progress {display:flex;gap:4px;margin:6px 0 18px;}
+.mq-ritual-progress i {flex:1;height:3px;background:var(--m-line);}
+.mq-ritual-progress i.active {background:var(--m-sage);}
+.mq-ritual-row {border-bottom:1px solid var(--m-line);}
+.mq-ritual-row>button {display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:transparent;}
+.mq-ritual-row>button strong {max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--m-muted);}
+.mq-ritual-metric {padding:8px;background:var(--m-surface);border-radius:var(--m-radius-small);}
+.mq-ritual-levels {display:grid;gap:5px;}
+.mq-ritual-levels button {text-align:left;background:var(--m-surface-raised);}
+.mq-ritual-levels [aria-pressed="true"] {background:var(--m-sage);color:var(--m-on-sage);}
+.mq-ritual textarea,.mq-ritual input:not([type="range"]) {box-sizing:border-box;width:100%;min-height:44px;}
+.mq-ritual input[type="range"] {display:block;width:100%;min-height:44px;accent-color:var(--m-sage);}
+.mq-ritual summary {min-height:44px;padding-block:10px;box-sizing:border-box;cursor:pointer;}
+.mq-ritual-duration,.mq-ritual-ends {display:flex;gap:10px;justify-content:space-between;}
+.mq-ritual-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+
+.mq-ritual header {padding:8px 16px;justify-content:flex-start;gap:12px;}
+.mq-ritual header>strong {margin-inline-start:auto;font-size:19px;}
+.mq-ritual header>button:first-child {border:1px solid var(--m-line);background:var(--m-surface);}
+.mq-ritual header>button:last-child:not(:first-child) {font-size:23px;}
+.mq-ritual footer {padding:8px 16px;}
+.mq-ritual footer>.mq-ritual-primary {flex:1;}
+.mq-ritual[data-mode="intro"] footer {display:grid;border-top:0;}
+.mq-ritual[data-mode="intro"] main {padding:0 16px;}
+.mq-ritual-intro {min-height:0;padding:24px 12px 10px;background:radial-gradient(ellipse at 50% 32%,#29453599,transparent 71%);}
+.mq-ritual-intro svg {width:196px;height:125px;margin-bottom:12px;color:var(--m-sage);}
+.mq-ritual-intro small,.mq-ritual-kicker {color:var(--m-accent);font-weight:700;letter-spacing:.13em;text-transform:uppercase;}
+.mq-ritual-intro h2 {margin:14px 0 6px;font-size:29px;}
+.mq-ritual-intro p {margin:2px 0 16px;color:var(--m-muted);max-width:320px;}
+.mq-ritual-intro i {width:32px;height:1px;background:var(--m-accent);opacity:.65;}
+.mq-ritual-purpose {padding:10px 8px;color:var(--m-muted);}
+.mq-ritual-purpose p:last-child {display:flex;align-items:center;gap:12px;padding:12px 0;border-block:1px solid var(--m-line);margin:0;}
+.mq-ritual-purpose svg,.mq-ritual-date svg,.mq-ritual-kicker svg,.mq-ritual-row svg,.mq-ritual-metric summary svg {width:24px;height:24px;flex:none;color:var(--m-sage);}
+.mq-ritual-purpose strong {color:var(--m-ink);}
+.mq-ritual-date {display:flex;align-items:center;justify-content:space-between;color:var(--m-muted);}
+.mq-ritual-date span {display:flex;align-items:center;gap:8px;font-size:13px;}
+.mq-ritual-kicker {display:flex;align-items:center;gap:10px;margin-top:18px;font-size:12px;color:var(--m-muted);}
+.mq-ritual-hint {margin:-5px 0 16px;color:var(--m-muted);}
+.mq-ritual-progress {margin:6px 0 8px;}
+.mq-ritual-progress i.active {background:var(--m-accent);}
+.mq-ritual-progress i.passed {background:var(--m-sage);}
+.mq-ritual-metric {padding:0;background:transparent;}
+.mq-ritual-levels,.mq-ritual-group {gap:0;overflow:hidden;border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-surface);}
+.mq-ritual-levels button {display:flex;align-items:center;gap:10px;border-radius:0;background:transparent;min-height:46px;}
+.mq-ritual-levels button+button {border-top:1px solid color-mix(in srgb,var(--m-line) 58%,transparent);}
+.mq-ritual-levels button i {width:18px;height:18px;border:1px solid var(--m-secondary);border-radius:50%;}
+.mq-ritual-levels [aria-pressed="true"] i {box-shadow:inset 0 0 0 3px var(--m-sage);background:var(--m-on-sage);border-color:var(--m-on-sage);}
+.mq-ritual-levels button b {margin-inline-start:auto;color:var(--m-secondary);font:10px var(--m-font-mono);}
+.mq-ritual-metric details {margin-top:12px;border-top:1px solid var(--m-line);}
+.mq-ritual-metric summary {display:flex;align-items:center;gap:8px;color:var(--m-muted);}
+.mq-ritual-metric summary span {margin-inline-start:auto;}
+.mq-ritual h3 {margin:20px 0 8px;font-size:15px;}
+.mq-ritual-group .mq-ritual-row:last-child {border-bottom:0;}
+.mq-ritual-group .mq-ritual-row>button {min-height:56px;gap:10px;padding:7px 12px;}
+.mq-ritual-row>button>span {flex:1;min-width:0;}
+.mq-ritual-group .mq-ritual-row>button>span small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--m-muted);}
+.mq-ritual-group .mq-ritual-row>button>strong {font-size:13px;font-weight:400;}
+.mq-ritual-group .mq-ritual-metric {padding:8px 12px;}

@@ -6,12 +6,6 @@ const data = JSON.parse(fs.readFileSync(process.env.MEMENTO_VISUAL_FIXTURE, "utf
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   if (pathname === "/__seed__") { res.setHeader("Content-Type", "text/html"); res.end("<!doctype html><title>Isolated visual fixture</title>"); return; }
-  // Serve the frozen reference from the checkout, never from the application bundle.
-  if (pathname === "/docs/design-review/headquarters-approved-20261103.html") {
-    res.setHeader("Content-Type","text/html");
-    res.end(fs.readFileSync(path.resolve(__dirname,"..","docs/design-review/headquarters-approved-20261103.html")));
-    return;
-  }
   const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
   res.setHeader("Content-Type", ({ ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" })[path.extname(file)] || "application/octet-stream"); res.end(fs.readFileSync(file));
@@ -51,11 +45,7 @@ async function shot(page, name, log = true) {
     const page = await context.newPage(); page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept());
     await page.addInitScript(() => { const NativeDate = Date, fixed = Date.parse("2026-10-27T09:30:00+01:00"); window.Date = class extends NativeDate { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } }; });
     const url = "http://127.0.0.1:" + server.address().port; await page.goto(url + "/__seed__");
-    await page.evaluate(async data => {
-      localStorage.setItem("uitgavenkompas_v1", JSON.stringify(data.finance)); localStorage.setItem("compass_life_preview_v1", JSON.stringify(data.life)); localStorage.setItem("uitgavenkompas_pin_config_v1", JSON.stringify(data.pin));
-      const db = await new Promise((resolve, reject) => { const r = indexedDB.open("memento_knowledge_files_v1", 1); r.onupgradeneeded = () => { const s = r.result.createObjectStore("files", { keyPath: "id" }); s.createIndex("noteId", "noteId", { unique: false }); }; r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
-      await new Promise((resolve, reject) => { const t = db.transaction("files", "readwrite"); t.oncomplete = resolve; t.onerror = () => reject(t.error); for (const { base64, ...meta } of data.files) { const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0)); t.objectStore("files").put({ ...meta, blob: new Blob([bytes], { type: meta.type }) }); } }); db.close();
-    }, data);
+    await require('./helpers/visual-fixture.cjs').seedBrowser(page,data);
     await page.goto(url, { waitUntil: "domcontentloaded" });
     const pinDisabled = await page.locator("html").getAttribute("data-memento-pin-lock") === "disabled";
     await require('./helpers/enter-app.cjs')(page);
@@ -65,6 +55,7 @@ async function shot(page, name, log = true) {
     if (path.basename(root)==="www") assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require("../package.json").version,"generated Android bundle");
     assert.equal(await page.evaluate(()=>typeof window.MementoKnowledgePortal?.mount),"function","current portal renderer must be available");
     await require('./helpers/knowledge-portal-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
+ await require('./helpers/knowledge-3-browser-checks.cjs')(page,navigate,shot,checks);
     // Each screenshot diagnostic belongs to its measured viewport.
     for(const d of diagnostics) {
       assert(Number.isFinite(d.clientWidth)&&d.clientWidth>0,"Missing measured viewport: "+d.name);

@@ -10,8 +10,23 @@ let busy=false,dirty=false,timer=null,last=null,error='',lastPublished=0,lastGen
 const emit=()=>window.dispatchEvent(new CustomEvent('memento-native-notifications-state',{detail:{state:last,error,lastPublished}}));
 function schedule(){dirty=true;clearTimeout(timer);timer=setTimeout(refresh,100);}
 function score(life,date){
- const j=window.MementoKnowledgeCore?.findJournal?.(life,date)?.journal||{};
- const q=j.quality||{};return q;
+ const C=window.MementoKnowledgeCore,j=C?.findJournal?.(life,date)?.journal;
+ if(!j)return {};
+ // The native 0–10 widget contract receives only compatible numeric series.
+ // Ordinal scores and free text remain available in the private app.
+ return Object.fromEntries(['energy','mood','vitality','stress','curiosity','calm','sleepQuality','pain'].map(k=>[k,C.ritualComparable(j,k)]).filter(([,v])=>Number.isFinite(v)));
+}
+const checkinKeys=['energy','sleepQuality','pain','mood','vitality','stress'];
+function widgetMetrics(life,date){
+ const C=window.MementoKnowledgeCore,j=C?.findJournal?.(life,date)?.journal;
+ if(!j)return {values:{},scales:{}};
+ const values={},scales={};
+ for(const key of checkinKeys){const r=C.ritualMetric(j,key);if(Number.isInteger(r.value)){values[key]=r.value;scales[key]=r.scale;}}
+ return {values,scales};
+}
+function completedCheckin(life,date){
+ const C=window.MementoKnowledgeCore,j=C?.findJournal?.(life,date)?.journal;
+ return Object.keys(score(life,date)).length>0||Object.values(j?.ritual?.metrics||{}).some(r=>r.value!==undefined||r.note);
 }
 function makeSnapshot(meta,settings){
  const bridge=window.MementoNativeLifeBridge,source=bridge.snapshotInput(),now=Date.now(),day=source.day,zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -33,11 +48,12 @@ function makeSnapshot(meta,settings){
    appointments.push({id:entry.source+':'+e.id,occurrence:d,title:local?e.title:e.summary||'Afspraak',at,endAt,allDay,done:entry.done,location:e.location||'',url:!local?e.htmlLink:'',leadMinutesList:e.nativeReminderMinutes});
   }
  }
- const recent=Array.from({length:7},(_,i)=>dayAdd(day,-i)).find(d=>Object.values(score(source.life,d)).some(v=>typeof v==='number'&&Number.isFinite(v)));
- const checkin=recent?score(source.life,recent):null;
- const checkins=days.filter(d=>Object.values(score(source.life,d)).some(v=>typeof v==='number'&&Number.isFinite(v)));
+ const recent=Array.from({length:7},(_,i)=>dayAdd(day,-i)).find(d=>Object.keys(widgetMetrics(source.life,d).values).length);
+ const widget=recent?widgetMetrics(source.life,recent):{values:{},scales:{}};
+ const checkin=recent?widget.values:null;
+ const checkins=days.filter(d=>completedCheckin(source.life,d));
  const validUntil=now+Math.min(30*DAY,7*DAY);
- const projection=core.project({now,validUntil,generation:meta.generation,revision:crypto.randomUUID(),day,zone,life:{...source.life,tasks},appointments,checklistDay:source.checklistDay,checkin,finance:window.MementoNativeFinanceBridge?.budget?.(),windows});
+ const projection=core.project({now,validUntil,generation:meta.generation,revision:crypto.randomUUID(),day,zone,life:{...source.life,tasks},appointments,checklistDay:source.checklistDay,checkin,checkinScales:widget.scales,finance:window.MementoNativeFinanceBridge?.budget?.(),windows});
  const taskReminders=projection.tasks.map(t=>{
   let at=null;try{if(t.slotDate&&t.time)at=planner.resolveWallTime(t.slotDate,t.time,zone)}catch{}
   return {...t,at,pending:!t.actionable&&!t.done};
@@ -72,7 +88,7 @@ function makeSnapshot(meta,settings){
   return {...r,summary:r.evening?(tasks.length-n)+'/'+tasks.length+' taken afgerond · '+c+' routines open · '+(checkins.includes(r.day)?'Check-in ingevuld':'Check-in nog open'):[shiftLabel,n+' taken · '+a.length+' afspraken · '+c+' routines',important.length?'Belangrijk: '+important.join(', '):'',next?'Eerstvolgende: '+clock(next.at)+' '+next.title:'',quotes[new Date(r.day+'T12:00:00Z').getUTCDay()]].filter(Boolean).join('\n')};
  }):[];
  const scopes={};for(const scope of ['all','personalBundle','joint']){const f=window.MementoNativeFinanceBridge?.budget?.(scope);if(f&&Number.isFinite(f.spent))scopes[scope]={remaining:f.remaining,total:f.total,spent:f.spent,scope:f.scope,nextSalary:f.nextSalary};}
- return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,notificationRoutines:routines,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>score(source.life,dayAdd(day,i-6)).energy).map(v=>typeof v==='number'&&v>=0&&v<=10?v:null)};
+ return {...projection,financeScopes:scopes,reminders,checkins,busyPeriods,notificationRoutines:routines,duty:roster.find(d=>d.day===day)?.shift||'?',energyTrend:Array.from({length:7},(_,i)=>{const entry=widgetMetrics(source.life,dayAdd(day,i-6));return entry.scales.energy===widget.scales.energy?entry.values.energy??null:null;}),energyTrendScale:widget.scales.energy||'legacy-10'};
 }
 async function refresh(){
  if(busy||document.hidden||locked()||!guard.writable)return;

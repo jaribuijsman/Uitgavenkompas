@@ -85,14 +85,15 @@ async function runMindfulness(){
  await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
  assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
  await evaluate("window.MementoMindfulness.open()");
- await until(()=>evaluate("!!document.querySelector('[data-mind-daily-score]')"),'Post-meditation daily check-in did not open');
+ await until(()=>evaluate("!!document.querySelector('.mq-ritual[open] [data-ritual=guided]')"),'Post-meditation daily check-in did not open');
+ await evaluate("document.querySelector('[data-ritual=guided]').click()");
  await screenshot('native-daily-checkin');
- await evaluate("document.querySelector('[data-mind-daily-score]').value='7';document.querySelector('[data-mind-daily-score]').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-mind-daily-save]').click()");
- for(let step=1;step<8;step++){
-  await until(async()=>await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step")===step,'Check-in progress not saved');
-  await evaluate("document.querySelector('[data-mind-daily-skip]').click()");
- }
- assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes.find(n=>n.journal?.quality?.energy===7)?.journal.quality.energy"),7);
+ await evaluate("document.querySelector('[data-ritual=value][data-value=\"4\"]').click();document.querySelector('[data-ritual=overview]').click()");
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes.some(n=>n.journal?.ritual?.metrics.energy)"),false,'Concept must not update the journal yet');
+ assert.equal(await evaluate("Object.values(JSON.parse(localStorage.getItem('compass_life_preview_v1')).knowledge.ritualDrafts)[0].metrics.energy.value"),4);
+ await evaluate("document.querySelector('[data-ritual=commit]').click()");
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).notes.find(n=>n.journal?.ritual?.metrics.energy)?.journal.ritual.metrics.energy.value"),4);
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].dailyCheckin.step"),8);
  await until(()=>evaluate("!!document.querySelector('[data-mind-answer]')"),'Post-meditation reflection did not open');
  await evaluate("document.querySelector('[data-mind-answer]').value='QA reflection';document.querySelector('[data-mind-save-reflection]').click()");
  await until(()=>evaluate("!!document.querySelector('[data-mind-note]')"),'Journal note missing');

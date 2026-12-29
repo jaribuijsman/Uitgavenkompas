@@ -56,3 +56,12 @@ test('receipts remain bounded without evicting valid recent commands',()=>{
 });
 
 test('moving a timer-aware task invalidates its old native occurrence',()=>{const t={...task,timing:{occurrenceId:'fixed'}};const a={...fresh(),occurrence:taskOccurrence(t)};assert.equal(assessAction({action:a,life:{...life,tasks:[{...t,daySlot:{...t.daySlot,time:'12:00'}}]},meta,now}).status,'rejected');});
+
+test('widget projects the original ordinal scale without private text',()=>{
+ const {project}=require('../assets/memento-android-integration-core.js');
+ const value=project({now:1000,validUntil:2000,generation:'g',revision:'r',day:'2026-12-29',zone:'Europe/Amsterdam',life:{tasks:[],checklists:[]},
+  checkin:{energy:4,pain:0,sleepQuality:9,note:'Privétekst'},checkinScales:{energy:'ritual-ordinal-5',pain:'intensity-10',sleepQuality:'ritual-ordinal-5'}});
+ assert.deepEqual(value.checkin,{energy:4,pain:0});
+ assert.deepEqual(value.checkinScales,{energy:'ritual-ordinal-5',pain:'intensity-10'});
+ assert(!JSON.stringify(value).includes('Privétekst'));
+});

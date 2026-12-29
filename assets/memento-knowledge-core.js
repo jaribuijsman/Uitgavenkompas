@@ -71,8 +71,9 @@ function makeNote(input,life){
 function updateNote(life,id,changes){
  ensure(life);const n=life.notes.find(x=>x.id===id);if(!n||n.deletedAt)throw Error("Notitie niet beschikbaar");
  const now=timestamp(),before=clone(n);
- const accepted=["title","body","kind","collectionId","tags","sourceUrl","recipe","pinned","archived","links","attachments","journal","collectionIds","document","properties"];
+ const accepted=["title","body","kind","collectionId","tags","sourceUrl","recipe","pinned","archived","links","attachments","journal","collectionIds","document","properties","templateId","templateVersion","templateFields"];
  for(const key of accepted)if(Object.prototype.hasOwnProperty.call(changes,key))n[key]=clone(changes[key]);
+ if(n.document?.version===2)n.body=documentText(n.document);
  if(changes.collectionId!==undefined&&changes.collectionId!==before.collectionId&&!Object.hasOwn(changes,'collectionIds'))n.collectionIds=[changes.collectionId,...memberships(life,before).filter(id=>id!==before.collectionId&&id!==changes.collectionId)];
  if(n.collectionIds&&!n.collectionIds.includes(n.collectionId))n.collectionIds.unshift(n.collectionId);
  if(n.collectionId!==undefined)n.category=collectionName(life,n.collectionId);
@@ -120,13 +121,46 @@ function renameCollection(life,id,name){
  for(const note of moved){note.category=clean;note.collectionId=id;}
  return c;
 }
+const documentBlockTypes = Object.freeze([
+ 'text','heading','heading2','heading3','bullet','number','check','toggle','quote','callout',
+ 'table','image','pdf','audio','dictate','note','url','code','divider',
+]);
+const documentMarks = Object.freeze(['bold','italic','underline','strike','mono','accent']);
+const attachmentBlockTypes = Object.freeze(['image','pdf','audio']);
+function isDocumentURL(value){
+ if(typeof value!=='string'||value.length>2048)return false;
+ try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}
+}
 function validateDocument(doc){
- if(!doc||doc.version!==1||!Array.isArray(doc.blocks)||doc.blocks.length>1000)throw Error('Ongeldig visueel document');
- for(const b of doc.blocks){if(!b||!['text','heading','quote','check','image','pdf'].includes(b.type)||typeof b.id!=='string'||typeof b.text!=='string'||b.text.length>20000)throw Error('Ongeldig inhoudsblok');if(b.fileId!==undefined&&typeof b.fileId!=='string')throw Error('Ongeldige bestandsverwijzing');if(b.marks!==undefined&&(!Array.isArray(b.marks)||b.marks.some(m=>!['bold','italic'].includes(m))))throw Error('Ongeldige tekstopmaak');}
- if(new Set(doc.blocks.map(b=>b.id)).size!==doc.blocks.length)throw Error('Dubbele blok-ID');
+ if(!doc||![1,2].includes(doc.version)||!Array.isArray(doc.blocks)||doc.blocks.length>1000)throw Error('Ongeldig visueel document');
+ const types=doc.version===1?['text','heading','quote','check','image','pdf']:documentBlockTypes;
+ const ids=new Set();
+ for(const b of doc.blocks){
+  if(!b||!types.includes(b.type)||typeof b.id!=='string'||typeof b.text!=='string'||b.text.length>20000)throw Error('Ongeldig inhoudsblok');
+  if(ids.has(b.id))throw Error('Dubbele blok-ID');
+  ids.add(b.id);
+  if(b.fileId!==undefined&&(typeof b.fileId!=='string'||doc.version===2&&!attachmentBlockTypes.includes(b.type)))throw Error('Ongeldige bestandsverwijzing');
+  if(b.marks!==undefined&&(!Array.isArray(b.marks)||b.marks.some(m=>!(doc.version===1?['bold','italic']:documentMarks).includes(m))))throw Error('Ongeldige tekstopmaak');
+  if(doc.version===1)continue;
+  if(!b.id||b.id.length>120||b.checked!==undefined&&(b.type!=='check'||typeof b.checked!=='boolean'))throw Error('Ongeldig checklistpunt');
+  if(b.url!==undefined&&(b.type!=='url'||!isDocumentURL(b.url)))throw Error('Ongeldige weblink');
+  if(b.ranges!==undefined&&(!Array.isArray(b.ranges)||b.ranges.length>500||b.ranges.some(r=>!r||!Number.isInteger(r.from)||!Number.isInteger(r.to)||r.from<0||r.to<=r.from||r.to>b.text.length||!documentMarks.includes(r.mark))))throw Error('Ongeldige geselecteerde opmaak');
+  if(b.noteId!==undefined&&(b.type!=='note'||typeof b.noteId!=='string'||!b.noteId||b.noteId.length>180))throw Error('Ongeldige notitieverwijzing');
+  if(b.details!==undefined&&(b.type!=='toggle'||typeof b.details!=='string'||b.details.length>20000))throw Error('Ongeldige details');
+  if(b.cells!==undefined&&(b.type!=='table'||!Array.isArray(b.cells)||!b.cells.length||b.cells.length>50||b.cells.some(row=>!Array.isArray(row)||!row.length||row.length>10||row.length!==b.cells[0].length||row.some(cell=>typeof cell!=='string'||cell.length>2000))))throw Error('Ongeldige tabel');
+ }
  if(documentText(doc).length>20000)throw Error('Maximaal 20.000 tekens per notitie');
 }
-function documentText(doc){return doc.blocks.map(b=>b.text).join('\n\n');}
+function upgradeDocument(doc){
+ validateDocument(doc);
+ const next=clone(doc);
+ next.version=2;
+ validateDocument(next);
+ return next;
+}
+function documentText(doc){
+ return doc.blocks.map(b=>doc.version===1?b.text:[b.text,b.details,b.cells?.map(row=>row.join('\t')).join('\n'),b.url&&b.url!==b.text?b.url:undefined].filter(Boolean).join('\n')).join('\n\n');
+}
 function validateNote(life,n,checkDuplicates=true){
  if(!n||!n.id||typeof n.title!=="string"||n.title.length>180||!n.title.trim()||typeof n.body!=="string"||n.body.length>20000)throw Error("Ongeldige kennisnotitie");
  if(n.kind!==undefined&&!validKind.has(n.kind))throw Error("Onbekend itemtype");
@@ -135,13 +169,28 @@ function validateNote(life,n,checkDuplicates=true){
  if(n.tags&&(!n.tags.every(t=>typeof t==="string"&&t.length<=60)||n.tags.length>30))throw Error("Ongeldige tags");
  if(n.attachments&&(n.attachments.length>50||n.attachments.some(a=>!a||typeof a.id!=="string"||typeof a.name!=="string"||a.name.length>200||!Number.isFinite(a.size)||a.size<0)))throw Error("Ongeldige bijlage");
  if(n.collectionIds!==undefined&&(!Array.isArray(n.collectionIds)||!n.collectionIds.length||new Set(n.collectionIds).size!==n.collectionIds.length||!n.collectionIds.includes(n.collectionId)||n.collectionIds.some(id=>id!=='inbox'&&!life.knowledge.collections.some(c=>c.id===id))))throw Error('Ongeldige mapkoppelingen');
- if(n.document!==undefined&&n.document!==null)validateDocument(n.document);
+ if(n.document!==undefined&&n.document!==null){
+  validateDocument(n.document);
+  if(n.document.version===2&&n.body!==documentText(n.document))throw Error('Notitietekst komt niet overeen met het document');
+ }
  if(n.journal!==undefined)validateJournal(life,n,checkDuplicates);
  if(n.revisions&&n.revisions.length>12)throw Error("Te veel versies");
  if(n.links&&n.links.some(l=>!l||typeof l.kind!=="string"||typeof l.id!=="string"))throw Error("Ongeldige koppeling");
  return true;
 }
 function validCoverFileMeta(f){return !!f&&typeof f==='object'&&/^[a-z0-9-]{8,120}$/i.test(f.id||'')&&typeof f.name==='string'&&f.name.length<=200&&Number.isFinite(f.size)&&f.size>0&&f.size<=8*1024*1024&&['image/jpeg','image/png','image/webp'].includes(f.type)&&typeof f.hash==='string'&&/^[a-f0-9]{64}$/.test(f.hash);}
+function mapPortalCard(life,card,collectionId){
+ if(collectionId===null)return {...card,collectionId:null,mappingVersion:1};
+ if(!collectionId||collectionId==='inbox'||!activeCollection(life,collectionId))throw Error('Kies een bestaande lokale map');
+ return {...card,collectionId,mappingVersion:1};
+}
+function portalCollection(life,card){
+ if(card.mappingVersion===1)return card.collectionId&&activeCollection(life,card.collectionId)?card.collectionId:null;
+ const notionId=notionPageId(card.link);
+ if(!notionId)return null;
+ const matches=life.knowledge.collections.filter(c=>c.id!=='inbox'&&activeCollection(life,c.id)&&notionPageId(c.externalUrl)===notionId);
+ return matches.length===1?matches[0].id:null;
+}
 function validate(life){
  const k=ensure(life),ids=new Set();
  validateHierarchy(life);
@@ -149,12 +198,21 @@ function validate(life){
   const p=k.portal;if(!p||p.version!==1||!Array.isArray(p.cards)||p.cards.length>200)throw Error('Ongeldig kennisportaal');
   const seen=new Set(),pages=new Set();for(const card of p.cards){
    if(!card||!Number.isSafeInteger(card.id)||card.id<1||seen.has(card.id)||typeof card.name!=='string'||!card.name.trim()||card.name.length>60||typeof card.subtitle!=='string'||card.subtitle.length>100||!Number.isInteger(card.cover)||card.cover<0||card.cover>9||typeof card.hidden!=='boolean'||typeof card.link!=='string'||card.link&&!notionPageId(card.link))throw Error('Ongeldige hoofdkwartierkaart');
+   if(card.mappingVersion!==undefined&&(card.mappingVersion!==1||card.collectionId!==null&&(typeof card.collectionId!=='string'||!k.collections.some(c=>c.id===card.collectionId))))throw Error('Ongeldige lokale hoofdkwartierkoppeling');
    if(card.coverFile!==undefined&&card.coverFile!==null&&!validCoverFileMeta(card.coverFile))throw Error('Ongeldige hoofdkwartierafbeelding');
     if(card.coverFocus!==undefined&&(!Number.isInteger(card.coverFocus)||card.coverFocus<0||card.coverFocus>100))throw Error('Ongeldige hoofdkwartieruitsnede');
     seen.add(card.id);if(card.link){const page=notionPageId(card.link);if(pages.has(page))throw Error('Dubbele Notion-bestemming');pages.add(page);}
   }
  }
  for(const c of k.collections){if(typeof c.id!=="string"||!c.id||c.id==="inbox"||ids.has(c.id)||typeof c.name!=="string"||!c.name.trim()||c.name.length>80||!["list","gallery","table"].includes(c.view))throw Error("Ongeldige verzameling");ids.add(c.id);}
+ if(k.ritualDrafts!==undefined){
+  if(!k.ritualDrafts||typeof k.ritualDrafts!=='object'||Array.isArray(k.ritualDrafts)||Object.keys(k.ritualDrafts).length>366)throw Error('Ongeldige check-inconcepten');
+  for(const [date,draft] of Object.entries(k.ritualDrafts)){
+   if(!validDate(date)||draft?.version!==1||!draft.base||typeof draft.base!=='object')throw Error('Ongeldig check-inconcept');
+   validateRitualRows(draft.metrics);
+   if(Object.keys(draft.metrics).some(key=>typeof draft.base[key]!=='string'||draft.base[key].length>5000))throw Error('Ongeldige basis voor check-inconcept');
+  }
+ }
  const noteIds=new Set();const dates=new Set();for(const n of life.notes){if(noteIds.has(n.id))throw Error('Dubbele notitie-ID');noteIds.add(n.id);validateNote(life,n,false);if(n.journal&&!n.deletedAt){if(dates.has(n.journal.date))throw Error('Voor deze datum bestaat al een dagboeknotitie');dates.add(n.journal.date);}}
  return true;
 }
@@ -362,9 +420,132 @@ function qualityCheckinValid(q){
  const scores=['energy','sleepQuality','vitality','pain','mood','stress','curiosity','calm'];
  for(const [k,v] of Object.entries(q)){if(k==='version')continue;if(scores.includes(k)){if(!Number.isInteger(v)||v<0||v>10)throw Error('Ongeldige welzijnsscore');}else if(['medication','note'].includes(k)){if(typeof v!=='string'||v.length>2000)throw Error('Ongeldige welzijnsnotitie');}else if(k==='care'){if(!['yes','partial','no'].includes(v))throw Error('Ongeldige zelfzorgbeoordeling');}else throw Error('Onbekend welzijnsveld');}return true;
 }
+const ritualMetrics=Object.freeze({
+ energy:{label:'Energie',question:'Hoeveel energie heb je op dit moment?',anchors:['Uitgeput','Weinig energie','Voldoende energie','Energiek','Vol energie']},
+ mood:{label:'Stemming',question:'Hoe voelt je stemming op dit moment?',anchors:['Zeer somber','Somber','Neutraal','Positief','Zeer positief']},
+ vitality:{label:'Levenslust',question:'Hoeveel zin ervaar je om te leven en dingen te beleven?',anchors:['Nauwelijks zin','Weinig zin','Enige zin','Veel zin','Heel veel zin']},
+ stress:{label:'Stress',question:'Hoeveel spanning ervaar je op dit moment?',max:10,ends:['Geen spanning','Uiterste spanning']},
+ curiosity:{label:'Nieuwsgierigheid',question:'Hoe open voel je je voor ontdekken en leren?',anchors:['Gesloten','Weinig ruimte','Enige interesse','Nieuwsgierig','Vol nieuwsgierigheid']},
+ calm:{label:'Mentale rust',question:'Hoe rustig voelt het in je hoofd?',anchors:['Zeer onrustig','Onrustig','Neutraal','Rustig','Zeer rustig']},
+ sleepQuality:{label:'Slaapkwaliteit',question:'Hoe was je slaap bij het laatste ontwaken?',anchors:['Niet herstellend','Weinig herstellend','Redelijk herstellend','Goed herstellend','Zeer herstellend']},
+ pain:{label:'Lichamelijke pijn',question:'Hoeveel lichamelijke pijn ervaar je nu?',max:10,ends:['Geen pijn','Ergst denkbare pijn']},
+ sleepMinutes:{label:'Slaapduur',question:'Hoe lang heb je geslapen?',max:2160},
+ medication:{label:'Medicatie',question:'Wat wil je vastleggen over medicatie?',text:true},
+ care:{label:'Aandacht voor mezelf',question:'Had je aandacht voor jezelf?',options:{no:'Nee',partial:'Gedeeltelijk',yes:'Ja'}},
+ note:{label:'Vrije notitie',question:'Wat wil je nog kwijt?',text:true},
+});
+function ritualScale(key){
+ const m=ritualMetrics[key];
+ return m.anchors?'ritual-ordinal-5':m.max===10?'intensity-10':key==='sleepMinutes'?'minutes':m.text?'text':'care-3';
+}
+function validateRitualEntry(key,row){
+ if(!Object.hasOwn(ritualMetrics,key)||!row||Array.isArray(row)||row.scale!==ritualScale(key)||Object.keys(row).some(k=>!['scale','value','note','clear'].includes(k)))throw Error('Ongeldige check-inmeting');
+ const m=ritualMetrics[key],v=row.value;
+ if(row.note!==undefined&&(typeof row.note!=='string'||row.note.length>2000)||row.clear!==undefined&&typeof row.clear!=='boolean'||row.clear&&v!==undefined)throw Error('Ongeldige check-intoelichting');
+ if(v!==undefined){
+  const valid=m.text?typeof v==='string'&&v.length<=2000:m.options?Object.hasOwn(m.options,v):Number.isInteger(v)&&v>=(m.anchors?1:0)&&v<=(m.anchors?5:m.max);
+  if(!valid)throw Error('Ongeldige waarde voor '+m.label);
+ }
+ return row;
+}
+function validateRitualRows(rows){
+ if(!rows||typeof rows!=='object'||Array.isArray(rows))throw Error('Ongeldige check-in');
+ for(const [key,row] of Object.entries(rows))validateRitualEntry(key,row);
+}
+function ritualMetric(journal,key){
+ const row=journal?.ritual?.metrics?.[key];
+ if(key==='sleepMinutes'){
+  const manual=journal?.manualHealth?.sleepMinutes,imported=journal?.health?.sleepMinutes;
+  return {...row,scale:'minutes',value:manual??imported,source:manual!==undefined?'manual':imported!==undefined?'import':undefined};
+ }
+ if(row?.value!==undefined||row?.clear)return row;
+ const old=journal?.quality?.[key];
+ if(old!==undefined)return {...row,value:old,scale:typeof old==='number'?'legacy-10':ritualScale(key)};
+ const legacy=['energy','stress'].includes(key)?journal?.checkin?.[key]:undefined;
+ if(legacy!==undefined&&legacy!==null)return {...row,value:legacy,scale:'legacy-5'};
+ return row||{scale:ritualScale(key)};
+}
+function ritualComparable(journal,key){
+ const {value,scale}=ritualMetric(journal,key);
+ return ['legacy-10','intensity-10'].includes(scale)?value:undefined;
+}
+function ritualDescription(journal,key){
+ const row=ritualMetric(journal,key),m=ritualMetrics[key],v=row.value;
+ if(v===undefined)return '—';
+ if(row.scale==='ritual-ordinal-5')return m.anchors[v-1];
+ if(row.scale==='minutes')return Math.floor(v/60)+' u '+v%60+' min';
+ if(row.scale==='care-3')return m.options[v];
+ if(row.scale==='legacy-5')return v+'/5 · historisch';
+ if(row.scale==='legacy-10'||row.scale==='intensity-10')return v+'/10';
+ return v;
+}
+function ritualBase(life,date,key){
+ const j=findJournal(life,date)?.journal;
+ return JSON.stringify([ritualMetric(j,key),key==='sleepMinutes'?j?.manualHealth?.sleepMinutes??null:null]);
+}
+function stageRitual(life,date,key,row,base){
+ if(!validDate(date))throw Error('Ongeldige check-indatum');
+ validateRitualEntry(key,row);
+ const knowledge=ensure(life);knowledge.ritualDrafts||={};
+ const draft=knowledge.ritualDrafts[date]||={version:1,metrics:{},base:{}};
+ if(!Object.hasOwn(draft.base,key))draft.base[key]=base??ritualBase(life,date,key);
+ draft.metrics[key]=clone(row);
+ return draft;
+}
+function commitRitual(life,date,only){
+ const drafts=ensure(life).ritualDrafts,draft=drafts?.[date];
+ if(!draft)return null;
+ const keys=Object.keys(draft.metrics).filter(key=>!only||only.includes(key));
+ if(!keys.length)return null;
+ for(const key of keys)if(draft.base[key]!==ritualBase(life,date,key))throw Error(ritualMetrics[key].label+' is gewijzigd. Controleer het concept voordat je opnieuw opslaat.');
+ let n=findJournal(life,date);
+ const journal=clone(n?.journal||{version:1,date,mood:''});
+ const ritual=journal.ritual||{version:1,metrics:{},history:[]};
+ const prior={};
+ for(const key of keys){
+  const row=clone(draft.metrics[key]),before=ritualMetric(journal,key);
+  if(before.value!==undefined||before.note)prior[key]=before;
+  if(key==='sleepMinutes'){
+   const manual={...journal.manualHealth,version:1};
+   if(row.clear)delete manual.sleepMinutes;
+   else if(row.value!==undefined)manual.sleepMinutes=row.value;
+   if(Object.keys(manual).length===1)delete journal.manualHealth;
+   else journal.manualHealth=manual;
+   delete row.value;
+  }
+  ritual.metrics[key]=row;
+ }
+ if(Object.keys(prior).length)ritual.history=[...ritual.history.slice(-39),{savedAt:timestamp(),metrics:prior}];
+ journal.ritual=ritual;
+ if(n)n=updateNote(life,n.id,{journal});
+ else if(journalHasContent('',journal)){
+  migrateHierarchy(life);
+  const col=life.knowledge.collections.find(c=>c.special==='journal'&&!c.archived);
+  if(!col)throw Error('Dagboekverzameling ontbreekt');
+  n=makeNote({title:date,body:'',collectionId:col.id},life);n.journal=journal;validateNote(life,n);life.notes.unshift(n);
+ }
+ for(const key of keys){delete draft.metrics[key];delete draft.base[key];}
+ if(!Object.keys(draft.metrics).length)delete drafts[date];
+ return n;
+}
+function validateRitual(journal){
+ const r=journal.ritual;
+ if(r===undefined)return;
+ if(!r||r.version!==1||!Array.isArray(r.history)||r.history.length>40)throw Error('Ongeldige check-ingeschiedenis');
+ validateRitualRows(r.metrics);
+ for(const entry of r.history){
+  if(!entry||!Number.isFinite(Date.parse(entry.savedAt))||!entry.metrics||typeof entry.metrics!=='object'||Array.isArray(entry.metrics))throw Error('Ongeldige historische check-in');
+  for(const [key,row] of Object.entries(entry.metrics)){
+   if(row.scale==='legacy-5'||row.scale==='legacy-10'){
+    const max=row.scale==='legacy-5'?5:10;
+    if(!Object.hasOwn(ritualMetrics,key)||!Number.isInteger(row.value)||row.value<(max===5?1:0)||row.value>max)throw Error('Ongeldige historische score');
+   }else{const {source,...value}=row;validateRitualEntry(key,value);}
+  }
+ }
+}
 function journalHasContent(body,j){
  const c=j?.checkin||{},s=j?.selfCare,h=j?.health,m=j?.manualHealth;
- return Boolean((j?.quality&&Object.keys(j.quality).length>1)||String(body||"").trim()||j?.mood||j?.audioOnly||c.energy||c.stress||c.sleepStart||c.sleepEnd||c.nap||c.latency||c.awake||
+ return Boolean(Object.values(j?.ritual?.metrics||{}).some(r=>r.value!==undefined||r.note)|| (j?.quality&&Object.keys(j.quality).length>1)||String(body||"").trim()||j?.mood||j?.audioOnly||c.energy||c.stress||c.sleepStart||c.sleepEnd||c.nap||c.latency||c.awake||
   (s&&(s.completed||s.note?.trim()||Object.values(s.checks||{}).some(Boolean)))||
   (h&&["steps","sleepMinutes","restingHeartRateBpm","exerciseMinutes","deepSleepMinutes","remSleepMinutes","weightGrams"].some(k=>h[k]!==undefined))||
   (m&&["steps","sleepMinutes","sleepScore","restingHeartRateBpm","exerciseMinutes"].some(k=>m[k]!==undefined)));
@@ -374,6 +555,7 @@ function validateJournal(life,n,checkDuplicates=true){
  if(!j||j.version!==1||!validDate(j.date)||(j.mood!==undefined&&typeof j.mood!=="string")||!["","Goed","Prima","Neutraal","Minder","Moeilijk"].includes(j.mood||""))throw Error("Ongeldige dagboekmetadata");
  if(j.audioOnly!==undefined&&typeof j.audioOnly!=="boolean")throw Error("Ongeldige opnamegegevens");
  qualityCheckinValid(j.quality);
+ validateRitual(j);
  journalCheckinValid(j.checkin);
  journalSelfCareValid(j.selfCare);
  journalHealthValid(j.health,j.date);
@@ -393,11 +575,11 @@ function saveJournal(life,{id,date,title='',body='',mood='',tags=[],collectionId
  if(manualHealth===undefined)manualHealth=previous?.manualHealth;
  if(!journalHasContent(body,{mood,checkin,audioOnly,selfCare,health,manualHealth,quality}))throw Error('Schrijf iets of vul je dagelijkse check-in in');
  if(String(body).length>20000||String(title).length>180)throw Error('Dagboektekst is te lang');
- const journal={version:1,date,mood};if(quality!==undefined)journal.quality=clone(quality);if(checkin!==undefined)journal.checkin=clone(checkin);if(audioOnly!==undefined)journal.audioOnly=Boolean(audioOnly);if(selfCare!==undefined)journal.selfCare=clone(selfCare);if(health!==undefined)journal.health=clone(health);if(manualHealth!==undefined&&manualHealth!==null)journal.manualHealth=clone(manualHealth);
+ const journal={version:1,date,mood};if(previous?.ritual)journal.ritual=clone(previous.ritual);if(quality!==undefined)journal.quality=clone(quality);if(checkin!==undefined)journal.checkin=clone(checkin);if(audioOnly!==undefined)journal.audioOnly=Boolean(audioOnly);if(selfCare!==undefined)journal.selfCare=clone(selfCare);if(health!==undefined)journal.health=clone(health);if(manualHealth!==undefined&&manualHealth!==null)journal.manualHealth=clone(manualHealth);
  if(id){const old=life.notes.find(n=>n.id===id);if(old?.journal){if(checkin===undefined&&old.journal.checkin!==undefined)journal.checkin=clone(old.journal.checkin);if(audioOnly===undefined&&old.journal.audioOnly!==undefined)journal.audioOnly=old.journal.audioOnly;}}
  if(id){const old=life.notes.find(n=>n.id===id);if(!old?.journal)throw Error('Geen bestaande dagboeknotitie');return updateNote(life,id,{title:title.trim()||date,body,tags,journal});}
  const n=makeNote({title:title.trim()||date,body,collectionId},life);n.journal=journal;n.tags=clone(tags);validateNote(life,n);life.notes.push(n);return n;
 }
 
-return {notionURL,notionOpenURL,notionPageId,memberships,descendants,activeCollection,validateDocument,documentText,collectionCounts,collectionPath,centralSearch,migrateHierarchy,saveCollection,reorderCollections,setCollectionArchived,journalDate,saveJournal,findJournal,journalCheckinValid,journalSelfCareValid,journalHealthValid,journalManualHealthValid,journalHasContent,iconIds,clone,uid,timestamp,builtins,ensure,validKind,typeOf,collectionOf,collectionName,checklistItems,reconcileItems,makeNote,updateNote,restoreRevision,toggleItem,addCollection,renameCollection,validate,validateNote,search};
+return {ritualMetrics,ritualScale,ritualMetric,ritualComparable,ritualDescription,ritualBase,stageRitual,commitRitual,mapPortalCard,portalCollection,notionURL,notionOpenURL,notionPageId,memberships,descendants,activeCollection,validateDocument,upgradeDocument,documentBlockTypes,documentMarks,attachmentBlockTypes,isDocumentURL,documentText,collectionCounts,collectionPath,centralSearch,migrateHierarchy,saveCollection,reorderCollections,setCollectionArchived,journalDate,saveJournal,findJournal,journalCheckinValid,journalSelfCareValid,journalHealthValid,journalManualHealthValid,journalHasContent,iconIds,clone,uid,timestamp,builtins,ensure,validKind,typeOf,collectionOf,collectionName,checklistItems,reconcileItems,makeNote,updateNote,restoreRevision,toggleItem,addCollection,renameCollection,validate,validateNote,search};
 });

@@ -112,6 +112,10 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
     }
     private static boolean current(JSONObject s){return s!=null&&s.optLong("validUntil")>System.currentTimeMillis()&&s.optString("zone").equals(TimeZone.getDefault().getID());}
     private static List<JSONObject> rows(JSONArray a){List<JSONObject> out=new ArrayList<>();if(a!=null)for(int i=0;i<a.length();i++){JSONObject x=a.optJSONObject(i);if(x!=null)out.add(x);}return out;}
+    private static int checkinScale(JSONObject scales,String metric){
+        String scale=scales==null?"":scales.optString(metric);
+        return "ritual-ordinal-5".equals(scale)||"legacy-5".equals(scale)?5:10;
+    }
     private static String opt(JSONObject o,String k){return o.isNull(k)?"":o.optString(k,"");}
     private static boolean pending(JSONArray actions,String target,String occurrence,String step){
         for(JSONObject a:rows(actions))if("pending".equals(a.optString("status"))&&target.equals(a.optString("target"))&&occurrence.equals(a.optString("occurrence"))&&step.equals(a.optString("step","")))return true;
@@ -168,10 +172,22 @@ public abstract class MementoWidgetProvider extends AppWidgetProvider {
                     row(v,n++,x.optString("title"),sub,task?(waiting?"✓":"○"):null,rowPalette,open(c,id,task?"tasks":"agenda",target),task&&!waiting&&x.optBoolean("actionable")?command(c,id,provider(type),s,"taskDone",target,occ,"",""):null);
                 }
             }else if("quality".equals(type)){
-                JSONObject q=s.optJSONObject("checkin");String score=p.getString(key(id,"score"),"energy"),scoreLabel="sleepQuality".equals(score)?"Slaapkwaliteit":"pain".equals(score)?"Pijn":"stress".equals(score)?"Stress":"Energie";String energy=q==null||q.isNull(score)?"—":String.valueOf(q.optDouble(score));if(energy.endsWith(".0"))energy=energy.substring(0,energy.length()-2);
-                text(v,R.id.mw_primary,energy+" / 10",palette[1]);text(v,R.id.mw_secondary,scoreLabel+" · laatste check-in",palette[3]);if(q!=null&&!q.isNull(score)&&height>=140)progress(v,(int)(q.optDouble(score)*10));
-                int n=0;if(q!=null)for(String[] field:new String[][]{{"sleepQuality","Slaapkwaliteit"},{"pain","Lichamelijke pijn"},{"stress","Stress"}})if(n<limit&&!q.isNull(field[0]))row(v,n++,field[1],q.optString(field[0])+"/10",null,palette,null,null);
-                if(height>=240&&"energy".equals(score)){JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)<3?"▂ ":trend.optDouble(j)<6?"▄ ":"▇ ");text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);}
+                JSONObject q=s.optJSONObject("checkin"),scales=s.optJSONObject("checkinScales");
+                String score=p.getString(key(id,"score"),"energy"),scoreLabel="sleepQuality".equals(score)?"Slaapkwaliteit":"pain".equals(score)?"Pijn":"stress".equals(score)?"Stress":"Energie";
+                boolean known=q!=null&&!q.isNull(score);
+                int maximum=checkinScale(scales,score);
+                String value=known?q.optString(score):"—";
+                if(value.endsWith(".0"))value=value.substring(0,value.length()-2);
+                text(v,R.id.mw_primary,known?value+" / "+maximum:value,palette[1]);
+                text(v,R.id.mw_secondary,scoreLabel+" · laatste check-in",palette[3]);
+                if(known&&height>=140)progress(v,(int)(100*q.optDouble(score)/maximum));
+                int n=0;if(q!=null)for(String[] field:new String[][]{{"sleepQuality","Slaapkwaliteit"},{"pain","Lichamelijke pijn"},{"stress","Stress"}})if(n<limit&&!q.isNull(field[0]))row(v,n++,field[1],q.optString(field[0])+"/"+checkinScale(scales,field[0]),null,palette,null,null);
+                if(height>=240&&"energy".equals(score)){
+                    JSONArray trend=s.optJSONArray("energyTrend");StringBuilder line=new StringBuilder();
+                    String scale=s.optString("energyTrendScale");double max="ritual-ordinal-5".equals(scale)||"legacy-5".equals(scale)?5:10;
+                    if(trend!=null)for(int j=0;j<trend.length();j++)line.append(trend.isNull(j)?"· ":trend.optDouble(j)/max<.3?"▂ ":trend.optDouble(j)/max<.6?"▄ ":"▇ ");
+                    text(v,R.id.mw_footer,"7 dagen · "+line,palette[3]);v.setViewVisibility(R.id.mw_footer,View.VISIBLE);
+                }
                 text(v,R.id.mw_open,"Check-in",palette[2]);v.setOnClickPendingIntent(R.id.mw_open,open(c,id,"quickcheckin",null));
             }else if("finance".equals(type)){
                 JSONObject scopes=s.optJSONObject("financeScopes");String scope=p.getString(key(id,"scope"),"all");JSONObject f=scopes==null?s.optJSONObject("finance"):scopes.optJSONObject(scope);NumberFormat eur=NumberFormat.getCurrencyInstance(Locale.forLanguageTag("nl-NL"));

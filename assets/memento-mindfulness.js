@@ -44,6 +44,16 @@ function dailySession(){return sessions().find(x=>x.id===dailyId);}
 function beginDaily(id){const s=sessions().find(x=>x.id===id);if(!s?.dailyCheckin||!safe())return;
  if(s.dailyCheckin.step>=D.questionsFor(s.dailyCheckin).length){if(s.reflection?.step!==4)beginReflection(id);else {view='done';render();}return;}
  const ok=s.dailyCheckin.offered||bridge().write(life=>{const x=life.quality.mindfulness.sessions.find(r=>r.id===id);x.dailyCheckin.offered=true;window.MementoQuality.validate(life.quality);});if(!ok){error='Check-in niet geopend. Probeer opnieuw.';render();return;}
+ if(s.dailyCheckin.version===3){
+  window.MementoQuality.openRitual(bridge(),s.dailyCheckin.date,{finalize:life=>{
+   const row=life.quality.mindfulness.sessions.find(x=>x.id===id);
+   if(!row)throw Error('Sessie ontbreekt');
+   row.dailyCheckin.step=D.questionsFor(row.dailyCheckin).length;window.MementoQuality.validate(life.quality);
+  },onFinish:()=>{
+   if(s.reflection?.step===4){view='done';render();}else beginReflection(id);
+  }});
+  window.MementoHealthConnect?.sync?.();return;
+ }
  dailyId=id;view='daily';error='';render();window.MementoHealthConnect?.sync?.();
 }
 function dailyHTML(){const s=dailySession(),d=s?.dailyCheckin;if(!d)return '';const [key,label]=D.questionsFor(d)[d.step],C=window.MementoKnowledgeCore,j=C.findJournal(bridge().read(),d.date)?.journal||{},isSleep=key==='sleepMinutes',imported=j.health?.sleepMinutes,manual=j.manualHealth?.sleepMinutes,val=isSleep?(manual??imported):j.quality?.[key],display=val==null?'—':isSleep?Math.floor(val/60)+'u '+String(val%60).padStart(2,'0')+'m':val+'/10';

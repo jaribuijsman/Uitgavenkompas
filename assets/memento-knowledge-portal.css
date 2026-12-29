@@ -61,3 +61,24 @@
 #memento-hq-preview .mm-cover-area{min-width:0;margin:8px 0 4px}
 #memento-hq-preview .kc-cover-ai>summary{min-height:44px;display:flex;align-items:center}
 #memento-hq-preview .kc-cover-preview img{image-rendering:pixelated}
+
+/* Atlas keeps the existing artwork and portal management in a compact two-column layout. */
+#memento-hq-preview:has(.mm-atlas-head) {margin-top:-24px;padding-inline:4px;}
+#memento-hq-preview .mm-atlas-head {padding-block:12px 0;}
+#memento-hq-preview .mm-atlas-head small {color:var(--m-accent);font-weight:700;letter-spacing:.08em;}
+#memento-hq-preview .mm-atlas-head h2 {margin:2px 0 0;font:700 26px/1.2 var(--m-font-display);color:var(--m-ink);}
+#memento-hq-preview .mm-inbox {margin:14px 0 8px;padding:8px 8px 8px 12px;}
+#memento-hq-preview .mm-inbox-main {display:flex;align-items:center;gap:12px;}
+#memento-hq-preview .mm-inbox-main span {flex:1;}
+#memento-hq-preview .mm-inbox-main svg {width:24px;height:24px;flex:none;}
+#memento-hq-preview .mm-atlas-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#memento-hq-preview .mm-atlas-tools button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:4px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius-small);font:13px var(--m-font);}
+#memento-hq-preview .mm-atlas-tools svg {width:18px;height:18px;}
+#memento-hq-preview .mm-atlas-label {margin-top:8px;}
+#memento-hq-preview .mm-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0;}
+#memento-hq-preview .mm-hq {min-height:98px;}
+#memento-hq-preview .mm-hq .mm-open {justify-content:end;padding:12px;min-width:0;color:var(--m-ink);}
+#memento-hq-preview .mm-hq .mm-open strong {font:700 17px/1.14 var(--m-font-display);overflow-wrap:anywhere;}
+#memento-hq-preview .mm-hq .mm-more {position:absolute;right:0;top:0;margin:0;width:44px;height:44px;}
+#memento-hq-preview .mm-hq .mm-more svg {width:16px;height:16px;}
+#memento-hq-preview .mm-external {display:inline-flex;align-items:center;min-height:44px;color:var(--m-sage);}
