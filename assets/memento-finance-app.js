@@ -454,7 +454,7 @@ function renderFinanceTrash(){
 function billDatesForMonth(b,key){return periodCore.billOccurrenceDates(b,key,state.transactions)}
 function billPayment(b,date){
  const tx=periodCore.matchingBillPayment(b,state.transactions,date);
- if(tx)return {tx,legacy:false};
+ if(tx)return {tx,legacy:false,pending:tx.date>dateNow()};
  const legacy=b.paidMonth===monthOf(date)&&!state.transactions.some(t=>t.billId===b.id&&t.type==='expense'&&monthOf(t.billOccurrenceDate||t.date)===monthOf(date))&&billDatesForMonth(b,monthOf(date))[0]===date;
  return legacy?{tx:null,legacy:true}:null;
 }
@@ -466,7 +466,7 @@ function openBillPayment(id,date){
  transactionModal(null,{type:'expense',date:dateNow(),description:bill.name,amount:bill.amount,category:bill.category||'Vaste lasten',subcategory:bill.subcategory||'',account:bill.account||'personal',person:bill.person||'Jari',billId:bill.id,billOccurrenceDate:date});
 }
 function planningAmounts(key=selectedMonth){
- const range=financeRange(key),months=[range.start.slice(0,7),range.end.slice(0,7)],unique=[...new Set(months)],occurrences=(dashboardPeriodMode==='salary'?unique.flatMap(m=>billOccurrences(m)).filter(b=>b.displayDate>=range.start&&b.displayDate<=range.end):billOccurrences(key)),txs=dashboardPeriodMode==='salary'?periodTx(key).filter(t=>t.type!=='transfer'):monthTx(key).filter(t=>t.type!=='transfer'),m={income:sum(txs.filter(t=>t.type==='income'),t=>Math.abs(Number(t.amount)||0)),expense:sum(txs,txExpenseAmount)},reserved=sum(occurrences.filter(b=>!b.payment),b=>b.amount),expected=0,free=m.income-m.expense-reserved;
+ const range=financeRange(key),months=[range.start.slice(0,7),range.end.slice(0,7)],unique=[...new Set(months)],occurrences=(dashboardPeriodMode==='salary'?unique.flatMap(m=>billOccurrences(m)).filter(b=>b.displayDate>=range.start&&b.displayDate<=range.end):billOccurrences(key)),txs=dashboardPeriodMode==='salary'?periodTx(key).filter(t=>t.type!=='transfer'):monthTx(key).filter(t=>t.type!=='transfer'&&t.date<=dateNow()),m={income:sum(txs.filter(t=>t.type==='income'),t=>Math.abs(Number(t.amount)||0)),expense:sum(txs,txExpenseAmount)},reserved=sum(occurrences.filter(b=>!b.payment||b.payment.pending),b=>b.amount),expected=0,free=m.income-m.expense-reserved;
  const total=Number(budgetRecord(key).total)||0,available=total>0?Math.min(free,total-m.expense-reserved):free;
  return {m,occurrences,reserved,expected,free,available};
 }
@@ -483,17 +483,17 @@ function renderBillRegister(){
  document.getElementById('billRegisterBack').setAttribute('aria-label',billRegisterManaging?'Terug naar vaste lasten':'Naar financieel overzicht');
  document.getElementById('billRegisterMonth').textContent=capitalize(monthName(billRegisterMonth));
  const all=billOccurrences(billRegisterMonth).sort((a,b)=>a.name.localeCompare(b.name,'nl')||a.displayDate.localeCompare(b.displayDate));
- const paid=sum(all.filter(b=>b.payment?.tx),b=>b.payment.tx.amount),open=sum(all.filter(b=>!b.payment),b=>b.amount),legacy=sum(all.filter(b=>b.payment?.legacy),b=>b.amount);
+ const paid=sum(all.filter(b=>b.payment?.tx&&!b.payment.pending),b=>b.payment.tx.amount),open=sum(all.filter(b=>!b.payment||b.payment.pending),b=>b.amount),legacy=sum(all.filter(b=>b.payment?.legacy),b=>b.amount);
  document.getElementById('billRegisterOpen').textContent=money(open);
  document.getElementById('billRegisterPaid').textContent=money(paid);
  document.getElementById('billRegisterTotal').textContent='Totaal '+money(paid+open+legacy);
  const legacyNote=document.getElementById('billRegisterLegacy');legacyNote.hidden=!legacy;legacyNote.textContent=legacy?'Oud gemarkeerd (zonder transactie): '+money(legacy):'';
  document.querySelectorAll('[data-bill-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.billFilter===billRegisterFilter)));
- const rows=all.filter(b=>billRegisterFilter==='all'||(billRegisterFilter==='paid'?!!b.payment:!b.payment));
+ const rows=all.filter(b=>billRegisterFilter==='all'||(billRegisterFilter==='paid'?!!b.payment&&!b.payment.pending:!b.payment||b.payment.pending));
  list.innerHTML=rows.length?rows.map(b=>{
-  const id=esc(b.id),date=esc(b.displayDate),key=b.id+'|'+b.displayDate,expanded=billRegisterExpanded===key,done=!!b.payment;
-  const meta=b.payment?.tx?'Betaald · '+new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(b.payment.tx.date)):b.payment?.legacy?'Oude markering · geen transactie':[b.subcategory||b.category,freqLabel(b.frequency)].filter(Boolean).join(' · ');
-  return `<div class="bill-register-entry"><button type="button" class="bill-register-row" data-bill-expand="${id}" data-bill-date="${date}" aria-expanded="${expanded}"><span class="bill-register-icon">${billRegisterArt(b)}</span><span class="bill-register-copy"><b>${esc(b.name)}</b><small>${esc(meta)}</small></span><strong>${money(b.payment?.tx?.amount??b.amount)}</strong><span class="${done?'bill-paid-mark':'bill-open-mark'}" aria-hidden="true">${done?'✓':'›'}</span></button>${expanded?`<div class="bill-register-detail"><small>${esc(ACCOUNT_META.find(a=>a.id===(b.account||'personal'))?.label||'Rekening')} · ${esc(freqLabel(b.frequency))}</small><div class="bill-register-actions"><button type="button" class="btn" data-edit-bill="${id}">Beheren</button><button type="button" class="btn primary" data-bill-paid="${id}" data-bill-date="${date}">${b.payment?.legacy?'Markering bekijken':done?'Bekijk betaling':'Registreer'}</button></div>${done?'':`<button type="button" class="bill-register-link" data-link-bill="${id}" data-bill-date="${date}">Koppel bestaande transactie <span>›</span></button>`}</div>`:''}</div>`;
+  const id=esc(b.id),date=esc(b.displayDate),key=b.id+'|'+b.displayDate,expanded=billRegisterExpanded===key,done=!!b.payment&&!b.payment.pending;
+  const meta=b.payment?.pending?'Datum controleren · '+formatDate(b.payment.tx.date):b.payment?.tx?'Betaald · '+new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(b.payment.tx.date)):b.payment?.legacy?'Oude markering · geen transactie':[b.subcategory||b.category,freqLabel(b.frequency)].filter(Boolean).join(' · ');
+  return `<div class="bill-register-entry"><button type="button" class="bill-register-row" data-bill-expand="${id}" data-bill-date="${date}" aria-expanded="${expanded}"><span class="bill-register-icon">${billRegisterArt(b)}</span><span class="bill-register-copy"><b>${esc(b.name)}</b><small>${esc(meta)}</small></span><strong>${money(b.payment?.tx?.amount??b.amount)}</strong><span class="${done?'bill-paid-mark':'bill-open-mark'}" aria-hidden="true">${done?'✓':'›'}</span></button>${expanded?`<div class="bill-register-detail"><small>${esc(ACCOUNT_META.find(a=>a.id===(b.account||'personal'))?.label||'Rekening')} · ${esc(freqLabel(b.frequency))}</small><div class="bill-register-actions"><button type="button" class="btn" data-edit-bill="${id}">Beheren</button><button type="button" class="btn primary" data-bill-paid="${id}" data-bill-date="${date}">${b.payment?.pending?'Datum corrigeren':b.payment?.legacy?'Markering bekijken':done?'Bekijk betaling':'Registreer'}</button></div>${b.payment?'':`<button type="button" class="bill-register-link" data-link-bill="${id}" data-bill-date="${date}">Koppel bestaande transactie <span>›</span></button>`}</div>`:''}</div>`;
  }).join(''):'<p class="bill-register-empty">Geen vaste lasten</p>';
  document.getElementById('billManageList').innerHTML=state.bills.length?state.bills.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(b=>`<div class="bill-register-entry"><button type="button" class="bill-register-row" data-edit-bill="${esc(b.id)}"><span class="bill-register-icon">${billRegisterArt(b)}</span><span class="bill-register-copy"><b>${esc(b.name)}</b><small>${b.stoppedFrom?'Gestopt':esc(freqLabel(b.frequency))}</small></span><strong>${money(b.amount)}</strong><span aria-hidden="true">›</span></button></div>`).join(''):'<p class="bill-register-empty">Nog geen vaste lasten</p>';
 }
@@ -588,6 +588,7 @@ function initRecurringControls({old,defaults,t,refreshSubcategories,setExplicit,
   selectedId=b.id;chosenDate=null;lockedPeriod=false;check.checked=true;
   if(!old){
    desc.value=b.name;el('txAmount').value=String(b.amount);el('txAmount').dispatchEvent(new Event('input',{bubbles:true}));
+   if(b.account==='creditcard'&&![...el('txAccount').options].some(o=>o.value===b.account)){const option=document.createElement('option');option.value='creditcard';option.textContent='Creditcard (bestaand)';el('txAccount').append(option);}
    if(b.account&&[...el('txAccount').options].some(o=>o.value===b.account)){el('txAccount').value=b.account;el('txAccount').dispatchEvent(new Event('change',{bubbles:true}));}
    if(b.person&&[...el('txPerson').options].some(o=>o.value===b.person))el('txPerson').value=b.person;
    if(canFillCategory()&&b.category&&[...el('txCategory').options].some(o=>o.value===b.category)){el('txCategory').value=b.category;setExplicit();refreshSubcategories(b.subcategory||'',false);}
