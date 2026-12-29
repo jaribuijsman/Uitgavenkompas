@@ -932,7 +932,9 @@ test('fixed bills register: retrofit, suggestions and duplicate protection',asyn
  expect((await readFinance(page)).transactions.length).toBe(before.transactions.length);
  expect(await balance()).toBe(beforeBalance);
  await page.locator('#cancelTx').click();
- await page.reload();await page.waitForFunction(()=>!!window.MementoFinanceBridgeV9);
+ await page.reload();await page.waitForFunction(()=>!!window.MementoFinanceBridgeV9&&!!window.MementoNavigation&&!!window.MementoSyncNav);
  expect((await readFinance(page)).transactions.find(t=>t.id===original.id).billId).toBe(bill.id);
+ if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();
+ await expect(page.locator('#mementoQuickNav')).toBeVisible({timeout:15000});
  await go(page,'finance','goals');await expect(page.locator('#view-goals')).toBeVisible();
 });
