@@ -22,15 +22,7 @@ body #view-budgets #budgetStats .ml-fold{margin:0}
 body #view-budgets #budgetStats .ml-fold .stat-card{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:10px!important}
 body #view-budgets .two-col{grid-template-columns:1fr}
 body #view-budgets .report-highlight{font-size:12px}
-body #view-accounts .account-cards{grid-template-columns:1fr!important;gap:8px;border:0;border-radius:0;overflow:visible;background:transparent}
-body #view-accounts .ml-account-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px 12px;border:1px solid var(--mg-line)!important;border-radius:var(--m-radius)!important;box-shadow:none!important;background:var(--mg-surface)!important;backdrop-filter:none!important}
 
-body #view-accounts .ml-account-row>.card-head{margin:0}
-body #view-accounts .ml-account-row>.card-head>.pill{display:none}
-body #view-accounts .ml-account-row>.balance-number{margin:0;white-space:nowrap}
-body #view-accounts .ml-account-row>.ml-fold{grid-column:1/-1;grid-row:4;margin:0}
-body #view-accounts .ml-account-row>[data-account-transactions]{min-height:44px;text-align:left}
-body #view-accounts .ml-account-check{font-size:12px}
 body #view-planning .planner-grid{grid-template-columns:1fr!important}
 body #view-goals .goal-grid{grid-template-columns:1fr!important;gap:10px}
 body #view-goals .goal-card{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
@@ -72,7 +64,7 @@ body #lifeApp[data-life-view=agenda] .life-page-head{display:none!important}
 body #lifeApp .ml-future-count{margin-left:auto;font-size:12px;color:var(--mg-muted)}
 
 /* Match the approved translucent card material above older view-specific skins. */
-body[data-compass-area=finance] .app .view:is(#view-dashboard,#view-transactions,#view-analysis,#view-budgets,#view-accounts,#view-planning,#view-smartbuy,#view-moneycoach,#view-receipts,#view-settings) :is(.card,.stat-card){background:var(--mg-surface)!important;border-color:var(--mg-line)!important;box-shadow:var(--mg-shadow)!important}
+body[data-compass-area=finance] .app .view:is(#view-dashboard,#view-transactions,#view-analysis,#view-budgets,#view-planning,#view-smartbuy,#view-moneycoach,#view-receipts,#view-settings) :is(.card,.stat-card){background:var(--mg-surface)!important;border-color:var(--mg-line)!important;box-shadow:var(--mg-shadow)!important}
 body #view-analysis .analysis-stats-grid>.stat-card .stat-value{font-size:27px!important;line-height:1.2!important}
 body #view-analysis .analysis-stats-grid>.stat-card .stat-top{font-size:12px!important;margin-bottom:8px!important;min-height:18px}
 body #view-analysis .analysis-tabs button{padding:10px 5px!important;font-size:12px!important;min-width:0!important}
@@ -84,17 +76,12 @@ body #view-budgets .budget-top{display:flex!important;flex-wrap:wrap!important;g
 body #view-budgets .budget-name{font-size:14px!important}
 body #view-budgets .budget-number{font-size:12px!important}
 body #view-budgets .budget-item{padding:12px!important;border:1px solid var(--m-line)!important;border-radius:var(--m-radius)!important;box-shadow:none!important;background:var(--m-surface)!important;margin-bottom:8px}
-body #view-accounts .ml-account-row>.card-head .card-title{font-size:14px!important;line-height:1.35!important;font-weight:650!important}
-body #view-accounts .ml-account-row>.balance-number{font-size:20px!important}
-body #view-accounts .ml-account-row>.card-head .card-subtitle{font-size:11px!important}
-body #view-accounts #mlAccountSettings{margin-top:12px}
 body #view-moneycoach .moneycoach-layout>.card>.card-head :is(.card-subtitle,.pill),body #view-smartbuy .smartbuy-layout>.card>.card-head :is(.card-subtitle,.pill){display:none}
 body #view-moneycoach .moneycoach-layout>.card>.card-head,body #view-smartbuy .smartbuy-layout>.card>.card-head{margin-bottom:12px}
 body .ml-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 body .ml-label-row>.memento-dictate-btn{width:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;flex:0 0 44px}
 body #view-moneycoach #moneyCoachQuestion{min-height:100px}
 body #lifeApp .memento-gcal-tools .memento-cal-status,body #lifeApp .mg-fold>summary .memento-cal-status{margin-left:auto;font-size:10px}
-body #lifeApp .mg-fold>.mg-fold-body .account-card{backdrop-filter:none!important}
 
 body #lifeApp .shopping-category{padding:10px 12px;margin:10px 0;border:1px solid var(--mg-line);border-radius:21px;background:var(--mg-surface)}
 body #lifeApp .shopping-category h3{margin:3px 0 9px}
@@ -342,9 +329,9 @@ body #view-analysis :is(.ana-category,.analysis-tab):focus-visible{outline:2px s
 @media(max-width:360px){body #view-analysis .ana-signature-top{grid-template-columns:88px minmax(0,1fr);gap:8px}body #view-analysis .ana-period-bars{gap:4px}}
 
 /* Finance Stitch: budget / planning / accounts use real existing data and actions. */
-body :is(#view-budgets,#view-planning,#view-accounts){font-family:var(--m-font);font-variant-numeric:tabular-nums}
-body :is(#view-budgets,#view-planning,#view-accounts) .page-head .eyebrow{display:none}
-body :is(#view-budgets,#view-planning,#view-accounts) .page-head h1{font-family:var(--m-font-display);font-weight:600!important}
+body :is(#view-budgets,#view-planning){font-family:var(--m-font);font-variant-numeric:tabular-nums}
+body :is(#view-budgets,#view-planning) .page-head .eyebrow{display:none}
+body :is(#view-budgets,#view-planning) .page-head h1{font-family:var(--m-font-display);font-weight:600!important}
 body .fin-hero{display:grid;gap:8px;min-width:0;background:var(--mg-surface);border:1px solid var(--mg-line);border-radius:var(--m-radius-xl);padding:16px;margin:12px 0 16px}
 body #view-budgets .fin-hero{margin:0}
 body .fin-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px/18px var(--m-font);color:var(--m-muted)}
@@ -377,17 +364,7 @@ body #view-goals .goal-card .goal-amount{font:600 25px/30px var(--m-font-display
 body #view-goals .goal-actions{grid-column:1/-1;flex-wrap:wrap}
 body #view-goals .goal-actions .btn{min-height:44px;white-space:normal}
 body #view-planning .fin-alias[hidden]{display:none!important}
-body #view-accounts .fin-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
-body #view-accounts .account-signature-flow{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid var(--m-line);padding:8px 0}
-body #view-accounts .account-signature-flow>div{display:grid;gap:4px;min-width:0}
-body #view-accounts .account-signature-flow small{font:400 12px/16px var(--m-font);color:var(--m-muted)}
-body #view-accounts .account-signature-flow strong{font:500 12px/16px var(--m-font-mono);overflow-wrap:anywhere}
-body #view-accounts .ml-account-row>.balance-number{font:600 24px/30px var(--m-font-display)!important;white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:140px}
-body #view-accounts .ml-account-check{min-height:44px;white-space:normal}
-body #view-accounts .month-close-actions{display:flex;flex-wrap:wrap;gap:8px}
-body #view-accounts .month-close-actions .btn{min-height:44px;white-space:normal}
-@media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-budgets,#view-planning,#view-accounts)) .content{padding-inline:var(--m-page-margin)!important}}
-@media(max-width:360px){body #view-accounts .ml-account-row>.balance-number{max-width:115px;font-size:21px!important}}
+@media(max-width:800px){html body[data-compass-area=finance] .app:has(.view.active:is(#view-budgets,#view-planning)) .content{padding-inline:var(--m-page-margin)!important}}
 
 /* Slim Kopen and Geldcoach: original Stitch composition, existing research and privacy flows. */
 body :is(#view-smartbuy,#view-moneycoach){font-family:var(--m-font);font-variant-numeric:tabular-nums}

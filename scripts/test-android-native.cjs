@@ -1,7 +1,7 @@
 // Runs only against a fresh debug APK on a disposable Android emulator.
 const {execFileSync}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert/strict');
 const pkg='nl.memento.personal',out='native-qa';fs.mkdirSync(out,{recursive:true});
-const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground,createLauncherAnrRecovery,nativeSuitePlan}=require('../tests/helpers/android-native-evidence.cjs');
+const {startupProbe,selectEmulator,focusComponent,appFocused,pngSize,captureForeground,createLauncherAnrRecovery,nativeSuitePlan}=require('../tests/helpers/android-native-evidence.cjs');
 const suite=nativeSuitePlan(process.env.MEMENTO_NATIVE_SUITE||'all');
 let serial;
 const rawAdb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();
@@ -28,16 +28,23 @@ const recoverLauncherAnr=createLauncherAnrRecovery({
 const readPng=()=>{if(!serial)throw Error('No verified disposable emulator');return execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:16000000});};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=30000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await delay(400)}throw Error(label+(last?': '+last.message:''))}
-let ws,id=0;
-async function connect(){
+let ws,connectedPid,id=0;
+async function connect(expectedPid){
  const pid=await until(()=>adb('shell','pidof',pkg),'App process missing');
+ if(expectedPid&&pid!==expectedPid)throw Error('App process changed during WebView startup');
+ connectedPid=pid;
  adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid.split(' ')[0]);
  const target=await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/list',{signal:AbortSignal.timeout(2000)});return (await r.json()).find(t=>t.type==='page'&&t.webSocketDebuggerUrl)},'Debug WebView unavailable');
  ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('WebSocket timeout')),10000);ws.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('WebSocket error'))},{once:true})});
 }
 async function evaluate(expression){const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ws.removeEventListener('message',on);reject(Error('CDP timeout: '+expression.slice(0,100)))},15000);function on(event){const x=JSON.parse(event.data);if(x.id!==n)return;clearTimeout(timer);ws.removeEventListener('message',on);if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));else resolve(x.result.result.value)}ws.addEventListener('message',on);ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}))})}
 const launch=()=>adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
-const ready=()=>until(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),'Native runtime not ready',45000);
+const ready=()=>until(startupProbe(()=>evaluate("window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform()==='android' && !!window.MementoNavigation && !!window.MementoAndroidPin && !!window.MementoTheme"),async()=>{
+ if(!connectedPid||!appFocused(readFocus()))throw Error('Cannot reconnect outside the foreground app');
+ console.warn('Stalled startup probe. Reconnecting to the foreground WebView.');
+ ws.close();
+ await connect(connectedPid);
+}),'Native runtime not ready',45000);
 const evidence=[];
 const evidenceState=()=>evaluate("({visible:!document.hidden,focused:document.hasFocus(),pinLocked:document.body.classList.contains('pin-locked'),width:innerWidth,height:innerHeight,dpr:devicePixelRatio,area:document.body.dataset.compassArea||'',lifeView:document.querySelector('#lifeApp')?.dataset.lifeView||'',version:window.MementoAndroidVersion||''})");
 function writeEvidence(){fs.writeFileSync(out+'/native-evidence.json',JSON.stringify(evidence,null,2));}

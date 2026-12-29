@@ -237,6 +237,45 @@ test('transaction creation and exact amount survive reload',async({page},info)=>
  expect(saved.note).toBe('QA notitie');
 });
 
+// Preserve the multi-row contract from feature/android-qa-0.7.24.
+// Single-card geometry cannot detect a missing separator or an obscured last row.
+test('same-day ledger groups nine entries and keeps the last one reachable',async({page})=>{
+ await boot(page);
+ await go(page,'finance','transactions');
+ for(let i=0;i<9;i++){
+  await openPlus(page,'transaction');
+  await page.locator('#txDescription').fill('QA fictieve boeking '+i);
+  await page.locator('#txAmount').fill(String(12+i)+'.34');
+  await save(page,'txForm');
+  await expect(page.locator('#txList .tx-card')).toHaveCount(i+1);
+ }
+ const group=page.locator('#txList .tx-day-ledger');
+ await expect(group).toHaveCount(1);
+ const rows=group.locator('.tx-card');
+ await expect(rows).toHaveCount(9);
+ const geometry=await rows.evaluateAll(cards=>cards.map(card=>({
+  height:card.getBoundingClientRect().height,
+  delta:Math.abs(card.querySelector('.tx-card-title').getBoundingClientRect().top-
+                 card.querySelector('.tx-card-amount').getBoundingClientRect().top),
+  border:getComputedStyle(card).borderBottomWidth
+ })));
+ for(const [i,row] of geometry.entries()){
+  expect(row.height).toBeGreaterThanOrEqual(56);
+  expect(row.height).toBeLessThanOrEqual(60);
+  expect(row.delta).toBeLessThanOrEqual(2);
+  expect(row.border).toBe(i===8?'0px':'1px');
+ }
+ const last=rows.last().locator('.tx-ledger-open');
+ const before=await readFinance(page);
+ await last.scrollIntoViewIfNeeded();
+ await expect(last).toBeInViewport();
+ await last.click();
+ await expect(page.locator('#txDescription')).toHaveValue(/^QA fictieve boeking [0-8]$/);
+ await page.locator('#cancelTx').click();
+ await expect(page.locator('#modalBackdrop')).not.toHaveClass(/\bopen\b/);
+ expect(await readFinance(page)).toEqual(before);
+});
+
 test('all themes and critical control geometry',async({page},info)=>{
  await boot(page);
  await page.waitForFunction(()=>!!window.MementoTheme);

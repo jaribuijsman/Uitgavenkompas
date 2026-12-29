@@ -59,4 +59,16 @@ function nativeSuitePlan(suite='all'){
  if(!['all','platform','mindfulness'].includes(suite))throw Error('Unknown native QA suite: '+suite);
  return {platform:suite!=='mindfulness',mindfulness:suite!=='platform'};
 }
-module.exports={selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery,nativeSuitePlan};
+// Read-only startup probes may reconnect. Never replay a mutating CDP command.
+function startupProbe(check,reconnect){
+ let retried=false;
+ return async()=>{
+  try{return await check()}catch(error){
+   if(retried||!error.message.startsWith('CDP timeout:'))throw error;
+   retried=true;
+   await reconnect();
+   return check();
+  }
+ };
+}
+module.exports={startupProbe,selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery,nativeSuitePlan};

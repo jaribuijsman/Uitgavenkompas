@@ -199,7 +199,7 @@ html[data-memento-theme="superdark"] body #lifeApp #mementoFitness .ft-timer {
 /* Selected app cards remain distinguishable from midnight canvas.
    Existing structural CSS and the shared material token own their geometry. */
 html[data-memento-theme="superdark"] body #lifeApp :is(.life-panel,.ft-panel,.life-day,.flow-hero,.kc-item,.kc-inbox,.kc-collection-card),
-html[data-memento-theme="superdark"] body[data-compass-area="finance"] .app :is(.card,.stat-card,.m9-card,.budget-card,.account-card,.goal-card) {
+html[data-memento-theme="superdark"] body[data-compass-area="finance"] .app :is(.card,.stat-card,.m9-card,.budget-card,.goal-card) {
   border-color:var(--mg-line)!important;
   color:var(--mg-ink)!important;
 }

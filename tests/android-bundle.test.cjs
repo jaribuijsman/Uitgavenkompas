@@ -207,6 +207,8 @@ test('budget figures and explicit account confirmation are rendered at their sou
  assert.doesNotMatch(finance,/data-account-actual|data-account-opening|data-mg-confirm-balance|mlAccountSettings/);
  assert.doesNotMatch(glass,/mgConfirmBalance/);
  assert.doesNotMatch(layout,/mlCompact|mlAccountSettings|data-account-actual/);
+ const css=fs.readFileSync(path.join(root,'assets/memento-layout.css'),'utf8');
+ assert.doesNotMatch(css,/#view-accounts\b|#mlAccountSettings\b|\.ml-account-row\b/,'Retired account screen styles must not return');
  assert.match(html,/id="txAccountMutations"/);
 });
 

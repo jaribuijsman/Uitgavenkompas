@@ -65,7 +65,7 @@ assert(!I.svg("<script>").includes("<script>"));
 assert(ksrc.includes("MementoIllustratedIcons?.forCollection(c)"),"Knowledge icons not wired");
 assert(ksrc.includes("MementoIllustratedIcons?.svg(key)"),"Knowledge picker not wired");
 assert(index.includes("memento-illustrative-icons.js?v=20261228-contour-v01"),"Missing shared module");
-assert(index.includes("memento-illustrative-icons.css?v=20261228-contour-v01"),"Missing CSS");
+assert(index.includes("memento-illustrative-icons.css?v=20261229-clean-slate-v3"),"Missing CSS");
 const navigation=fs.readFileSync(path.join(__dirname,"../assets/memento-unified-nav.js"),"utf8");
 const navAsset=index.match(/src="(\.\/assets\/memento-unified-nav\.js\?v=[^"]+)"/g)||[];assert.equal(navAsset.length,1,"Unified navigation must load exactly once");assert(sw.includes(navAsset[0].slice(5,-1)),"Navigation must be precached at the HTML version");
 assert(navigation.includes("MementoIllustratedIcons?.svg(name)"),"Unified navigation not using icons");
@@ -74,7 +74,7 @@ assert(finance.includes("categoryArt(c.name)"),"Budgets not using icons");
 assert.match(sw,/const CACHE = "memento-pwa-v\d+-[^"\n]+"/,"Versioned app cache required");
 for(const entry of JSON.parse(sw.match(/const CORE = (\[[^;]+\]);/)[1]).filter(x=>/\.(js|css)\?/.test(x)))assert(index.includes(entry),"Cache and HTML must agree: "+entry);
 assert(sw.includes("./assets/memento-illustrative-icons.js?v=20261228-contour-v01"));
-assert(sw.includes("./assets/memento-illustrative-icons.css?v=20261228-contour-v01"));
+assert(sw.includes("./assets/memento-illustrative-icons.css?v=20261229-clean-slate-v3"));
 for(const token of [".kc-collection-icon",".kc-icon-picker","#mementoQuickNav","#mementoMenuGrid",".stat-icon",".ft-tabs"]){
  assert(css.includes(token),"Missing icon sizing for "+token);
 }

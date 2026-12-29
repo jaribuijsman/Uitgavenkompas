@@ -64,10 +64,39 @@ async function seed(page,data,url){
   // V2 adds a workspace to Knowledge metadata. Compare the original user-owned payload,
   // not its serialized byte string: additive migrations must not erase or alter any
   // existing record, ID, note text, optional task/fitness fields, PIN or finance data.
-  assert.equal(after.finance,before.finance,'Finances must be byte-identical');
+  let expectedFinance=before.finance;
+  const historical=report.baseline==='248a5dd811b90b293aebda134e67c32338563e86';
+  if(historical){
+   // This snapshot predates automatic salary detection. Only the fixture's
+   // posted salary may introduce these two keys. Preserve all original bytes.
+   const original=JSON.parse(before.finance);
+   assert.equal(original.settings.salaryPeriodStart,'2026-10-24');
+   assert(!Object.hasOwn(original.settings,'salaryPayDates')&&!Object.hasOwn(original.settings,'salarySources'));
+   assert(original.transactions.some(t=>t.id==='salary'&&t.type==='income'&&t.date==='2026-10-24'));
+   assert.equal(JSON.stringify(original),before.finance);
+   original.settings.salaryPayDates=['2026-10-24'];
+   original.settings.salarySources={'2026-10':{date:'2026-10-24',transactionId:'salary'}};
+   expectedFinance=JSON.stringify(original);
+  }
+  assert.equal(after.finance,expectedFinance,'Unexpected finance migration or modification');
   assert.equal(after.pin,before.pin,'PIN configuration must remain unchanged');
   const originalLife=JSON.parse(before.life),upgradedLife=JSON.parse(after.life);
-  for(const [key,value] of Object.entries(originalLife))if(key!=='knowledge')assert.deepEqual(upgradedLife[key],value,'Existing Life domain changed: '+key);
+  const expectedLife=structuredClone(originalLife);
+  if(historical){
+   // The manual checklist becomes one task. Its exact source must remain
+   // recoverable both inside the task and in trash at the fixed test time.
+   assert.deepEqual(originalLife.checklists,data.life.checklists);
+   const [c]=originalLife.checklists;
+   assert.equal(c.id,'visual-checklist-routine');
+   expectedLife.tasks.push({
+    id:'legacy-checklist-'+c.id,title:c.title,kind:'task',category:'Persoonlijk',room:'Hele huis',
+    repeat:'none',repeatDays:4,date:'',priority:false,notes:'',steps:c.steps.map(({text})=>({text,done:false})),
+    done:false,archived:false,deletedAt:'',lastDone:'',history:[],focusDate:'',sourceUrl:'',
+    sourceLabel:'Overgezet uit Checklisten',legacyChecklist:c
+   });
+   expectedLife.checklists[0].deletedAt='2026-10-28T11:00:00.000Z';
+  }
+  for(const [key,value] of Object.entries(expectedLife))if(key!=='knowledge')assert.deepEqual(upgradedLife[key],value,'Existing Life domain changed: '+key);
   assert.equal(upgradedLife.knowledge?.workspace?.version,2,'V2 workspace was not safely activated');
   for(const original of originalLife.knowledge?.collections||[]){const updated=upgradedLife.knowledge.collections.find(c=>c.id===original.id);assert(updated,'Existing collection ID lost: '+original.id);for(const [key,value] of Object.entries(original))if(key!=='parentId'&&key!=='order')assert.deepEqual(updated[key],value,'Existing collection field changed: '+original.id+'/'+key);}
   assert.deepEqual(upgradedLife.notes.map(n=>n.id),originalLife.notes.map(n=>n.id),'Original note identity/order changed');

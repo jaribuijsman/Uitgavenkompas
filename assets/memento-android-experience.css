@@ -98,8 +98,8 @@ html body #lifeApp .dr-progress{margin-top:2px!important}
 /* Finance: retain all filters and financial definitions; only change their presentation. */
 html body[data-compass-area=finance] .app .page-head{margin:8px 0!important;gap:6px!important}
 html body[data-compass-area=finance] .app .content{padding-inline:12px!important}
-html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card,.m9-card,.m9-list){border-radius:var(--m-radius)!important;box-shadow:none!important}
-html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card){padding:12px!important}
+html body[data-compass-area=finance] .app :is(.card,.stat-card,.budget-card,.goal-card,.m9-card,.m9-list){border-radius:var(--m-radius)!important;box-shadow:none!important}
+html body[data-compass-area=finance] .app :is(.card,.stat-card,.budget-card,.goal-card){padding:12px!important}
 html body[data-compass-area=finance] .app .stat-card{min-height:0!important}
 html body[data-compass-area=finance] .app .stat-value{font-size:clamp(20px,6vw,29px)!important;margin:6px 0!important;overflow-wrap:anywhere}
 html body[data-compass-area=finance] .app .stat-top{margin-bottom:5px!important;font-size:13px!important}
@@ -173,7 +173,7 @@ html body #mementoQuickNav button[data-current-section=true] svg{box-sizing:cont
  }
  /* Independent cards and informational empty states, without changing artwork. */
  html body #lifeApp :is(.life-panel:where(:not([data-ms-area] .life-panel)),.life-empty,.life-list>.life-task,.dr-list-card,.kc-inbox,.kc-collection-row,.mq-panel,.mq-well,.mq-tile),
- html body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-item,.goal-card,.m9-card,.m9-list):where(:not([data-ms-area] *)){
+ html body[data-compass-area=finance] .app :is(.card,.stat-card,.budget-item,.goal-card,.m9-card,.m9-list):where(:not([data-ms-area] *)){
   border-radius:var(--mx-card-radius)!important;
  }
  html body #lifeApp .life-empty,
@@ -260,11 +260,10 @@ html body #mementoQuickNav button[data-current-section=true] svg{box-sizing:cont
  html body #lifeApp .mq-routine-hero{padding:12px!important;border-radius:var(--mx-card-radius)!important}
  html body #lifeApp .mq-routine .mq-routine-row{min-height:56px!important;padding-block:6px!important}
  /* Finance: scan money before metadata; retain every existing number and filter. */
- html body[data-compass-area=finance] .app :is(.card-subtitle,.budget-number,.budget-foot,.account-card label){font-size:var(--mx-meta)!important;line-height:1.4!important}
+ html body[data-compass-area=finance] .app :is(.card-subtitle,.budget-number,.budget-foot){font-size:var(--mx-meta)!important;line-height:1.4!important}
 
  html body[data-compass-area=finance] .app .budget-top{margin-bottom:8px!important}
  html body[data-compass-area=finance] .app .budget-name{font-size:var(--mx-body)!important;line-height:1.35!important}
- html body[data-compass-area=finance] .app .account-card .balance-number,
  html body[data-compass-area=finance] .app .goal-amount{font-variant-numeric:tabular-nums;letter-spacing:-.4px!important}
  html body[data-compass-area=finance] .app .goal-card h3{font-size:var(--mx-body)!important;margin:8px 0 4px!important}
  html body[data-compass-area=finance] .app .goal-amount{margin:8px 0 4px!important}

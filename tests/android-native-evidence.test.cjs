@@ -66,3 +66,16 @@ test('native shards partition the complete journey and reject unknown selections
  assert.deepEqual(nativeSuitePlan('mindfulness'),{platform:false,mindfulness:true});
  assert.throws(()=>nativeSuitePlan('unknown'),/Unknown native QA suite/);
 });
+
+test('startup reconnects once for a stalled debugging socket without accepting a failed readiness check',async()=>{
+ const {startupProbe}=require('./helpers/android-native-evidence.cjs');
+ let attempts=0,reconnections=0;
+ const stalled=Error('CDP timeout: native readiness');
+ const probe=startupProbe(async()=>{if(++attempts!==2)throw stalled;return false},async()=>{reconnections++});
+ assert.equal(await probe(),false);
+ await assert.rejects(probe(),stalled);
+ assert.equal(reconnections,1);
+ const broken=startupProbe(async()=>{throw Error('Bridge failed')},async()=>{reconnections++});
+ await assert.rejects(broken(),/Bridge failed/);
+ assert.equal(reconnections,1);
+});

@@ -240,7 +240,7 @@ body.pin-locked #compassAreaBar,body.pin-locked #lifeApp{visibility:hidden;point
 
 
 </style>
-<link id="compassGreenFlowV12" rel="stylesheet" href="./assets/memento-base-app.css?v=20261229-clean-slate-v1">
+<link id="compassGreenFlowV12" rel="stylesheet" href="./assets/memento-base-app.css?v=20261229-clean-slate-v3">
 <style id="mementoUnifiedPatchStyles">
 
 /* Memento patch — additive overrides only; existing cards and computations are preserved. */
@@ -307,7 +307,6 @@ body.pin-locked #mementoQuickNav,body.pin-locked #mementoMenuLayer{display:none!
 body[data-compass-area=finance] .app{--surface:#1c2b22;--surface2:#263a2b;--ink:#eaf6ec;--muted:#a9c5b0;--line:#405c46;--bg:#0f1c15;color:#edf7ee}
 body[data-compass-area=finance] .app .card:not(.balance-card),
 body[data-compass-area=finance] .app .settings-card,
-body[data-compass-area=finance] .app .account-card,
 body[data-compass-area=finance] .app .form-card{background:#1a2a20!important;border-color:#395641!important;color:#eaf6ec!important}
 body[data-compass-area=finance] .app input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 body[data-compass-area=finance] .app select,
@@ -502,8 +501,8 @@ body[data-compass-area="finance"] .app :is(.analysis-tab,.account-scope-switch b
 #compassAreaBar .life-area-switch button[aria-pressed=true],#mementoQuickNav button[aria-current=page]{box-shadow:none!important;border-color:#b9cebd!important}
 #lifeApp .life-btn-primary,body[data-compass-area=finance] .app .btn.primary{background:#b9cebd!important;color:#15271c!important;border-color:#b9cebd!important;box-shadow:none!important}
 body[data-compass-area=finance] .app .topbar{background:#111e17!important;border-color:#304637!important}
-body[data-compass-area=finance] .app :is(.card,.stat-card,.account-card,.budget-card,.goal-card,.settings-card){background:#19271f!important;border-color:#334a3b!important;box-shadow:none!important}
-body[data-compass-area=finance] .app :is(.salary-period-modern-metrics .account-period-card,.salary-period-modern-metrics .account-period-total){background:#203328!important;border-color:#3d5946!important}
+body[data-compass-area=finance] .app :is(.card,.stat-card,.budget-card,.goal-card,.settings-card){background:#19271f!important;border-color:#334a3b!important;box-shadow:none!important}
+body[data-compass-area=finance] .app :is(.salary-period-modern-metrics .account-period-card){background:#203328!important;border-color:#3d5946!important}
 body[data-compass-area=finance] .app .tx-page-head{background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important}
 body[data-compass-area=finance] .app .tx-page-head::before,body[data-compass-area=finance] .app .tx-page-head::after{display:none!important}
 body[data-compass-area=finance] .app :is(.card-title,.card h3,.card h4){color:#e6eee8!important}
@@ -556,7 +555,6 @@ body[data-compass-area=finance] .app .settings-grid>.memento-disclosure{margin:0
  body[data-compass-area=finance] .app .card{padding:17px}
  body[data-compass-area=finance] .app .card-head{gap:10px;flex-wrap:wrap}
  body[data-compass-area=finance] .app .dashboard-primary-grid{grid-template-columns:1fr}
- body[data-compass-area=finance] .app .account-cards{grid-template-columns:1fr}
  body[data-compass-area=finance] .app .salary-period-modern-metrics{grid-template-columns:1fr}
  body[data-compass-area=finance] .app .salary-period-modern-metrics .account-period-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 12px}
  body[data-compass-area=finance] .app .salary-period-modern-metrics .account-period-card .period-row{border:0;margin:0;padding:0}
@@ -686,7 +684,7 @@ body[data-compass-area=finance] .app .salary-period-modern-metrics .account-peri
 #lifeDialog .life-dialog-footer [data-memento-ai-open]{background:#bce4c4!important;color:#173b26!important;border-color:#bce4c4!important}
 @media(max-width:410px){#lifeDialog .memento-note-ai-options button{font-size:10px}#lifeDialog .life-dialog-footer:has([data-memento-ai-open]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#lifeDialog .life-dialog-footer [data-memento-ai-open]{grid-column:1/-1;grid-row:1}#lifeDialog .life-dialog-footer [data-memento-ai-copy],#lifeDialog .life-dialog-footer [data-memento-ai-share]{min-height:44px;font-size:11px}}
 </style>
-<link rel="stylesheet" href="./assets/memento-illustrative-icons.css?v=20261228-contour-v01">
+<link rel="stylesheet" href="./assets/memento-illustrative-icons.css?v=20261229-clean-slate-v3">
 <script src="./assets/memento-illustrative-icons.js?v=20261228-contour-v01"></script>
 <script src="./assets/memento-grocery-import.js?v=20261103-notion-oneoff-v1"></script>
 <script src="./assets/memento-review-core.js?v=20261029-app-glass-v1"></script>
@@ -843,7 +841,7 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
 <link rel="stylesheet" href="./assets/memento-dictation.css?v=20261029-unified-dictation-v1">
 <script src="./assets/memento-fitness-core.js?v=20261215-performance-v2"></script>
 <script src="./assets/memento-fitness.js?v=20261229-clean-slate-v2"></script>
-<link rel="stylesheet" href="./assets/memento-knowledge.css?v=20261227-ui-consolidation-final-v1">
+<link rel="stylesheet" href="./assets/memento-knowledge.css?v=20261229-clean-slate-v3">
 <script src="./assets/memento-knowledge-core.js?v=20261214-quality-v2"></script>
 <script src="./assets/memento-knowledge-workspace.js?v=20261105-portal-pixelart-v1"></script>
 <script src="./assets/memento-trash-core.js?v=20261107-day-rhythm-v1"></script>
@@ -854,7 +852,7 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
 <script src="./assets/memento-knowledge-backup.js?v=20261101-workspace-v2"></script>
 <link rel="stylesheet" href="./assets/memento-knowledge-portal.css?v=20261105-portal-pixelart-v1">
 <script src="./assets/memento-knowledge-portal.js?v=20261229-clean-slate-v2"></script>
-<script src="./assets/memento-knowledge.js?v=20261229-clean-slate-v2"></script>
+<script src="./assets/memento-knowledge.js?v=20261229-clean-slate-v3"></script>
 <script src="./assets/memento-life-presentation.js?v=20261228-task-v25"></script><link rel="stylesheet" href="./assets/memento-ai-hub.css?v=20261229-clean-slate-v1"><script src="./assets/memento-ai-hub-prompts.js?v=20261105-ai-hub-v1"></script><script src="./assets/memento-ai-hub.js?v=20261105-ai-hub-v1"></script><script src="./assets/memento-appointment-recurrence.js?v=20261108-agenda-plan-v1"></script><link rel="stylesheet" href="./assets/memento-quality.css?v=20261228-signature-v1"><script src="./assets/memento-quality.js?v=20261229-clean-slate-v2"></script><script id="compassLifeScript" src="./assets/memento-life-app.js?v=20261229-clean-slate-v2"></script>
 <script src="./assets/memento-global-search-core.js?v=20261031-global-search-v1"></script>
 <script src="./assets/memento-global-search.js?v=20261214-day-v4"></script>
@@ -1149,7 +1147,7 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
 
 <style id="memento-usability-20261025">
 /* Consistent spacing and readable supporting text across both environments. */
-body .card-subtitle,body .page-head p,body .stat-foot,body .account-balance-help,body .life-footnote,body .life-subtitle{color:#b7c9bd;font-size:12px;line-height:1.55}
+body .card-subtitle,body .page-head p,body .stat-foot,body .life-footnote,body .life-subtitle{color:#b7c9bd;font-size:12px;line-height:1.55}
 body .sidebar .brand{display:none}body .sidebar .nav-label{padding-top:18px}
 #view-budgets .budget-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 #view-budgets .budget-name{min-width:0;overflow-wrap:anywhere}
@@ -1505,16 +1503,16 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 <link rel="stylesheet" href="./assets/memento-ui.css?v=20261228-index-v01">
 <script src="./assets/memento-ui.js?v=20261228-signature-v1"></script>
 <script src="./assets/memento-finance-dashboard-v9.js?v=20261229-fixed-register-v1"></script>
-<link rel="stylesheet" href="./assets/memento-glass.css?v=20261228-index-v01">
-<link rel="stylesheet" href="./assets/memento-layout.css?v=20261229-fixed-register-v1">
+<link rel="stylesheet" href="./assets/memento-glass.css?v=20261229-clean-slate-v3">
+<link rel="stylesheet" href="./assets/memento-layout.css?v=20261229-clean-slate-v3">
 <script src="./assets/memento-disclosure.js?v=20261029-recovery-v2"></script>
 <script src="./assets/memento-layout.js?v=20261228-sanering-v6"></script>
 <script src="./assets/memento-glass.js?v=20261228-signature-v1"></script>
 <link rel="stylesheet" href="./assets/memento-assistant.css?v=20261227-signature-review2">
 <script src="./assets/memento-assistant-core.js?v=20261227-settings-v2"></script>
 <script src="./assets/memento-assistant.js?v=20261229-clean-slate-v2"></script>
-<link rel="stylesheet" href="./assets/memento-settings.css?v=20261228-drive-ui-v1">
-<link rel="stylesheet" href="./assets/memento-superdark.css?v=20261228-signature-v1">
+<link rel="stylesheet" href="./assets/memento-settings.css?v=20261229-clean-slate-v3">
+<link rel="stylesheet" href="./assets/memento-superdark.css?v=20261229-clean-slate-v3">
 <script src="./assets/memento-settings.js?v=20261228-drive-ui-v1"></script><link rel="stylesheet" href="./assets/memento-finance-periods.css?v=20261228-finance-v02-v2"><script src="./assets/memento-finance-periods.js?v=20261228-rekeningbeheer-v01"></script>
 </body></html>
 
