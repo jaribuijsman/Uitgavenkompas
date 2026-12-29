@@ -1,6 +1,6 @@
 # Memento — productbronnen in GitHub
 
-**Canonieke bron:** de actuele `main` van deze repository. Deze map vervangt de vier statische ChatGPT-projectbronnen. Bestanden in een chat of ChatGPT-project synchroniseren niet automatisch met GitHub; zij zijn na deze migratie alleen tijdsopnames.
+**Canonieke bron:** de actuele Android-releasebranch `feature/android-apk` en geautoriseerde Android-doelbranch, volgens [Master AGENTS 2.0](../../AGENTS.md). `main` is historische webroute. Deze map vervangt de vier statische ChatGPT-projectbronnen. Bestanden in een chat of ChatGPT-project synchroniseren niet automatisch met GitHub; zij zijn na deze migratie alleen tijdsopnames.
 
 | Document | Autoriteit | Onderhoud |
 | --- | --- | --- |
@@ -9,16 +9,9 @@
 | [03_BESLUITEN_EN_ROADMAP.md](03_BESLUITEN_EN_ROADMAP.md) | Laatst goedgekeurde keuzes, voortgang en openstaande beslissingen | Bij materieel productbesluit / aantoonbaar nieuwe status |
 | [04_HISTORISCHE_BESLUITENAUDIT.md](04_HISTORISCHE_BESLUITENAUDIT.md) | Alleen historisch archief met beperkingen van eerdere audit | Niet herschrijven om actuele code of testuitkomst te suggereren |
 
-## Werkvolgorde bij iedere Memento-taak
+## Autonome werkvolgorde
 
-1. **Actuele `main`** is feitelijk bewijs van code en tests, niet automatisch van het gewenste gedrag. Lees `AGENTS.md` en uitsluitend relevante `.agents/skills/` inclusief [Android-PWA UX-standaard](../android-pwa-ux-standaard.md) voor ontwikkeling.
-2. **Ontwerpvragen / brainstorm**: lees alleen de relevante passages van 01, 02, 03. Werk een voorstel uit op grond van bestaande Memento-componenten. Een ontwerpverzoek is geen toestemming om applicatiecode te wijzigen.
-   - Bij iedere inhoudelijke ontwikkeling of herontwerp geldt de actuele [functieherbeoordeling in AGENTS.md](../../AGENTS.md) en [DESIGN.md](../../DESIGN.md): beoordeel alle geraakte functies opnieuw, vergelijk alternatieven, motiveer behoud of verbetering en toets de gebruikersuitkomst. Gebruik dezelfde bestaande functiematrix; geen blinde codekopie, extra workflow of ongevraagde scope-uitbreiding. Voor Android is de actuele `feature/android-apk` en eventuele geautoriseerde werkbranch leidend volgens AGENTS.md; controleer nieuwere bindende besluiten bij oudere branches.
-3. **Goedkeuring**: een nieuw expliciet gebruikersbesluit gaat voor oudere documenten. Leg de nieuwe keuze en wat zij vervangt eerst vast in `03_BESLUITEN_EN_ROADMAP.md`, en update `02_DESIGN_SYSTEM.md` alleen als het ontwerp werkelijk verandert. Onzekerheden niet invullen als beslist.
-4. **Ontwerp in GitHub**: maak bij expliciete wens een ontwerpbranch (`design/<onderdeel>-<korte-omschrijving>`) met specificatie, screenshot/HTML-prototype indien gevraagd en acceptatiecriteria. Een design-PR is **geen productie-implementatie**. Behoud goedgekeurde prototypes als versieerbare referentie als zij voor de uitvoering bepalend zijn.
-5. **Implementatie**: na expliciete opdracht een aparte geautoriseerde werkbranch of de afgesproken bestaande implementatiebranch, en een eisenmatrix `besluit → code → browserroute → bewijs`. Controleer zowel gewone als bijzondere schermvarianten en behoud lokale data.
-6. **Feedbacklus**: als code, CI of fysieke A54-test een fout laat zien, classificeer bewijsgericht **productfout / testfout / bestaande fout / regressie / niet geverifieerd**, herstel binnen scope of open een duidelijk gekoppelde blokkade-PR. Wijzig de relevante regressietest of de instructie zodat de fout volgende keer eerder gevonden wordt. Niet forceren of stilzwijgend tests uitschakelen.
-7. **Samenvoegen en rapportage**: alleen met bevoegdheid en passende groene controles en visuele acceptatie; rapporteer exact SHA, werkelijke checks, niet-geteste punten en PR-/publicatiestatus. Bij uitvoering die een wezenlijk besluit of geverifieerde status verandert, werk 03 in dezelfde PR bij.
+Volg de taakrouter in [AGENTS.md §0 en §6](../../AGENTS.md). De agent selecteert zelf relevante productpassages, Signature, DESIGN.md, skills, referenties en code; Jari hoeft geen bronnen te noemen. 01 is productdoel, 02 Signature en schermcontracten, 03 actuele productbesluiten, 04 uitsluitend historie. Ontwerp is geen bouwopdracht; leg materiële nieuwe besluiten in 03 vast, behoud exacte goedgekeurde referenties en bewaar voortgang in technische roadmap/actief werkpakket. Geen tweede controle- of overdrachtprocedure.
 
 ## Conflicten en migratiegrens
 
@@ -28,7 +21,7 @@ De documenten zijn geïmporteerd uit de aangeleverde bestanden (01 en 03: versie
 
 **Privacy:** de repository is publiek. Geen persoonlijke echte transacties, identificeerbare medische aantekeningen, adressen, sleutels, tokens of andere vertrouwelijke documenten committen. Voor vertrouwelijke productnotities moet eerst een aparte private opslagroute worden gekozen.
 
-**Voor gewone ChatGPT-chats:** deze GitHub-bestanden worden niet automatisch als live context geladen. Geef bij een Memento-opdracht de repository of het Memento-project als context en laat de actuele `AGENTS.md` plus relevante productpassages raadplegen. Claim geen automatische synchronisatie.
+**Voor gewone ChatGPT-chats:** deze GitHub-bestanden worden niet automatisch als live context geladen. Wanneer een agent Memento herkent, haalt hij zelf de actuele instructies van de Android-branch en passende bronnen op; vraag alleen bij echte ontbrekende toegang of context. Claim geen automatische synchronisatie.
 
 ## Gericht navigeren door technische documentatie en bewijs (D1)
 

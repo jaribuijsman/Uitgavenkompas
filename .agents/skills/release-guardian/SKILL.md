@@ -11,7 +11,7 @@ description: Validate one Memento release against actual scope, CI evidence and 
 3. Start one regular release on feature/android-apk. Reuse an existing full candidate only if the workflow proves equivalent source and QA, successful required jobs and a valid signed artifact. Otherwise run the required build and checks once.
 4. Verify published version, signed APK, update channel and exact CI run. Distinguish publication from installation and untested device behavior.
 
-# Web / PR
+# Historical web / PR — only if explicitly reactivated
 
 Follow the existing planner and AGENTS.md. Confirm exact PR head, successful applicable checks and relevant visual acceptance; merge only with authorization. Use tests/ci-postmerge.cjs only for proven identical-tree postmerge reuse. Verify live assets separately.
 

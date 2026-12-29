@@ -1,11 +1,11 @@
 ---
 name: "Memento Signature 2.0"
-description: "Warm, forest-green Android-first personal life-management design system with sage, moss, and refined gold accents."
+description: "Warm, forest-green Android-only personal life-management design system with sage, moss, and refined gold accents."
 ---
 
 ## Overview
 
-Memento Signature 2.0 is a calm, personal Android-first companion for life and finance management (*Reflect · Refine · Conquer*). Designed primarily for one-handed operation on a 393 CSS-px viewport (Samsung Galaxy A54), it pairs deep natural forest-green surfaces with tactile sage, moss, and restrained gold accents. Rather than feeling like a generic SaaS dashboard or a stack of web forms, Memento uses editorial typography, organic proportions, progressive disclosure, and direct manipulation so daily check-ins feel unhurried and grounded.
+Memento Signature 2.0 is a calm, personal Android-only companion for life and finance management (*Reflect · Refine · Conquer*). Designed primarily for one-handed operation on a 393 CSS-px viewport (Samsung Galaxy A54), it pairs deep natural forest-green surfaces with tactile sage, moss, and restrained gold accents. Rather than feeling like a generic SaaS dashboard or a stack of web forms, Memento uses editorial typography, organic proportions, progressive disclosure, and direct manipulation so daily check-ins feel unhurried and grounded.
 
 ## Compact Composition — binding refinement (28 December 2026)
 
@@ -229,15 +229,12 @@ All visible copy is in natural Dutch (`nl-NL`), calm, and direct.
 
 ## Components
 
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
-
-- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
-- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
-- **Modal** → `@components/modal.html` — `modal-standard`, `modal-alert`, `modal-drawer`
+The original Stitch export referred to sticker sheets in components/ that are not present in the repository. Use the actual [central tokens](assets/memento-tokens.css) and existing component, renderer and cascade owners identified from current source, not invented paths or parallel component systems. Button, card, chip and modal treatments follow the tokens above and approved screen references. Inspect the owning CSS/JS before reuse; preserve functionality and approved references.
 
 ## Index & Contour — binding refinement (28 December 2026)
 
 Jari selected Index for the full navigation menu and Contour for app-wide pictograms. Index uses one shared list surface per group, compact 48px+ rows, 32px icons, a quiet selected marker, one domain switch, settings and close. Contour replaces the painted miniature icon artwork with transparent original sage-line SVGs and restrained gold detail; controls inherit their context colour. Keep the existing 67 icon IDs, category mappings, labels, accessibility and stored preferences. Meaningful landscape illustrations, the logo and current launcher assets are not pictograms and remain intact. Remove obsolete image files, cache entries and legacy styling only after consumer and regression checks. This explicit choice supersedes the older material-icon rendering preference, not the overall Signature 2.0 identity.
+
+## Android-only interaction and Visual First — binding refinement (29 December 2026)
+
+Memento is an Android-only product; browser tooling and HTML prototypes remain implementation/verification tools. Capacitor/WebView is not a request for a native rewrite. The agent follows the [Master AGENTS 2.0](AGENTS.md) task router, including the actual-screen baseline before substantial design. Use actual fonts, illustrations, icons, app chrome and relevant screenshots; visual baseline is not a constraint on creative composition. Use fitting modern Android interaction patterns (inline, direct manipulation, morphing, meaningful gestures, haptics, organic motion), verify platform support and accessible fallbacks. For detailed interaction and acceptance rules see [Signature 2.0 §8](docs/product/02_DESIGN_SYSTEM.md) and [Android UX](docs/android-pwa-ux-standaard.md). No desktop/web product target unless explicitly authorized later. Preserve all earlier approved designs and safety contracts. Motion timings above are defaults; meaningful longer ritual animations are permitted with responsiveness and reduced-motion alternatives.

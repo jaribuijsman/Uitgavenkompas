@@ -9,10 +9,11 @@ Use this skill for mobile layout, navigation, dialogs, forms, overflow, gestures
 
 ## Normatieve bron
 
-Gebruik bij werk in Memento de [Android-PWA UX-standaard](../../../docs/android-pwa-ux-standaard.md) en de relevante richtlijnen van developer.android.com. De Android-ervaring bepaalt de UX, maar dit blijft een **PWA**: neem geen Compose-API, native insets of nieuwe dependencies over. Een bestaande goedgekeurde Memento-component en de eigen visuele identiteit blijven leidend. Inspecteer daadwerkelijke browser-hit-testing/scroll en de primaire gebruikersroute.
+Gebruik bij werk in Memento de [Android-PWA UX-standaard](../../../docs/android-pwa-ux-standaard.md) en de relevante richtlijnen van developer.android.com. De Android-ervaring bepaalt de UX, maar dit is een **Android-only Capacitor/WebView-app**: gebruik bestaande native integraties en passende web-API’s; neem geen Compose-API of nieuwe dependencies zonder verificatie over. Een bestaande goedgekeurde Memento-component en de eigen visuele identiteit blijven leidend. Inspecteer daadwerkelijke browser-hit-testing/scroll en de primaire gebruikersroute.
 
 ## Preparation
-1. Read `AGENTS.md`, the current `main` SHA, the affected UI modules and any relevant acceptance contract. Reuse existing browser tests and artifacts before proposing new tooling.
+1. Read `AGENTS.md`, the current Android target/release SHA, the affected UI modules and any relevant acceptance contract. Reuse existing browser tests and artifacts before proposing new tooling.
+   - Before substantive design, inspect current real app images, relevant states and actual assets; retrieve matching release/CI/APK images yourself first, request current device screenshots early only when necessary. Follow Visual First in AGENTS.md.
 2. Determine the target behavior and the exact affected states, including keyboard open/closed, long content, empty lists, accessibility labels and touch reachability.
    - Review affected capabilities under the mandatory function re-evaluation contract. Compare current and proposed user journeys for unnecessary taps, scrolling, keyboard changes, duplicated actions, discoverability, accessibility and error recovery. Use the same fixture and actual interactions; distinguish measured improvement from hypotheses and preserve safety/approval boundaries.
 3. Use 393px as the default quick smoke width, and 360/412px when wrapping, overflow or layout risk warrants it. Use 1280px for broad responsive changes. Set explicit viewport height and device pixel ratio where material.
@@ -23,13 +24,13 @@ Gebruik bij werk in Memento de [Android-PWA UX-standaard](../../../docs/android-
 7. Classify results as verified, failed or not tested. An emulated Chromium viewport is NOT a physical Samsung Galaxy A54 5G or TalkBack test. If device-specific behavior matters, give a concise manual test script.
 
 ## Installed Android PWA and cost control
-- Memento is primarily opened as a standalone PWA on Samsung Galaxy A54 5G. When relevant, verify standalone display mode, safe-area/system-navigation clearance, visible form actions during keyboard-like viewport resizing, and absence of blocked scrolling or menus. Browser emulation cannot establish physical Android behavior.
+- Memento is an Android-only APK on Samsung Galaxy A54 5G. When relevant, verify standalone display mode, safe-area/system-navigation clearance, visible form actions during keyboard-like viewport resizing, and absence of blocked scrolling or menus. Browser emulation cannot establish physical Android behavior.
 - Use the existing 393px targeted smoke by default. Add 360/412px, keyboard-height or standalone-specific cases only where the actual diff presents that risk. Prefer existing fixtures and CI screenshots; do not install new tools or run a full suite for a cosmetic patch.
 - Separate application defects from selector drift, timing/flakiness, and browser setup failures. Never weaken assertions to hide genuine bugs. Report the failed interaction and smallest reproducible evidence.
 
 ## Gate voor echt mobiel schermbewijs
 
-Begin bij een concrete bestaande appstaat en reconstrueer de gebruikerroute tot de afwijkende scrollpositie (top, midden, einde), na actie en bij geopend menu. Een screenshot van alleen de eerste viewport bewijst geen geldige sticky header of bereikbare laatste actie. Gebruik bij gewijzigde editors de bestaande domeinjourney en, **indien aanwezig op de huidige branch**, `tests/helpers/mobile-visual-contract.cjs`; controleer dat de test de gewijzigde editor daadwerkelijk opent, niet slechts de tab. Bij visueel werk: vergelijk geslaagde CI-artifacts voor de exacte PR-head met het overeengekomen prototype; afwezig bewijs = NIET GEVERIFIEERD, ook bij groene CI. Houd de extra scenario's gericht.
+Begin bij een concrete bestaande appstaat en reconstrueer de gebruikerroute tot de afwijkende scrollpositie (top, midden, einde), na actie en bij geopend menu. Een screenshot van alleen de eerste viewport bewijst geen geldige sticky header of bereikbare laatste actie. Gebruik bij gewijzigde editors de bestaande domeinjourney en, **indien aanwezig op de huidige branch**, `tests/helpers/mobile-visual-contract.cjs`; controleer dat de test de gewijzigde editor daadwerkelijk opent, niet slechts de tab. Bij visueel werk: vergelijk geslaagde CI-artifacts voor de exacte Android-kandidaat-head met het overeengekomen prototype; afwezig bewijs = NIET GEVERIFIEERD, ook bij groene CI. Houd de extra scenario's gericht.
 
 ## Boundaries
 - Never change production data, run destructive storage resets or hide an existing test failure.

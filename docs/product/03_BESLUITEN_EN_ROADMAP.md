@@ -4,9 +4,13 @@
 
 > **Memento Projectkennis 2.0 — 31 oktober 2026**  
 > Dit is een herzien kennisdocument, geen instructie om GitHub te wijzigen. Productbesluiten uit versie 1.0 blijven gelden als historische beslisgegevens, niet als automatisch geverifieerde implementaties.  
-> **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele GitHub `main` en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
-> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
-> GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer `main` opnieuw bij implementatie.  
+> **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele Android-release-/doelbranch en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
+> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](../../AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
+> GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer de actuele Android-release-/doelbranch bij implementatie.  
+
+## Master AGENTS 2.0 — goedgekeurd product- en werkwijzebesluit 29 december 2026
+
+Jari keurde alle tien principes stapsgewijs goed: identiteit/autonomie, intelligente bronvoorbereiding met echte screenshots vóór ontwerp, creatieve premium Android-kwaliteit en actuele interactietechnieken, functie-intelligentie, end-to-end UX, interactieve getrouwe prototypes/motion, modulaire ontwikkeling, risicogericht testen/zelfcorrectie, duurzame continuïteit en compacte documentstructuur. Aanvullend expliciet akkoord: **Android-only** en **autonome taakherkenning/kennisselectie**; Jari hoeft geen skills, productbesluiten of Signature te noemen. Bindend: [AGENTS.md](../../AGENTS.md), visuele basis [DESIGN.md](../../DESIGN.md). Geen nieuwe appfunctionaliteit, migratie, webverwijdering of APK-publicatie. Opschoning is volgende afzonderlijke onderzoekstaak; uitsluitend bewezen overbodige onderdelen verwijderen na consument-, data- en veiligheidscontrole. Alle eerdere productbesluiten en exacte goedgekeurde prototypes blijven geldig.
 
 ## Memento Knowledge 3.0 — productbesluit 29 december 2026
 
@@ -109,8 +113,8 @@ De volgende **technische documentatie** is in GitHub `main` aangetroffen op de r
 
 | Onderwerp | Status | Beschrijving / bewijsspoor |
 | --- | --- | --- |
-| Bron van waarheid | Besloten | Verifieer actuele `main` vóór iedere taak; repo `AGENTS.md` bevat technische eisen. |
-| Gegevensveiligheid | Besloten en technisch vastgelegd | Behoud keys/IDs/schema's, ZIP/bijlagen, financiële juistheid, bestaande functies en PIN; test offline upgrade. [AGENTS.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/AGENTS.md). |
+| Bron van waarheid | Besloten | Verifieer actuele Android-release-/doelbranch vóór iedere taak; repo `AGENTS.md` bevat technische eisen. |
+| Gegevensveiligheid | Besloten en technisch vastgelegd | Behoud keys/IDs/schema's, ZIP/bijlagen, financiële juistheid, bestaande functies en PIN; test offline upgrade. [AGENTS.md](../../AGENTS.md). |
 | Stabilisatie vóór uitbreiden | Besloten | Eerst dubbele CSS/JS, inconsistenties en regressies oplossen, niet telkens extra override-lagen toevoegen. |
 | Hoofdscherm Financiën | Besloten | Focus op transacties, uitgaven en categorieën; budgetten in eigen onderdeel. |
 | Overboekingen | Aangetoond in eerdere commit, actueler resultaat verifiëren | Inkomende interne overboeking telt als rekeningmutatie, niet als externe inkomen in totaaloverzichten; voorkom dubbeltelling. Historische SHA `52ac8c2` (28 oktober). |
@@ -137,7 +141,7 @@ De volgende **technische documentatie** is in GitHub `main` aangetroffen op de r
 
 ## 4. Huidige werkplanning (geen automatische implementatieopdracht)
 
-- Kleine wijziging: actuele `main`, betreffende component en relevante skill; daarna de beperkte risicogestuurde controle uit `AGENTS.md`.
+- Kleine wijziging: actuele Android-doelbranch, betreffende component en relevante skill; daarna de beperkte risicogestuurde controle uit `AGENTS.md`.
 - Brede verandering of opslagrisico: expliciet acceptatiecontract, geïsoleerde tests, relevante browser-/migratiecontrole en bewijs vóór publicatie.
 - Groot projectonderzoek: raadpleeg pas dan historische PR's, alle beslisregisters en de oude UX-audit.
 - Deze roadmap geeft geen toestemming om nieuwe functies of oude patchvoorstellen zelfstandig uit te voeren.

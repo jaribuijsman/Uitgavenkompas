@@ -7,13 +7,15 @@
 
 > **Memento Projectkennis 2.0 — 31 oktober 2026**  
 > Dit is een herzien kennisdocument, geen instructie om GitHub te wijzigen. Productbesluiten uit versie 1.0 blijven gelden als historische beslisgegevens, niet als automatisch geverifieerde implementaties.  
-> **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele GitHub `main` en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
-> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
-> GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer `main` opnieuw bij implementatie.  
+> **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele Android-release-/doelbranch en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
+> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](../../AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
+> GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer de actuele Android-release-/doelbranch bij implementatie.  
+
+**Bindend besluit 29 december 2026 — Android-only:** geen afzonderlijk browser-/desktopproduct of webpublicatie tenzij later expliciet gekozen. Behoud noodzakelijke gedeelde webtechnologie, bestaande gegevens en testinfrastructuur; geen automatische native herschrijving of verwijdering van de historische webtak. De agent herkent opdrachten zelfstandig en volgt [Master AGENTS 2.0](../../AGENTS.md).
 
 ## 1. Doel en bronhiërarchie
 
-Memento is een persoonlijke Android-first PWA voor dagelijkse planning, agenda, taken, financiën, kennis/notities, leven, boodschappen, aankoopwensen, fitness en verwante functies. Het doel is één samenhangende, snelle, betrouwbare applicatie in plaats van een opeenstapeling van losstaande functies.
+Memento is een persoonlijke Android-only app (Capacitor/WebView) voor dagelijkse planning, agenda, taken, financiën, kennis/notities, leven, boodschappen, aankoopwensen, fitness en verwante functies. Het doel is één samenhangende, snelle, betrouwbare applicatie in plaats van een opeenstapeling van losstaande functies.
 
 1. Systeem- en veiligheidsinstructies en de actuele expliciete gebruikersopdracht.
 2. Huidige GitHub-code, tests, bestaande `AGENTS.md` en controleerbare actuele runtime voor **feitelijk gedrag**.
@@ -25,7 +27,7 @@ Bij conflict: noem het conflict; achterhaal welke beslissing recenter en explici
 
 ## 2. Duurzame productprincipes
 
-- Eenvoudige, samenhangende Android-first PWA; geen onnodige nieuwe routes, CSS-lagen of afwijkende formulieren.
+- Eenvoudige, samenhangende Android-only app; geen onnodige nieuwe routes, CSS-lagen of afwijkende formulieren.
 - Alle bestaande financiële gegevens, opslagidentiteiten, back-ups, links, notities en offline functionaliteit blijven veilig.
 - Bestaande functionele invoervelden blijven bereikbaar, ook bij compacte snelle invoer.
 - Maak onderscheid tussen *besloten ontwerp*, *zichtbare broncode*, *uitgevoerde test* en *geverifieerde productie*.
@@ -57,7 +59,7 @@ Volgens de actuele `AGENTS.md` hebben domeinmodules eigenaarschap van data en be
 
 Primaire interne bronnen in `main`:
 
-- [AGENTS.md](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/AGENTS.md)
+- [AGENTS.md](../../AGENTS.md)
 - [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/masterplan-final-report.md)
 - [Masterplan implementatie](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/masterplan-implementation.md)
 - [Visuele audit 29 oktober](https://github.com/jaribuijsman/Uitgavenkompas/blob/main/docs/visual-audit-20261029.md)

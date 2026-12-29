@@ -1,10 +1,10 @@
-# Memento — Android-first PWA-ontwerp- en acceptatiestandaard
+# Memento — Android-only ontwerp- en acceptatiestandaard
 
-Status: vaste projectwerkwijze voor **alle** onderdelen van Leven en Financiën. De actuele goedgekeurde Memento-ontwerpen, `02_DESIGN_SYSTEM` en specifieke gebruikersbesluiten bepalen het product; deze standaard bewaakt de kwaliteit van implementatie. Een guideline is geen toestemming om een reeds goedgekeurd ontwerp stilzwijgend te vervangen.
+Status: vaste projectwerkwijze voor **alle** onderdelen van Memento, inclusief Leven, Financiën en Kenniscentrum. De actuele goedgekeurde Memento-ontwerpen, `02_DESIGN_SYSTEM` en specifieke gebruikersbesluiten bepalen het product; deze standaard bewaakt de kwaliteit van implementatie. Een guideline is geen toestemming om een reeds goedgekeurd ontwerp stilzwijgend te vervangen.
 
 ## Bronnen: Android-principes, correct vertaald naar Memento PWA
 
-Android Developer UI-design is referentie voor **gedrag, ergonomie, hiërarchie, toegankelijkheid en consistente navigatie**. De app is een HTML/CSS/JS-PWA, geen Kotlin/Jetpack Compose-app. Gebruik dus web-API's, CSS `env(safe-area-inset-*)`, viewportmetingen en semantische HTML in plaats van native Android API's of nieuwe dependencies te kopiëren.
+Android Developer UI-design is referentie voor **gedrag, ergonomie, hiërarchie, toegankelijkheid en consistente navigatie**. De app is een Android APK met Capacitor/WebView en native integraties, geen afzonderlijk browserproduct of pure Jetpack Compose-app. Gebruik passende web- of bestaande native API's, CSS safe areas, gemeten viewport en semantische bediening; verifieer platformversie, ondersteuning, fallback en toegankelijkheid vóór nieuwe techniek/dependency. Zie [Master AGENTS](../AGENTS.md) voor autonome taakroutering en autorisatie.
 
 Officiële bronnen (controleer relevante versie en toepassing bij nieuw ontwerp, niet iedere kleine CSS-patch):
 - Navigatie & action hierarchy: https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns
@@ -28,15 +28,15 @@ Officiële bronnen (controleer relevante versie en toepassing bij nieuw ontwerp,
 ## Het vaste ontwerp → code → bewijscontract
 
 Per **inhoudelijk gewijzigde tab of editor**, vóór code:
-- Leg de bron vast: actuele `main`, bestaande component/CSS-eigenaar, eerdere goedkeuring, relevante gegevens/handlers en schermtoestanden. Noteer maximaal 8 concrete acceptatiecriteria.
+- Leg de bron vast: actuele Android-doelbranch/SHA, echte representatieve appbeelden vóór ontwerp (Visual First), bestaande component/CSS-eigenaar, eerdere goedkeuring, relevante gegevens/handlers en schermtoestanden. Noteer maximaal 8 concrete acceptatiecriteria.
 - Maak een interactief prototype met dezelfde Memento-stijlen en echte gebruiksroutes. Een screenshot of prototype alleen bewijst de productieversie niet.
 - Maak een routekaart: **eis → productie-HTML/JS/CSS → browserhandeling → screenshot/meting**. Dek bestaande varianten en acties af, inclusief opslaan, cancel, navigeren, openen/sluiten, scrollen en fout/lege/lange toestanden voor zover geraakt.
 - Pas de bindende [end-to-end UX-regel](../DESIGN.md#end-to-end-user-experience--binding-refinement-29-december-2026) toe: begin de browserjourney bij de echte instapknop (ook vanuit andere domeinen indien geraakt), doorloop de keuzes, inline/sheet/editor, opslag of uitvoering, terugkeer en zichtbaar resultaat; heropen en controleer data/status waar relevant. Test tevens terug/annuleren en fout/herstel met conceptbehoud, zonder onnodige toetsenbordactivatie of verlies van relevante selectie/filter/scroll. Inspecteer wezenlijke tussen- en eindbeelden en werkelijke aanraakacties; één screenshot of geïsoleerde handler is onvoldoende. Gebruik bestaande domeinjourney en acceptatiecriteria, geen extra volledige matrix.
 - Pas de [bindende functieherbeoordeling](../DESIGN.md#function-re-evaluation--binding-refinement-29-december-2026) toe: beoordeel de geraakte functies en achterliggende logica opnieuw op nut, overlap, aantal handelingen, keyboard/scroll, foutgedrag en alternatieven voordat bestaande bediening wordt overgenomen. Gebruik de bestaande routekaart voor keuze en bewijs; behoud goede werking en test beoogde verbeteringen op dezelfde fictieve fixture. Geen blind kopiëren, onbewezen efficiencyclaims, nieuwe parallelle routes of ongevraagde verwijdering.
 - Implementeer zo gericht mogelijk op een branch. Hergebruik eigenaars en componenten; geen extra handlers, CSS-overrideketens, onnodige dependency of wijziging van gegevensmodellen.
-- Test eerst klein lokaal indien tooling beschikbaar, daarna exact één CI-plan voor het PR-head-SHA. CI-groen ≠ visueel goedgekeurd. Bewaar relevante browserartifacts ook bij groen, beoordeel voor/na in dezelfde fixture/viewport/toestand.
-- Bij grotere mobiele UI-wijzigingen: 393px standaard, 360/412px bij wrappen/overflowrisico, korte hoogte/IME bij editors en vaste bediening, desktopbreedte bij responsieve ingrepen. Test ook een langere bestaande notitie/document, niet alleen een leeg nieuw formulier.
-- Vóór merge: **(a)** passende tests groen, **(b)** alle goedgekeurde eisen terug te vinden in code, **(c)** screenshotvergelijking acceptabel, **(d)** geen regressie in opslag/financiën/PWA, **(e)** alleen met merge-autorisatie. Na merge controleer PR en productie-assets apart; PWA op fysieke A54 blijft expliciet NIET GEVERIFIEERD zolang niet getest.
+- Test eerst klein lokaal indien tooling beschikbaar, daarna de toepasselijke gerichte werkbranch-QA en één geïntegreerde Android-eindcontrole volgens AGENTS.md. CI-groen ≠ visueel goedgekeurd. Bewaar relevante browserartifacts ook bij groen, beoordeel voor/na in dezelfde fixture/viewport/toestand.
+- Bij grotere mobiele UI-wijzigingen: 393px standaard, 360/412px bij wrappen/overflowrisico, korte hoogte/IME bij editors en vaste bediening, extra breedtes alleen bij werkelijk Android-layout-/toegankelijkheidsrisico. Test ook een langere bestaande notitie/document, niet alleen een leeg nieuw formulier.
+- Vóór integratie/publicatie volgens AGENTS.md: **(a)** passende tests groen, **(b)** alle goedgekeurde eisen terug te vinden in code, **(c)** screenshotvergelijking acceptabel, **(d)** geen regressie in opslag/financiën/PWA, **(e)** alleen met merge-autorisatie. Na publicatie controleer getekende APK, versie en updatekanaal apart; APK op fysieke A54 blijft expliciet NIET GEVERIFIEERD zolang niet getest.
 
 ## Zelfverbeterende foutafhandeling — geen eindeloze herhaallus
 

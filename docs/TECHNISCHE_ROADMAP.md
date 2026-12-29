@@ -8,6 +8,10 @@
 
 > **Doel:** Memento stapsgewijs technisch vereenvoudigen, de ontwikkeling via GPT/Codex/Work versnellen, de prototypefideliteit verhogen en de Android-PWA veiliger en overzichtelijker maken. **Geen herbouw van `main` en geen grootschalige automatische cleanup.** Dit is het **enige voortgangs- en overdrachtsbestand** voor deze roadmap. Het verwijst naar bestaande bronbestanden, maar creëert geen parallelle procesdocumentatie.
 
+## Master AGENTS 2.0 — actuele werkwijze (29 december 2026)
+
+**GOEDGEKEURD:** tien principes en autonome taakroutering, Android-only. [AGENTS.md](../AGENTS.md) is canoniek, [DESIGN.md](../DESIGN.md) visuele basis, [productbesluit](product/03_BESLUITEN_EN_ROADMAP.md). Documentatieconsolidatie op Android-basis `0b88bc503e4ba2249498233acd7d332973a86ed1`; geen applicatiecode, test-/workflowwijziging, verwijdering, versie-update of APK-publicatie. Oudere main-/PR-/PWA-productprocedures hieronder zijn historische context, niet huidige Android-werkroute; geldige test-/data-/releasecontracten blijven behouden. Volgende afzonderlijke actie: read-only repository-opschoningsaudit (code, assets, docs, workflows, tests en historische webtak), aantoonbare consumenten en risico's bepalen; pas na geautoriseerd pakket verwijderen. Knowledge 3.0 voortgang en goedgekeurde prototypes blijven ongewijzigd; volgende ontwerpactie MK3-6.
+
 ## Memento Knowledge 3.0 — actuele projectoverdracht
 
 **29 december 2026 — BESLOTEN: projectrichting; ONTWERP gestart, productie-implementatie OPEN.** Volledige functionele scope, voorgestelde blokken/sjablonen/verzamelingen/AI/check-in en beslisgrenzen staan in [03_BESLUITEN_EN_ROADMAP.md — Memento Knowledge 3.0](product/03_BESLUITEN_EN_ROADMAP.md#memento-knowledge-30--productbesluit-29-december-2026). Geen parallel handoff-bestand. De term Knowledge 3.0 is productnaam, geen APK-versienummer.
