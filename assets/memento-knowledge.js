@@ -273,21 +273,35 @@ function smartPanel(){
  if(panel==='smart-properties'){
   const note=read().notes.find(n=>n.id===smartDetail),values=note?.smartValues?.[collectionId]||{};
   if(!note||!c)return header('Eigenschappen',true);
-  return header(note.title,true)+c.fields.map(f=>'<label class="kc-smart-field">'+esc(f.label)+smartInput(f,values[f.id],note,collectionId)+'</label>').join('')+
+  return header(note.title,true)+c.fields.filter(f=>!f.hidden).map(f=>'<label class="kc-smart-field">'+esc(f.label)+smartInput(f,values[f.id],note,collectionId)+'</label>').join('')+
    '<div class="kc-smart-detail-actions">'+btn('Open notitie','open',note.id)+btn('Bewerken','edit',note.id)+'</div>'+W.smartBacklinks(read(),note.id).map(x=>btn(esc(x.title),'open',x.id)).join('');
  }
  if(panel==='smart-manage'){
-  return header('Organiseren',true)+'<h3>Eigenschappen</h3>'+c.fields.map(f=>'<div class="kc-smart-admin-row"><strong>'+esc(f.label)+'</strong><small>'+esc(f.type)+'</small></div>').join('')+
-   '<form id="kc-smart-field"><label>Naam<input name="label" maxlength="80" required></label><label>Type<select name="type">'+W.fieldTypes.map(type=>'<option value="'+type+'">'+({text:'Tekst',number:'Getal',date:'Datum',status:'Status',select:'Selectie',rating:'Beoordeling',price:'Prijs',checkbox:'Afvinkvak',relation:'Verwijzing',formula:'Berekening',rollup:'Samenvatting'}[type])+'</option>').join('')+'</select></label><label>Opties voor status of selectie<input name="options" maxlength="500" placeholder="Gescheiden door komma’s"></label>'+smartFieldOptions(c)+'<button>Voeg eigenschap toe</button></form><h3>Weergaven</h3>'+
-   c.views.map(v=>'<div class="kc-smart-admin-row"><strong>'+esc(v.label)+'</strong>'+btn('Instellen','smart-view-edit',v.id)+'</div>').join('')+
+  const active=c.fields.filter(f=>!f.hidden),hidden=c.fields.filter(f=>f.hidden);
+  return header('Organiseren',true)+'<h3>Eigenschappen</h3>'+active.map(f=>'<div class="kc-smart-admin-row"><strong>'+esc(f.label)+'</strong>'+btn('Instellen','smart-field-edit',f.id)+'</div>').join('')+
+   (hidden.length?'<details><summary>Verborgen eigenschappen</summary>'+hidden.map(f=>btn('Herstel '+esc(f.label),'smart-field-show',f.id)).join('')+'</details>':'')+
+   btn('＋ Eigenschap','smart-field-new')+'<h3>Weergaven</h3>'+
+   c.views.map(v=>'<div class="kc-smart-admin-row"><strong>'+esc(v.label)+(c.defaultView===v.id?' · standaard':'')+'</strong>'+btn('Instellen','smart-view-edit',v.id)+'</div>').join('')+
    '<form id="kc-smart-view"><label>Naam<input name="label" maxlength="80" required></label><label>Weergave<select name="type">'+W.smartViewTypes.map(type=>'<option value="'+type+'">'+esc(smartViewName(type))+'</option>').join('')+'</select></label><button>Voeg weergave toe</button></form>'+btn('Slimme indeling loskoppelen','smart-detach');
  }
+ if(panel==='smart-field-new'||panel==='smart-field-edit'){
+  const f=panel==='smart-field-edit'?c.fields.find(x=>x.id===smartDetail):null;
+  return header(f?'Eigenschap aanpassen':'Nieuwe eigenschap',true)+'<form id="kc-smart-field"><label>Naam<input name="label" maxlength="80" required value="'+esc(f?.label)+'"></label>'+
+   (f?'<p>'+esc(smartFieldName(f.type))+'</p>':'<label>Type<select name="type">'+W.fieldTypes.map(type=>'<option value="'+type+'">'+smartFieldName(type)+'</option>').join('')+'</select></label><label>Opties voor status of selectie<input name="options" maxlength="500" placeholder="Gescheiden door komma’s"></label>'+smartFieldOptions(c))+
+   '<button class="kc-primary">Eigenschap bewaren</button></form>'+(f?btn('Verberg eigenschap','smart-field-hide',f.id):'');
+ }
  if(panel==='smart-view'){
-  const v=c.views.find(x=>x.id===smartDetail);
-  return header(v.label,true)+'<form id="kc-smart-configure"><label>Naam<input name="label" maxlength="80" required value="'+esc(v.label)+'"></label><label>Sortering<select name="sort">'+['recent','title','old','manual'].map(id=>'<option '+(id===v.sort?'selected ':'')+'value="'+id+'">'+({recent:'Recent',title:'Titel',old:'Oudste',manual:'Handmatig'}[id])+'</option>').join('')+'</select></label><label>Filterveld<select name="filter"><option value="">Geen filter</option>'+c.fields.filter(f=>['status','select','text','number','date','rating'].includes(f.type)).map(f=>'<option value="'+f.id+'" '+(v.filter?.field===f.id?'selected':'')+'>'+esc(f.label)+'</option>').join('')+'</select></label><label>Filterwaarde<input name="value" value="'+esc(v.filter?.value??'')+'"></label><label><input type="checkbox" name="default" '+(c.defaultView===v.id?'checked':'')+'>Standaardweergave</label><button>Weergave bewaren</button></form>';
+  const v=c.views.find(x=>x.id===smartDetail),fields=c.fields.filter(f=>!f.hidden),opts=(list,value)=>'<option value="">Geen</option>'+list.map(f=>'<option value="'+f.id+'" '+(value===f.id?'selected':'')+'>'+esc(f.label)+'</option>').join('');
+  const selected=(type,value)=>'<option value="'+type+'" '+(value===type?'selected':'')+'>'+esc(smartViewName(type))+'</option>';
+  const filters=v.filters??(v.filter?[v.filter]:[]),rules=Array.from({length:Math.max(3,filters.length)},(_,i)=>filters[i]||{});
+  return header('Weergave instellen',true)+'<form id="kc-smart-configure"><label>Naam<input name="label" maxlength="80" required value="'+esc(v.label)+'"></label><label>Indeling<select name="type">'+W.smartViewTypes.map(type=>selected(type,v.type)).join('')+'</select></label><label>Sortering<select name="sort">'+['recent','title','old','manual'].map(id=>'<option '+(id===v.sort?'selected ':'')+'value="'+id+'">'+({recent:'Recent',title:'Titel',old:'Oudste',manual:'Handmatig'}[id])+'</option>').join('')+'</select></label>'+
+   '<details><summary>Eigenschappen en sortering</summary><label>Sorteren op eigenschap<select name="sortField">'+opts(fields,v.sortField)+'</select></label><label>Volgorde<select name="direction"><option value="asc">Oplopend</option><option value="desc" '+(v.direction==='desc'?'selected':'')+'>Aflopend</option></select></label><label>Groeperen op<select name="group">'+opts(fields.filter(f=>['status','select','checkbox'].includes(f.type)),v.group)+'</select></label><label>Datumveld voor kalender<select name="date">'+opts(fields.filter(f=>f.type==='date'),v.date)+'</select></label><label>Kerngetal voor inzicht<select name="metric">'+opts(fields.filter(f=>['number','rating','price','formula','rollup'].includes(f.type)),v.metric)+'</select></label><fieldset><legend>Zichtbare eigenschappen</legend>'+fields.map(f=>'<label class="kc-v3-sheet-check"><input type="checkbox" name="visible" value="'+f.id+'" '+(!v.visible||v.visible.includes(f.id)?'checked':'')+'>'+esc(f.label)+'</label>').join('')+'</fieldset></details>'+
+   '<details><summary>Filters</summary><label>Komen overeen met<select name="logic"><option value="all">Alle regels</option><option value="any" '+(v.logic==='any'?'selected':'')+'>Een regel</option></select></label>'+rules.map((r,i)=>'<div class="kc-smart-filter"><label>Eigenschap<select name="field-'+i+'">'+opts(fields,r.field)+'</select></label><label>Bewerking<select name="operation-'+i+'">'+Object.entries({is:'Is','is-not':'Is niet',contains:'Bevat',lt:'Kleiner dan',gt:'Groter dan',missing:'Is leeg',present:'Is ingevuld'}).map(([id,label])=>'<option value="'+id+'" '+(r.op===id?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Waarde<input name="value-'+i+'" value="'+esc(r.value?.minor!==undefined?r.value.minor/100+' '+r.value.currency:r.value??'')+'"></label></div>').join('')+'</details>'+
+   '<label class="kc-v3-sheet-check"><input type="checkbox" name="default" '+(c.defaultView===v.id?'checked':'')+'>Standaardweergave</label><button class="kc-primary">Weergave bewaren</button></form>'+btn('Dupliceer weergave','smart-view-copy',v.id)+(c.views.length>1?btn('Verwijder weergave','smart-view-delete',v.id):'');
  }
  return '';
 }
+function smartFieldName(type){return {text:'Tekst',number:'Getal',date:'Datum',status:'Status',select:'Selectie',rating:'Beoordeling',price:'Prijs',checkbox:'Afvinkvak',relation:'Verwijzing',formula:'Berekening',rollup:'Samenvatting'}[type];}
 function smartFieldOptions(c){
  const fields=c.fields.filter(f=>['number','rating','price','formula','rollup'].includes(f.type));
  const opts=fields.map(f=>'<option value="'+f.id+'">'+esc(f.label)+'</option>').join('');
@@ -321,7 +335,7 @@ function renderSmartCollection(c,config,searchTools,subs){
   return (view.direction==='desc'?-1:1)*compared;
  });}
  const status=config.fields.find(f=>f.id===view.group)||config.fields.find(f=>f.type==='status'),date=config.fields.find(f=>f.id===view.date)||config.fields.find(f=>f.type==='date');
- const visibleFields=view.visible?config.fields.filter(f=>view.visible.includes(f.id)):config.fields;
+ const visibleFields=config.fields.filter(f=>!f.hidden&&(!view.visible||view.visible.includes(f.id)));
  const rows=notes=>'<div class="kc-smart-list">'+notes.map(n=>{
   const v=values(n),progress=W.smartPercentage(config,v),theme=v.theme||v.place||'';
   return '<div class="kc-smart-row"><button type="button" data-kc="open" data-id="'+esc(n.id)+'">'+itemIcon(n)+'<span><strong>'+esc(n.title)+'</strong>'+(theme?'<small>'+esc(theme)+'</small>':'')+'</span></button><div>'+(status?smartInput(status,v[status.id],n,c.id):'')+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+btn('···','smart-properties',n.id)+'</div></div>';
@@ -698,7 +712,7 @@ function showWorkspaceSheet(sheet){
 function render(){
  if(!host)return;
  const life=read();try{C.ensure(life)}catch(e){host.textContent=e.message;return;}
- const overlay=screen==='workspace'&&['smart-presets','smart-preview','smart-new','smart-link','smart-properties','smart-manage','smart-view','notion-import','notion-history','notion-rollback'].includes(workspacePanel);
+ const overlay=screen==='workspace'&&['smart-presets','smart-preview','smart-new','smart-link','smart-properties','smart-manage','smart-field-new','smart-field-edit','smart-view','notion-import','notion-history','notion-rollback'].includes(workspacePanel);
  if((screen==='home'||overlay&&workspaceContext==='overview')&&root.MementoKnowledgePortal){
   root.MementoKnowledgePortal.mount(host,bridge);
   if(overlay){host.insertAdjacentHTML('beforeend','<dialog class="kc-v3-sheet kc-workspace-sheet" id="kc-workspace-sheet"><div class="kc-workspace-sheet-grip"></div>'+workspaceSheetContent()+'<p data-kc-sheet-status role="status" hidden></p></dialog>');showWorkspaceSheet(host.querySelector('#kc-workspace-sheet'));}
@@ -1505,7 +1519,19 @@ function click(event){
  }
  if(op.startsWith('smart-')&&workspaceReady()){
   if(op==='smart-preset'){smartPresetChoice=id;routeWorkspace('smart-preview');return;}
-  if(op==='smart-properties'||op==='smart-view-edit'){smartDetail=id;routeWorkspace(op==='smart-properties'?'smart-properties':'smart-view');return;}
+  if(['smart-properties','smart-view-edit','smart-field-edit'].includes(op)){smartDetail=id;routeWorkspace(op==='smart-view-edit'?'smart-view':op);return;}
+  if(op==='smart-field-hide'||op==='smart-field-show'){
+   if(workspaceWrite(life=>{const f=W.smartConfig(life,collectionId).fields.find(f=>f.id===id);f.hidden=op==='smart-field-hide';},{undo:true}))routeWorkspace('smart-manage');return;
+  }
+  if(op==='smart-view-copy'||op==='smart-view-delete'){
+   if(op==='smart-view-delete'&&!confirm('Verwijder deze weergave? De notities en eigenschappen blijven bewaard.'))return;
+   if(workspaceWrite(life=>{
+    const c=W.smartConfig(life,collectionId),v=c.views.find(v=>v.id===id);
+    if(op==='smart-view-copy'){c.views.push({...C.clone(v),id:C.uid(),label:(v.label+' · kopie').slice(0,80)});return;}
+    if(c.views.length<2)throw Error('Behoud ten minste één weergave.');
+    c.views=c.views.filter(v=>v.id!==id);if(c.defaultView===id)c.defaultView=c.views[0].id;if(c.selectedView===id)c.selectedView=c.defaultView;
+   },{undo:true}))routeWorkspace('smart-manage');return;
+  }
   if(op==='smart-activate'||op==='smart-detach'||op==='smart-restore'){
    const ok=workspaceWrite(life=>{if(op==='smart-activate')W.activateSmart(life,collectionId,smartPresetChoice);else W.smartConfig(life,collectionId).detached=op==='smart-detach';},{undo:true});
    if(ok){workspacePanel='';screen='collection';render();}return;
@@ -1678,6 +1704,7 @@ document.addEventListener('submit',e=>{
    const config=W.smartConfig(life,collectionId);
    if(id==='kc-smart-new'){const n=W.newSmartNote(life,collectionId,data.get('title'));inboxHighlight=n.id;return;}
    if(id==='kc-smart-field'){
+    if(workspacePanel==='smart-field-edit'){config.fields.find(f=>f.id===smartDetail).label=data.get('label').trim();return;}
     const type=data.get('type'),label=data.get('label').trim(),options=data.get('options').split(',').map(x=>x.trim()).filter(Boolean);
     const f={id:C.uid(),label,type};
     if(type==='rating')f.max=5;
@@ -1688,13 +1715,25 @@ document.addEventListener('submit',e=>{
     config.fields.push(f);return;
    }
    if(id==='kc-smart-view'){config.views.push({id:C.uid(),type:data.get('type'),label:data.get('label').trim(),sort:'recent'});return;}
-   const v=config.views.find(x=>x.id===smartDetail),filter=data.get('filter'),field=config.fields.find(f=>f.id===filter);
-   v.label=data.get('label').trim();v.sort=data.get('sort');
+   const v=config.views.find(x=>x.id===smartDetail);
+   v.label=data.get('label').trim();v.sort=data.get('sort');v.type=data.get('type');v.logic=data.get('logic');v.direction=data.get('direction');v.visible=data.getAll('visible');
+   for(const key of ['sortField','group','date','metric']){const value=data.get(key);if(value)v[key]=value;else delete v[key];}
    if(data.has('default'))config.defaultView=v.id;
-   if(!field)delete v.filter;
-   else{
-    const raw=data.get('value'),value=field.options?field.options.find(o=>o.id===raw||o.label===raw)?.id:['number','rating'].includes(field.type)?Number(raw):raw;
-    if(value===undefined)throw Error('Gebruik een bestaande optie voor dit filter.');v.filter={field:field.id,value};
+   v.filters=[];delete v.filter;
+   for(let i=0;data.has('field-'+i);i++){
+    const field=config.fields.find(f=>f.id===data.get('field-'+i));if(!field)continue;
+    const op=data.get('operation-'+i),raw=data.get('value-'+i).trim();
+    if(['missing','present'].includes(op)){v.filters.push({field:field.id,op});continue;}
+    let value=raw;
+    if(field.options)value=field.options.find(o=>o.id===raw||o.label===raw)?.id;
+    if(['number','rating'].includes(field.type))value=raw===''?undefined:Number(raw);
+    if(field.type==='checkbox')value=['true','ja'].includes(raw.toLowerCase())?true:['false','nee'].includes(raw.toLowerCase())?false:undefined;
+    if(field.type==='price'){
+     const m=/^(-?\d+(?:[.,]\d{1,2})?) (EUR|USD|GBP)$/.exec(raw);
+     value=m?{minor:Math.round(Number(m[1].replace(',','.'))*100),currency:m[2]}:undefined;
+    }
+    if(value===undefined)throw Error('Controleer de filterwaarde voor '+field.label+'.');
+    v.filters.push({field:field.id,op,value});
    }
   },{undo:true});
   if(ok){if(id==='kc-smart-new'){workspacePanel='';screen='collection';notice='Item toegevoegd';}else workspacePanel='smart-manage';render();}

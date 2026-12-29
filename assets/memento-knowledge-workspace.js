@@ -123,7 +123,7 @@ function validateSmart(life,w){
   if(!safeKey(id)||!record(c)||c.version!==1||!Object.hasOwn(smartPresets,c.preset)||typeof c.detached!=='boolean'||(!c.removed&&!life.knowledge.collections.some(x=>x.id===id))||c.removed===true&&!c.detached)throw Error('Ongeldige slimme verzameling');
   if(!Array.isArray(c.fields)||c.fields.length>30||!Array.isArray(c.views)||!c.views.length||c.views.length>30)throw Error('Ongeldige velden of weergaven');
   for(const f of c.fields){
-   if(!record(f)||!stableKey(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!fieldTypes.includes(f.type))throw Error('Ongeldig eigenschapsveld');
+   if(!record(f)||!stableKey(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!fieldTypes.includes(f.type)||f.hidden!==undefined&&typeof f.hidden!=='boolean')throw Error('Ongeldig eigenschapsveld');
    if(['status','select'].includes(f.type)&&(!Array.isArray(f.options)||!f.options.length||f.options.length>30||f.options.some(o=>!record(o)||!stableKey(o.id)||typeof o.label!=='string'||!o.label.trim()||o.label.length>80)||new Set(f.options.map(o=>o.id)).size!==f.options.length))throw Error('Ongeldige eigenschapsopties');
    if(f.type==='relation'&&(f.multiple!==undefined&&typeof f.multiple!=='boolean'||f.target!==undefined&&(!safeKey(f.target)||!Object.hasOwn(configs,f.target))))throw Error('Ongeldige relatiebestemming');
    if(f.type==='rating'&&(!Number.isInteger(f.max)||f.max<2||f.max>10))throw Error('Ongeldige beoordelingsschaal');
