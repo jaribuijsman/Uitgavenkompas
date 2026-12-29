@@ -25,6 +25,8 @@ Memento wordt een zelfstandige, lokale persoonlijke kenniswerkruimte (second bra
 
 - **Gebruikerscorrectie 29 december 2026 (v04):** handmatig openen/kiezen in blokken- of opmaakmenu mag geen tekstfocus of automatisch toetsenbord openen. Eerst opmaak/blok kiezen, daarna pas schrijven bij expliciete tik in tekstveld; geselecteerde tekst kan zonder nieuwe focus worden opgemaakt. Actieve slash-invoer behoudt de schrijfcontext. Blokkenkiezer heeft horizontaal veegbare pagina’s van maximaal vier opties (2×2), geen verticale scroll; ook bij korte viewport blijven vier opties zichtbaar. Bied pijlen/paginateller als toegankelijk alternatief en behoud categorieën/alle commando’s. Dit is een expliciete interactiecorrectie, niet definitief akkoord op het gehele ontwerp.
 
+- **Definitief ontwerpbesluit MK3-1, 29 december 2026:** Jari keurt Schrijfblad v04 goed met uitsluitend verwijdering van de gouden haakvormige actief-blokmarkering. Exacte HTML-correctie: verwijder `box-shadow:inset 2px 0 var(--gold);` uit `.block.active-block`; behoud blokgreep, cursor, overige opmaak, focusgedrag, pager en alle interacties. Bindende referentie is `memento-notitie-editor-v04-goedgekeurd.html` (SHA-256 `ac8c7653abed00ba4d807e450d05f07ec2e3d695a97a869ae7246f1b3ded42d6`), niet de eerdere voorstelversie. Bundel, akkoordbron en verificatie staan in de technische roadmap. Ontwerpgoedkeuring is geen productie- of releasebewijs; eerder openstaande veiligheids-/integratievragen blijven gelden.
+
 ### 2 — Sjablonenbibliotheek
 
 Uitbreiden vanaf de vier bestaande presets (Lege notitie, Recept, Projectnotitie, Reflectie). Voorgestelde eerste 24 (onderdeel gekozen projectplan; definitieve veldinhoud/ontwerp nog uitwerken):
