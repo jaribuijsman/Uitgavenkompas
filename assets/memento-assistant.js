@@ -2,7 +2,6 @@
 (()=>{"use strict";
 const Core=window.MementoAssistantCore;
 if(!Core)return;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PROMPT=[
 "Analyseer deze Memento-export zorgvuldig. Maak een JSON-bestand als antwoord, zonder markdown:",
 '{"format":"memento-life-assistant-proposal","version":1,"changes":[{"type":"task","id":"EXACT_ID","expected":{"category":"HUIDIGE_CATEGORIE","kind":"task","repeat":"none"},"set":{"category":"Huishouden","kind":"routine","repeat":"weekly"},"reason":"Korte onderbouwing"}]}',
@@ -72,10 +71,10 @@ function mount(host,bridge){
  }
  const domainLabels={sleep:'Slaap',mental:'Mentaal welzijn',physical:'Lichamelijke gezondheid',meditation:'Meditatie',care:'Verzorging',food:'Voeding',sport:'Sport',journal:'Dagboek',tasks:'Taken en routines',notes:'Notities',groceries:'Boodschappen',wishes:'Aankoopwensen'};
  const domainIcons={sleep:'☾',mental:'◈',physical:'♡',meditation:'♧',care:'✧',food:'♨',sport:'▥',journal:'▤',tasks:'☑',notes:'▧',groceries:'▦',wishes:'◇'};
- let purpose='Weekreflectie',range='7',selected=new Set(),prepared=null;
+ let purpose='Weekreflectie',selected=new Set(),prepared=null;
  const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),get=k=>p.find(x=>x.type===k).value;return get('year')+'-'+get('month')+'-'+get('day')};
  function show(view){for(const node of section.querySelectorAll('[data-ma-view]'))node.hidden=node.dataset.maView!==view;feedback(notice,'');if(view!=='preview'){$('#ma-consent').checked=false;prepared=null;}for(let node=section;node;node=node.parentElement){if(node.scrollTop)node.scrollTop=0;}window.scrollTo(0,0);}
- function setRange(value){range=value;$('#ma-dates').hidden=value!=='custom';if(value!=='custom'){$('#ma-from').value=day(1-Number(value));$('#ma-to').value=day();}section.querySelectorAll('[data-ma-range]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.maRange===value)));}
+ function setRange(value){$('#ma-dates').hidden=value!=='custom';if(value!=='custom'){$('#ma-from').value=day(1-Number(value));$('#ma-to').value=day();}section.querySelectorAll('[data-ma-range]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.maRange===value)));}
  function renderSelection(){const keys=purpose==='Organiseren'?['tasks','notes','groceries','wishes']:Core.DOMAINS;$('.ma-prefs').innerHTML=keys.map(k=>'<label class="ma-option"><input type="checkbox" data-ma-part="'+k+'" '+(selected.has(k)?'checked':'')+'><span class="ma-option-icon">'+domainIcons[k]+'</span><span>'+domainLabels[k]+'</span></label>').join('');$('.ma-prefs').querySelectorAll('input').forEach(x=>x.onchange=()=>{x.checked?selected.add(x.dataset.maPart):selected.delete(x.dataset.maPart);count()});count();}
  function count(){$('#ma-count').textContent=selected.size+' geselecteerd';$('[data-ma="preview"]').disabled=!selected.size;}
  section.querySelectorAll('[data-ma-purpose]').forEach(x=>x.onclick=()=>{purpose=x.dataset.maPurpose;selected=new Set(purpose==='Weekreflectie'?['sleep','mental','physical','meditation','sport']:purpose==='Organiseren'?['tasks','notes']:[]);$('#ma-purpose').textContent=purpose;$('#ma-question').value='';$('#ma-period').hidden=purpose==='Organiseren';$('#ma-from').max=$('#ma-to').max=day();setRange('7');renderSelection();show('compose');});

@@ -64,7 +64,7 @@ let colDraft=null,sortState=null,journalFilter="",migrationBusy=false,filtersExp
 let quickDraft="",quickListening=false;
 let diaryDictating=false;
 let diaryKeyboardBase=0;
-let host=null,bridge=null,screen="home",collectionId="inbox",selectedId="",query="",kindFilter="",tagFilter="",sort="recent",listing="active",viewOverride="",editing=null,dirty=false,aiEditMode=false,timer=0,notice="",fileUrl="",fileId="",fileRecord=null,linkQuery="";
+let host=null,bridge=null,screen="home",collectionId="inbox",selectedId="",query="",kindFilter="",tagFilter="",sort="recent",viewOverride="",editing=null,dirty=false,aiEditMode=false,timer=0,notice="",fileUrl="",fileId="",fileRecord=null,linkQuery="";
 let newNoteReturn=null,lastRenderedRoute="";
 // Browser history contains only view identifiers, never note bodies or stored data.
 const historySession=String(Date.now()),notesTrail=[];

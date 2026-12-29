@@ -628,7 +628,6 @@
       "start",
     );
   }
-  const shiftDescription = { V: "Ochtend", L: "Middag", N: "Nacht", R: "Vrij" };
   function planForm(id) {
     const f = data(), b = f.bookings.find((x) => x.id === id);
     if (!C.available(f).length) {

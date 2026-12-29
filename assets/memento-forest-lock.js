@@ -15,7 +15,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const layers=[document.createElement('div'),document.createElement('div')];let front=0,imageVersion=0;
 for(const el of layers){el.className='mf-image';bg.prepend(el)}
 const add=(className)=>{const el=document.createElement('div');el.className=className;bg.insertBefore(el,canvas);return el};
-const rays=add('mf-rays'),clouds=add('mf-clouds'),tint=add('mf-tint'),fog1=add('mf-fog'),fog2=add('mf-fog mf-fog-two'),flash=add('mf-flash');
+add('mf-rays');add('mf-clouds');add('mf-tint');add('mf-fog');add('mf-fog mf-fog-two');
+const flash=add('mf-flash');
 const decoration=add('mf-christmas');decoration.setAttribute('aria-hidden','true');
 const garland=document.createElement('div');garland.className='mf-garland';decoration.append(garland);
 const strand=document.createElement('div');strand.className='mf-string';decoration.append(strand);
@@ -32,7 +33,7 @@ const close=document.createElement('button');close.className='mf-close';close.ty
 picker.append(h,p,choices,close);document.body.append(picker);
 for(const [id,name] of [['auto','Automatisch · ieder uur'],...Object.entries(scenes)]){const button=document.createElement('button');button.type='button';button.className='mf-choice';button.dataset.scene=id;button.setAttribute('aria-pressed',String(id===theme));const img=new Image();img.src=artwork(id==='auto'?(artworks.sceneForHour?.(new Date())||'ochtendmist'):id);img.alt='';img.loading='lazy';const caption=document.createElement('span');caption.textContent=name;button.append(img,caption);choices.append(button);button.addEventListener('click',()=>{theme=id;try{localStorage.setItem(PREF_KEY,theme)}catch{}updateScene();picker.close();choiceButton.focus()})}
 choiceButton.addEventListener('click',()=>{if(!picker.open)picker.showModal()});close.addEventListener('click',()=>picker.close());picker.addEventListener('click',e=>{if(e.target===picker)picker.close()});
-let weather=null,paused=false,kind='sun',night=false,wind=0,lastWeatherText='',w=0,height=0,particles=[],raf=0,lastFrame=0,nextLightning=0,alive=true;
+let weather=null,paused=false,kind='sun',night=false,wind=0,lastWeatherText='',w=0,height=0,particles=[],raf=0,lastFrame=0,nextLightning=0;
 function dateAmsterdam(){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',month:'numeric'}).format(new Date())}
 function holiday(){lock.dataset.mfChristmas=String(dateAmsterdam()==='12')}
 function localNow(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const a=Object.fromEntries(parts.map(p=>[p.type,p.value]));return Date.UTC(+a.year,+a.month-1,+a.day,+a.hour,+a.minute)}

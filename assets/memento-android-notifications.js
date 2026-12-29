@@ -1,7 +1,7 @@
 /* Native Android notification center. UI uses system settings for delivery. */
 (()=>{'use strict';
 const integration=window.MementoAndroidIntegration;if(!integration)return;
-const plugin=integration.plugin,DAY=86400000;
+const plugin=integration.plugin;
 const categories=[['daily','Dagoverzicht','☀'],['tasks','Geplande taken','✓'],['appointments','Afspraken','▣'],['routines','Zelfzorgroutines','☾'],['checkin','Dagelijkse check-in','♡'],['backup','Back-ups','◇'],['updates','App-updates','↑'],['mindfulness','Mindfulness','✿']];
 const label=k=>categories.find(c=>c[0]===k)?.[1]||(k==='missed'?'Gemiste taken':'Memento');
 const defaults=()=>true;

@@ -7,17 +7,16 @@ const {suitesByGroup,suitesForGroup}=require("./ci-suites.cjs");
 if(domain==="--list-groups"){console.log(JSON.stringify(suitesByGroup));process.exit(0)}
 const suites=suitesForGroup(domain),root=path.join(__dirname,"..");
 let count=0,failures=[],fixture="";
-const timings=[];
 function run(script,extra={}){
  const started=Date.now();
  const result=cp.spawnSync(process.execPath,[path.join(root,"tests",script)],{
   stdio:"inherit",env:{...process.env,...extra},cwd:root,timeout:12*60*1000
  });
  const seconds=Number(((Date.now()-started)/1000).toFixed(1));
- timings.push({suite:script,seconds,passed:result.status===0&&!result.error});
+ const timing={suite:script,seconds,passed:result.status===0&&!result.error};
  if(result.error||result.status!==0)failures.push(script+(result.error?": "+result.error.message:" (exit "+result.status+")"));
  else count++;
- console.log("CI_SUITE_DURATION "+JSON.stringify(timings[timings.length-1]));
+ console.log("CI_SUITE_DURATION "+JSON.stringify(timing));
 }
 if(suites.some(s=>["visual-browser","knowledge-workspace-browser"].includes(s))){
  const r=cp.spawnSync(process.execPath,[path.join(__dirname,"helpers/visual-fixture.cjs")],{cwd:root,encoding:"utf8",maxBuffer:8*1024*1024});
@@ -27,7 +26,7 @@ if(suites.some(s=>["visual-browser","knowledge-workspace-browser"].includes(s)))
 try{
  for(const suite of suites){
   if(suite==="visual-browser"){
-   const widths=tier==="high"?[360,393,412,1280]:[393];
+   const widths=tier==="high"?[360,393,412,480]:[393];
    for(const width of widths){
     console.log("RUN "+suite+" at "+width+"px");
     run(suite+".cjs",{MEMENTO_VISUAL_FIXTURE:fixture,MEMENTO_VISUAL_WIDTH:String(width)});

@@ -300,7 +300,6 @@ function segments(entries,current,attr){return '<div class="life-segments" role=
 const localAppointments=()=>Array.isArray(state.appointments)?state.appointments:[];
 const localAppointmentsForDay=iso=>window.MementoAppointmentRecurrence.forDay(localAppointments(),iso);
 const resolveAppointment=id=>window.MementoAppointmentRecurrence.resolve(localAppointments(),id);
-const eventTime=e=>e.time||'09:00';
 const isTime=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 // Completion belongs to Memento; Google calendars remain read-only.
 function appointmentDate(e,source='local'){
@@ -330,7 +329,7 @@ function rememberGoogleAppointments(fresh,from,to){
  if(from&&to)for(const e of before){const first=appointmentDate(e,'google'),last=googleAppointmentLastDay(e);if(first<to&&last>=from&&!present.has(e.id))byId.delete(e.id)}
  for(const e of fresh){
   if(!e||typeof e.id!=='string'||!appointmentDate(e,'google'))continue;
-  const first=appointmentDate(e,'google'),last=googleAppointmentLastDay(e);
+  const last=googleAppointmentLastDay(e);
   // Do not turn the user's entire past calendar into a new backlog.
   if(last<today()&&!byId.has(e.id))continue;
   byId.set(e.id,googleAppointmentSnapshot(e));

@@ -2,25 +2,24 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'www');
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
-for(const name of ['index.html','manifest.json','sw.js','assets']){
+for(const name of ['index.html','manifest.json','assets']){
  const source=path.join(root,name);
  if(!fs.existsSync(source))throw Error('Missing web source: '+name);
  fs.cpSync(source,path.join(out,name),{recursive:true});
 }
 console.log('Android web assets prepared in www/');
 
-fs.writeFileSync(path.join(out,'assets','memento-android-version.js'),'window.MementoAndroidVersion='+JSON.stringify(require('../package.json').version)+';\n');
+const version=require('../package.json').version;
+fs.writeFileSync(path.join(out,'assets','memento-android-version.js'),'window.MementoAndroidVersion='+JSON.stringify(version)+';\n');
 const html=path.join(out,'index.html');
 const sourceHtml=fs.readFileSync(html,'utf8');
 if(!sourceHtml.includes('<head>')||!sourceHtml.includes('</body>'))throw Error('Missing native script insertion anchors');
 // The finance app reads the native version during initial rendering.
-fs.writeFileSync(html,sourceHtml.replace('<head>','<head><script src="./assets/memento-android-version.js"></script>').replace('</body>','<script src="./assets/memento-android-updates.js"></script><script src="./assets/memento-android-security.js"></script><script src="./assets/memento-android-experience.js"></script><script src="./assets/memento-reminder-planner.js"></script><script src="./assets/memento-android-integration-core.js"></script><script src="./assets/memento-android-integration.js"></script><script src="./assets/memento-android-drive.js"></script><script src="./assets/memento-drive-settings.js"></script><script src="./assets/memento-android-notifications.js"></script><script src="./assets/memento-health-core.js"></script><script src="./assets/memento-health-connect.js"></script><script src="./assets/memento-ritual-core.js"></script><script src="./assets/memento-reflection-core.js"></script><script src="./assets/memento-mindfulness.js"></script><link rel="stylesheet" href="./assets/memento-mindfulness.css"><link rel="stylesheet" href="./assets/memento-android-notifications.css"></body>'));
+let nativeHtml=sourceHtml.replace('<head>','<head><script src="./assets/memento-android-version.js"></script>').replace('</body>','<script src="./assets/memento-android-updates.js"></script><script src="./assets/memento-android-security.js"></script><script src="./assets/memento-android-experience.js"></script><script src="./assets/memento-reminder-planner.js"></script><script src="./assets/memento-android-integration-core.js"></script><script src="./assets/memento-android-integration.js"></script><script src="./assets/memento-android-drive.js"></script><script src="./assets/memento-drive-settings.js"></script><script src="./assets/memento-android-notifications.js"></script><script src="./assets/memento-health-core.js"></script><script src="./assets/memento-health-connect.js"></script><script src="./assets/memento-ritual-core.js"></script><script src="./assets/memento-reflection-core.js"></script><script src="./assets/memento-mindfulness.js"></script><link rel="stylesheet" href="./assets/memento-mindfulness.css"><link rel="stylesheet" href="./assets/memento-android-notifications.css"></body>');
 
 // Native assets are bundled locally; never reuse an old PWA cache across APK upgrades.
-const version=require('../package.json').version;
 const finance=path.join(out,'assets','memento-finance-app.js');
 fs.writeFileSync(finance,fs.readFileSync(finance,'utf8').replace("if('serviceWorker'in navigator&&location.protocol.startsWith('http'))","if(false&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))"));
-let nativeHtml=fs.readFileSync(html,'utf8');
 // Native OAuth uses Play Services; never execute the remote web sign-in SDK in the privileged WebView.
 nativeHtml=nativeHtml.replace('<script src="https://accounts.google.com/gsi/client" async defer></script>','');
 nativeHtml=nativeHtml.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=["'])(\.\/assets\/[^"'?\s<>]+)(?:\?[^"'\s<>]*)?(["'])/gi,(_match,prefix,url,suffix)=>prefix+url+'?native='+version+suffix);
