@@ -11,6 +11,19 @@ test('all bundled local scripts and styles exist and scripts parse',()=>{
   if(m[1].toLowerCase()==='script')new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});
  }
 });
+test('generated Android minimum SDK supports native Google and encrypted queue APIs',()=>{
+ const minimum=require('../scripts/android-min-sdk.cjs');
+ const original='ext {\n    minSdkVersion = 23\n    compileSdkVersion = 35\n    targetSdkVersion = 35\n}\n';
+ const expected=original.replace('minSdkVersion = 23','minSdkVersion = 26');
+ assert.equal(minimum(original),expected);
+ assert.equal(minimum(expected),expected);
+ const higher=original.replace('minSdkVersion = 23','minSdkVersion = 28');
+ assert.equal(minimum(higher),higher);
+ assert.equal(minimum(original.replaceAll('\n','\r\n')),expected.replaceAll('\n','\r\n'));
+ assert.throws(()=>minimum('ext { }'),/Missing or ambiguous/);
+ assert.throws(()=>minimum(original+'minSdkVersion = 24\n'),/Missing or ambiguous/);
+ assert.match(fs.readFileSync(path.resolve(__dirname,'../scripts/configure-android-native.cjs'),'utf8'),/require\('\.\/android-min-sdk\.cjs'\)\(fs\.readFileSync\(variables,'utf8'\)\)/);
+});
 test('native version and stylesheet are bundled',()=>{
  const version=require('../package.json').version;
  assert.ok(html.includes('memento-android-experience.css?native='+version));

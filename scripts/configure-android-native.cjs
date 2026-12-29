@@ -62,6 +62,10 @@ for(const [name,sha] of Object.entries(signatureSounds)){const src='native/audio
 require('./generate-android-forest.cjs').writeForest(res+'/raw');
 require('./configure-android-widgets.cjs');
 
+// The native encrypted Drive queue and cipher require Android 8.0+ (API 26).
+const variables='android/variables.gradle';
+fs.writeFileSync(variables,require('./android-min-sdk.cjs')(fs.readFileSync(variables,'utf8')));
+
 // WorkManager is used for inexact widget maintenance and daily release metadata checks.
 const gradle='android/app/build.gradle';let build=fs.readFileSync(gradle,'utf8');if(!build.includes('androidx.work:work-runtime:')){if(!/dependencies\s*\{/.test(build))throw Error('Missing Gradle dependency anchor');build=build.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'androidx.work:work-runtime:2.10.1'");fs.writeFileSync(gradle,build);}
 
