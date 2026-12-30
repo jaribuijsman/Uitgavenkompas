@@ -97,7 +97,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await manager.waitFor();
  const beforeManage=await publicLife();
  await manager.locator('[data-kc-input=manage-map-search]').fill('Onderzoek');
- const researchRow=manager.locator('.kc-tree-row').filter({has:manager.locator('[data-kc=collection][data-id=research]')});
+ const researchRow=manager.locator('.kc-tree-row').filter({has:page.locator('[data-kc=collection][data-id=research]')});
  await researchRow.waitFor();
  await researchRow.locator('[data-kc=manage-options]').click();
  await page.locator('#kc-manage-options [data-kc=edit-collection]').click();
