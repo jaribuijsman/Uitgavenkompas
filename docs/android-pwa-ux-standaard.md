@@ -44,7 +44,7 @@ Bij iedere onverwachte CI-fout, implementatieafwijking of toestelmelding:
 2. **Classificeer:** app-defect, test-/selectordrift, tijd/scrollflakiness, cache/assetversie, onjuiste fixture, ontoereikend acceptatiecontract of nieuwe productbeslissing. Raad niet zonder bewijs.
 3. **Controleer of de fout ook op de PR-basis bestaat.** Een bestaande fout blijft een fout, maar mag niet worden toegeschreven aan de huidige diff zonder vergelijking. Een documentatie-PR mag niet heimelijk de UI repareren.
 4. **Los de directe oorzaak op binnen scope,** of maak een afzonderlijke, nauw afgebakende blokkade-PR met concrete eigenaar. Versterk de kleinste relevante regressietest of acceptatiecriteria zodat precies dit defect voortaan wordt ontdekt.
-5. **Nooit** tests uitschakelen/versoepelen, `force`-klikken, willekeurige sleeps, broad cleanup, databestanden resetten of `main` forceren om groen te bereiken. Herhaal geen volledige CI-run zonder code- of evidenceverandering.
+5. **Nooit** tests uitschakelen/versoepelen, `force`-klikken, willekeurige sleeps, broad cleanup, databestanden resetten of een branch forceren om groen te bereiken. Herhaal geen volledige CI-run zonder code- of evidenceverandering.
 6. **Rapporteer de sluiting van de lus:** oorzaak, code/test/werkwijze die zijn gewijzigd, verificatie, nog open risico, head-SHA, PR/merge en wat op het echte toestel ontbreekt. Als bewijs ontbreekt: `NIET GEVERIFIEERD`.
 
 ## Risicobeheersing

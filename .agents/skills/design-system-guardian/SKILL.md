@@ -13,7 +13,7 @@ Use AGENTS.md §0.1 Quality Gates: evidence of the actual affected screens and a
 1. Read AGENTS.md and inspect existing token, base, glass, layout and UI CSS, plus owning JS before writing rules.
 2. Identify existing reusable component and cascade owner; prefer consolidation to additional override layers or `!important`.
    - Apply AGENTS.md §4 and Signature §8.4 before reusing a component.
-3. State visual invariants and affected states (default, expanded, error, loading, disabled, dark theme as applicable).
+3. State visual invariants and affected states (default, expanded, error, loading, disabled; SuperDark is the sole supported theme).
 4. Test actual browser interaction, geometry and horizontal overflow at the required widths. Compare before/after captures on the same content and viewport.
 5. For Mijn dag follow the latest approved Mijn dag reference and `docs/mijn-dag-v3-acceptance.md`. Do not claim physical Android verification based on emulation.
 6. Deliver scoped diff, screenshots and explicit deviations or limitations.

@@ -7,7 +7,7 @@ description: Select proportionate existing checks for implementation, bugs, CI a
 
 Use AGENTS.md §0.1 Quality Gates: test exact final bytes, preserve raw output and source identity, and review negative cases. The regular Android workflow checks the existing workpackage evidence; do not add duplicate workflows or use a receipt to bypass real tests.
 
-1. GPT/ChatGPT, Codex and Work must follow the same `AGENTS.md` workflow, with no tool-specific exceptions. Read `AGENTS.md`, `tests/ci-plan.cjs`, `tests/ci-plan-regression.cjs`, `tests/ci-groups.cjs` and workflow; these are authoritative until changed in a authorized, reviewed workpackage.
+1. GPT/ChatGPT, Codex and Work must follow the same `AGENTS.md` workflow, with no tool-specific exceptions. Read `AGENTS.md`, `tests/ci-plan.cjs`, `tests/ci-plan-regression.cjs`, `tests/ci-groups.cjs` and workflow; these are authoritative until changed in an authorized, reviewed workpackage.
 2. Inspect the actual diff, affected dependency graph, side effects and event handlers. Distinguish narrow change from shared application entrypoint.
    - For approved function improvements, test the intended user outcome and applicable preserved contracts, not merely legacy markup or implementation details. Use comparable fixtures for before/after behavior, and relevant output evaluations for AI changes; migrate valid unique assertions to the current owner. Do not weaken safety or skip required tests to claim efficiency.
 3. Use Android planner's verified local-presentation/full coverage (AGENTS risk levels still apply). Never manually demote high-risk files or skip mandatory upgrade tests.
@@ -25,7 +25,7 @@ Follow repository `AGENTS.md` and higher-priority instructions. Never assume too
 
 ## Workflowtriggers
 
-`Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de volledige kandidaatcontrole. Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.
+`Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de toepasselijke kandidaatcontrole (volledig of geverifieerd hergebruik volgens hieronder). Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.
 
 ## Geïsoleerde testcorrecties
 
