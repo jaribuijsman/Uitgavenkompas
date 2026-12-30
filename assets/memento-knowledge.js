@@ -262,7 +262,7 @@ function inboxBack(){
 function inboxSnapshot(){return {screen,inboxExpanded,processing:inboxProcessing,seen:[...inboxSeen],total:inboxTotal,page:listPages.get('notes'),scroll:host?.querySelector('.kc-inbox-scroll')?.scrollTop||0,query,kindFilter,tagFilter,sort};}
 function inboxRememberUndo(context){inboxUndoContext={...context,after:workspaceUndoAfter};}
 function inboxStartDraft(id){
- const life=read(),n=life.notes.find(x=>x.id===id&&!x.deletedAt);if(!n||!workspaceReady())return;
+ const life=read(),n=life.notes.find(x=>x.id===id&&!x.deletedAt);if(!n)return;if(!workspaceReady()){notify('Kenniscentrum is nog niet beschikbaar.');return;}
  const primary=C.collectionOf(life,n),ids=[...new Set(C.memberships(life,n))];
  inboxChoices='';inboxExpanded=id;inboxFilterDraft=null;
  inboxDraft={id,revision:n.revision||0,originalPrimary:primary,originalIds:[...ids],primary,ids,extraIds:ids.filter(x=>x!==primary),section:'primary',query:'',showAll:false};
@@ -290,7 +290,7 @@ function inboxLocationPanel(){
 function inboxSaveLocations(){
  const d=inboxDraft;if(!d)return;
  if(!inboxChanged()){inboxClosePanel();return;}
- const context=inboxSnapshot(),ids=[...new Set(d.ids)];
+ const context=inboxSnapshot(),ids=[...new Set(d.ids)];notice='';
  if(!ids.includes(d.primary)){notify('Kies een geldige hoofdmap.');return;}
  const ok=workspaceWrite(life=>{
   const n=life.notes.find(x=>x.id===d.id&&!x.deletedAt);
@@ -2411,7 +2411,7 @@ function mount(container,b){
 }
 function hasPending(){return Boolean(root.MementoKnowledgePortal?.hasPending?.()||workspaceBusy||editing&&dirty||colDraft?.dirty||ArtUI?.hasDraft()||quickDraft.trim()||quickListening||diaryDictating||inboxChanged());}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){quickStop();stopDiaryDictation();if(visualDraft()||aiEditMode)rememberDraft();else if(hasPending())flush();}});
-window.addEventListener("beforeunload",e=>{if(colDraft?.dirty||quickDraft.trim()||hasPending()&&!(visualDraft()||aiEditMode?rememberDraft():flush())){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{if(inboxChanged()||colDraft?.dirty||quickDraft.trim()||hasPending()&&!(visualDraft()||aiEditMode?rememberDraft():flush())){e.preventDefault();e.returnValue="";}});
 document.addEventListener("toggle",e=>{if(e.target.id==="kc-filter-drawer")filtersExpanded=e.target.open;},true);
 document.addEventListener('keydown',e=>{
  const field=e.target;
