@@ -121,9 +121,22 @@ async function main(){
  assert.deepEqual(await evaluate("window.Capacitor.Plugins.MementoHealth.read().then(state=>state.rows)"),[]);
  await evaluate("window.MementoTheme.set('superdark')");
  if(!suite.platform){await runMindfulness();return;}
- await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('tasks')");
- await until(()=>evaluate("document.documentElement.dataset.mementoPlusReady==='true'"),'Memento Plus asset not ready');
- await evaluate("document.querySelector('#mementoPlusButton').click();document.querySelector('[data-memento-create=task]').click();document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
+ const controlReady=selector=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e||e.disabled||e.closest('[hidden],[inert]')||document.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);
+ try{
+  await until(()=>evaluate("document.documentElement.dataset.mementoPlusReady==='true'&&!!window.MementoStart&&window.MementoStorageGuard?.writable===true"),'Memento Plus or writable storage not ready');
+  await dismiss();
+  assert.equal(await evaluate("window.MementoNavigation.setArea('life')&&window.MementoNavigation.setView('tasks')"),true,'Task navigation refused');
+  await until(()=>controlReady('#mementoPlusButton'),'Memento Plus button not reachable');
+  await evaluate("document.querySelector('#mementoPlusButton').click()");
+  await until(async()=>await evaluate("document.querySelector('#mementoPlusButton')?.getAttribute('aria-expanded')==='true'")&&await controlReady('[data-memento-create=task]'),'Memento Plus task choice not reachable');
+  await evaluate("document.querySelector('[data-memento-create=task]').click()");
+  await until(()=>evaluate("Boolean(document.querySelector('#lifeDialog.open[data-life-dialog-variant=editor] #lifeTaskForm #lifeTaskTitle'))"),'Memento Plus did not open the task editor');
+ }catch(error){
+  diagnosticScreenshot('native-plus-task-failure');
+  const state=await evaluate("({writable:window.MementoStorageGuard?.writable,storageMessage:window.MementoStorageGuard?.message,body:document.body.className,focused:document.hasFocus(),hidden:document.hidden,width:innerWidth,plusHidden:document.querySelector('#mementoPlus')?.hidden,expanded:document.querySelector('#mementoPlusButton')?.getAttribute('aria-expanded'),notice:document.querySelector('.mp-status')?.textContent})").catch(e=>({diagnosticError:e.message}));
+  console.error('Native Plus task diagnostic',state);throw error;
+ }
+ await evaluate("document.querySelector('#lifeTaskTitle').value='QA native persistence';document.querySelector('button[form=lifeTaskForm][type=submit]').click()");
  await until(()=>evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').tasks?.some(t=>t.title==='QA native persistence')"),'Task not saved');
  await screenshot('native-task');
  const beforeWidgetDrafts=await evaluate("localStorage.getItem('compass_life_preview_v1')");
