@@ -56,7 +56,7 @@ function markdown(value){
  return blocks.join("")||'<p class="kc-muted">Nog geen inhoud</p>';
 }
 const btn=(text,action,id="",primary=false)=>'<button type="button" class="kc-btn'+(primary?" kc-primary":"")+'" data-kc="'+action+'" data-id="'+esc(id)+'">'+text+"</button>";
-let centralQuery="",centralType="",centralCollection="",centralStatus="active",searchReturn=null;
+let centralQuery="",centralType="",centralCollection="",centralStatus="active";
 let focusWriting=false,journalSearch="",recipeFactor=1,journalHome=null;
 const recipeChecks=new Map();
 let collectionReturnHome=false,collectionReturnManage=false;
@@ -84,9 +84,15 @@ function listPage(items,variant='',enabled=true){return pagedNotes(items,'notes'
 function resetListFilters(){listPages.delete('notes');filtersExpanded=false;smartSearchOpen=false;query="";kindFilter="";tagFilter="";viewOverride="";sort="recent";}
 function routeKey(s=screen,cid=collectionId,nid=selectedId){return s+(s==='collection'?':'+cid:s==='smart-detail'?':'+cid+':'+nid:s==='detail'?':'+nid:'');}
 function listContext(s,cid,nid){return ['collection','smart-detail','detail'].includes(s)?cid:s;}
-function rememberListRoute(){const r=notesTrail[notesIndex];if(!r||!['collection','all','inbox','archive','trash','pinned','search'].includes(screen))return;r.list={query,kindFilter,tagFilter,sort,viewOverride,filtersExpanded,smartSearchOpen,page:listPages.get('notes'),scrollY:root.scrollY||0,inboxY:host?.querySelector('.kc-inbox-scroll')?.scrollTop||0};}
+function rememberListRoute(){const r=notesTrail[notesIndex];if(!r||!['home','collection','all','inbox','archive','trash','pinned','search'].includes(screen))return;r.list={query,kindFilter,tagFilter,sort,viewOverride,filtersExpanded,smartSearchOpen,page:listPages.get('notes'),scrollY:root.scrollY||0,inboxY:host?.querySelector('.kc-inbox-scroll')?.scrollTop||0};}
 function backToPreviousRoute(){const prior=notesTrail[notesIndex-1];if(!prior)return false;root.history.go(-1);return true;}
 function readerReturnScreen(){const last=notesTrail[notesIndex];return last?.selectedId===selectedId&&last.screen==='smart-detail'?'smart-detail':'detail';}
+let recentReads=[];
+function portalRecent(life){
+ const active=C.search(life,{}).filter(n=>!n.journal);
+ const byId=new Map(active.map(n=>[n.id,n]));
+ return [...new Set([...recentReads,...byId.keys()])].filter(id=>byId.has(id)).slice(0,8).map(id=>byId.get(id));
+}
 function openRead(id){rememberListRoute();if(selectedId!==id)recipeFactor=1;const n=read().notes.find(x=>x.id===id);const smart=screen==='collection'&&n&&workspaceReady()&&C.memberships(read(),n).includes(collectionId)&&W.smartConfig(read(),collectionId)&&!W.smartConfig(read(),collectionId).detached;selectedId=id;editing=null;screen=smart?'smart-detail':'detail';render();}
 function syncNotesHistory(){
  if(!root.history?.pushState||!historyScreens.has(screen)||restoreTransientBack)return;
@@ -180,16 +186,28 @@ function quickExpand(){
  selectedId="";editing=C.makeNote({body:quickDraft,kind:"note",collectionId:"inbox"},read());dirty=true;quickDraft="";screen="edit";render();setSaveIndicator("Nog niet opgeslagen");
 }
 
-function centralSearchBox(){return '<label class="kc-central-search">Zoek in notities en taken<input type="search" data-kc-input="central-search" value="'+esc(centralQuery)+'" placeholder="Titel, inhoud of tags…" autocomplete="off"></label>';}
+function centralSearchBox(){return '<label class="kc-central-search">Zoek in mappen, notities en taken<input type="search" data-kc-input="central-search" value="'+esc(centralQuery)+'" placeholder="Map, titel, inhoud of tags…" autocomplete="off"></label>';}
 function highlight(value,query){const text=String(value||""),word=String(query||"").trim();if(!word)return esc(text);const lower=text.toLocaleLowerCase('nl-NL'),q=word.toLocaleLowerCase('nl-NL');let start=0,out='',i;while((i=lower.indexOf(q,start))!==-1){out+=esc(text.slice(start,i))+'<mark>'+esc(text.slice(i,i+word.length))+'</mark>';start=i+word.length;}return out+esc(text.slice(start));}
+function matchingFolders(){
+ const q=centralQuery.trim().toLocaleLowerCase('nl');
+ if(!q||centralType||centralCollection||!['active','all'].includes(centralStatus))return [];
+ const life=read(),hidden=new Set();
+ for(const card of life.knowledge.portal?.cards||[]){
+  if(!card.hidden)continue;
+  const id=C.portalCollection(life,card);
+  if(id)for(const child of C.descendants(life,id))hidden.add(child);
+ }
+ return collections().filter(c=>!c.special&&!hidden.has(c.id)&&c.name.toLocaleLowerCase('nl').includes(q));
+}
 function renderCentralSearch(){
+ const folders=matchingFolders();
  const rows=C.centralSearch(read(),{query:centralQuery,type:centralType,collectionId:centralCollection,status:centralStatus});
  return header('Zoeken',true)+centralSearchBox()+'<div class="kc-central-filters">'+
- '<label>Type<select data-kc-central="type">'+[['','Notities en taken'],['note','Notities'],['task','Taken']].map(([v,l])=>'<option value="'+v+'"'+(centralType===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ '<label>Type<select data-kc-central="type">'+[['','Alles'],['note','Notities'],['task','Taken']].map(([v,l])=>'<option value="'+v+'"'+(centralType===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<label>Status<select data-kc-central="status">'+[['active','Actief / open'],['all','Alle bewaarde items'],['done','Afgeronde taken'],['archive','Archief']].map(([v,l])=>'<option value="'+v+'"'+(centralStatus===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<label>Verzameling<select data-kc-central="collection"><option value="">Alle bestemmingen</option><option value="inbox"'+(centralCollection==='inbox'?' selected':'')+'>Inbox</option>'+allCollections().map(c=>'<option value="'+esc(c.id)+'"'+(centralCollection===c.id?' selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></label></div>'+
- '<div class="kc-filter-status" role="status">'+rows.length+' resultaten · '+esc(centralQuery?'“'+centralQuery+'” · ':'')+esc(centralType==='task'?'Taken':centralType==='note'?'Notities':'Notities en taken')+' · '+esc({active:'Actief / open',all:'Alle bewaarde items',done:'Afgeronde taken',archive:'Archief'}[centralStatus])+(centralCollection?' · '+esc(C.collectionPath(read(),centralCollection)):'')+btn('Filters wissen','central-clear')+'</div>'+
- '<div class="kc-central-results">'+(rows.length?rows.map(x=>'<button class="kc-central-result" type="button" data-kc="search-result" data-kind="'+x.type+'" data-id="'+esc(x.id)+'"><small>'+esc(x.type==='task'?'Taak':'Notitie')+' · '+esc(x.context)+'</small><strong>'+esc(x.title)+'</strong><span>'+highlight(x.snippet===x.title?'':x.snippet,centralQuery)+'</span></button>').join(''):'<p>Geen passende notities of taken.</p>')+'</div><p class="kc-muted">Zoekt lokaal in notities en taken. PDF-inhoud en financiële transacties hebben geen centrale zoekindex.</p>';
+ '<div class="kc-filter-status" role="status">'+(folders.length+rows.length)+' resultaten · '+esc(centralQuery?'“'+centralQuery+'” · ':'')+esc(centralType==='task'?'Taken':centralType==='note'?'Notities':'Alles')+' · '+esc({active:'Actief / open',all:'Alle bewaarde items',done:'Afgeronde taken',archive:'Archief'}[centralStatus])+(centralCollection?' · '+esc(C.collectionPath(read(),centralCollection)):'')+btn('Filters wissen','central-clear')+'</div>'+
+ '<div class="kc-central-results">'+folders.map(c=>'<button type="button" class="kc-central-result" data-kc="collection" data-id="'+esc(c.id)+'"><small>Map · '+esc(pathName(c))+'</small><strong>'+esc(c.name)+'</strong></button>').join('')+(rows.length?rows.map(x=>'<button class="kc-central-result" type="button" data-kc="search-result" data-kind="'+x.type+'" data-id="'+esc(x.id)+'"><small>'+esc(x.type==='task'?'Taak':'Notitie')+' · '+esc(x.context)+'</small><strong>'+esc(x.title)+'</strong><span>'+highlight(x.snippet===x.title?'':x.snippet,centralQuery)+'</span></button>').join(''):folders.length?'':'<p>Geen resultaten.</p>')+'</div><p class="kc-muted">Zoekt lokaal in mappen, notities en taken. PDF-inhoud en financiële transacties hebben geen centrale zoekindex.</p>';
 }
 function breadcrumbs(){
  if(['home','edit','collection-editor','sort'].includes(screen))return '';
@@ -662,6 +680,7 @@ function followupLinksForNote(n,skipDisplayedOrigin=false){
   next.map(x=>link(x.kind,x.id,'Vervolg: '+x.title)).join('')+'</section>';
 }
 function renderDetail(){
+ if(!journalHome)recentReads=[selectedId,...recentReads.filter(id=>id!==selectedId)].slice(0,8);
  const life=read(),n=life.notes.find(x=>x.id===selectedId);
  if(n&&workspaceReady()&&!n.journal)return renderAtlasReader(life,n);
  if(!n)return header("Notitie niet gevonden",true)+"<p>Dit kennisitem is niet meer beschikbaar.</p>";
@@ -863,8 +882,10 @@ function render(){
  const life=read();try{C.ensure(life)}catch(e){host.textContent=e.message;return;}
  const overlay=screen==='workspace'&&(workspacePanel.startsWith('notion-')||['smart-presets','smart-preview','smart-new','smart-link','smart-manage','smart-field-new','smart-field-edit','smart-view'].includes(workspacePanel));
  if((screen==='home'||overlay&&workspaceContext==='overview')&&root.MementoKnowledgePortal){
-  root.MementoKnowledgePortal.mount(host,bridge);
+  workspaceContext='overview';
+  root.MementoKnowledgePortal.mount(host,bridge,{recent:portalRecent(life),dashboard:workspaceReady()?renderWorkspaceWidgets('overview'):''});
   if(overlay){host.insertAdjacentHTML('beforeend','<dialog class="kc-v3-sheet kc-workspace-sheet" id="kc-workspace-sheet"><div class="kc-workspace-sheet-grip"></div>'+workspaceSheetContent()+'<p data-kc-sheet-status role="status" hidden></p></dialog>');showWorkspaceSheet(host.querySelector('#kc-workspace-sheet'));}
+  if(!overlay)finishKnowledgeRender(false);
   return;
  }
  let output="";
@@ -904,6 +925,9 @@ function render(){
  // Handle list search on the current field, before any parent-level listeners
  // can replace the input during bubbling. Native search clear also fires
  // a non-bubbling "search" event in some browsers.
+ finishKnowledgeRender(overlay);
+}
+function finishKnowledgeRender(overlay){
  const sorter=root.MementoSortableUI;
  if(sorter){
   const setups=[];
@@ -1408,11 +1432,13 @@ function back(){
  if(journalHome){if(screen==="edit"){exitQualityJournal();return;}if(!flush())return;openJournal(editing?.journal?.date||journalFilter||C.journalDate());return;}
  if(screen==="edit"&&aiEditMode){cancelAIEdit();return;}
  if(visualDraft()&&dirty){host.querySelector('#kc-write-leave-sheet')?.showModal();return;}
- if(screen==="detail"&&searchReturn){const y=searchReturn.y;searchReturn=null;screen="search";render();requestAnimationFrame(()=>window.scrollTo(0,y));return;}
+
  if(screen==='sort'){screen=sortState.returnScreen||(sortState.parentId?'collection':'home');if(sortState.parentId)collectionId=sortState.parentId;sortState=null;render();return;}
  if(screen==='collection-editor'){cancelCollection();return;}
  if(screen==='collections'){manageMapQuery='';if(backToPreviousRoute())return;screen='home';render();return;}
  if(screen==='smart-detail'){if(backToPreviousRoute())return;screen='collection';render();return;}
+ if(['search','inbox','pinned','all'].includes(screen)&&notesTrail[notesIndex-1]?.screen==='home'&&backToPreviousRoute())return;
+ if(screen==='collection'&&notesTrail[notesIndex-1]?.screen==='search'&&backToPreviousRoute())return;
  if(screen==='collection'){const c=allCollections().find(c=>c.id===collectionId),next=c?.parentId?'collection':'home';if(historyBackTo(next,c?.parentId))return;resetListFilters();collectionId=c?.parentId||collectionId;screen=next;render();return;}
  if(screen==="edit"){const next=selectedId?{screen:readerReturnScreen()}:editing?.journal?{screen:'collection'}:newNoteReturn||{screen:'home'};if(!leave(next.screen,next.collectionId))return;newNoteReturn=null;return}
  if(screen==="file"){if(fileUrl)URL.revokeObjectURL(fileUrl);fileUrl="";fileRecord=null;screen=readerReturnScreen();}
@@ -1694,7 +1720,7 @@ function click(event){
  if(op==='recipe-shop-confirm'){const n=read().notes.find(n=>n.id===selectedId);if(!n)return;const rows=ingredientRows(n.recipe).filter((x,i)=>host.querySelector('[data-mg-shop="'+i+'"]')?.checked);if(!rows.length){notify('Kies ten minste één ingrediënt.');return;}if(!confirm(rows.length+' ingrediënten op je boodschappenlijst zetten?'))return;if(bridge.addRecipeIngredients?.(rows)){screen='detail';notice='Ingrediënten toegevoegd.';render();}else notify('Ingrediënten niet opgeslagen. Probeer opnieuw.');return;}
 
  if(op==="central-clear"){centralQuery="";centralType="";centralCollection="";centralStatus="active";screen="search";render();root.MementoFeedback?.filter(host.querySelector(".kc-filter-status"));return;}
- if(op==="search-result"){if(!flush())return;searchReturn={y:window.scrollY};if(el.dataset.kind==="task")bridge.openRelated?.("task",id);else{if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}return;}
+ if(op==="search-result"){if(!flush())return;rememberListRoute();if(el.dataset.kind==="task")bridge.openRelated?.("task",id);else{if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}return;}
  if(["selection-task","passage-task","convert-task"].includes(op)){
   const field=host.querySelector('#kc-body'),n=editing||read().notes.find(n=>n.id===selectedId);
   const selectedBlock=writeSelection&&editing?.document?.blocks.find(b=>b.id===writeSelection.id);
@@ -1781,7 +1807,7 @@ function click(event){
  if(op==="clear-filters"){query="";kindFilter="";tagFilter="";filtersExpanded=false;render();host.querySelector('[data-kc-input=search]')?.focus({preventScroll:true});return;}
 
  if(op==="new"){const c=allCollections().find(c=>c.id===collectionId);if(screen==='collection'&&c?.special==='journal'){openJournal(C.journalDate());return;}beginNew(screen==="collection"?collectionId:"inbox");return}
- if(op==="collection"){if(el.closest('.kc-breadcrumbs')&&historyBackTo('collection',id))return;resetListFilters();journalFilter="";collectionId=id;screen="collection";if(workspaceReady())preferenceLoad(id);render();return}
+ if(op==="collection"){rememberListRoute();if(el.closest('.kc-breadcrumbs')&&historyBackTo('collection',id))return;resetListFilters();journalFilter="";collectionId=id;screen="collection";if(workspaceReady())preferenceLoad(id);render();return}
  if(op==="collections"){screen="collections";render();return}
  if(["all","inbox","archive","trash","pinned"].includes(op)){resetListFilters();inboxProcessing=false;inboxExpanded='';inboxChoices='';screen=op;render();return}
  if(op==="mode"){filtersExpanded=true;viewOverride=id;preferenceSave();render();return}
@@ -2229,9 +2255,9 @@ document.addEventListener("input",e=>{if(host?.contains(e.target)&&e.target.data
 document.addEventListener("change",e=>{if(host?.contains(e.target))onChange(e);});
 function openRoute(next,id=''){
  if(!['inbox','search','pinned','collections','collection'].includes(next)||!flush())return false;
- resetListFilters();editing=null;notice='';screen=next;
+ rememberListRoute();resetListFilters();editing=null;notice='';screen=next;
  if(next==='collection'){collectionId=id;preferenceLoad(id);}
- render();return true;
+ render();if(next==='search')host.querySelector('[data-kc-input="central-search"]')?.focus();return true;
 }
 root.MementoKnowledge={openImport:()=>{if(!workspaceReady()||!flush())return false;importDestination='inbox';routeWorkspace('notion-import');return true;},openRoute,mount,mountQualityJournal,detachQualityJournal,hasPending,editNote:id=>{if(!flush())return false;const n=read().notes.find(x=>x.id===id);if(n?.journal&&!n.deletedAt&&!n.archived&&!journalHome&&bridge?.openJournalInQuality)return bridge.openJournalInQuality(n.journal.date);startEdit(id,true);return true;},prefillShared,open:()=>{if(hasPending()){notify("Sla eerst je concept op of annuleer het.");return;}screen="home";editing=null;notice="";render();},newNote:()=>{if(!flush())return false;if(!workspaceReady()&&W&&S&&root.MementoStorageGuard?.writable){const mounted=host;activateWorkspace().then(()=>{if(host===mounted&&host?.closest('#lifeApp')?.dataset.lifeView==='notes'&&!editing)beginNew('inbox');});return true;}beginNew('inbox');return true;},showJournal:day=>{if(!flush())return;tryMigration();openJournal(day);},showNote:id=>{if(!flush())return;const n=read().notes.find(x=>x.id===id);if(n?.journal&&!n.deletedAt&&!n.archived&&!journalHome&&bridge?.openJournalInQuality)return bridge.openJournalInQuality(n.journal.date);if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}};
 })(window);

@@ -1,6 +1,6 @@
 
 (function(rootWindow){
-function mount(host,bridge){
+function mount(host,bridge,view={}){
 rootWindow.MementoSortableUI?.clear(host);
 host.innerHTML='<div id="memento-hq-preview"><section class="mm-phone" aria-label="Kennis"><div id="mm-status" class="mm-toast" role="status" aria-live="polite"></div><div id="mm-screen"></div></section></div>';
 const root=document.getElementById('memento-hq-preview');
@@ -41,11 +41,19 @@ function localCard(x){
 function overview(){
  draft=null;dragging=null;coverDraft=null;Art?.clearPending();
  const count=C.search(bridge.read(),{collectionId:'inbox'}).length;
- draw(`<div class="mm-row mm-atlas-head"><div><small>MEMENTO KNOWLEDGE</small><h2>Hoofdkwartieren</h2></div><button class="mm-icon" data-action="manage" aria-label="Kenniscentrum beheren">${contour('settings')||'⋯'}</button></div>
- <div class="mm-inbox"><button class="mm-inbox-main cursor-interaction" data-action="inbox">${contour('folder')}<span><strong>Inbox</strong><small>${count} te verwerken</small></span><b aria-hidden="true">›</b></button><button class="mm-icon cursor-interaction" data-action="new-note" aria-label="Nieuwe notitie">＋</button></div>
- <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="search">${contour('search')}Zoeken</button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="collections">${contour('folder')}Mappen</button></nav>
- <div class="mm-row mm-atlas-label"><strong>Jouw hoofdkwartieren</strong><button class="mm-edit-mode cursor-interaction" data-action="manage">Beheren</button></div>
- <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>`,'overview');
+ const recent=view.recent||[];
+ const resume=(n,i)=>`<button class="mm-resume" data-kc="open" data-id="${esc(n.id)}">${i?'':'<span>Verder lezen</span>'}<strong>${esc(n.title||'Naamloze notitie')}</strong></button>`;
+ draw(`<div class="mm-row mm-atlas-head"><h2>Kenniscentrum</h2><button class="mm-icon" data-action="manage" aria-label="Hoofdkwartieren beheren">${contour('settings')||'⋯'}</button></div>
+ <button class="mm-find" data-action="search">${contour('search')}Zoek in mappen, notities en taken</button>
+ <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="inbox">${contour('folder')}Inbox <b>${count}</b></button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="create" aria-label="Nieuw">＋</button></nav>
+ ${recent.length?`<div class="mm-reading">${resume(recent[0],0)}${recent.length>1?'<button data-action="recent" aria-expanded="false" aria-controls="mm-recent">Recent ＋</button>':''}</div><div id="mm-recent" hidden>${recent.slice(1).map(n=>resume(n,1)).join('')}</div>`:''}
+ <div class="mm-row mm-atlas-label"><strong>Hoofdkwartieren</strong><button class="mm-edit-mode cursor-interaction" data-action="collections">Mappen beheren</button></div>
+ <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>
+ <div class="kc-app">${view.dashboard||''}
+ <dialog class="kc-v3-sheet" id="mm-create" aria-label="Nieuw"><div class="kc-v3-sheet-head"><h3>Nieuw</h3><button data-action="close-create" aria-label="Sluiten">×</button></div>
+ <button data-action="new-note">Nieuwe notitie</button>
+ ${view.dashboard?'<button data-kc="ws-templates">Van sjabloon</button>':''}
+ <button data-action="add">Nieuw hoofdkwartier</button></dialog></div>`,'overview');
 }
 function destinations(x){
  if(!x)return;
@@ -70,6 +78,12 @@ rootWindow.MementoSortableUI?.mountAll(screen,[{element:screen.querySelector('#m
 }
 screen.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
+if(b.dataset.action==='recent'){
+ const list=screen.querySelector('#mm-recent');
+ list.hidden=!list.hidden;b.setAttribute('aria-expanded',String(!list.hidden));b.textContent=list.hidden?'Recent ＋':'Recent −';return;
+}
+if(b.dataset.action==='create'){screen.querySelector('#mm-create').showModal();return;}
+b.closest('#mm-create')?.close();
 if(b.dataset.action){say('');({home:overview,manage,add:()=>form(),import:()=>rootWindow.MementoKnowledge.openImport(),inbox:()=>rootWindow.MementoKnowledge.openRoute('inbox'),'new-note':()=>rootWindow.MementoKnowledge.newNote(),search:()=>rootWindow.MementoKnowledge.openRoute('search'),pinned:()=>rootWindow.MementoKnowledge.openRoute('pinned'),collections:()=>rootWindow.MementoKnowledge.openRoute('collections'),'save-order':()=>{if(draft&&!persist(draft))return;if(draft)items=draft.slice();overview();say('Volgorde opgeslagen.');}}[b.dataset.action]||(()=>{}))();}
 if(coverDraft&&b.dataset.kc&&Art?.interact(b.dataset.kc,b.dataset.id,coverDraft,screen,renderCover,say))return;
  if(b.dataset.edit)form(Number(b.dataset.edit));

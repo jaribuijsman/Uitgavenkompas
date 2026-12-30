@@ -12,8 +12,6 @@
 #memento-hq-preview .mm-icon{border:1px solid var(--m-line);background:var(--m-surface-raised);border-radius:var(--m-radius-small);min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--m-sage)}
 #memento-hq-preview .mm-action{padding:8px 12px;background:var(--m-sage);color:var(--m-on-sage);border:0;border-radius:var(--m-radius-small);font-weight:600;min-height:44px}
 #memento-hq-preview .mm-secondary{background:var(--m-surface);color:var(--m-ink);border:1px solid var(--m-line)}
-#memento-hq-preview .mm-inbox{border:1px solid #a4b08c44;background:var(--mg-surface,#17392eb3);border-radius:17px;margin:20px 0;padding:13px;display:flex;align-items:center;gap:12px}
-#memento-hq-preview .mm-inbox-main{flex:1;background:none;border:0;text-align:left;padding:0;min-height:44px}
 #memento-hq-preview small{display:block;font-size:12px;color:#c3cec3;margin-top:3px}
 #memento-hq-preview .mm-list{display:grid;gap:10px;margin-top:16px}
 #memento-hq-preview .mm-hq{display:flex;align-items:stretch;min-height:100px;border:1px solid #d2b77d50;border-radius:17px;background-color:#17392e;background-size:cover;background-position:center;overflow:hidden}
@@ -65,24 +63,36 @@
 /* Atlas keeps the existing artwork and portal management in a compact two-column layout. */
 #memento-hq-preview:has(.mm-atlas-head) {margin-top:-24px;padding-inline:4px;}
 #memento-hq-preview .mm-atlas-head {padding-block:12px 0;}
-#memento-hq-preview .mm-atlas-head small {color:var(--m-accent);font-weight:700;letter-spacing:.08em;}
-#memento-hq-preview .mm-atlas-head h2 {margin:2px 0 0;font:700 26px/1.2 var(--m-font-display);color:var(--m-ink);}
-#memento-hq-preview .mm-inbox {margin:14px 0 8px;padding:8px 8px 8px 12px;}
-#memento-hq-preview .mm-inbox-main {display:flex;align-items:center;gap:12px;}
-#memento-hq-preview .mm-inbox-main span {flex:1;}
-#memento-hq-preview .mm-inbox-main svg {width:24px;height:24px;flex:none;}
-#memento-hq-preview .mm-atlas-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
-#memento-hq-preview .mm-atlas-tools button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:4px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius-small);font:13px var(--m-font);}
+#memento-hq-preview .mm-atlas-head h2 {margin:2px 0 0;font:600 28px/1.2 var(--m-font-display);color:var(--m-ink);}
+#memento-hq-preview .mm-atlas-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 48px;gap:8px;}
+#memento-hq-preview .mm-atlas-tools button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:4px;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius-small);font:700 15px var(--m-font);}
 #memento-hq-preview .mm-atlas-tools svg {width:18px;height:18px;}
 #memento-hq-preview .mm-atlas-label {margin-top:8px;}
 #memento-hq-preview .mm-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0;}
-#memento-hq-preview .mm-hq {min-height:90px;}
-#memento-hq-preview .mm-hq .mm-open {justify-content:end;padding:12px;min-width:0;color:var(--m-ink);}
-#memento-hq-preview .mm-hq .mm-open strong {font:700 16px/1.18 var(--m-font);overflow-wrap:anywhere;}
+#memento-hq-preview .mm-hq {min-height:92px;}
+#memento-hq-preview .mm-hq .mm-open {justify-content:end;padding:30px 12px 10px;min-width:0;color:var(--m-ink);}
+#memento-hq-preview .mm-hq .mm-open strong {font:700 16px/1.18 var(--m-font-display);overflow-wrap:anywhere;}
 #memento-hq-preview .mm-hq .mm-more {position:absolute;right:0;top:0;margin:0;width:44px;height:44px;}
 #memento-hq-preview .mm-hq .mm-more svg {width:16px;height:16px;}
 #memento-hq-preview .mm-external {display:inline-flex;align-items:center;min-height:44px;color:var(--m-sage);}
 
+body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] #memento-hq-preview[data-mm-mode="overview"]) #mementoPlus{display:none}
 /* Management screens use the same local route without overlapping global controls. */
 #memento-hq-preview[data-mm-mode="manage"] {position:fixed;inset:0;z-index:109;overflow:auto;overscroll-behavior:contain;background:var(--m-surface);padding:env(safe-area-inset-top) var(--m-page-margin) max(16px,env(safe-area-inset-bottom));}
 body[data-compass-area="life"]:has(#memento-hq-preview[data-mm-mode="manage"]) :is(#mementoQuickNav,#mementoPlus,#compassAreaBar){visibility:hidden;}
+
+#memento-hq-preview .mm-find{display:flex;align-items:center;text-align:left;width:100%;min-height:48px;gap:8px;padding:0 12px;margin:12px 0 8px;border:0;border-radius:16px;background:var(--m-surface-raised,#1c3025);color:var(--m-muted,#bacbbf)}
+#memento-hq-preview .mm-find svg{width:22px;height:22px;flex:none}
+#memento-hq-preview .mm-atlas-tools [data-action=create]{background:var(--m-sage,#c7e3bc);color:#13261a;font-size:24px}
+#memento-hq-preview .mm-reading{display:flex;align-items:center;border-left:2px solid var(--m-accent);margin:16px 0 12px}
+#memento-hq-preview .mm-reading button,#memento-hq-preview #mm-recent button{background:none;border:0;min-height:48px;color:var(--m-sage)}
+#memento-hq-preview .mm-resume{display:grid;min-width:0;flex:1;gap:2px;padding:2px 12px;text-align:left}
+#memento-hq-preview .mm-resume strong{font:600 16px/22px var(--m-font-display);color:var(--m-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memento-hq-preview .mm-resume span,#memento-hq-preview .mm-atlas-tools b{color:var(--m-accent);font-size:13px}
+#memento-hq-preview #mm-recent{background:var(--m-surface);border-radius:16px}
+#memento-hq-preview #mm-recent button,#memento-hq-preview #mm-create>button{width:100%;align-items:center;border:0;border-bottom:1px solid var(--m-line);text-align:left;background:none;min-height:48px}
+#memento-hq-preview #mm-create{color:var(--m-ink);background:var(--m-surface);width:min(100%,430px);max-width:100%;margin:auto auto 0;border:0;border-radius:26px 26px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+#mm-create .kc-v3-sheet-head{display:flex;align-items:center;justify-content:space-between}
+#mm-create [data-action=close-create]{width:48px;height:48px;border:0;background:none}
+@media(prefers-reduced-motion:no-preference){#mm-recent:not([hidden]),#mm-create[open]{animation:mm-reveal 220ms ease-out}#mm-create[open]{animation-duration:280ms}}
+@keyframes mm-reveal{from{opacity:0;transform:translateY(8px)}}

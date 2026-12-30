@@ -6,7 +6,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  const input=()=>main().locator('[contenteditable][data-ws-block]').first();
  const publicLife=()=>page.evaluate(()=>window.MementoKnowledgeBridge.read());
  const viewport=page.viewportSize();
- await page.locator('[data-action=new-note]').click();await main().waitFor();
+ await page.locator('[data-action=create]').click();await page.locator('[data-action=new-note]').click();await main().waitFor();
  await input().fill('Een fictieve gedachte voor Knowledge 3.0.');
  await page.waitForTimeout(1000);
  assert(!(await publicLife()).notes.some(n=>n.body.includes('Een fictieve gedachte')),'The durable draft must not become a note before Save');
