@@ -92,7 +92,7 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
   "schema": 1,
   "version": "0.7.40",
   "baseline": "5b1fabeff955e1c0cfb7257bd27568d762d2dd96",
-  "sourceCommit": "bc2cb73161b0deedc33e1f858dd4f9fd1a33b9c2",
+  "sourceCommit": "2d010175aa292b061c8ad2c014e792075230bc29",
   "scope": "Geautoriseerd Knowledge-herstelscope 01–11, bestaande functie-eigenaars behouden; definitieve kandidaat met volledige toepasselijke Android-veiligheidscontrole",
   "authorization": "Jari, ChatGPT-opdracht 30 december 2026: @Memento Skills Volledig implementeren en publiceren van 0.7.40.",
   "blockers": [],
@@ -116,7 +116,8 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
     "delivery": {
       "status": "pass",
       "evidence": [
-        "Gerichte preflight 52764543893 en 52765099884; definitieve bron diff/syntax/assetcontrole en tweede eigen review. Volledige kandidaatcontrole volgt, niet vooraf groen gemeld."
+        "Gerichte preflight 52764543893 en 52765099884; definitieve bron diff/syntax/assetcontrole en tweede eigen review. Volledige kandidaatcontrole volgt, niet vooraf groen gemeld.",
+        "Triggerdiagnose: docs-only evidencecommit 057fdfe startte geen android-build door ontbrekend WORKPACKAGE-pad. Alleen pathfilter toegevoegd in 2d01017; bestaande commit-prefix, plan, beveiligings- en signing-poorten ongewijzigd."
       ]
     },
     "visual": {
@@ -128,3 +129,5 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
   }
 }
 ```
+
+- Kandidaattrigger gerepareerd: `.github/workflows/android-build.yml` bevat nu `docs/WORKPACKAGE-*.md` naast bestaande productpaden. De noodzakelijke brongebonden eindreceipt kan daardoor een candidate-run starten zonder kunstmatige productwijziging. De reeds bestaande prefix-, plan- en releasechecks blijven beslissend. Definitieve bron inclusief trigger: `2d010175aa292b061c8ad2c014e792075230bc29`.
