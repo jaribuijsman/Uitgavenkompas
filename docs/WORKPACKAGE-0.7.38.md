@@ -29,12 +29,14 @@
 - De [kandidaat met AI-context en presets](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52704673562) had alle dertien toepasselijke jobs groen. Gedownloade APK en CI-tree geverifieerd: 0.7.38, versionCode 185 tegenover 176 van 0.7.37, dezelfde Memento-ondertekening (v2/v3), SHA-256 `1fdc589aecc17a0a83c0544676769c770a0d912040c6acfbe2b7f393ff50ff43`. Lokale touchcontrole doorloopt beide veegbewegingen, behoudt de pagina bij hoogtewijziging en constateert geen schrijffocus bij handmatige bediening. De nieuwere bron bevat de aparte Atlas-map- en slimme notitiedetails, het inline voorbeeld voor Sjablonen B en de Notion-bevestiging na import en vóór rollback. Lokale gerichte controles en beeldmateriaal onder `/workspace/scratch/mk3-evidence/`. Gepubliceerd kanaal staat op 0.7.37.
 - De [kandidaat met nieuwe vervolgschermen](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52706207877) is technisch groen. Gedownloade APK gecontroleerd: versie 0.7.38, versionCode 186, zelfde ondertekening als de gepubliceerde 0.7.37, SHA-256 `16c9e493da81e2d6cbaec7f3d7e590a49cb6e12f2d5800b84b580ca4242f4dc3`. In de Atlas-mapdetailvergelijking bleken de notitieregels te hoog. De actuele bron verkort die regels, behoudt de bestaande coverbron en verbetert het tekstcontrast in de slimme notitiedetails. De lokale Knowledge-journey op 393 px slaagde met die correcties.
 
+- **Overname ChatGPT, 30 december 2026:** Jari geeft opdracht het gestopte Codex-werkpakket af te ronden. De [laatste kandidaat op `d221b1b`](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52706984957) had uitsluitend een falende native platformjob (CDP-time-out bij `#ms-continue`; ADB-opstartwaarschuwingen). Alleen die job opnieuw gestart; attempt 2 geslaagd, geen test afgezwakt. De privé-overdrachtsbundel opnieuw gematerialiseerd en alle SHA256SUMS geverifieerd. Werkelijke 393px Knowledge-artifact `18221608707` gedownload, twaalf referentie/CI-beeldparen geïnspecteerd. Concrete afwijkingen: U+FF0B toont ontbrekende glyph in Schrijfblad/Inbox/Atlas/Ritual; resultaatacties van Notion hebben onvoldoende primaire hiërarchie en ongelijke breedte. Hersteld in broncommit `bac717077c64702adbf625bfb45ef6230f47d38c`: ondersteunde ASCII-plus, één resultaatactiegroep met volle breedte en 48px-aanraakdoelen, bestaande primaire kleur hergebruikt; gerichte asserts in de bestaande Knowledge-journey. JS-syntax van de drie gewijzigde JS/CJS-bestanden geparseerd in V8 zonder uitvoering. Geen lokale runtimeclaim: Codex-scratch is niet bereikbaar vanuit deze omgeving; fixtures en hoogtes van de opgehaalde CI-beelden wijken deels af van het prototype. Exacte kandidaat-CI en herbeoordeling van de gecorrigeerde beelden, resterende relevante schermtoestanden en definitieve visuele poort zijn OPEN. Geen publicatie zolang die poort openstaat.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.38",
   "baseline": "90fab817bde60e0d19d6ad4cf776e093b54ce559",
-  "sourceCommit": "618ad8e1e8e38ee945b898d34801ca0f281d4b63",
+  "sourceCommit": "bac717077c64702adbf625bfb45ef6230f47d38c",
   "scope": "MK3-1–7 · Schrijfblad, sjablonen, Inbox en AI Hub, Ritual, Atlas, slimme verzamelingen en lokale Notion-import",
   "authorization": "Gebruikersopdracht en docs/TECHNISCHE_ROADMAP.md op a66900304eb0060349f113777b07baf4ed2776c0",
   "blockers": [],
@@ -60,13 +62,13 @@
       "status": "pass",
       "evidence": [
         "tests/knowledge-3-core.test.cjs en gerichte oude opslag-, tile-, widget- en cachecontracts",
-        "Gegenereerde www en browserjourney tests/knowledge-workspace-browser.cjs, lokaal rapport en uitvoer in mk3-evidence"
+        "Bestaande gegenereerde www en browserjourney; overnamecorrectie: V8 syntaxparse en broninspectie, aanvullende assertions wachten op geïntegreerde kandidaat-CI"
       ]
     },
     "visual": {
       "status": "pending",
       "evidence": [
-        "Lokale gegenereerde Android-www-beelden; definitieve getekende kandidaat en visuele acceptatie via de kandidaatworkflow nog te verifiëren"
+        "Twaalf paren van bindende privé-referentiebeelden en CI-artifact 18221608707 beoordeeld, twee concrete visuele afwijkingen gecorrigeerd; definitieve beeldacceptatie blijft open"
       ]
     }
   }
