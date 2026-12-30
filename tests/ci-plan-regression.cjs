@@ -47,6 +47,27 @@ check("Android-only workflow inventory, compatibility contracts and retired entr
  assert.throws(()=>suitesForGroup('test-masterplan-browser'),/Unknown/);
  assert.throws(()=>suitesForGroup('test-../storage-safety'),/Unknown/);
 });
+check("explicit visual review checkpoints are narrow, read-only and fail closed",()=>{
+ const {visualReviewPlan}=require('./ci-plan.cjs');
+ const ref='refs/heads/work/memento-0.7.40';
+ for(const mode of ['icons','journal','knowledge','fitness']){
+  assert.deepEqual(visualReviewPlan('push',ref,'Review Android '+mode,''),{mode,widths:[393]});
+  assert.deepEqual(visualReviewPlan('push',ref,'Review Android '+mode+' matrix',''),{mode,widths:[360,393,412,480]});
+ }
+ for(const subject of ['Fix Inbox','Review Android','Candidate Android 0.7.40','Release Android 0.7.40','Validate integrated Android workpackage 0.7.40'])assert.equal(visualReviewPlan('push',ref,subject,''),null);
+ for(const subject of ['Review Android knowledge extra','Review Android release','Review Android knowledge; touch x','Review Android contracts','Review Android unknown'])assert.throws(()=>visualReviewPlan('push',ref,subject,''),/Use Review Android/);
+ for(const other of ['refs/heads/main','refs/heads/feature/android-apk','refs/heads/work/memento-unknown','refs/tags/work/memento-0.7.40'])assert.equal(visualReviewPlan('push',other,'Review Android knowledge',''),null);
+ for(const mode of ['android','contracts','icons','journal','knowledge','fitness','historical-upgrade'])assert.deepEqual(visualReviewPlan('workflow_dispatch',ref,'',mode),{mode,widths:[360,393,412,480]});
+ assert.throws(()=>visualReviewPlan('workflow_dispatch',ref,'','release'),/Unknown/);
+ const fs=require('node:fs'),path=require('node:path');
+ const body=fs.readFileSync(path.join(__dirname,'../.github/workflows/visual-review.yml'),'utf8');
+ assert(body.includes("branches: ['work/memento-*']"));
+ assert(body.includes("startsWith(github.event.head_commit.message, 'Review Android ')"));
+ assert(body.includes('node tests/ci-plan.cjs --visual-review'));
+ assert(body.includes('width: ${{ fromJSON(needs.route.outputs.widths) }}'));
+ for(const job of ['android-diagnostics','contracts-core','compatibility-browser','specialist-browser','historical-upgrade'])assert(body.includes('  '+job+':\n    needs: route\n    if:'),'Route gate missing: '+job);
+ assert(!/contents: write|secrets\.|gh release|assembleRelease|pull_request_target/.test(body),'Diagnostic workflow must never sign, publish or access secrets');
+});
 check("Android risk routing never mistakes changed markup, code, data or worker for cosmetic CSS",()=>{
  const css='assets/memento-knowledge.css';
  const snapshot={[css]:{before:'a{color:#fff}',after:'a{color:#000}'},'index.html':{before:htmlA,after:htmlB},'sw.js':{before:swA,after:swB}};
