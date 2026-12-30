@@ -22,7 +22,10 @@ async function navigate(page, area, view) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 async function shot(page, name, log = true) {
-  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(80);
+  await page.evaluate(async()=>{
+    await document.fonts.ready;
+    await Promise.allSettled(document.getAnimations().filter(a=>a.playState==='running'&&Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished));
+  });
   await page.screenshot({ path: path.join(out, name + ".png"), fullPage: true, animations: "disabled" });
   const bytes = await page.screenshot({ path: path.join(out, name + ".jpg"), type: "jpeg", quality: 62, animations: "disabled" });
   if (log && (process.env.MEMENTO_VISUAL_INLINE === "1" || width === 393 && ["portal-overview", "portal-sort", "portal-edit"].includes(name))) { const b64 = bytes.toString("base64"), count = Math.ceil(b64.length / 6000); for (let i = 0; i < count; i++) console.log(`VISUAL_IMAGE ${phase} ${width} ${name} ${i}/${count} ${b64.slice(i * 6000, (i + 1) * 6000)}`); }
@@ -42,7 +45,21 @@ async function shot(page, name, log = true) {
     browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_EXECUTABLE || undefined, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
     const context = await browser.newContext({ viewport: { width, height: width > 700 ? 900 : 852 }, reducedMotion: "reduce", locale: "nl-NL", timezoneId: "Europe/Amsterdam", acceptDownloads: true, hasTouch: width<=800 });
     await context.route("https://**/*", route => route.abort());
-    const page = await context.newPage(); page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept());
+    const page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
+    let dismissNext=false,lastDialog;
+    page.on("dialog",d=>{
+      const dismiss=dismissNext;dismissNext=false;lastDialog=d;
+      return dismiss?d.dismiss():d.accept();
+    });
+    const cancelConfirmation=async (message,click)=>{
+      assert.equal(page.listenerCount('dialog'),1,'One shared dialog handler');
+      dismissNext=true;
+      try{
+        await click();assert(!dismissNext,'Expected a confirmation dialog');
+        assert.equal(lastDialog.type(),'confirm');assert.match(lastDialog.message(),message);
+      }
+      finally{dismissNext=false;}
+    };
     await page.addInitScript(() => { const NativeDate = Date, fixed = Date.parse("2026-10-27T09:30:00+01:00"); window.Date = class extends NativeDate { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } }; });
     const url = "http://127.0.0.1:" + server.address().port; await page.goto(url + "/__seed__");
     await require('./helpers/visual-fixture.cjs').seedBrowser(page,data);
@@ -55,7 +72,7 @@ async function shot(page, name, log = true) {
     if (path.basename(root)==="www") assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require("../package.json").version,"generated Android bundle");
     assert.equal(await page.evaluate(()=>typeof window.MementoKnowledgePortal?.mount),"function","current portal renderer must be available");
     await require('./helpers/knowledge-portal-browser-checks.cjs')(page,navigate,shot,context,url,width,checks);
- await require('./helpers/knowledge-3-browser-checks.cjs')(page,navigate,shot,checks);
+ await require('./helpers/knowledge-3-browser-checks.cjs')(page,navigate,shot,checks,cancelConfirmation);
     // Each screenshot diagnostic belongs to its measured viewport.
     for(const d of diagnostics) {
       assert(Number.isFinite(d.clientWidth)&&d.clientWidth>0,"Missing measured viewport: "+d.name);

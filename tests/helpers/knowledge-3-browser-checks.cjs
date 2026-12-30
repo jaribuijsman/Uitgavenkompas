@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-module.exports=async function knowledge3(page,navigate,shot,checks){
+module.exports=async function knowledge3(page,navigate,shot,checks,cancelConfirmation){
  const action=(id,within='')=>page.locator(`${within} [data-kc="${id}"]`.trim());
  const main=()=>page.locator('.kc-write-sheet');
  const input=()=>main().locator('[contenteditable][data-ws-block]').first();
@@ -8,6 +8,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  const viewport=page.viewportSize();
  await page.locator('[data-action=create]').click();await page.locator('[data-action=new-note]').click();await main().waitFor();
  await input().fill('Een fictieve gedachte voor Knowledge 3.0.');
+ // Observe beyond the legacy editor's 850ms autosave window, including durable draft storage.
+ assert.match(await page.evaluate(()=>localStorage.getItem('memento_note_draft_v1')),/Een fictieve gedachte/);
  await page.waitForTimeout(1000);
  assert(!(await publicLife()).notes.some(n=>n.body.includes('Een fictieve gedachte')),'The durable draft must not become a note before Save');
  await action('back','.kc-write-sheet').click();
@@ -157,8 +159,11 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal((await publicLife()).notes.find(n=>n.id===current.id).archived,false);
  await lists('inbox');
  await inbox.locator('[data-kc=inbox-options][data-id="'+current.id+'"]').click();
- // The shared browser harness already accepts native confirmation dialogs.
- await inbox.locator('[data-kc=inbox-trash]').click();
+ const trash=()=>inbox.locator('[data-kc=inbox-trash]').click();
+ const beforeTrash=await publicLife();
+ await cancelConfirmation(/prullenbak/i,trash);
+ assert.deepEqual(await publicLife(),beforeTrash,'Cancelling trash preserves the entire Life record');
+ await trash();
  assert((await publicLife()).notes.find(n=>n.id===current.id).deletedAt);
  await lists('trash');assert.equal(await inbox.locator('footer [data-kc=new]').count(),0);
  assert.equal(await inbox.locator('[data-kc=purge-trash]').count(),1);
