@@ -2091,7 +2091,8 @@ function completeBackupInput(committed=false){
   if(!finance||!Array.isArray(finance.transactions)||!Array.isArray(finance.categories))throw Error('Financiën zijn niet leesbaar. Er is geen onvolledige back-up gemaakt.');
   const extras={};
   for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE']){const val=localStorage.getItem(key);if(val!==null)extras[key]=val;}
-  const theme=localStorage.getItem('memento_card_theme_v1');if(['forest','glass','superdark'].includes(theme))extras.memento_card_theme_v1=theme;
+  // Preserve the legacy backup field with the only supported presentation value.
+  extras.memento_card_theme_v1='superdark';
   const forest=localStorage.getItem('memento_forest_choice_v1');if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(forest))extras.memento_forest_choice_v1=forest;
   const lifeRaw=committed?storageGuard.snapshot('life'):null;
   return {life:lifeRaw===null?clone(state):JSON.parse(lifeRaw),finance,extras};
@@ -2206,7 +2207,8 @@ async function importCompleteBackup(file,{cloud=false}={}){
   storageGuard.assertCurrent(token);
   if(incoming.length)await window.MementoKnowledgeStore.putMany(incoming,token);
   const extra={};for(const key of ['UK_DASHBOARD_PERIOD_MODE','UK_DASHBOARD_SCOPE'])if(typeof parsed.extras?.[key]==='string')extra[key]=parsed.extras[key];
-  if(['forest','glass','superdark'].includes(parsed.extras?.memento_card_theme_v1))extra.memento_card_theme_v1=parsed.extras.memento_card_theme_v1;
+  // Old themes in imported backups migrate to SuperDark; other extras remain unchanged.
+  extra.memento_card_theme_v1='superdark';
   if(['auto','ochtendmist','zonnestralen','schemermeer','bosruines','maanmeer','herfstbrug'].includes(parsed.extras?.memento_forest_choice_v1))extra.memento_forest_choice_v1=parsed.extras.memento_forest_choice_v1;
   if(cloud&&!cloudCaptureAllowed())throw Error('Cloudherstel uitgesteld. Er zijn geen gegevens vervangen.');
   storageGuard.commit({life:JSON.stringify(life),finance:JSON.stringify(parsed.finance)},{token,extra:nativeResetExtra(extra)});

@@ -29,35 +29,35 @@ The authoritative function review is [AGENTS.md §4](AGENTS.md#4-ontwerp-functie
 
 ## Colors
 
-Memento uses a single unified dark forest-green palette across both Leven and Financiën. Deep moss and pine surfaces establish calm depth; sage (`#b9cebd`) anchors primary actions and active navigation; refined gold (`#edcc81`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.
+SuperDark is the only supported Memento theme across Leven and Financiën (approved 30 December 2026). Legacy theme choices are retired; old preferences and backup fields normalize to SuperDark. Keep the existing forest illustrations and semantic styling. The token source is assets/memento-tokens.css; there is no theme switcher. Deep moss and pine surfaces establish calm depth; sage (`#c7e3bc`) anchors primary actions and active navigation; refined gold (`#e8cf94`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.
 
-- **Background & Surfaces:** Layered forest greens (`#101d16` → `#1b3024` → `#223c2c`) create tonal depth without heavy drop shadows or GPU-expensive live backdrop blurs.
-- **Sage & Moss:** Interactive primary controls and active pills use sage (`#b9cebd`) with deep forest ink (`#15271c`) for crisp legibility.
+- **Background & Surfaces:** Layered forest greens (`#070b09` → `#121f19` → `#1c3025`) create tonal depth without heavy drop shadows or GPU-expensive live backdrop blurs.
+- **Sage & Moss:** Interactive primary controls and active pills use sage (`#c7e3bc`) with deep forest ink (`#13261a`) for crisp legibility.
 - **Gold Accent:** Used with restraint for active period markers, selected options, and subtle signature flourishes.
 
 ```yaml
 colors:
-  background: "#101d16"
-  on-background: "#edf4ed"
-  surface: "#1b3024"
-  on-surface: "#edf4ed"
-  surface-raised: "#223c2c"
-  on-surface-raised: "#edf4ed"
+  background: "#070b09"
+  on-background: "#eff5ef"
+  surface: "#121f19"
+  on-surface: "#eff5ef"
+  surface-raised: "#1c3025"
+  on-surface-raised: "#eff5ef"
   surface-deep: "#0d1812"
-  on-surface-deep: "#edf4ed"
-  muted: "#b6c8ba"
-  line: "#3c5745"
-  primary: "#b9cebd"
-  on-primary: "#15271c"
+  on-surface-deep: "#eff5ef"
+  muted: "#bacbbf"
+  line: "#384e41"
+  primary: "#c7e3bc"
+  on-primary: "#13261a"
   primary-container: "#214c37"
-  on-primary-container: "#edf4ed"
+  on-primary-container: "#eff5ef"
   secondary: "#7da584"
-  on-secondary: "#101d16"
-  accent: "#edcc81"
+  on-secondary: "#070b09"
+  accent: "#e8cf94"
   on-accent: "#1f1600"
   positive: "#8defb5"
   on-positive: "#0a2014"
-  danger: "#f0b2ac"
+  danger: "#f1b6aa"
   on-danger: "#410002"
 ```
 
@@ -158,7 +158,7 @@ spacing:
 
 ## Elevation & Depth
 
-Depth is communicated through tonal surface steps (`background` `#101d16` → `surface` `#1b3024` → `surface-raised` `#223c2c`) and crisp `1px` hairline borders (`line` `#3c5745` or subtle translucent sage) rather than heavy drop shadows or GPU-intensive live `backdrop-filter` blurs. Modal sheets and drawers use a solid deep forest surface (`surface-deep` `#0d1812`) over a dimmed scrim.
+Depth is communicated through tonal surface steps (`background` `#070b09` → `surface` `#121f19` → `surface-raised` `#1c3025`) and crisp `1px` hairline borders (`line` `#384e41` or subtle translucent sage) rather than heavy drop shadows or GPU-intensive live `backdrop-filter` blurs. Modal sheets and drawers use a solid deep forest surface (`surface-deep` `#0d1812`) over a dimmed scrim.
 
 ## Shapes
 

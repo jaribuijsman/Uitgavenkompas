@@ -1,37 +1,24 @@
 /* Memento settings navigation: presentation only. Existing controls keep their original event handlers. */
 (()=>{'use strict';
  const $=(s,r=document)=>r.querySelector(s);
- // One presentation preference for both settings entry points. Never touch app records.
- const THEME_KEY='memento_card_theme_v1';
- const validTheme=value=>['forest','glass','superdark'].includes(value)?value:'forest';
- function syncThemeChoices(theme){
-  document.querySelectorAll('button[data-ms-theme]').forEach(button=>{
-   button.setAttribute('aria-pressed',String(button.dataset.msTheme===theme));
-  });
-  document.querySelectorAll('[data-ms-preview]').forEach(p=>p.dataset.previewTheme=theme);
-  document.querySelectorAll('[data-ms-theme-name]').forEach(p=>p.textContent=({forest:'Bosgroen',glass:'Glas',superdark:'Super Dark'})[theme]);
- }
- function applyTheme(value,save=false){
-  const theme=validTheme(value);
-  document.documentElement.dataset.mementoTheme=theme;
+ // SuperDark is the only supported material. Keep the legacy key/API for old backups.
+ const THEME_KEY='memento_card_theme_v1',THEME='superdark';
+ function enforceTheme(){
+  document.documentElement.dataset.mementoTheme=THEME;
   const chrome=document.querySelector('meta[name="theme-color"]');
-  if(chrome)chrome.content=theme==='superdark'?'#070b09':'#102b22';
-  if(save){try{localStorage.setItem(THEME_KEY,theme);}catch(_error){/* Private browsing: session choice still works. */}}
-  syncThemeChoices(theme);
-  return theme;
+  if(chrome)chrome.content='#070b09';
+  try{if(localStorage.getItem(THEME_KEY)!==THEME)localStorage.setItem(THEME_KEY,THEME);}catch(_error){/* Presentation works without storage. */}
+  return THEME;
  }
- let storedTheme='forest';
- try{storedTheme=localStorage.getItem(THEME_KEY);}catch(_error){/* Storage may be blocked. */}
- applyTheme(storedTheme);
- window.addEventListener('storage',event=>{if(event.key===THEME_KEY)applyTheme(event.newValue);});
- window.MementoTheme={get:()=>validTheme(document.documentElement.dataset.mementoTheme),set:theme=>applyTheme(theme,true)};
+ enforceTheme();
+ window.addEventListener('storage',event=>{if(event.key===THEME_KEY)enforceTheme();});
+ window.MementoTheme={get:()=>THEME,set:()=>enforceTheme()};
 
  const selected={life:null,finance:null};
- const pages=['appearance','personal','assistant','backup','privacy','trash','finance','balance','salary'];
- const labels={appearance:'Weergave',personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Rekeningbeheer',salary:'Loonperiodes',archive:'Eerdere periodes'};
- const descriptions={appearance:'Achtergrond en vormgeving',personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Controleren, afstemmen en afsluiten',salary:'Salaris bevestigen, afsluiten en downloaden',archive:'Historie van inkomsten, uitgaven en transacties'};
+ const pages=['personal','assistant','backup','privacy','trash','finance','balance','salary'];
+ const labels={personal:'Persoonlijke instellingen',assistant:'Memento-assistent',backup:'Back-up en herstel',privacy:'Privacy en beveiliging',trash:'Prullenbak',life:'Leven',finance:'Categorieën',balance:'Rekeningbeheer',salary:'Loonperiodes',archive:'Eerdere periodes'};
+ const descriptions={personal:'Voorkeuren en standaardwaarden',assistant:'Gegevens analyseren en organiseren',backup:'Volledige Memento-back-up',privacy:'Vergrendeling en lokale opslag',trash:'Verwijderde gegevens beheren',life:'Taken, agenda en notities',finance:'Categorieën en financiële voorkeuren',balance:'Controleren, afstemmen en afsluiten',salary:'Salaris bevestigen, afsluiten en downloaden',archive:'Historie van inkomsten, uitgaven en transacties'};
  const symbols={
-  appearance:'<circle cx="12" cy="12" r="9"/><path d="M12 3a3 3 0 0 0 0 6h2a2.5 2.5 0 0 1 0 5h-1a2 2 0 0 0-2 2v1"/>',
   personal:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
   assistant:'<rect x="5" y="6" width="14" height="13" rx="3"/><path d="M12 2v4M8 12h.01M16 12h.01M9 16h6"/>',
   backup:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v9m-4-4 4 4 4-4M8 20h8"/>',
@@ -47,18 +34,12 @@
  }
  function create(area,host){
   const shell=document.createElement('section');shell.className='ms-shell';shell.id='mementoSettings'+(area==='life'?'Life':'Finance');shell.dataset.msArea=area;
-  shell.innerHTML=(area==='finance'?'<div class="ms-home"><header class="ms-heading"><h1>Instellingen &amp; data</h1><p>Voorkeuren, back-up en beveiliging</p></header><section class="ms-fin-card"><h2>Voorkeuren</h2><div data-ms-fin-preferences></div></section><section class="ms-fin-card"><h2>Back-up &amp; herstel</h2><p>Lokale reservekopieën · geen automatische cloud-synchronisatie.</p><div class="ms-fin-actions"><button type="button" data-ms-target="backup">Volledige back-up</button><button type="button" data-ms-fin-action="exportFinanceOnly">Alleen financiën</button><button type="button" data-ms-target="backup">Herstellen</button><button type="button" data-ms-fin-action="restoreAutoBackup">Vorige financiële versie</button></div></section><section class="ms-fin-card"><h2>Privacy &amp; beveiliging</h2><div class="ms-fin-status"><span>Lokale opslag</span><strong>Op dit apparaat</strong></div><div class="ms-fin-status"><span>Automatische synchronisatie</span><strong>Uitgeschakeld</strong></div><div data-ms-fin-lock></div><button type="button" class="ms-fin-link" data-ms-target="privacy">Beveiligingsinstellingen ›</button></section>'+section('Financieel',['finance','balance','archive','salary'],area)+section('Overige instellingen',['appearance','assistant','trash'],area):'<div class="ms-home"><header class="ms-heading"><p class="ms-eyebrow">MEMENTO</p><h1>Instellingen</h1><p>Beheer Memento op één plek.</p></header>'+section('Algemeen',['appearance','personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',['finance'],area))+
+  shell.innerHTML=(area==='finance'?'<div class="ms-home"><header class="ms-heading"><h1>Instellingen &amp; data</h1><p>Voorkeuren, back-up en beveiliging</p></header><section class="ms-fin-card"><h2>Voorkeuren</h2><div data-ms-fin-preferences></div></section><section class="ms-fin-card"><h2>Back-up &amp; herstel</h2><p>Lokale reservekopieën · geen automatische cloud-synchronisatie.</p><div class="ms-fin-actions"><button type="button" data-ms-target="backup">Volledige back-up</button><button type="button" data-ms-fin-action="exportFinanceOnly">Alleen financiën</button><button type="button" data-ms-target="backup">Herstellen</button><button type="button" data-ms-fin-action="restoreAutoBackup">Vorige financiële versie</button></div></section><section class="ms-fin-card"><h2>Privacy &amp; beveiliging</h2><div class="ms-fin-status"><span>Lokale opslag</span><strong>Op dit apparaat</strong></div><div class="ms-fin-status"><span>Automatische synchronisatie</span><strong>Uitgeschakeld</strong></div><div data-ms-fin-lock></div><button type="button" class="ms-fin-link" data-ms-target="privacy">Beveiligingsinstellingen ›</button></section>'+section('Financieel',['finance','balance','archive','salary'],area)+section('Overige instellingen',['assistant','trash'],area):'<div class="ms-home"><header class="ms-heading"><p class="ms-eyebrow">MEMENTO</p><h1>Instellingen</h1><p>Beheer Memento op één plek.</p></header>'+section('Algemeen',['personal','assistant'],area)+section('Gegevens en veiligheid',['backup','privacy','trash'],area)+section('Onderdelen',['finance'],area))+
    '</div>'+
    pages.map(id=>'<section class="ms-page" data-ms-page="'+id+'" id="ms-'+area+'-'+id+'" aria-label="'+labels[id]+'" hidden><header class="ms-detail-head"><button type="button" class="ms-back" data-ms-back aria-label="Terug naar instellingen"><span aria-hidden="true">‹</span></button><h2 tabindex="-1">'+(id==='backup'&&area==='life'&&window.Capacitor?.isNativePlatform?.()&&window.Capacitor.getPlatform()==='android'?'Back-upcentrum':labels[id])+'</h2></header><div class="ms-page-body"></div></section>').join('');
   const body=id=>$('.ms-page[data-ms-page="'+id+'"] .ms-page-body',shell);
   const message=(id,title,text)=>{const node=document.createElement('div');node.className='ms-info';node.innerHTML='<strong>'+title+'</strong><p>'+text+'</p>';body(id).append(node);};
-  const themePicker=document.createElement('section');
-  themePicker.className='ms-theme-picker';
-  themePicker.setAttribute('aria-label','Kaartstijl');
-  themePicker.innerHTML='<div class="ms-theme-live" data-ms-preview><div class="ms-preview-brand">Memento <span>♧</span></div><small>Zondag 27 december</small><h3>Mijn dag</h3><div class="ms-preview-card ms-preview-routine"><span class="ms-preview-sun">☀</span><div><strong>Ochtendroutine</strong><small>3 van 5 voltooid</small></div><svg viewBox="0 0 42 42" aria-label="3 van 5"><circle cx="21" cy="21" r="17" fill="none" stroke="#688574" opacity=".4" stroke-width="3"/><circle cx="21" cy="21" r="17" fill="none" stroke="#d9bb79" stroke-width="3" stroke-dasharray="64 107" stroke-linecap="round" transform="rotate(-90 21 21)"/></svg></div><div class="ms-preview-pair"><div class="ms-preview-card"><small>☾ Slaap</small><strong>7u 24m</strong></div><div class="ms-preview-card"><small>♧ Meditatie</small><strong>12 min</strong></div></div></div>'+
-   '<div class="ms-theme-label"><strong>Thema</strong><span data-ms-theme-name></span></div><div class="ms-theme-choices" role="group" aria-label="Kaartstijl kiezen">'+
-   ['forest','glass','superdark'].map((id,i)=>'<button type="button" class="ms-theme-choice" data-ms-theme="'+id+'" aria-pressed="false"><span class="ms-theme-sample ms-theme-sample-'+id+'" aria-hidden="true"><i></i><span></span><b></b><em></em></span><strong>'+['Bosgroen','Glas','Super Dark'][i]+'</strong></button>').join('')+'</div>';
-  body('appearance').append(themePicker);
+
 
 
   if(area==='life'){
@@ -73,9 +54,8 @@
    const accounts=document.createElement('div');accounts.id='financeAccountManager';body('balance').append(accounts);body('balance').addEventListener('ms-open',()=>window.MementoAccountManager?.open());
   }
   shell.addEventListener('click',e=>{
-   const target=e.target.closest('[data-ms-theme],[data-ms-target],[data-ms-back],[data-ms-go],[data-ms-fin-action]');
+   const target=e.target.closest('[data-ms-target],[data-ms-back],[data-ms-go],[data-ms-fin-action]');
    if(target?.dataset.msFinAction&&area==='finance'){const id=target.dataset.msFinAction;if(['exportFinanceOnly','restoreAutoBackup'].includes(id))document.getElementById(id)?.click();return;}
-   if(target?.dataset.msTheme){window.MementoTheme.set(target.dataset.msTheme);return;}
    if(!target)return;
    if(target.hasAttribute('data-ms-back')){if(area==='finance'&&selected.finance==='balance'&&window.MementoAccountManager?.back())return;openPage(shell,null);return;}
    if(target.dataset.msGo){navigate(target.dataset.msGo);return;}
@@ -88,10 +68,11 @@
    openPage(shell,id);
   });
   host.prepend(shell);
-  syncThemeChoices(window.MementoTheme.get());
   return {shell,body};
  }
  function openPage(shell,id){
+  // Old appearance deep links return to the settings overview.
+  if(id==='appearance')id=null;
   if(id==='archive'&&shell.dataset.msArea==='finance'){window.MementoFinancePeriods?.openHistory();return;}
   if(shell.dataset.msArea==='finance'){const prefs=$('[data-ms-personal-view]',shell),slot=id==='personal'?$('[data-ms-page="personal"] .ms-page-body',shell):$('[data-ms-fin-preferences]',shell);move(prefs,slot);}
   selected[shell.dataset.msArea]=id||null;

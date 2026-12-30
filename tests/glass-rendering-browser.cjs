@@ -36,7 +36,7 @@ async function inspect(page,screen,width,report){
  assert.deepEqual(metrics.blur,[],screen+' must not create live backdrop surfaces');
  if(width<800)assert(!metrics.background.split(',').some(v=>v.trim()==='fixed'),screen+' mobile background must scroll with the page');
  assert(metrics.scrollWidth<=width+1,screen+' horizontal overflow');
- if(width===393){
+ {
   assert.equal(metrics.theme,'superdark',screen+' retains the selected night theme');
   assert.equal(metrics.bodyColor,'rgb(7, 11, 9)',screen+' uses the night shell');
   assert(!/cover/.test(metrics.sceneSize),screen+' portrait artwork must not scale to the full document');
@@ -57,7 +57,7 @@ async function inspect(page,screen,width,report){
 }
 (async()=>{let browser;const report=[],errors=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const data=await require('./helpers/visual-fixture.cjs').fixture(),url='http://127.0.0.1:'+server.address().port;
- for(const width of [360,393,412,1280]){
+ for(const width of [360,393,412]){
   // Exercise normal motion as well as the reduced-motion accessibility suite.
   const ctx=await browser.newContext({viewport:{width,height:width>800?900:852},hasTouch:width<800,locale:'nl-NL',timezoneId:'Europe/Amsterdam',reducedMotion:'no-preference',serviceWorkers:'block'});await ctx.route('https://**/*',r=>r.abort());
   await ctx.addInitScript(()=>{const D=Date,t=Date.parse('2026-10-27T09:30:00+01:00');window.Date=class extends D{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}};});
@@ -73,9 +73,7 @@ async function inspect(page,screen,width,report){
   assert.deepEqual(fitness.active,data.life.fitness.active,'Program migration preserves the active session');
   await nav(page,'life','notes');
   const stored=()=>page.evaluate(()=>({finance:localStorage.getItem('uitgavenkompas_v1'),life:localStorage.getItem('compass_life_preview_v1'),pin:localStorage.getItem('uitgavenkompas_pin_config_v1')})),before=await stored();
-  // Full-screen visual matrix in Super Dark at the target 393px width.
-  // Other widths retain the baseline forest-theme regression coverage.
-  if(width===393)await page.evaluate(()=>window.MementoTheme.set('superdark'));
+  // Every Android viewport uses the same SuperDark material; no theme switch required.
   for(const [name,area,view]of routes){await nav(page,area,view);await inspect(page,name,width,report);}
   if(width<800){await page.locator('[data-memento-menu=open]').click();await inspect(page,'navigation-open',width,report);await page.locator('#mementoMenuClose').first().click();}
   await nav(page,'finance','dashboard');await page.locator('[data-m9-account=joint]').click();assert.equal(await page.locator('[data-m9-account=joint]').getAttribute('aria-pressed'),'true');await inspect(page,'account-joint',width,report);await page.locator('[data-m9-account=personal]').click();

@@ -348,22 +348,8 @@ html[data-memento-theme="superdark"] #memento-hq-preview .mm-inbox {
 html[data-memento-theme="superdark"] .ms-shell {color:#eff5ee}
 html[data-memento-theme="superdark"] .ms-icon {background:#1c3023;color:#e8cf94}
 html[data-memento-theme="superdark"] .ms-row:active {background:#1e3325!important}
-html[data-memento-theme="superdark"] :is(.ms-theme-picker,.ms-info,.ms-list) {
+html[data-memento-theme="superdark"] :is(.ms-info,.ms-list) {
   border-color:#3b5542;
-}
-.ms-theme-sample-superdark {
-  background:
-    radial-gradient(ellipse at 70% 18%,#d6c28970 0 2%,transparent 7%),
-    linear-gradient(160deg,#111d19,#030805 77%);
-}
-.ms-theme-sample-superdark > span {
-  background:linear-gradient(145deg,#14231b,#0a1510);
-  border-color:#687d644f;
-  box-shadow:0 2px 12px #0008;
-}
-html[data-memento-theme="superdark"] .ms-theme-choice[data-ms-theme="superdark"][aria-pressed="true"] {
-  border-color:#dbc990!important;
-  outline-color:#dbc990;
 }
 @media(prefers-reduced-motion:reduce) {
   html[data-memento-theme="superdark"] #pinLock .pin-forest-bg::after {opacity:.45}

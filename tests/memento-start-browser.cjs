@@ -42,6 +42,8 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(data=>{
     localStorage.setItem('uitgavenkompas_v1',JSON.stringify(data.finance));
     localStorage.setItem('compass_life_preview_v1',JSON.stringify(data.life));
+    if(innerWidth===360)localStorage.setItem('memento_card_theme_v1','forest');
+    if(innerWidth===412)localStorage.setItem('memento_card_theme_v1','glass');
    },fixture);
    // The portal fixture contains a PDF attachment. Populate its IndexedDB bytes
    // before opening Memento so V2's fail-closed migration can verify the hashes.
@@ -52,12 +54,13 @@ const server=http.createServer((req,res)=>{
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
    await page.locator('#mementoStart').waitFor({state:'visible'});
-   assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'forest','Bosgroen is the default');
-   const forestMaterial=await page.evaluate(()=>{
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'superdark','All initial and legacy preferences use SuperDark');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('memento_card_theme_v1')),'superdark');
+   const initialMaterial=await page.evaluate(()=>{
     const style=selector=>getComputedStyle(document.querySelector(selector)).backgroundImage;
     return {weather:style('#mementoStart .ms-weather'),quote:style('#mementoStart .ms-thought')};
    });
-   assert.equal(forestMaterial.weather,forestMaterial.quote,'Weather and quote must use the same card material');
+   assert.equal(initialMaterial.weather,initialMaterial.quote,'Weather and quote must use the same card material');
    await page.waitForFunction(()=>document.querySelectorAll('#ms-hourly .ms-hour').length===6);
    assert.equal(await page.locator('#mementoStart .ms-day').count(),0,'The rhythm card is removed');
    assert.equal(await page.locator('#mementoStart .ms-feature-nav').count(),0,'The weather carousel dots are removed');
@@ -191,22 +194,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#ms-continue').click();
    await page.locator('#pinLock').waitFor({state:'hidden'});
    await page.evaluate(()=>{document.querySelector('#compassAreaBar [data-compass-area="finance"]').click();document.querySelector('#sideNav [data-view="settings"]').click();});
-   await page.locator('#mementoSettingsFinance [data-ms-target=appearance]').click();
-   assert.equal(await page.locator('#mementoSettingsFinance [data-ms-theme="forest"]').getAttribute('aria-pressed'),'true');
-   await page.locator('#mementoSettingsFinance [data-ms-theme="glass"]').click();
-   assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'glass');
-   assert.equal(await page.evaluate(()=>localStorage.getItem('memento_card_theme_v1')),'glass');
-   assert.equal(await page.locator('#mementoSettingsFinance [data-ms-theme="glass"]').getAttribute('aria-pressed'),'true');
-   const glassMaterial=await page.evaluate(()=>{
-    const style=selector=>getComputedStyle(document.querySelector(selector)).backgroundImage;
-    return {weather:style('#mementoStart .ms-weather'),quote:style('#mementoStart .ms-thought')};
-   });
-   assert.notEqual(glassMaterial.weather,forestMaterial.weather,'Changing theme must alter the real portal material');
-   assert.equal(glassMaterial.weather,glassMaterial.quote);
-   // Super Dark is a third, independent and persistent whole-app theme.
-   await page.locator('#mementoSettingsFinance [data-ms-theme="superdark"]').click();
-   // Observe the final painted state after the live material switch.
-   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+   assert.equal(await page.locator('#mementoSettingsFinance [data-ms-target=appearance],[data-ms-theme]').count(),0,'Retired theme choices are absent');
    const dark=await page.evaluate(()=>{
     const css=selector=>getComputedStyle(document.querySelector(selector));
     const bg=selector=>css(selector).backgroundImage;
@@ -231,20 +219,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(dark.body,'rgb(7, 11, 9)');
    assert.equal(dark.nightToken,'#080e11','Night palette CSS is active');
    assert.equal(dark.weather,dark.quote);
-   assert.notEqual(dark.weather,glassMaterial.weather);
-   assert.notEqual(dark.weather,forestMaterial.weather);
+   assert.equal(dark.weather,initialMaterial.weather,'The single material is consistent across app routes');
    assert.match(dark.nightArt,/brightness\(0\.(39|48|60)\)/,'Original landscape should be night-graded');
    assert.match(dark.sceneShade,/linear-gradient/,'Night scenery has a dark veil');
    assert(dark.scrollWidth<=dark.width+1,'No horizontal overflow in Super Dark');
-   assert.equal(await page.locator('#mementoSettingsFinance [data-ms-theme="superdark"]').getAttribute('aria-pressed'),'true');
-   // Switching existing styles must not inherit any night-only treatment.
-   await page.locator('#mementoSettingsFinance [data-ms-theme="forest"]').click();
-   assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]').content),'#102b22');
-   assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'forest');
-   await page.locator('#mementoSettingsFinance [data-ms-theme="glass"]').click();
-   assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'glass');
-   await page.locator('#mementoSettingsFinance [data-ms-theme="superdark"]').click();
-   await page.locator('#mementoSettingsFinance [data-ms-page="appearance"] [data-ms-back]').click();
+   assert.equal(await page.evaluate(()=>window.MementoTheme.set('glass')),'superdark','Legacy API cannot reactivate old material');
    await page.locator('#mementoSettingsFinance [data-ms-target=privacy]').click();
    await page.locator('#mementoSettingsLife [data-ms-page=privacy]').waitFor({state:'visible'});
    await require('./helpers/reveal.cjs')(page,'#mementoSettingsLife [data-memento-pin-lock-now]');await page.locator('#mementoSettingsLife [data-memento-pin-lock-now]').click();
