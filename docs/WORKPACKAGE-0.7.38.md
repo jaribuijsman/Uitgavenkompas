@@ -31,12 +31,14 @@
 
 - **Overname ChatGPT, 30 december 2026:** Jari geeft opdracht het gestopte Codex-werkpakket af te ronden. De [laatste kandidaat op `d221b1b`](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52706984957) had uitsluitend een falende native platformjob (CDP-time-out bij `#ms-continue`; ADB-opstartwaarschuwingen). Alleen die job opnieuw gestart; attempt 2 geslaagd, geen test afgezwakt. De privé-overdrachtsbundel opnieuw gematerialiseerd en alle SHA256SUMS geverifieerd. Werkelijke 393px Knowledge-artifact `18221608707` gedownload, twaalf referentie/CI-beeldparen geïnspecteerd. Concrete afwijkingen: U+FF0B toont ontbrekende glyph in Schrijfblad/Inbox/Atlas/Ritual; resultaatacties van Notion hebben onvoldoende primaire hiërarchie en ongelijke breedte. Hersteld in broncommit `bac717077c64702adbf625bfb45ef6230f47d38c`: ondersteunde ASCII-plus, één resultaatactiegroep met volle breedte en 48px-aanraakdoelen, bestaande primaire kleur hergebruikt; gerichte asserts in de bestaande Knowledge-journey. JS-syntax van de drie gewijzigde JS/CJS-bestanden geparseerd in V8 zonder uitvoering. Geen lokale runtimeclaim: Codex-scratch is niet bereikbaar vanuit deze omgeving; fixtures en hoogtes van de opgehaalde CI-beelden wijken deels af van het prototype. Exacte kandidaat-CI en herbeoordeling van de gecorrigeerde beelden, resterende relevante schermtoestanden en definitieve visuele poort zijn OPEN. Geen publicatie zolang die poort openstaat.
 
+- Kandidatuur-start: de Android-padfilter start niet bij een afzonderlijke docs-only ontvangstcommit. De aanvullende gerichte assertion op de slimme-verzamelingen-plus en bijgewerkte bronbinding zijn samen in één fast-forward gepusht; de bestaande kandidaatworkflow blijft ongewijzigd.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.38",
   "baseline": "90fab817bde60e0d19d6ad4cf776e093b54ce559",
-  "sourceCommit": "bac717077c64702adbf625bfb45ef6230f47d38c",
+  "sourceCommit": "2a6cd5dae9393b1f0094f7e9ec50dab6af38782e",
   "scope": "MK3-1–7 · Schrijfblad, sjablonen, Inbox en AI Hub, Ritual, Atlas, slimme verzamelingen en lokale Notion-import",
   "authorization": "Gebruikersopdracht en docs/TECHNISCHE_ROADMAP.md op a66900304eb0060349f113777b07baf4ed2776c0",
   "blockers": [],
