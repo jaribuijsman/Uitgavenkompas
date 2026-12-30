@@ -8,7 +8,7 @@
 > **Memento Projectkennis 2.0 — 31 oktober 2026**  
 > Dit is een herzien kennisdocument, geen instructie om GitHub te wijzigen. Productbesluiten uit versie 1.0 blijven gelden als historische beslisgegevens, niet als automatisch geverifieerde implementaties.  
 > **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele Android-release-/doelbranch en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
-> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](../../AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
+> **Werkwijze:** [AGENTS.md](../../AGENTS.md) is leidend. Lees alleen relevante passages; geen tweede controleprocedure.
 > GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer de actuele Android-release-/doelbranch bij implementatie.  
 
 **Bindend besluit 29 december 2026 — Android-only:** geen afzonderlijk browser-/desktopproduct of webpublicatie tenzij later expliciet gekozen. Behoud noodzakelijke gedeelde webtechnologie, bestaande gegevens en testinfrastructuur; geen automatische native herschrijving of verwijdering van de historische webtak. De agent herkent opdrachten zelfstandig en volgt [Master AGENTS 2.0](../../AGENTS.md).
@@ -31,7 +31,7 @@ Bij conflict: noem het conflict; achterhaal welke beslissing recenter en explici
 - Alle bestaande financiële gegevens, opslagidentiteiten, back-ups, links, notities en offline functionaliteit blijven veilig.
 - Bestaande functionele invoervelden blijven bereikbaar, ook bij compacte snelle invoer.
 - Maak onderscheid tussen *besloten ontwerp*, *zichtbare broncode*, *uitgevoerde test* en *geverifieerde productie*.
-- **Duurzame functieherbeoordeling (29 december 2026):** bij iedere inhoudelijke ontwikkeling worden alle geraakte functies opnieuw beoordeeld op gebruikersdoel, nut, overlap, kwaliteit en efficiëntie; bewezen goede werking blijft behouden, betere oplossingen worden onderbouwd voorgesteld. Bestaande code is geen verplicht ontwerp. Volg de bindende uitwerking in de actuele [AGENTS.md](../../AGENTS.md) en [DESIGN.md](../../DESIGN.md); geen ongevraagde verwijdering, migratie of extra procedure.
+- **Functieherbeoordeling:** volg [AGENTS.md §4](../../AGENTS.md#4-ontwerp-functie-intelligentie-en-prototypes).
 - **Technische uitvoering:** zie de actuele `AGENTS.md` en taakgerichte repositoryskills. Herhaal de processtappen, testmatrix, GitHub-autorisatie en opleverformaten niet hier; die zijn daar de bron van waarheid.
 
 ## 3. Onderzoek versus uitvoering
@@ -40,9 +40,9 @@ Een brainstorm of ontwerp is geen opdracht om GitHub te wijzigen. Bij expliciete
 
 ## 4. Bestaande architectuur: uitgangspunten, geen onbeperkt contract
 
-Volgens de actuele `AGENTS.md` hebben domeinmodules eigenaarschap van data en beveiligde opslag; `memento-ui.js` behandelt viewport/notices, `memento-ui.css` gedeelde bediening, glass het materiaal en layout de bestaande leesvolgorde. De repo gebruikt o.a. `index.html`, `assets/`, `tests/`, `docs/` en `sw.js`. De werkelijke actuele modulegrenzen moeten bij een wijziging opnieuw onderzocht worden.
+Modulegrenzen worden vastgesteld aan de hand van de actuele broncode. `assets/memento-tokens.css` bevat de centrale tokens; `memento-ui.js` behandelt gedeelde viewport/notices en `memento-ui.css` gedeelde bediening. De materiaal- en layoutbestanden zijn implementatiedetails, geen afzonderlijk themacontract. Verifieer bij wijzigingen de werkelijke renderer, CSS-eigenaar, opslag en consumenten volgens AGENTS.md §3.
 
-**Echte toestelcontrole blijft nodig:** browseremulatie op 360/393/412 CSS-px is niet hetzelfde als testen op een Samsung Galaxy A54 5G met systeemtoetsenbord, Android-terugknop, TalkBack, PWA-installatie, vergrendeling en batterij/GPU-gedrag. Het repo-eindrapport erkent deze lacune.
+**Echte toestelcontrole blijft nodig:** browseremulatie op 360/393/412 CSS-px is niet hetzelfde als testen op een Samsung Galaxy A54 5G met systeemtoetsenbord, Android-terugknop, TalkBack, native APK-installatie, vergrendeling en batterij/GPU-gedrag. Het repo-eindrapport erkent deze lacune.
 
 ## 5. Hoofdgebieden van Memento
 
@@ -72,7 +72,7 @@ Onderhoud productbesluiten alleen bij wezenlijke wijzigingen. Volg de bronrouter
 
 ## 7. Geconsolideerde functionele contracten (historisch vastgesteld in v1.0)
 
-Deze eisen zijn afkomstig uit expliciete gebruikerskeuzes uit eerdere projectgesprekken. Het woord **besloten** betekent hier *gewenst gedrag*; het bevestigt **niet** dat de huidige `main` dit volledig implementeert.
+Deze eisen zijn afkomstig uit expliciete gebruikerskeuzes uit eerdere projectgesprekken. Het woord **besloten** betekent hier *gewenst gedrag*; het bevestigt **niet** dat de actuele Android-versie dit volledig implementeert.
 
 ### 7.1 Planning, Agenda en Mijn dag
 

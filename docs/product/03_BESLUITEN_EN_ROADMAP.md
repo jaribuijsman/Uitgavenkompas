@@ -5,7 +5,7 @@
 > **Memento Projectkennis 2.0 — 31 oktober 2026**  
 > Dit is een herzien kennisdocument, geen instructie om GitHub te wijzigen. Productbesluiten uit versie 1.0 blijven gelden als historische beslisgegevens, niet als automatisch geverifieerde implementaties.  
 > **Bronhiërarchie:** actuele expliciete gebruikersopdracht → actuele Android-release-/doelbranch en `AGENTS.md` voor techniek/werkelijke code → recent expliciet goedgekeurd ontwerp voor gewenst gedrag → dit document voor productcontext → historisch archief.  
-> **Efficiëntie:** laad alleen de passages die een taak nodig heeft. Alle test-, branch-, publicatie- en PWA-procedures volgen de huidige [AGENTS.md](../../AGENTS.md) en relevante `.agents/skills/` op GitHub; deze kennisdocumenten voegen geen tweede verplichte controleworkflow toe.  
+> **Werkwijze:** [AGENTS.md](../../AGENTS.md) is leidend. Lees alleen relevante passages; geen tweede controleprocedure.
 > GitHub-referentie bij revisie: `4e17ba69389df9394975b517da2cc725953270a0` (31 oktober 2026), uitsluitend tijdsopname; controleer de actuele Android-release-/doelbranch bij implementatie.  
 
 ## Master AGENTS 2.0 — goedgekeurd product- en werkwijzebesluit 29 december 2026
@@ -14,7 +14,7 @@ Jari keurde alle tien principes stapsgewijs goed: identiteit/autonomie, intellig
 
 ## Memento Knowledge 3.0 — productbesluit 29 december 2026
 
-**BESLOTEN — projectrichting en gefaseerde ontwikkeling.** Jari: “Oke laten we eerst gaan ontwerpen en ontwikkelen. We houden je plan Memento Knowledge aan. Leg alles vast volgens de Agents.MD zodat elke agent precies weet als ik van chat wissel”. Dit autoriseert ontwerp en daaropvolgende ontwikkeling binnen onderstaande scope, niet een automatische goedkeuring van alle afzonderlijke prototypes, datamigraties, nieuwe externe integraties of APK-publicatie. De technische status en eerstvolgende stap staan in [de bestaande technische roadmap](../TECHNISCHE_ROADMAP.md#memento-knowledge-30--actuele-projectoverdracht). Bij Android geldt de actuele releasebranch en werkbranch volgens AGENTS.md; geen tweede bron van waarheid.
+**BESLOTEN — projectrichting en gefaseerde ontwikkeling.** Jari: “Oke laten we eerst gaan ontwerpen en ontwikkelen. We houden je plan Memento Knowledge aan. Leg alles vast volgens de Agents.MD zodat elke agent precies weet als ik van chat wissel”. Dit autoriseert ontwerp en daaropvolgende ontwikkeling binnen onderstaande scope, niet een automatische goedkeuring van alle afzonderlijke prototypes, datamigraties, nieuwe externe integraties of APK-publicatie. De technische status en eerstvolgende stap staan in [de bestaande technische roadmap](../WORKPACKAGE-0.7.38.md). Bij Android geldt de actuele releasebranch en werkbranch volgens AGENTS.md; geen tweede bron van waarheid.
 
 ### Productdoel en grenzen
 
@@ -101,7 +101,7 @@ Notion optionele externe bron/bestemming. Gecontroleerde import van Markdown/CSV
 
 ## Actualisering ontwikkelworkflow — 31 oktober 2026
 
-De volgende **technische documentatie** is in GitHub `main` aangetroffen op de revisiedatum: zes repositoryskills (`release-guardian`, `smart-regression`, `design-system-guardian`, `code-auditor`, `feature-architect`, `android-ux-inspector`), een taakgerichte router in `AGENTS.md`, en risicogestuurde PWA/A54-instructies. Deze aanwezigheid bewijst **geen automatische skillregistratie in Codex** en geen fysieke Android-test. Codex kan op een `work`-branch opereren terwijl `main` de bron van waarheid blijft. De eerdere generieke Base Environment startte buiten de repository en maakte skilldetectie onzeker; selecteer voor Memento de gekoppelde Uitgavenkompas-omgeving waar mogelijk. Raadpleeg technische details voortaan in `AGENTS.md` en skills in plaats van ze in deze roadmap te dupliceren.
+De volgende **technische documentatie** is in GitHub `main` aangetroffen op de revisiedatum: zes repositoryskills (`release-guardian`, `smart-regression`, `design-system-guardian`, `code-auditor`, `feature-architect`, `android-ux-inspector`), een taakgerichte router in `AGENTS.md`, en risicogestuurde PWA/A54-instructies. Deze aanwezigheid bewijst **geen automatische skillregistratie in Codex** en geen fysieke Android-test. Dit beschrijft de historische webroute; voor actuele Android-opdrachten geldt uitsluitend de branchstrategie in AGENTS.md. De eerdere generieke Base Environment startte buiten de repository en maakte skilldetectie onzeker; selecteer voor Memento de gekoppelde Uitgavenkompas-omgeving waar mogelijk. Raadpleeg technische details voortaan in `AGENTS.md` en skills in plaats van ze in deze roadmap te dupliceren.
 
 **Statusregels:** een historische SHA of assistentclaim is geen actuele deploymentverificatie. D01–D30 en oude verificatievragen blijven bewaard als historisch bewijs, met ongewijzigde oorspronkelijke statusclaims. Nieuwe updates moeten expliciet bewijs bevatten voordat een oude status als 'aangetoond' wordt opgewaardeerd.
 
@@ -146,8 +146,8 @@ De volgende **technische documentatie** is in GitHub `main` aangetroffen op de r
 ## 3. Openstaande verificatievragen: geen automatische bouwopdracht
 
 1. **Nieuwe mobiele taak- en afspraakrijen:** controleer de implementatie uit 30 oktober op 360/393/412 CSS-px en echt toestel; checkbox optisch klein en toch goed aanraakbaar.
-2. **Notitiebanners:** bevestig of alle oorspronkelijke afbeeldingen op actuele PWA inclusief cacheupdate correct schalen.
-3. **Historische UX-audit:** hercontroleer vroegere afwijkingen (Agenda-informatiehiërarchie, Aankoopwensen, Analysefilters, Budgetten, Slim Kopen-stappen) tegen huidige `main`. De audit van 29 oktober is een tijdsopname; niet blind overnemen.
+2. **Notitiebanners:** bevestig of alle oorspronkelijke afbeeldingen in de actuele Android-bundel inclusief relevante upgrade correct schalen.
+3. **Historische UX-audit:** hercontroleer vroegere afwijkingen (Agenda-informatiehiërarchie, Aankoopwensen, Analysefilters, Budgetten, Slim Kopen-stappen) tegen de actuele Android-doelbranch. De audit van 29 oktober is een tijdsopname; niet blind overnemen.
 4. **Fysieke Samsung Galaxy A54 5G:** echte toetsenbord-, systeemterugknop-, scroll-, TalkBack-, installatie-, PIN- en vergrendelingstests zijn in genoemde oude rapporten niet gedaan. Verifieer vóór afsluiten van betrokken issues.
 5. **Externe koppelingen:** Google Agenda, actuele weerdata, externe AI/microfoondiensten en Samsung Health niet als integraal getest presenteren zonder concrete succesvolle end-to-end-gegevens.
 6. **Historische dekking:** veel oudere projectgesprekken zijn gericht doorzocht, maar een complete export-/titelinventaris ontbreekt. Vóór massaal verwijderen van oude chats moeten eventuele nog niet doorzoekbare gesprekken worden geëxporteerd of doorgelicht. Zie `04_HISTORISCHE_BESLUITENAUDIT.md`.
@@ -232,7 +232,7 @@ De datums zijn de datums van de oorspronkelijke keuze, niet de datum waarop code
 
 ## 9. Volgende onderhoudsstap
 
-Wanneer nieuwe bewijsstukken beschikbaar komen: vergelijk elk document/gesprek met D01–D30, voeg uitsluitend echt nieuwe keuzes toe, noem welke oude keuze vervalt en houd desnoods aparte **verval-/conflictrecords** aan. Voor implementatiewerk altijd opnieuw GitHub `main`, PR's, tests, lokale opslagcontracten en runtime onderzoeken. **Deze v1.0-documentwijziging geeft geen toestemming om GitHub of productie te wijzigen.**
+Wanneer nieuwe bewijsstukken beschikbaar komen: vergelijk elk document/gesprek met D01–D30, voeg uitsluitend echt nieuwe keuzes toe, noem welke oude keuze vervalt en houd desnoods aparte **verval-/conflictrecords** aan. Voor implementatiewerk geldt de actuele bronrouter in AGENTS.md; inspecteer de relevante opslagcontracten en runtime. **Deze v1.0-documentwijziging geeft geen toestemming om GitHub of productie te wijzigen.**
 ## 10. Uitvoeringsbesluit — 8 november 2026
 
 De gebruiker heeft het gezamenlijke plan voor Mijn dag, Taken en Agenda expliciet laten uitvoeren. Dit vervangt de conceptstatus en eerdere open ontwerpvragen uitsluitend voor deze onderdelen:

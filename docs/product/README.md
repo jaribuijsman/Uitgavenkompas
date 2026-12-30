@@ -17,7 +17,7 @@ Volg de taakrouter in [AGENTS.md §0 en §6](../../AGENTS.md). De agent selectee
 
 Prioriteit: actuele expliciete gebruikerskeuze voor gewenste werking; actuele code + geslaagde tests voor feitelijke werking; `AGENTS.md` en skills voor technische procedure; deze documenten voor productcontext en historie. Een verlopen implementatieclaim in een document wordt **niet** automatisch een waarheidsclaim.
 
-De documenten zijn geïmporteerd uit de aangeleverde bestanden (01 en 03: versie 2.0, 02: versie 1.0, 04: historische audit). Eerdere zinnen over het handmatig opnieuw uploaden naar ChatGPT-projectbestanden zijn **verouderde migratie-instructies**: onderhoud vanaf nu de GitHub-bestanden. De audit van oktober blijft historisch, inclusief het destijds genoemde oude `main`-SHA.
+Deze bestanden zijn geconsolideerde productbronnen. Onderhoud ze in GitHub; eerdere chatbestanden zijn historische momentopnames. De audit van oktober behoudt haar destijds vastgestelde `main`-SHA.
 
 **Privacy:** de repository is publiek. Volg de privacygrens in AGENTS.md §5: uitsluitend fictieve fixtures of geanonimiseerde referenties. Geen echte persoonlijke context, roosters, plaatsgegevens, sleutels of tokens committen. Voor vertrouwelijke productnotities moet eerst een aparte private opslagroute worden gekozen.
 

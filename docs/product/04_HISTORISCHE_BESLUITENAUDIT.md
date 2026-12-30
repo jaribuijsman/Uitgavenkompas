@@ -40,7 +40,7 @@ Bronnen en bewijskracht:
 5. **29 oktober patches:** uitsluitend #001/#002/#004 binnen die taak; #003/#005 niet. Niet als permanente productverboden lezen.
 6. **Spraakuitrol:** de beperkingen voor fase 2 en fase 3 van 29 oktober golden voor die opdracht, niet voor een toekomstig onbeperkt ontwikkelmandaat.
 7. **AI:** een knop naar een ChatGPT-onderzoeksopdracht of kopieerprompt is geen automatische API-koppeling, scraping of toestemming betaalde modellen met persoonsgegevens te gebruiken.
-8. **Vermeende opleveringen:** historische assistentmeldingen over main/publicatie, 42 schermen/234 onderdelen, 16/16 of 84/17 tests en PR's zijn geen bewijs dat iedere functie *vandaag* goed werkt. Hercontroleer tegen `main` en echte UI.
+8. **Vermeende opleveringen:** historische assistentmeldingen over main/publicatie, 42 schermen/234 onderdelen, 16/16 of 84/17 tests en PR's zijn geen bewijs dat iedere functie *vandaag* goed werkt. Hercontroleer tegen de actuele Android-doelbranch en echte UI; de genoemde `main`-resultaten blijven historisch.
 9. **Gegevenshistorie:** concrete persoonlijke transacties, adressen, accountnummers en andere privégegevens zijn bewust **niet** overgenomen in de duurzame kennisbasis. Alleen semantische productregels zijn bewaard.
 
 ## 4. Bewijslacunes en voltooiingsgrens
