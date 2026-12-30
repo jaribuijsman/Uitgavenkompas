@@ -132,7 +132,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal((await publicLife()).notes.find(n=>n.id===current.id).archived,false);
  await lists('inbox');
  await inbox.locator('[data-kc=inbox-options][data-id="'+current.id+'"]').click();
- page.once('dialog',d=>d.accept());await inbox.locator('[data-kc=inbox-trash]').click();
+ // The shared browser harness already accepts native confirmation dialogs.
+ await inbox.locator('[data-kc=inbox-trash]').click();
  assert((await publicLife()).notes.find(n=>n.id===current.id).deletedAt);
  await lists('trash');assert.equal(await inbox.locator('footer [data-kc=new]').count(),0);
  assert.equal(await inbox.locator('[data-kc=purge-trash]').count(),1);
