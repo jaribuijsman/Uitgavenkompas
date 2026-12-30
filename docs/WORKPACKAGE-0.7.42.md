@@ -29,24 +29,34 @@ Checklist
 Overlong copy rejected; original intact
 ```
 
+
+## CI-herstel 30 december 2026
+
+[Run 52797934963](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52797934963): 11 jobs geslaagd (plan, preview, vier browserformaten, vier overige domeinen en mindfulness-native); storage en native-platform gefaald; publicatie overgeslagen. Gepubliceerde versie blijft 0.7.41 vóór deze herstart.
+
+- Storage: werkelijke webwijziging met exact dezelfde serviceworker als de gepubliceerde baseline. Nieuwe cache v254 en passende Schrijfblad-versies voor beide gewijzigde JS/CSS-assets in index.html en CORE; worker-lifecycle en datalogica ongewijzigd. De upgrade-assertion blijft actief.
+- Native: de oorspronkelijke gecombineerde CDP-opdracht opent Plus, kiest taak en schrijft onmiddellijk naar #lifeTaskTitle; het veld was null. Bestaande route vereist schrijfbare opslag en zichtbare/bruikbare Plus. Test nu gesplitst met begrensde conditionele wachtpunten voor writable storage, bereikbare knoppen, uitgeklapt Plus en echt geopend taakformulier; bij fout screenshot en statusdiagnostiek. De exacte onderliggende native timingoorzaak is nog niet door heruitvoering bewezen. Geen fallback naar verborgen legacy-acties, geen skip of versoepelde opslagasserties. De overige native suite is bytegelijk.
+- Herstelbron: c8b75d9b7ee32ef2ffed4d721da01cf19965ce72. Statische controles en syntax van het nieuwe native fragment geslaagd; volledige native emulator en nieuwe offline upgrade lokaal niet beschikbaar. Volledige release opnieuw aan GitHub overgedragen; resultaten en ondertekening open. Zelfcontrole normen en specificatie: alleen drie noodzakelijke bronbestanden gewijzigd, alle vier eerdere browserformaten waren groen, geen ontwerpafwijking door herstel, geen verlaging van testdekking. Geen nieuwe versie nodig zolang 0.7.42 nog niet gepubliceerd is.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.42",
   "baseline": "80319121a273b12416e97ffd88572220bf342fa7",
-  "sourceCommit": "2b94d21677634761f07f77a7b47b21c6cd04f84e",
-  "scope": "Schrijfblad v05 voor de visuele notitie-editor, blokacties en menu’s",
-  "authorization": "Jari, 30 december 2026, akkoord op Schrijfblad v05 en vervolgens “Ja, volledige release starten”.",
+  "sourceCommit": "c8b75d9b7ee32ef2ffed4d721da01cf19965ce72",
+  "scope": "Schrijfblad v05 voor de visuele notitie-editor, blokacties en menu’s; herstel cacheversie en native Plus-teststart na mislukte release",
+  "authorization": "Jari, 30 december 2026, akkoord op Schrijfblad v05 en vervolgens “Ja, volledige release starten”. Jari vroeg op 30 december 2026 om herstel van run 52797934963 en publicatie.",
   "blockers": [],
   "review": {
-    "kind": "independent",
-    "evidence": "Read-only review van editor en browsercheck. Grensfout dupliceren hersteld met C.validateDocument vóór mutatie. Test met 10.001 tekens op definitieve bron hieronder."
+    "kind": "self",
+    "evidence": "Oorspronkelijke onafhankelijke editorreview behouden als historisch bewijs. Afzonderlijke herstelreview: normcontrole op AGENTS §3/§5/§7 (geen tests verwijderd, geen worker-lifecycle, dataschema, rechten of signing aangepast); specificatiecontrole op de exacte herstelcommit (uitsluitend index.html, sw.js en native tests; editorassets bytegelijk, oorspronkelijke taakpersistente assertion en volledige overige native suite bytegelijk)."
   },
   "gates": {
     "preparation": {
       "status": "pass",
       "evidence": [
-        "AGENTS.md, DESIGN.md, product 01–03, Android UX, release-guardian, smart-regression, tests/ci-plan.cjs en android-build.yml op 44e7705cd9ae764961cec218674f1b53491e4567. Toestelbeeld 1000069026.jpg, goedgekeurde v04 en Compact v02 geraadpleegd."
+        "AGENTS.md, DESIGN.md, product 01–03, Android UX, release-guardian, smart-regression, tests/ci-plan.cjs en android-build.yml op 44e7705cd9ae764961cec218674f1b53491e4567. Toestelbeeld 1000069026.jpg, goedgekeurde v04 en Compact v02 geraadpleegd.",
+        "Actuele releasebasis 34ab731497fc57d8bcaa6e1fe139111e3ac40cc3; gepubliceerde baseline android-v0.7.41 80319121a273b12416e97ffd88572220bf342fa7. AGENTS, actuele skills smart-regression/release-guardian/code-auditor/android-ux-inspector, data- en UX-contracten, planner, bestaande Android-workflow en werkelijke logs 52797934963 (storage 163428058404, native platform 163429193445) geraadpleegd."
       ]
     },
     "design": {
@@ -58,13 +68,15 @@ Overlong copy rejected; original intact
     "delivery": {
       "status": "pass",
       "evidence": [
-        "node --check voor editor en aangepaste browsertest, scripts/prepare-android-web.cjs en lokale Chromium-controle van www op versie 0.7.42. Alle vier bronbestanden bytegelijk teruggelezen. Ruwe output hieronder. Volledige CI en ondertekening door releaseworkflow."
+        "node --check voor editor en aangepaste browsertest, scripts/prepare-android-web.cjs en lokale Chromium-controle van www op versie 0.7.42. Alle vier bronbestanden bytegelijk teruggelezen. Ruwe output hieronder. Volledige CI en ondertekening door releaseworkflow.",
+        "Herstelpreflight op c8b75d9b7ee32ef2ffed4d721da01cf19965ce72: alle 3 bestanden exact teruggelezen. Statische rood/groen-broncontrole: oude worker bytegelijk aan gepubliceerde baseline, nieuwe worker en cachenaam verschillend; lifecycle/fetchlogica gelijk; beide gewijzigde assetversies in index en CORE gelijk; overige HTML en editorassets ongewijzigd. Node v22.16.0 --check op het nieuwe native codefragment geslaagd; geen lokale volledige native run. Native prefix en volledige suite vanaf de oorspronkelijke Task not saved-assertion bytegelijk. Nieuwe CI moet de volledige runtime-, upgrade-, platform- en publicatiecontroles uitvoeren."
       ]
     },
     "visual": {
       "status": "pass",
       "evidence": [
-        "Lokale Android-webbundel in Chromium vergeleken met v05 op 393×820 en lage stand 360×430. Zes basisacties, vier tabs, blokopties en gegroepeerde notitieacties bekeken. Hoogte gecorrigeerd en opnieuw gecontroleerd. Geen fysieke toestelclaim."
+        "Lokale Android-webbundel in Chromium vergeleken met v05 op 393×820 en lage stand 360×430. Zes basisacties, vier tabs, blokopties en gegroepeerde notitieacties bekeken. Hoogte gecorrigeerd en opnieuw gecontroleerd. Geen fysieke toestelclaim.",
+        "Herstel verandert geen ontwerp, CSS-/JS-inhoud of gerenderde HTML; alleen twee web-queryversies, cache-identiteit en native teststart. Android-bundelscript herschrijft assetquery's al naar dezelfde native=0.7.42. De bestaande v05-visuele vergelijking en de vier geslaagde browserjobs uit run 52797934963 blijven relevant voor deze ongewijzigde compositie; finale CI nog open."
       ]
     }
   }
