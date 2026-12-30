@@ -1,23 +1,27 @@
 ---
 name: smart-regression
-description: Select proportionate existing checks for implementation, bugs, CI and test changes. Use when executable behavior changes; not for ordinary questions or docs-only copy edits.
+description: Select proportionate checks for interactive prototypes, implementation, bugs, CI and test changes. Use before controlled prototype delivery or executable behavior changes; not for ordinary questions or docs-only copy edits.
 ---
 
 # Workflow
 
-Volg AGENTS.md §3 en §5. Test het publieke observeerbare gedrag op exacte finale bron; behoud unieke veiligheidsdekking en echte bewijsidentiteit.
+Volg AGENTS.md §3–5. Test het publieke observeerbare gedrag op exacte finale bron; behoud unieke veiligheidsdekking en echte bewijsidentiteit. Voor ontwerp-only gebruik uitsluitend Prototypebewijs hieronder; de volgende productie-, planner- en CI-stappen gelden alleen bij toepasselijke implementatie/tooling.
 
 1. GPT/ChatGPT, Codex and Work must follow the same `AGENTS.md` workflow, with no tool-specific exceptions. Read `AGENTS.md`, `tests/ci-plan.cjs`, `tests/ci-plan-regression.cjs`, `tests/ci-groups.cjs` and workflow; these are authoritative until changed in an authorized, reviewed workpackage.
 2. Inspect the actual diff, affected dependency graph, side effects and event handlers. Distinguish narrow change from shared application entrypoint.
    - For approved function improvements, test the intended user outcome and applicable preserved contracts, not merely legacy markup or implementation details. Use comparable fixtures for before/after behavior, and relevant output evaluations for AI changes; migrate valid unique assertions to the current owner. Do not weaken safety or skip required tests to claim efficiency.
-3. Use Android planner's verified local-presentation/full coverage. Never manually demote high-risk files or skip mandatory upgrade tests.
+3. Use the Android planner's currently verified coverage and release eligibility. Never manually demote high-risk files or skip mandatory upgrade tests.
 4. Run the smallest relevant local test first. Save coherent changes on the authorized workbranch; use one integrated Android route. AGENTS §7 determines Full versus eligible Quick Release timing. The planner preserves unique safety coverage; deferred suites run on the same source after publication. Hand off once without repeated AI polling; inspect only new failed logs and fix the cause. If a local browser or shell is not available, report that evidence as unverified.
 5. Propose any path-to-tier refinement with matching regression tests, negative tests and evidence that state mutations cannot be misclassified. Keep the mixed `memento-life-app.js` module high until a tested presentation/persistence split exists.
 6. Rapporteer relevante werkelijke resultaten en beperkingen; geen dubbele testadministratie of tijdwinst zonder meting.
 
 ## Prototypebewijs
 
-**Technisch bewijs, zonder extra workflow.** Bij een compacte handmatige prototypecontrole: registreer in de bestaande ontwerp-/acceptatiematrix de exacte HTML-hash, viewport, werkelijk doorlopen routes, bevindingen en relevante beelden; bewaar deze met de referentie. Voor toepasselijke geautomatiseerde lokale prototypetests gebruik de bestaande eigen testjourneys met `node scripts/quality-gates.cjs --prototype-run HTML REPORT COMMAND [ARGS...]`. Bewaar HTML, REPORT, REPORT.log, testbron, reproduceerbare setup en relevante beelden/manifest in dezelfde privébundel. Controleer bij overdracht `node scripts/quality-gates.cjs --prototype-check HTML REPORT`; wijzigingen aan geraakte bron/assets/tests vereisen gerichte hertest of bewijs van ongewijzigde toepasselijkheid. Gebruik de wrapper op de daadwerkelijke test van die HTML, niet een dummycommando. Als de omgeving de wrapper niet kan draaien: gelijkwaardig werkelijk testbewijs met SHA-256 vóór/na, ruwe output en exitstatus bewaren; vermeld afwijking en beperkingen. Dit is bewijs van bestandshash en uitvoering, geen automatische semantische ontwerpacceptatie.
+**Vóór presentatie, zonder extra workflow.** Volg de opleveringspoort in AGENTS §4. Kies compacte gedragstests en visuele controles die de geraakte journey en behouden contracten werkelijk kunnen falsifiëren. Controleer relevante instap, handeling, resultaat, fout/annulering/undo en terugkeer, inclusief status, focus en viewport; geen herbouw van ongewijzigde bestemmingen, geen productie-CI voor een ontwerp.
+
+- Handmatige controle: leg in het bestaande bewijs bij de referentie de definitieve HTML-SHA-256, werkelijk doorlopen routes en uitkomsten, viewport, bevindingen en relevante beelden vast. Geen claim over niet-geteste routes.
+- Bij geautomatiseerde tests en beschikbare shell: gebruik verplicht de bestaande actuele `node scripts/quality-gates.cjs --prototype-run HTML REPORT COMMAND [ARGS...]` op de daadwerkelijke test van precies dat HTML-bestand. Bewaar HTML, REPORT, REPORT.log, testbron, reproduceerbare setup en relevante beelden/manifest samen privé. Voer **vóór presentatie** `node scripts/quality-gates.cjs --prototype-check HTML REPORT` uit. Bij wijziging: nieuwe rapportnaam, hertest geraakte journeys op definitieve HTML; hergebruik uitsluitend aantoonbaar nog toepasselijke deelcontroles. Geen dummycommando, achteraf verzonnen uitvoer of rapport van een eerdere versie.
+- Alleen als de omgeving de wrapper daadwerkelijk niet kan uitvoeren: gelijkwaardig werkelijk testbewijs met exacte HTML-SHA-256 vóór/na, ruwe output, exitstatus en testbron; vermeld concrete afwijking. Als ook dat bewijs ontbreekt, NIET GEVERIFIEERD. Een hash, groen commando of screenshot bewijst op zichzelf geen semantische acceptatie; de agent controleert normen én specificatie en herstelt bekende afwijkingen vóór presentatie.
 
 
 ## Workflowtriggers
