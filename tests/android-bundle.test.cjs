@@ -320,7 +320,7 @@ test('Android design review verifies provenance and publication follows the simp
  assert(workflow.includes(rejectionCheck));
  assert(workflow.indexOf(rejectionCheck)<workflow.indexOf('RUNS="$(gh api'));
  assert(!workflow.includes('node scripts/android-design-acceptance.cjs'),'Missing historical receipts must not block publication');
- assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('--argjson required "$REQUIRED_JOBS"'),'Candidate reuse requires the complete selected job set');
+ assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('node scripts/android-ci-reuse.cjs --check-candidate "$ID" "$SHA"'),'Candidate reuse requires the complete selected job set');
  assert(workflow.includes('candidate-base.txt')&&workflow.includes('Published baseline changed'),'Candidate baseline must stay identical');
  const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  publish:\n')[0];
  assert(nativeQA.includes("fromJSON(needs.plan.outputs.mode == 'fast' && needs.plan.outputs.pre_native || '[\"platform\",\"mindfulness\"]')"),'Full route must run both native suites, Quick Release platform before publication');

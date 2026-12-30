@@ -132,8 +132,7 @@ jobs:
               RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             fi
             jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null || { echo "::error::Matching candidate $ID did not pass; resolve its failed checks."; exit 1; }
-            JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            if jq -e --argjson required "$REQUIRED_JOBS" '([.jobs[]|select(.conclusion=="success")|.name] as $ok | $required|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null; then
+            if node scripts/android-ci-reuse.cjs --check-candidate "$ID" "$SHA"; then
               ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
               jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
               echo "source_run=$ID" >> "$GITHUB_OUTPUT"
@@ -547,6 +546,7 @@ jobs:
       - name: Publish signed Android APK
         env:
           GH_TOKEN: ${{ github.token }}
+          POST_NATIVE: ${{ needs.plan.outputs.post_native }}
           BASELINE_TAG: ${{ needs.plan.outputs.baseline_tag }}
           MODE: ${{ needs.plan.outputs.mode }}
         shell: bash
@@ -581,7 +581,7 @@ jobs:
             [[ "$CERT_OLD" == "$CERT_NEW" ]] || { echo "::error::Signing certificate changed"; exit 1; }
           fi
           NOTES="Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
-          if [[ "$MODE" == fast ]]; then NOTES="$NOTES Quick Release: selected post-publication QA follows in this Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+          if [[ "$MODE" == fast && "$POST_NATIVE" != '[]' ]]; then NOTES="$NOTES Quick Release: selected post-publication QA follows in this Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
           gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "$GITHUB_SHA" --title "Memento Android $VERSION" --notes "$NOTES"
           mkdir -p "$RUNNER_TEMP/published"
           gh release download "$TAG" --pattern Memento-release.apk --dir "$RUNNER_TEMP/published"

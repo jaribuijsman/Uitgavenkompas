@@ -79,9 +79,9 @@ function candidateRun(run,repo,head){
   ['push','workflow_dispatch'].includes(run.event)&&run.status==='completed'&&['success','failure'].includes(run.conclusion);
 }
 const runPath=(repo,run)=>'repos/'+repo+'/actions/runs/'+run;
-function jobsFor(repo,run){
+function jobsFor(repo,run,head){
  const j=api(runPath(repo,run)+'/jobs?filter=latest&per_page=100');
- if(!Array.isArray(j.jobs)||j.total_count!==j.jobs.length)throw Error('Incomplete jobs');
+ if(!sha(head)||!Array.isArray(j.jobs)||j.total_count!==j.jobs.length||j.jobs.some(job=>job.head_sha!==head))throw Error('Incomplete jobs');
  return j.jobs;
 }
 function artifactFor(repo,run,name){
@@ -125,7 +125,7 @@ function select(){
    fetchCommit(run.head_sha);
    const entries=entriesBetween(run.head_sha,c.target);
    if(!changedDomains(entries,c.version))continue;
-   const domains=repairPlan(entries,c.version,c.required,jobsFor(c.repo,run.id));
+   const domains=repairPlan(entries,c.version,c.required,jobsFor(c.repo,run.id,run.head_sha));
    if(!domains)continue;
    const apk=verifyApk(c.repo,run.id,run.head_sha,c.baseline,c.version);
    const proof={schema:1,sourceRun:run.id,sourceSha:run.head_sha,sourceTree:apk.tree,apkHash:apk.digest,artifactId:apk.artifactId,targetSha:c.target,baseline:c.baseline,version:c.version,domains};
@@ -147,9 +147,9 @@ function verify(candidateId,candidateSha){
  const source=api(runPath(c.repo,proof.sourceRun));
  if(!candidateRun(source,c.repo,proof.sourceSha)||source.head_branch!==candidate.head_branch)throw Error('Invalid prior candidate run');
  fetchCommit(proof.sourceSha);fetchCommit(candidateSha);
- const selected=repairPlan(entriesBetween(proof.sourceSha,candidateSha),c.version,c.required,jobsFor(c.repo,proof.sourceRun));
+ const selected=repairPlan(entriesBetween(proof.sourceSha,candidateSha),c.version,c.required,jobsFor(c.repo,proof.sourceRun,proof.sourceSha));
  if(!selected||JSON.stringify(selected)!==JSON.stringify(proof.domains))throw Error('Repair scope mismatch');
- const actual=jobsFor(c.repo,candidateId);
+ const actual=jobsFor(c.repo,candidateId,candidateSha);
  if(!successful(actual,'plan',[coreStep,'Validate repaired candidate bundle contracts','Upload repair provenance'])||!selected.every(d=>successful(actual,'domain-qa ('+d+')',[domainStep])))throw Error('Repaired candidate lacks actual required jobs');
  const apk=verifyApk(c.repo,proof.sourceRun,proof.sourceSha,c.baseline,c.version);
  if(apk.tree!==proof.sourceTree||apk.digest!==proof.apkHash||apk.artifactId!==proof.artifactId)throw Error('Reused APK changed');
@@ -158,10 +158,12 @@ function verify(candidateId,candidateSha){
 if(require.main===module){
  try{
   const [mode,a,b]=process.argv.slice(2);
-  if(mode==='--check-pre'){
-   const run=Number(process.env.GITHUB_RUN_ID);
-   if(!id(run))throw Error('Missing release run');
-   verifyPreJobs(JSON.parse(process.env.PRE_JOBS),jobsFor(process.env.GITHUB_REPOSITORY,run),process.env.GITHUB_SHA);
+  if(mode==='--check-pre'||mode==='--check-candidate'){
+   const candidate=mode==='--check-candidate';
+   const run=Number(candidate?a:process.env.GITHUB_RUN_ID),head=candidate?b:process.env.GITHUB_SHA;
+   if(!id(run)||!sha(head))throw Error('Missing release identity');
+   const required=JSON.parse(candidate?process.env.REQUIRED_JOBS:process.env.PRE_JOBS);
+   verifyPreJobs(required,jobsFor(process.env.GITHUB_REPOSITORY,run,head),head);
   }else if(mode==='--select')select();
   else if(mode==='--verify')verify(Number(a),b);
   else if(mode==='--compatible'){

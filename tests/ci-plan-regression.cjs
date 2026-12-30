@@ -305,7 +305,14 @@ check("Quick Release is fail-closed and retains pre/post checks",()=>{
  const post=job('post-native-qa');
  assert(post.includes('fast-publish]')&&post.includes("needs['fast-publish'].result == 'success'")&&post.includes('steps: *native_qa_steps')&&!post.includes('contents: write'));
  assert(post.includes('fromJSON(needs.plan.outputs.post_native)'));
- assert(job('post-release-result').includes('exit 1'));
+ const result=job('post-release-result');
+ assert(result.includes('exit 1')&&result.includes("needs.plan.outputs.post_native != '[]'"));
+ assert(job('publish').includes('POST_NATIVE: ${{ needs.plan.outputs.post_native }}'));
+ const shell=result.split('run: |')[1];
+ for(const status of ['success','failure','skipped','cancelled','']){
+  const run=require('node:child_process').spawnSync('bash',['-c',shell],{env:{...process.env,GITHUB_STEP_SUMMARY:'/dev/null',NATIVE:status}});
+  assert.equal(run.status,status==='success'?0:1,'Published postcheck: '+status);
+ }
  assert(w.includes('A matching candidate already exists'));
  assert(w.includes('Quick Release is not eligible against the verified published baseline'));
  assert.equal((w.match(/gh release create "\$TAG"/g)||[]).length,1);
