@@ -126,14 +126,16 @@ function header(title,back=false,actions=""){
  return '<header class="kc-header">'+(back?backAction():'<span class="kc-mark" aria-hidden="true">✦</span>')+
  '<div class="kc-head-label"><span>MEMENTO · NOTITIES</span><h2 tabindex="-1">'+esc(title)+'</h2></div>'+actions+"</header>";
 }
-function itemRows(items,mode="list",{filtered=false,create=false}={}){
+function itemRows(items,mode="list",{filtered=false,create=false,atlas=false}={}){
  if(!items.length)return '<div class="kc-empty"><strong>'+(filtered?'Geen resultaten':'Hier staan nog geen notities')+'</strong>'+(filtered?btn('Wis filters','clear-filters'):create?btn('+ Nieuwe notitie','new','',true):'')+'</div>';
  return '<div class="kc-item-list kc-'+esc(mode)+'"'+(screen==='collection'&&sort==='manual'?' data-manual-sort="true"':'')+'>'+items.map(n=>{
-  const type=C.typeOf(n);
+  const type=C.typeOf(n),locations=atlas?C.memberships(read(),n).length:0;
+  const shortMeta=kindNames[type]+' · '+readable(n.updatedAt||n.createdAt)+(locations>1?' · '+locations+' locaties':'');
+  const preview=String(n.body||n.sourceUrl||kindNames[type]||"").slice(0,95)||kindNames[type];
   return '<button type="button" class="kc-item" data-kc="open" data-id="'+esc(n.id)+'" data-order-id="'+esc(n.id)+'"'+(screen==='collection'&&sort==='manual'?' aria-label="'+esc(n.title)+' · houd vast om te verslepen; Alt + pijltjes om te verplaatsen"':'')+'>'+
-   (screen==='collection'&&sort==='manual'?'<span class="memento-note-grip" aria-hidden="true">⠿</span>':'')+'<span class="kc-item-icon" aria-hidden="true">'+itemIcon(n)+'</span><span class="kc-item-main"><strong>'+esc(n.title)+'</strong><small>'+esc(n.body?.trim()===n.title.trim()?kindNames[type]:String(n.body||n.sourceUrl||kindNames[type]||"").slice(0,95)||kindNames[type])+'</small>'+
-    '<span class="kc-item-tags">'+chips(n.tags)+(n.pinned?'<span class="kc-tag">Vastgezet</span>':"")+'</span></span>'+
-   '<span class="kc-item-side">'+(n.updatedAt?readable(n.updatedAt):"")+'<span aria-hidden="true">›</span></span></button>';
+   (screen==='collection'&&sort==='manual'?'<span class="memento-note-grip" aria-hidden="true">⠿</span>':'')+'<span class="kc-item-icon" aria-hidden="true">'+itemIcon(n)+'</span><span class="kc-item-main"><strong>'+esc(n.title)+(atlas&&n.pinned?' <span class="kc-atlas-pin" aria-label="Vastgezet">·</span>':'')+'</strong><small>'+esc(atlas?shortMeta:n.body?.trim()===n.title.trim()?kindNames[type]:preview)+'</small>'+
+    (atlas?'':'<span class="kc-item-tags">'+chips(n.tags)+(n.pinned?'<span class="kc-tag">Vastgezet</span>':"")+'</span>')+'</span>'+
+   '<span class="kc-item-side">'+(!atlas&&n.updatedAt?readable(n.updatedAt):"")+'<span aria-hidden="true">›</span></span></button>';
  }).join("")+"</div>";
 }
 function collectionRows(items,covers=false){
@@ -393,7 +395,7 @@ function renderSmartDetail(){
  const menu='<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Notitie beheren">☰</summary><div>'+btn('Mappen koppelen','ws-locations')+btn('Verwerken met AI','ai',note.id)+btn('Versiegeschiedenis','versions')+'</div></details></div>';
  const links=C.memberships(life,note).map(id=>btn(esc(C.collectionPath(life,id)),id==='inbox'?'inbox':'collection',id));
  const backlinks=W.smartBacklinks(life,note.id);
- return '<div class="kc-smart-detail">'+header('Notitie',true,menu)+btn(esc(C.collectionPath(life,collectionId)),'collection',collectionId)+
+ return '<div class="kc-smart-detail">'+header('Notitie',true,menu)+btn(esc(C.collectionName(life,collectionId)),'collection',collectionId)+
   '<div class="kc-smart-detail-title"><h1>'+esc(note.title)+'</h1><button type="button" class="kc-icon-btn" data-kc="edit" data-id="'+esc(note.id)+'" aria-label="Bewerk notitie">'+kcV3Icon('edit')+'</button></div>'+
   (note.body?'<p class="kc-smart-excerpt">'+esc(note.body.slice(0,440))+(note.body.length>440?'…':'')+'</p>':'')+
   btn('Open notitie','open',note.id,true)+'<h3>Details</h3>'+visible.map(row).join('')+
@@ -432,7 +434,7 @@ function renderList(){
    '<div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+esc(mapSummary)+'</small></div>'+btn('＋ Nieuw','new','',true)+'</div>'+
    (subs.length?'<div class="kc-section-head"><h3>Submappen</h3>'+(C.collectionPath(read(),c.id).split(' / ').length<3?btn('+ Map','new-sub',c.id):'')+'</div>'+collectionRows(subs):'')+
    '<div class="kc-section-head"><h3>Notities in deze map</h3></div>'+searchTools+viewButtons+
-   itemRows(items.slice(0,100),mode,{filtered,create:true})+(items.length>100?'<p class="kc-muted">Eerste 100 van '+items.length+' notities. Zoek of filter om te verfijnen.</p>':'')+
+   itemRows(items.slice(0,100),mode,{filtered,create:true,atlas:mode==='list'})+(items.length>100?'<p class="kc-muted">Eerste 100 van '+items.length+' notities. Zoek of filter om te verfijnen.</p>':'')+
    (workspaceReady()?renderWorkspaceWidgets(c.id):'')+'</div>';
  }
  const summary=screen==='collection'?counts(collectionId)+' notities'+(subs.length?' · '+subs.length+' subverzamelingen':''):items.length+' notities';
