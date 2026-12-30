@@ -16,6 +16,8 @@ on:
       - 'capacitor.config.*'
       - 'playwright.config.*'
       - '.github/workflows/android-build.yml'
+      # The final evidence receipt is intentionally a docs-only candidate commit.
+      - 'docs/WORKPACKAGE-*.md'
   workflow_dispatch:
     inputs:
       mode:
