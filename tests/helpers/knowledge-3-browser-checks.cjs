@@ -80,10 +80,11 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('#kc-notion-import-file').setInputFiles({name:'Fictieve pagina aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md',mimeType:'text/markdown',buffer:Buffer.from('# Fictief\n\nImport van een fictieve Notion-pagina.')});
  await action('notion-select').waitFor();
  assert.equal(await action('notion-select').first().getAttribute('aria-pressed'),'false');
+ await page.locator('#kc-notion-destination').selectOption('research');
  await action('notion-select').first().click();
  await action('notion-commit').waitFor();await shot(page,'knowledge-3-notion-preview');
  await action('notion-commit').click();await action('notion-rollback').waitFor();
- assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
+ assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'&&n.collectionId==='research'));
  await action('notion-rollback').click();
  await page.waitForFunction(()=>!window.MementoKnowledgeBridge.read().notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
  await page.locator('#kc-workspace-sheet [data-kc=back]').click();

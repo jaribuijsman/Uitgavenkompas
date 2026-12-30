@@ -142,6 +142,9 @@ test('invalid CSV and unsupported references are visible in staging and unsafe Z
  const plan=await I.prepare(text('Voorbeeld.md',markdown+'\n![Ontbreekt](beeld.png)'),fixture.bridge.read(),fixture.store);
  assert.match(plan.items[0].warnings[0],/ontbreekt/);
  await assert.rejects(()=>I.commit(plan,{0:{action:'create'}},'inbox',fixture),/waarschuwing/);
+ const related=await I.prepare(text('Boeken.csv','Titel,Relaties\r\nVoorbeeld,Andere notitie'),fixture.bridge.read(),fixture.store);
+ assert.match(related.items[0].warnings[0],/relatie/);
+ await assert.rejects(()=>I.commit(related,{0:{action:'create'}},'inbox',fixture),/waarschuwing/);
  const zip=ZIP.zip([{name:'C:/voorbeeld.md',bytes:new TextEncoder().encode(markdown)}]);
  await assert.rejects(()=>I.prepare(new File([zip],'Notion.zip'),fixture.bridge.read(),fixture.store),/Onveilig/);
  assert.equal(fixture.bridge.read().notes.length,0);

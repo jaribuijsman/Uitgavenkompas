@@ -142,7 +142,8 @@
       const proven=sourceIdPattern.test(pageId)?pageId:'';
       const identity=proven?'notion:'+proven:base+'#'+(index+2);
       if(keys.has(identity))throw Error('CSV bevat dubbele bron-ID’s.');keys.add(identity);
-      const unsafe=values.some(v=>/^\s*[=+@]/.test(v)||/^\s*-(?!\d)/.test(v)||/\(https?:\/\/[^\s]+notion|\.(pdf|png|jpg|webp)\b/i.test(v));
+      const specialColumn=header.some((column,i)=>values[i].trim()&&/\b(relaties?|relations?|rollups?|formules?|formulas?|attachments?|bijlagen?|files|bestanden)\b/i.test(column));
+      const unsafe=specialColumn||values.some(v=>/^\s*[=+@]/.test(v)||/^\s*-(?!\d)/.test(v)||/\(https?:\/\/[^\s]+notion|\.(pdf|png|jpg|webp)\b/i.test(v));
       const titleIndex=Math.max(0,header.findIndex(h=>/^(name|naam|title|titel)$/i.test(h)));
       const body=header.map((h,i)=>h+': '+values[i]).join('\n');
       items.push({path,notionId:proven,csvRow:true,identity,title:values[titleIndex].trim()||basename(path),body,attachments:[],warnings:unsafe?['Mogelijke formule, relatie of bijlage blijft ongewijzigde tekst.']:[],hash:await store.sha256(new Blob([encode.encode(JSON.stringify([header,values]))]))});

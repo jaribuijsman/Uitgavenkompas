@@ -70,7 +70,7 @@ let newNoteReturn=null,lastRenderedRoute="";
 const historySession=String(Date.now()),notesTrail=[];
 let notesIndex=-1,restoreTransientBack=0;
 const historyScreens=new Set(['home','collection','detail','all','inbox','archive','trash','pinned','search','collections']);
-function resetListFilters(){filtersExpanded=false;query="";kindFilter="";tagFilter="";viewOverride="";sort="recent";}
+function resetListFilters(){filtersExpanded=false;smartSearchOpen=false;query="";kindFilter="";tagFilter="";viewOverride="";sort="recent";}
 function routeKey(s=screen,cid=collectionId,nid=selectedId){return s+(s==='collection'?':'+cid:s==='detail'?':'+nid:'');}
 function listContext(s,cid,nid){return s==='detail'?C.collectionOf(read(),read().notes.find(n=>n.id===nid)||{}):s==='collection'?cid:s;}
 function syncNotesHistory(){
@@ -225,14 +225,14 @@ function importPanel(){
  }
  const choose='<label class="kc-import-picker">Notion-export kiezen<input type="file" id="kc-notion-import-file" accept=".md,.csv,.zip,text/markdown,text/csv,application/zip"></label>';
  if(!importPlan)return heading+error+choose+'<p class="kc-muted">Markdown, CSV of ZIP · maximaal 180 MB</p>'+btn('Importgeschiedenis','notion-history');
- const destinations='<label class="kc-import-destination">'+symbol('folder')+'<span><small>Bestemming</small><select id="kc-notion-destination"><option value="inbox">Inbox</option>'+collections().filter(c=>!c.special).map(c=>'<option value="'+esc(c.id)+'" '+(importDestination===c.id?'selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></span></label>';
+ const destinations='<label class="kc-import-destination">'+symbol('folder')+'<span aria-hidden="true"><strong>'+esc(C.collectionPath(life,importDestination))+'</strong><small>Bestemming</small></span><i aria-hidden="true">›</i><select id="kc-notion-destination" aria-label="Bestemming"><option value="inbox">Inbox</option>'+collections().filter(c=>!c.special).map(c=>'<option value="'+esc(c.id)+'" '+(importDestination===c.id?'selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></label>';
  const selected=importPlan.items.filter((item,i)=>!item.blocked&&['create','update','copy'].includes(importChoices[i]?.action)&&(!item.warnings.length||importChoices[i]?.acceptWarning)).length;
  const duplicates=importPlan.items.filter(item=>item.match.type==='duplicate').length;
  return heading+error+'<button type="button" class="kc-import-back" data-kc="notion-source">‹ Bron kiezen</button>'+destinations+'<p class="kc-import-summary" aria-live="polite">'+esc(importPlan.name)+' · '+selected+' geselecteerd · '+duplicates+' dubbel</p><div class="kc-import-rows">'+importPlan.items.map((item,i)=>{
   const choice=importChoices[i]||{},s=item.match.type,target=life.notes.find(n=>n.id===item.match.id);
   const options=[['skip','Overslaan'],[s==='new'?'create':'copy',s==='new'?'Importeren':'Nieuwe kopie'],...(s==='conflict'?[['update','Bestaande notitie bijwerken']]:[])];
-  const ready=!item.blocked&&s==='new'&&!item.warnings.length,on=choice.action!=='skip',state=item.blocked||({new:item.warnings.length?'Controle nodig':(/\.csv(\/|$)/i.test(item.path)?'CSV':'Markdown')+' · nieuw',duplicate:'Al geïmporteerd',conflict:'Gewijzigde bron',ambiguous:'Meerdere overeenkomsten'}[s]);
-  const name='<span class="kc-import-mark" aria-hidden="true">'+(item.blocked?'!':(on||s==='duplicate')?'✓':'○')+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(state)+'</small></span>';
+  const ready=!item.blocked&&s==='new'&&!item.warnings.length,on=choice.action!=='skip',state=item.blocked||({new:item.warnings[0]||(/\.csv(\/|$)/i.test(item.path)?'CSV':'Markdown')+' · nieuw',duplicate:'Al geïmporteerd',conflict:'Gewijzigde bron',ambiguous:'Meerdere overeenkomsten'}[s]);
+  const name='<span class="kc-import-mark" aria-hidden="true">'+(item.blocked||item.warnings.length?'!':(on||s==='duplicate')?'✓':'○')+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(state)+'</small></span>';
   return '<article class="kc-import-entry"><div class="kc-import-line">'+(ready?'<button type="button" data-kc="notion-select" data-id="'+i+'" aria-pressed="'+on+'">'+name+'</button>':'<div>'+name+'</div>')+
    '<button type="button" class="kc-icon-btn" data-kc="notion-detail" data-id="'+i+'" aria-expanded="'+(importExpanded===i)+'" aria-label="Voorbeeld '+esc(item.title)+'">›</button></div>'+
    (importExpanded===i?'<div class="kc-import-item"><p>'+esc(item.body)+'</p><small>'+esc(item.path)+' · '+esc(item.notionId||item.hash)+'</small>'+
@@ -331,7 +331,8 @@ function smartInput(field,value,note,cid){
  const type={date:'date',number:'number',rating:'number'}[field.type]||'text';
  return '<input type="'+type+'" '+(field.type==='rating'?'min="1" max="'+field.max+'" step="1"':field.type==='number'?'step="any"':'maxlength="2000"')+attrs+' value="'+esc(value??'')+'">';
 }
-function renderSmartCollection(c,config,searchTools,subs){
+let smartSearchOpen=false;
+function renderSmartCollection(c,config,searchField,filterDrawer,subs){
  const view=config.views.find(v=>v.id===config.selectedView)||config.views.find(v=>v.id===config.defaultView),state=read();
  let items=C.search(state,{collectionId:c.id,query,kind:kindFilter,tag:tagFilter,sort:view.sort});
  const values=n=>n.smartValues?.[c.id]||{};
@@ -345,8 +346,11 @@ function renderSmartCollection(c,config,searchTools,subs){
  const status=config.fields.find(f=>f.id===view.group)||config.fields.find(f=>f.type==='status'),date=config.fields.find(f=>f.id===view.date)||config.fields.find(f=>f.type==='date');
  const visibleFields=config.fields.filter(f=>!f.hidden&&(!view.visible||view.visible.includes(f.id)));
  const rows=notes=>'<div class="kc-smart-list">'+notes.map(n=>{
-  const v=values(n),progress=W.smartPercentage(config,v),theme=v.theme||v.place||'';
-  return '<div class="kc-smart-row"><button type="button" data-kc="open" data-id="'+esc(n.id)+'">'+symbol(W.smartPresets[config.preset]?.icon||'document')+'<span><strong>'+esc(n.title)+'</strong>'+(theme?'<small>'+esc(theme)+'</small>':'')+'</span></button><div class="kc-smart-progress" data-status="'+esc(v[status?.id])+'">'+(status?smartInput(status,v[status.id],n,c.id):'')+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+'</div><button type="button" class="kc-smart-more" data-kc="smart-properties" data-id="'+esc(n.id)+'" aria-label="Eigenschappen van '+esc(n.title)+'">···</button></div>';
+  const v=values(n),progress=W.smartPercentage(config,v),statusLabel=status?.options?.find(o=>o.id===v[status.id])?.label;
+  const theme=config.fields.find(f=>f.id==='theme')?.options?.find(o=>o.id===v.theme)?.label||v.theme||v.place||'';
+  const subtitle=[theme,v.rating?(''+v.rating+' / 5'):''].filter(Boolean).join(' · ');
+  const control=status?'<div class="kc-smart-status">'+(statusLabel?'<span aria-hidden="true">'+esc(statusLabel)+'</span>':'')+smartInput(status,v[status.id],n,c.id)+'</div>':'';
+  return '<div class="kc-smart-row"><button type="button" data-kc="smart-properties" data-id="'+esc(n.id)+'">'+symbol(W.smartPresets[config.preset]?.icon||'document')+'<span><strong>'+esc(n.title)+'</strong>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span></button><div class="kc-smart-progress" data-status="'+esc(v[status?.id])+'">'+control+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+'</div></div>';
  }).join('')+'</div>';
  let content=rows(items.slice(0,100));
  if(view.type==='table')content='<div class="kc-smart-table"><table><thead><tr><th>Titel</th>'+visibleFields.map(f=>'<th>'+esc(f.label)+'</th>').join('')+'</tr></thead><tbody>'+items.slice(0,100).map(n=>'<tr><th>'+btn(esc(n.title),'open',n.id)+'</th>'+visibleFields.map(f=>'<td>'+smartInput(f,values(n)[f.id],n,c.id)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -356,9 +360,11 @@ function renderSmartCollection(c,config,searchTools,subs){
  if(view.type==='lens'){const result=items.map(n=>view.metric?W.smartResult(state,n,c.id,view.metric):W.smartPercentage(config,values(n))??undefined).filter(v=>v!==undefined);const total=W.summarizeSmart(result,view.metric?'sum':'avg');content='<p>'+items.length+' items'+(total===undefined?'':' · '+esc(smartDisplay(total))+(view.metric?'':'% gemiddeld'))+'</p>'+content;}
  const parent=c.parentId?state.knowledge.collections.find(map=>map.id===c.parentId):null;
  const headerActions='<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Instellingen van deze verzameling">☰</summary><div>'+btn('Organiseren','smart-manage')+btn('Uit Notion importeren','notion-import')+btn('Map bewerken','edit-collection',c.id)+'</div></details></div>';
- return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('＋ Nieuw','smart-new','',true)+'</div>'+
+ return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('＋ Nieuw','smart-new','',true)+'</div>'+
  (subs.length?'<details class="kc-compact-fold"><summary>Submappen · '+subs.length+'</summary>'+collectionRows(subs)+'</details>':'')+
- '<label class="kc-smart-view"><span class="kc-sr">Weergave</span><select id="kc-smart-view">'+config.views.map(v=>'<option value="'+v.id+'" '+(v.id===view.id?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label>'+searchTools+
+ '<div class="kc-smart-toolbar"><label class="kc-smart-view">'+symbol('folder')+'<span class="kc-sr">Weergave</span><select id="kc-smart-view">'+config.views.map(v=>'<option value="'+v.id+'" '+(v.id===view.id?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label>'+
+ '<button class="kc-icon-btn" data-kc="smart-search-toggle" type="button" aria-label="Zoeken" aria-expanded="'+smartSearchOpen+'">'+symbol('search')+'</button>'+filterDrawer+'</div>'+
+ (smartSearchOpen?searchField:'')+
  (!items.length?'<p class="kc-muted">Geen passende notities.</p>':content)+'<details class="kc-smart-dashboard"><summary>Mapdashboard</summary>'+renderWorkspaceWidgets(c.id)+'</details></div>';
 }
 
@@ -372,15 +378,17 @@ function renderList(){
  const filtered=Boolean(query||kindFilter||tagFilter),direct=screen==='collection'?C.collectionCounts(read(),collectionId).direct:items.length;
  const tools=screen==='collection'?'<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Instellingen van deze verzameling">⋯</summary><div>'+btn('Bewerken','edit-collection',collectionId)+(C.collectionPath(read(),collectionId).split(' / ').length<3?btn('Submap toevoegen','new-sub',collectionId)+btn('Volgorde wijzigen','sort-children',collectionId):'')+(workspaceReady()?btn('Standaardsjabloon','ws-map-template')+btn('Map verwijderen','ws-delete-folder')+(W.smartConfig(read(),collectionId)?.detached?btn('Slimme indeling herstellen','smart-restore'):btn('Slim organiseren','smart-presets'))+btn('Uit Notion importeren','notion-import'):'')+'</div></details></div>':'';
  const inboxList=['inbox','pinned','archive','all'].includes(screen);
- const searchTools='<div class="kc-search-tools"><label class="kc-search">'+(inboxList?symbol('search'):'')+'<span class="kc-sr">Zoek in deze notities</span><input type="search" data-kc-input="search" placeholder="'+(inboxList?'Zoek een notitie':'Zoek in deze notities…')+'" value="'+esc(query)+'"></label>'+
- '<details id="kc-filter-drawer" class="kc-filter-drawer"'+(filtersExpanded?' open':'')+'><summary'+(inboxList?' aria-label="Filters'+(kindFilter||tagFilter?' actief':'')+'"':'')+'>'+(inboxList?'···':'Filters'+(kindFilter||tagFilter?' · actief':''))+'</summary><div class="kc-filters">'+
+ const smart=screen==='collection'&&workspaceReady()?W.smartConfig(read(),collectionId):null;
+ const smartList=smart&&!smart.detached;
+ const searchField='<label class="kc-search">'+(inboxList?symbol('search'):'')+'<span class="kc-sr">Zoek in deze notities</span><input type="search" data-kc-input="search" placeholder="'+(inboxList?'Zoek een notitie':'Zoek in deze notities…')+'" value="'+esc(query)+'"></label>';
+ const filterDrawer='<details id="kc-filter-drawer" class="kc-filter-drawer"'+(filtersExpanded?' open':'')+'><summary'+(inboxList||smartList?' aria-label="Filters'+(kindFilter||tagFilter?' actief':'')+'"':'')+'>'+(smartList?kcV3Icon('filter'):inboxList?'···':'Filters'+(kindFilter||tagFilter?' · actief':''))+'</summary><div class="kc-filters">'+
  '<div class="kc-filterline"><label>Type<select data-kc-change="kind"><option value="">Alles</option>'+Object.entries(kindNames).map(([v,n])=>'<option value="'+v+'"'+(kindFilter===v?" selected":"")+">"+n+"</option>").join("")+"</select></label>"+
  '<label>Tag<select data-kc-change="tag"><option value="">Alle tags</option>'+availableTags.map(v=>'<option value="'+esc(v)+'"'+(tagFilter===v?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></label>"+
- '<label>Sortering<select data-kc-change="sort"><option value="recent"'+(sort==="recent"?" selected":"")+'>Recent</option><option value="title"'+(sort==="title"?" selected":"")+'>Titel</option><option value="old"'+(sort==="old"?" selected":"")+'>Oudste</option>'+(screen==='collection'?'<option value="manual"'+(sort==='manual'?' selected':'')+'>Handmatig</option>':'')+'</select></label></div>'+
- '<div class="kc-mode-switch" role="group" aria-label="Weergave">'+btn("Lijst","mode","list",mode==="list")+btn("Galerij","mode","gallery",mode==="gallery")+btn("Tabel","mode","table",mode==="table")+'</div>'+btn('Wis filters','clear-filters')+'</div></details></div>';
+ (smartList?'':'<label>Sortering<select data-kc-change="sort"><option value="recent"'+(sort==="recent"?" selected":"")+'>Recent</option><option value="title"'+(sort==="title"?" selected":"")+'>Titel</option><option value="old"'+(sort==="old"?" selected":"")+'>Oudste</option>'+(screen==='collection'?'<option value="manual"'+(sort==='manual'?' selected':'')+'>Handmatig</option>':'')+'</select></label>')+'</div>'+
+ (smartList?'':'<div class="kc-mode-switch" role="group" aria-label="Weergave">'+btn("Lijst","mode","list",mode==="list")+btn("Galerij","mode","gallery",mode==="gallery")+btn("Tabel","mode","table",mode==="table")+'</div>')+btn('Wis filters','clear-filters')+'</div></details>';
+ const searchTools='<div class="kc-search-tools">'+searchField+filterDrawer+'</div>';
  if(inboxList)return renderInbox(items,searchTools);
- const smart=screen==='collection'&&workspaceReady()?W.smartConfig(read(),collectionId):null;
- if(smart&&!smart.detached)return renderSmartCollection(c,smart,searchTools,subs);
+ if(smartList)return renderSmartCollection(c,smart,searchField,filterDrawer,subs);
  const summary=screen==='collection'?counts(collectionId)+' notities'+(subs.length?' · '+subs.length+' subverzamelingen':''):items.length+' notities';
  return (screen==='collection'?header('Kenniscentrum',true,tools)+'<div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c)||'')+'<div><small>Verzameling</small><h2>'+esc(title)+'</h2><small>'+esc(summary)+'</small></div>'+btn('＋ Nieuw','new','',true)+'</div>':header(title,true,tools))+
  (screen==='collection'?'':'<div class="kc-list-summary"><p class="kc-count">'+summary+'</p>'+(screen==='trash'?btn('Definitief leegmaken','purge-trash'):direct||subs.length||filtered||['archive','pinned'].includes(screen)?btn('+ Nieuw','new','',true):'')+'</div>')+
@@ -574,6 +582,7 @@ function renderDetail(){
 }
 function kcV3Icon(name){
  const icons={
+  filter:'<path d="M3 5h18l-7 8v5l-4 2v-7z"/>',
   folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/>',
   branch:'<circle cx="6" cy="4" r="2"/><path d="M6 6v12"/><circle cx="6" cy="20" r="2"/><circle cx="18" cy="6" r="2"/><path d="M18 8a6 6 0 0 1-6 6H6"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
@@ -1539,6 +1548,9 @@ function click(event){
   return;
  }
  if(op.startsWith('smart-')&&workspaceReady()){
+  if(op==='smart-search-toggle'){
+   smartSearchOpen=!smartSearchOpen;if(!smartSearchOpen)query='';render();if(smartSearchOpen)host.querySelector('[data-kc-input=search]')?.focus();return;
+  }
   if(op==='smart-preset'){smartPresetChoice=id;routeWorkspace('smart-preview');return;}
   if(['smart-properties','smart-view-edit','smart-field-edit'].includes(op)){smartDetail=id;routeWorkspace(op==='smart-view-edit'?'smart-view':op);return;}
   if(op==='smart-field-hide'||op==='smart-field-show'){
@@ -1868,7 +1880,7 @@ function onInput(event){
 function onChange(event){
  const el=event.target;
  if(el.id==='kc-notion-import-file'){loadNotion(el.files?.[0]);return;}
- if(el.id==='kc-notion-destination'){importDestination=el.value;return;}
+ if(el.id==='kc-notion-destination'){importDestination=el.value;el.parentElement.querySelector('strong').textContent=C.collectionPath(read(),el.value);return;}
  if(el.dataset.notionChoice!==undefined||el.dataset.notionWarning!==undefined){
   const i=el.dataset.notionChoice??el.dataset.notionWarning;importChoices[i]||={};
   if(el.dataset.notionChoice!==undefined)importChoices[i].action=el.value;else importChoices[i].acceptWarning=el.checked;render();return;
