@@ -19,8 +19,10 @@ Kenniscentrum is zelfstandige persoonlijke werkruimte, geen Notion-kloon. Voorge
 
 ## Besloten — Financiën en herstel
 
+- Financiën v07 Motion: compacte samenhangende compositie, circa 24px tussen groepen, directe persoonlijk/gezamenlijk-saldokeuze, korte periodecontext en inkomsten/netto-uitgaven; grafieken/details op aanvraag, geen permanente grafiektabs of globale loonperiodebalk. Creditcard is in de gewenste productsemantiek betaalwijze/verplichting, geen derde bankrekening. Exacte privébron `Memento-Financien-v07-goedgekeurde-referentie.zip`; bytes/hash nog niet teruggeverifieerd. Geen reconstructie op gevoel.
+
 - Vaste lasten Register B: exacte HTML SHA-256 `ab75f326dc49f2c3ea8923b30de300d65a0466feace4a1116c64f04397c84d83`, ZIP `8845711cef9c12e38aa8973c5495b5bb912d9979947004050b242b082b3ca75f`. Compact alfabetisch register met statusfilters en inline bediening; bestaande transactie-editor behouden, optionele vaste-lastmarkering en suggesties onder omschrijving.
-- Loonperiodes onder bestaande financiële instellingen, geen permanente globale loonperiodebalk. Contextfilters en historie behouden. De oorspronkelijke referentie [periodebeheer](../design-review/salary-period-approved-20261123/index.html) geldt alleen voor niet vervangen scope; nieuwe automatische salarislogica en creditcardsemantiek nog expliciet toetsen.
+- Loonperiodes onder bestaande financiële instellingen, geen permanente globale loonperiodebalk. Contextfilters en historie behouden. De oorspronkelijke referentie [periodebeheer](../design-review/salary-period-approved-20261123/index.html) geldt alleen voor niet vervangen scope; bestaande automatische salarislogica en creditcardopslag wijken mogelijk af van gewenste handmatige salarisbevestiging en betaalwijze/verplichtingssemantiek; afzonderlijk toetsen en herstellen, geen stille datawijziging.
 - Back-upcentrum: `memento-backupcentrum-0.7.33.html` SHA-256 `ea8a3fa8f3bc99be3f10c8046c52393b8722c153b1ee1c373cf046721a22b39d`. Handmatige export, cloudopt-in, wachtwoord, herstelpunten en status, lokale herstelopties; één bestaande instellingenroute. Geen fictieve cloudstatus.
 
 ## Besloten — Levenskwaliteit en Dagboek
@@ -57,4 +59,4 @@ Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond
 
 - **Concept 01 · Memento AI**: gekozen richting OpenAI API appbreed voor Leven en Financiën, nog geen implementatie-, API-verbruik- of uitgavenautorisatie. Eén gedeelde AI-laag, waarde per journey, alternatieven zonder AI, expliciete gegevensselectie/toestemming, preview en gecontroleerd terugschrijven, sleutelbeheer, budget, privacy, fout/herstel. Model, toepassingen, kosten, architectuur en datacontract open.
 - Open: vergelijkende evaluatie van gewijzigde AI-prompts; rechtstreekse Notion OAuth is aparte technische/privacykeuze.
-- Open: feitelijke automatische salarisdetectie/afsluitvoorwaarden en creditcardopslag tegen laatste expliciete financiële afspraken verifiëren; bestaande gegevens en dubbeltellingbescherming niet stil aanpassen.
+- Open: `applyAutomaticPeriods()` schrijft in actuele bron salarisdatum/bron en kan eerdere periodes afsluiten; `refreshAutomaticPeriod()` slaat dit op. Afstemmen op de expliciete keuze voor handmatige salarisbevestiging en veilige afsluiting. Creditcardmodel toetsen aan gekozen betaalwijze/verplichtingssemantiek. Bestaande gegevens en dubbeltellingbescherming niet stil aanpassen.

@@ -4,6 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
 const {chromium}=require('playwright');
 const {task}=require('./helpers/storage-fixture.cjs');
 const root=path.resolve(__dirname,'..');
+const screenshotDir=path.join(require('node:os').tmpdir(),'memento-patches-001-002-004');
+fs.mkdirSync(screenshotDir,{recursive:true});
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  if(pathname==='/__seed__'){res.end('<!doctype html><title>Isolated fixture</title>');return}
@@ -34,7 +36,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('.life-overdue-group>summary').click();assert.equal(await page.locator('.life-overdue-group .life-task:visible').count(),0);await page.locator('.life-overdue-group>summary').click();assert.equal(await page.locator('.life-overdue-group .life-task:visible').count(),3);
  assert.equal(await page.locator('.memento-day-caption .memento-duty-badge').count(),0);assert.equal(await page.evaluate(()=>window.MementoFitnessCore.duty('2026-10-29').time),'06:00–14:00');
  assert.match(await page.locator('.life-overdue-group').innerText(),/1 dag te laat/);assert.deepEqual((await saved()).tasks,before.tasks);
- await page.screenshot({path:path.join(__dirname,'../docs/patches-001-002-004/day-'+width+'.png')});await page.locator('[data-life-day="2026-10-29"]').scrollIntoViewIfNeeded();await page.waitForTimeout(200);await page.screenshot({path:path.join(__dirname,'../docs/patches-001-002-004/appointments-'+width+'.png')});
+ await page.screenshot({path:path.join(screenshotDir,'day-'+width+'.png')});await page.locator('[data-life-day="2026-10-29"]').scrollIntoViewIfNeeded();await page.waitForTimeout(200);await page.screenshot({path:path.join(screenshotDir,'appointments-'+width+'.png')});
  await page.locator('.memento-event-complete[data-memento-complete-event=a1]').click();await page.locator('[data-life-day="2026-10-29"] .memento-day-completed>summary').click();await page.locator('.memento-event-complete[data-memento-complete-event=a1]').click();assert.equal((await saved()).appointments.find(a=>a.id==='a1').done,false);
  await page.locator('.memento-v3-title[data-memento-edit-event=a1]').click();assert.equal(await page.locator('#lifeDialog').isVisible(),true);await page.locator('[data-life-close]').first().click();
  await page.locator('[data-life-complete=late]').click();assert.equal(await page.locator('.life-overdue-group .life-task').count(),2);

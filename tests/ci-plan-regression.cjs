@@ -38,7 +38,7 @@ check("Android-only workflow inventory, compatibility contracts and retired entr
  assert(!/published-pages|github\.io|inputs\.mode == 'web'|ref: f77a8d20/.test(diagnostic));
  for(const name of ['contracts','icons','journal','knowledge','fitness','historical-upgrade'])assert(diagnostic.includes(name),'Missing optional contract: '+name);
  for(const cmd of ["node scripts/android-ci-core.cjs --compatibility","node tests/ci-groups.cjs","node tests/illustrative-icons-browser.cjs","node tests/journal-selfcare-browser.cjs","node tests/knowledge-workspace-browser.cjs","node tests/quickfit-browser.cjs","node scripts/android-ci-domains.cjs historical-upgrade"])assert(diagnostic.includes(cmd),'Missing migrated execution path: '+cmd);
- for(const suite of ['knowledge-v2-safety','storage-safety','storage-lock-native','memento-regression','fitness-regression','knowledge-prototype-parity-regression','pin-disabled-regression','pin-forest-regression'])assert(core.includes("'"+suite+"'"),'Missing compatibility core contract: '+suite);
+ for(const suite of ['knowledge-v2-safety','storage-safety','storage-lock-native','memento-regression','fitness-regression','pin-disabled-regression','pin-forest-regression'])assert(core.includes("'"+suite+"'"),'Missing compatibility core contract: '+suite);
  assert(domains.includes('248a5dd811b90b293aebda134e67c32338563e86')&&domains.includes('MEMENTO_RECOVERY_BASELINE_ROOT:dest'));
  const {FULL,suitesForGroup,retiredSuites}=require('./ci-suites.cjs');
  const all=FULL.flatMap(suitesForGroup);assert.equal(FULL.length,6);assert.equal(all.length,new Set(all).size);

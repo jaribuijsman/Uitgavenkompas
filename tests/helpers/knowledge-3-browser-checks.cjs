@@ -49,7 +49,12 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('[data-kc=ws-template-preview][data-id=recipe]').click();
  await shot(page,'knowledge-3-template');
  await action('ws-template-insert').click();
- await action('save','.kc-write-sheet').click();
+ const saveAction=action('save','.kc-write-sheet');
+ const saveBox=await saveAction.boundingBox();
+ assert(saveBox&&saveBox.width>=44&&saveBox.height>=44,'Save must retain a real 44px touch target');
+ assert(await main().evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Current editor must not overflow horizontally');
+ await saveAction.click({trial:true});
+ await saveAction.click();
  const current=(await publicLife()).notes.find(n=>n.body.includes('Een fictieve gedachte'));
  assert.equal(current.document.version,2);assert.equal(current.templateId,'recipe');
  assert.equal(current.document.blocks.find(b=>b.text==='Een stap').checked,true);
