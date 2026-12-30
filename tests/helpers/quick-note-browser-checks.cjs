@@ -30,7 +30,7 @@ module.exports = async function checkInputSafety(page) {
  assert.deepEqual(await life(),beforeDictation,'Cancelling discards the dictated draft only');
 
  await go('notes');
- await page.locator('[data-action=new-note]').click();
+ await page.locator('[data-action=create]').click();await page.locator('#mm-create[open] [data-action=new-note]').click();
  const field=page.locator('.kc-write-sheet [contenteditable][data-ws-block]').first();
  const submit=page.locator('.kc-write-head [data-kc=save]');
  const body='Fictieve notitie in Inbox';

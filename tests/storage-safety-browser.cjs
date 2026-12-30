@@ -71,7 +71,7 @@ async function addTransaction(page, description) {
     checks.push("Native two-tab transaction conflict preserves A and B's unsaved form");
     await b.locator("#cancelTx").click(); await navigate(a, "life", "tasks");
     await a.locator('#lifeAdd').click();await a.locator('#lifeTaskTitle').fill('Taak A');await a.locator('[form="lifeTaskForm"]').click();
-    await navigate(a,'life','notes');await a.locator('[data-action=new-note]').click();
+    await navigate(a,'life','notes');await a.locator('[data-action=create]').click();await a.locator('#mm-create[open] [data-action=new-note]').click();
     await a.locator('.kc-write-sheet [contenteditable][data-ws-block]').first().fill('Notitie A');await a.locator('.kc-write-head [data-kc=save]').click();
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).notes.some(n=>n.title==="Notitie A"));
     await a.locator('.kc-inbox-screen [data-kc=back]').click();
@@ -95,7 +95,7 @@ async function addTransaction(page, description) {
     assert.equal(await b.evaluate(()=>window.MementoStorageGuard.writable),false);
     await b.locator("#lifeDialog [data-life-close]").first().click();
     checks.push("Stale purge is rejected before touching active tasks");
-    await navigate(b, "life", "notes");await b.locator('[data-action=new-note]').click();
+    await navigate(b, "life", "notes");await b.locator('[data-action=create]').click();await b.locator('#mm-create[open] [data-action=new-note]').click();
     const readonlyBody=b.locator('.kc-write-sheet [contenteditable][data-ws-block],#kc-body').first();
     await readonlyBody.fill('Invoer blijft bewaard');
     await b.locator('.kc-write-head [data-kc=save],.kc-v3-editor-head [data-kc=save]').click();
@@ -112,7 +112,7 @@ async function addTransaction(page, description) {
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).tasks.some(t=>t.title==="Quotaconcept"));
     checks.push("Writable-tab quota failure preserves input and retry saves it");
     await a.close(); await b.close(); const c = await context.newPage(); await c.goto(url, { waitUntil: "domcontentloaded" }); await unlock(c); await until(c, () => window.MementoStorageGuard?.writable);
-    await navigate(c, "life", "notes"); await c.locator('[data-action=new-note]').click();
+    await navigate(c, "life", "notes"); await c.locator('[data-action=create]').click();await c.locator('#mm-create[open] [data-action=new-note]').click();
     await c.locator("#kc-title").fill("Fictieve PDF"); await c.locator(".kc-write-sheet [contenteditable][data-ws-block]").first().fill("Bijlagefixture");
     // The current editor owns its attachment sheet; exercise that real path.
     await c.locator('.kc-write-tools [data-kc="editor-attachments"]').click();

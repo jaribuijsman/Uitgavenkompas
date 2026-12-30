@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  await page.locator('[data-memento-menu="open"]').click();
  await page.locator('#mementoMenuGrid [data-memento-dest="life:notes"]').click();
  await page.waitForFunction(()=>window.MementoKnowledgeBridge.read().knowledge?.workspace?.version===2);
- await page.locator('[data-action=new-note]').click();
+ await page.locator('[data-action=create]').click();await page.locator('#mm-create[open] [data-action=new-note]').click();
  await page.locator('.kc-write-sheet [data-ws-block]').first().fill('Fictieve snelle gedachte');
  await page.locator('.kc-write-sheet [data-kc=save]').click();
  await page.screenshot({path:'/tmp/ai-hub-inbox-'+width+'.png'});
