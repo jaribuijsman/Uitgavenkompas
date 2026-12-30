@@ -25,3 +25,45 @@
 Bestaande releasebasis 0.7.38 en huidige releasebranch bevestigd. Vorige vier commits bevatten de documentatieconsolidatie, eerste privacyredactie, SuperDark-bron en voorbereide signing-scheiding. De laatste is nu expliciet uitgesteld: de werkende oude ondertekenroute en bijbehorende testcontracten zijn hersteld; uitsluitend de publicatie-uitkomstcontrole blijft aangepast. De nieuwe versie bevat geen nieuwe secretnaam of Environment-afhankelijkheid. De bestaande QA-matrix doorloopt alleen SuperDark in plaats van drie thema's; geen verlies van bestaande actuele veiligheidsroutes. Eerder uitgevoerde geïsoleerde theme-initialisatiecontrole (zes scenario's) blijft op de ongewijzigde settings-bron toepasselijk. Geïntegreerde CI en daadwerkelijke visuele beoordeling volgen; geen geslaagde CI of fysieke Android-controle geclaimd.
 
 Gerichte controles in deze ronde: zeven exacte JS/CJS bronnen syntactisch geparseerd; vijf geïsoleerde thema-migraties opnieuw uitgevoerd met mock-DOM/storage; zes cacheverwijzingen in HTML en worker exact gelijk; QA-matrix uitvoer 76 actuele schermkeys (was 228). Bestaande signing-secretreferenties en certificaatvergelijking statisch behouden. Geen lokale browser-/APK-uitvoering: GitHub CI is de daadwerkelijke geïntegreerde controle.
+
+```quality-gate
+{
+  "schema": 1,
+  "version": "0.7.39",
+  "baseline": "82a88cef4f0ce1815e695fd4b6fc63deb3b26814",
+  "sourceCommit": "c086df9522d48eadf1bb6815efd038b2e92bdf25",
+  "scope": "SuperDark, instructieconsolidatie, gedeeltelijke privacyredactie en betrouwbare release-uitkomstcontrole; signingmigratie, volledige privacy, referentie-import en lockfile uitgesteld",
+  "authorization": "Expliciete opdracht Jari 30 december 2026: publiceer deze update zonder nieuwe beveiligde ondertekenomgeving en overige onbereikbare onderdelen",
+  "blockers": [],
+  "review": {
+    "kind": "self",
+    "evidence": "Tweede broncontrole in dit werkpakket: scope, legacy signing, thema-consumenten, cachebinding, bestaande QA en resterende risico's"
+  },
+  "gates": {
+    "preparation": {
+      "status": "pass",
+      "evidence": [
+        "Baseline en branch bevestigd; actuele AGENTS, DESIGN, release-guardian, smart-regression, planner, bestaande workflow en gewijzigde bron/testbestanden geraadpleegd"
+      ]
+    },
+    "design": {
+      "status": "not-applicable",
+      "evidence": [
+        "Expliciete keuze: bestaande SuperDark behouden, twee thema's en hun keuze verwijderen; geen nieuwe ontwerprichting of nieuwe editor"
+      ]
+    },
+    "delivery": {
+      "status": "pass",
+      "evidence": [
+        "Gerichte bron- en syntaxiscontrole, vijf mock-migraties, cachekoppelingen en uitgevoerde screenshotmatrix in werkpakket; echte eind-CI volgt"
+      ]
+    },
+    "visual": {
+      "status": "pending",
+      "evidence": [
+        "Definitieve kandidaatbeelden moeten nog worden gecontroleerd; geen visuele acceptatie geclaimd"
+      ]
+    }
+  }
+}
+```
