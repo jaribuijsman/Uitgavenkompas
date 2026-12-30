@@ -33,6 +33,15 @@
 
 - Kandidatuur-start: de Android-padfilter start niet bij een afzonderlijke docs-only ontvangstcommit. De aanvullende gerichte assertion op de slimme-verzamelingen-plus en bijgewerkte bronbinding zijn samen in één fast-forward gepusht; de bestaande kandidaatworkflow blijft ongewijzigd.
 
+
+## Definitieve kandidaatacceptatie — 30 december 2026
+
+- Jari autoriseert definitieve visuele acceptatie en publicatie via hergebruik van de reeds geslaagde kandidaat, zonder nieuwe build of regressietestronde.
+- [Kandidaat 52709241510](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52709241510) op `f2e9e5ee6695ac035884e1349a07023c891e1e70`: alle 13 toepasselijke jobs geslaagd (plan, preview, vier browserformaten, vijf domeinen, twee native suites). Verschil met werkbranch-head uitsluitend technische roadmap. Getekend APK-artifact 18223393222 gedownload, ZIP-CRC en SHA-256 lokaal geverifieerd: `a5bd6eb8b488aa7e9ac0b303d7fef60ccfd19135cf1f5360fcdb7aa466261564`; versie 0.7.38, baseline `90fab817bde60e0d19d6ad4cf776e093b54ce559`, kandidaat-tree `bf81f444e868b6c942edfbc868a300e091705614` overeenkomend met GitHub. Previewlog bevestigt geldige APK-signing v2/v3 en bestaand certificaat `3ed8becbc117849acbbd2b7ab08e244fe79f1be04592340955dc734f131fe857`. Monotone versionCode en exact artifact worden ook door de bestaande publicatiepoort afgedwongen.
+- Visuele eindbeoordeling door ChatGPT: SHA256SUMS van de privé-Codex-overdrachtsbundel opnieuw gecontroleerd, 15 beeldparen van exacte referenties en definitieve CI-artifact 18222498495 werkelijk geïnspecteerd: Schrijfblad normaal/kort, Sjablonen B, Inbox A, AI-preview, Ritual begeleid/overzicht, Atlas hoofdkwartieren/map, slimme lijst/tabel/detail, Notion preview/resultaat/rollbackbevestiging. Native artifact 18223567203: check-in, mindfulness en weekreflectie op Android 15 eveneens bekeken. De eerdere ontbrekende plusglyphs in editor/Inbox/Atlas-map/smart/Ritual en de Notion-resultaatacties zijn visueel hersteld; geen nieuwe materiële blokkerende afwijking in de beoordeelde toestanden. Acceptatie is gebaseerd op deze vergelijking, eerdere vastgelegde Codex-acceptatievoorbereiding en de geïntegreerde journeys; niet pixelidentiek (fictieve data, kaartcovers, viewporthoogten en sommige toestanden verschillen).
+- Restpunt, niet verbergen: het afzonderlijke snelle-notitiepictogram naast Inbox op Atlas-hoofdkwartieren toont nog een vierkant wegens U+FF0B in `assets/memento-knowledge-portal.js` (ook plus bij beheerknop in bron). Niet-blokkerende cosmetische afwijking: knop heeft expliciet aria-label Nieuwe notitie, bestaande succesvolle portaljourney test touchdoel, klik, invoer, save en persistentie; de Inbox heeft een zichtbare Notitie-knop. Kleine visuele afwijking geaccepteerd voor deze versie om geteste APK ongewijzigd te promoten; gericht herstellen in volgend toepasselijk UI-pakket. Geen wijziging aan product- of QA-bron na kandidaat. Fysieke A54 en TalkBack niet geverifieerd; niet als bewezen claimen. Geen afzonderlijke onafhankelijke review.
+- Publicatie: bestaande releaseworkflow op feature/android-apk, uitsluitend promotie van exact geslaagde kandidaat, met verplichte integriteits-/publicatiecontroles. Definitieve publicatiestatus pas na GitHub-release en updatekanaalcontrole.
+
 ```quality-gate
 {
   "schema": 1,
@@ -64,13 +73,13 @@
       "status": "pass",
       "evidence": [
         "tests/knowledge-3-core.test.cjs en gerichte oude opslag-, tile-, widget- en cachecontracts",
-        "Bestaande gegenereerde www en browserjourney; overnamecorrectie: V8 syntaxparse en broninspectie, aanvullende assertions wachten op geïntegreerde kandidaat-CI"
+        "Alle 13 toepasselijke jobs van kandidaat 52709241510 geslaagd; APK/tree/hash en ondertekening gecontroleerd zoals hierboven"
       ]
     },
     "visual": {
-      "status": "pending",
+      "status": "pass",
       "evidence": [
-        "Twaalf paren van bindende privé-referentiebeelden en CI-artifact 18221608707 beoordeeld, twee concrete visuele afwijkingen gecorrigeerd; definitieve beeldacceptatie blijft open"
+        "Definitieve kandidaat 52709241510: 15 referentie/CI-beeldparen uit artifact 18222498495 plus drie native beelden uit 18223567203; concrete correcties en niet-blokkerend restpunt hierboven"
       ]
     }
   }
