@@ -1,6 +1,6 @@
 # WORKPACKAGE 0.7.40 — Knowledge-herstelaudit
 
-**Status: in uitvoering, NIET releasegereed.** Ontwikkelbranch `work/memento-0.7.40`, basis `a2051d41d4945e6996f3415f9f364b503211c16e`. Gepubliceerde versie blijft 0.7.39. Opdracht 30 december 2026: volledige afronding door ChatGPT zelf, implementatie en publicatie na groene poorten, geen Codex. Geen versie- of releasewijziging zolang dit pakket niet compleet is.
+**Status: implementatie gereed voor geïntegreerde kandidaatcontrole; nog niet gepubliceerd.** Ontwikkelbranch `work/memento-0.7.40`, basis `a2051d41d4945e6996f3415f9f364b503211c16e`. Gepubliceerde versie blijft 0.7.39. Opdracht 30 december 2026: volledige afronding door ChatGPT zelf, implementatie en publicatie na groene poorten, geen Codex. Geen versie- of releasewijziging zolang dit pakket niet compleet is.
 
 ## Acceptatie (alleen geheel groen bij werkelijk bewijs)
 
@@ -80,3 +80,51 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
 - Laatste cascadecontrole: SuperDark is eigenaar van de scene-veil. Verplaats de Knowledge-specifieke veil naar die bestaande eigenaar; gedeelde glass.css terug op ongewijzigde releasebasis. Alleen het Knowledge-scherm wordt rustiger, artwork en alle andere thema-/domeinregels blijven behouden.
 - Versie eenmalig verhoogd naar 0.7.40; Android-build gebruikt package.json, genereert native versie-URL's en retireert oude PWA-worker volgens bestaande code. De gewijzigde gedeelde asset-URL's in index en CORE exact gesynchroniseerd en cache v252; worker-lifecycle ongewijzigd. Geen dependency-/key-/signing-/nativewijziging.
 - Review op `ed84035` loopt bij vastlegging. Definitieve bytes krijgen de verplichte kandidaatcontrole; visuele acceptatie pas na beoordeling van het werkelijke kandidaatartifact. Geen publicatie geclaimd.
+
+## Kandidaat 0.7.40 — scope, bewijs en resterende verificatie
+- Actuele basis vaste branch `2c4128fda6065e52ded489668bea3cb314e20b52`; daadwerkelijk gepubliceerde baseline tag android-v0.7.39 `5b1fabeff955e1c0cfb7257bd27568d762d2dd96`. Laatste bron `bc2cb73161b0deedc33e1f858dd4f9fd1a33b9c2`. Diff 19 paden uitsluitend Knowledge-herstel, Ritual-css, SuperDark Knowledge-scene, gesynchroniseerde cache/versie, gerichte tests en bestaande logs. Geen wijziging aan signing, rechten, financieel model, native bridge, dependencies of user data.
+- Autorisatie: Jari, 30 december 2026, expliciet volledige implementatie/publicatie van 0.7.40, eerder ook bevoegdheid om procedurele hindernissen te vereenvoudigen met behoud veiligheid. Alle oorspronkelijke ontwerpkeuzes blijven leidend. Bronvoorbereiding: actuele AGENTS, DESIGN, productbesluiten, toepasselijke Signature/Android UX/gegevensveiligheid, CI-planner, workflows en Memento Skills geraadpleegd; exacte herstelpakket en SHA256SUMS gecontroleerd. Voor 01/02 beschikbare goedgekeurde vergelijkingsbeelden gebruikt; geen afzonderlijke HTML voor die twee gevonden. Geen nieuw ontwerp of extra productfunctie.
+- 01–07: bestaande HQ-cover/visibility/Notion-bestemming expliciet gehouden, overzicht, management, Inbox, één Atlas-lezer, contextselectie/AI-resultaat, Ritual en terugkeer hersteld/behouden. 08: volledige paginering/relatiekeuze, bestaande veldtypen/views behouden, geen nieuwe eigenaar. 09: herimportbescherming, ZIP-padpreview en expliciete lokale mapping, atomaire import, bestaande staging/backup/rollback; diepere exporttakken vragen bewuste geldige mapping (max drie lokale niveaus). 10–11: oorspronkelijke schrijf-/sjabloonrenderers, behouden blokken, B-voorvertoning inline, full-screen bibliotheek en bestaande favorieten/recent/eigen/picker; geen reconstructie van persoonlijke data.
+- Werkelijke gerichte preflight: [52764543893](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52764543893) core + vier schermbreedtes groen, [52765099884](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52765099884) core + 393px groen; artifacts 18247375268 en 18246912048 gedownload en daadwerkelijk bekeken. Core: nieuwe importer/backup/relatie-/conflictgevallen. Browser: geselecteerde AI-context, linked result, B-insert, editor concept/keyboard korte viewport, drag-annuleren, normale en slimme reader, lijst/tabel, nested ZIP-import, resultaat, rollback en Ritual-save. Laatste diff na groene review beperkt tot versie/cache-URL's en Knowledge-specifieke scene-veil bij werkelijke SuperDark-eigenaar; verplichte eindcontrole op exacte bron. Tweede eigen tegencontrole (geen onafhankelijk agent): testfixture Blob/Buffer gecorrigeerd, screenshot-discrepanties en CSS-specificiteit opgelost, mapping-conflict/rollback en private-data-grens beoordeeld. Geen bekende blokkerende functionele fout in geteste scope; kleine compositie-/labelverschillen, behoud van bestaande kaartbewerking en handmatige mapkeuze waar geen bewezen ID; niet iedere historische demo-interactie individueel gereproduceerd. Fysieke A54/TalkBack/echte gebruikersdata niet getest. Geïntegreerde Android QA en finale kandidaatbeeldvergelijking nog open; geen groenstelling daarvan vooraf.
+
+```quality-gate
+{
+  "schema": 1,
+  "version": "0.7.40",
+  "baseline": "5b1fabeff955e1c0cfb7257bd27568d762d2dd96",
+  "sourceCommit": "bc2cb73161b0deedc33e1f858dd4f9fd1a33b9c2",
+  "scope": "Geautoriseerd Knowledge-herstelscope 01–11, bestaande functie-eigenaars behouden; definitieve kandidaat met volledige toepasselijke Android-veiligheidscontrole",
+  "authorization": "Jari, ChatGPT-opdracht 30 december 2026: @Memento Skills Volledig implementeren en publiceren van 0.7.40.",
+  "blockers": [],
+  "review": {
+    "kind": "self",
+    "evidence": "Werkpakket: Tegencontrole, Laatste visuele tegencontrole, Kandidaat 0.7.40; echte review-artifacts 18247375268 en 18246912048."
+  },
+  "gates": {
+    "preparation": {
+      "status": "pass",
+      "evidence": [
+        "Kandidaat 0.7.40: actuele branch, baseline, toepasselijke AGENTS/DESIGN/skills/productbronnen, exacte referentiechecksums en echte voorafbeelden"
+      ]
+    },
+    "design": {
+      "status": "pass",
+      "evidence": [
+        "Bestaand goedgekeurd herstelpakket 01–11; functiematrix, behouden eigenaars, expliciete ID-mapping en guarded commit, concrete correcties en gerichte journeys in dit werkpakket. Geen nieuw ontwerp."
+      ]
+    },
+    "delivery": {
+      "status": "pass",
+      "evidence": [
+        "Gerichte preflight 52764543893 en 52765099884; definitieve bron diff/syntax/assetcontrole en tweede eigen review. Volledige kandidaatcontrole volgt, niet vooraf groen gemeld."
+      ]
+    },
+    "visual": {
+      "status": "pending",
+      "evidence": [
+        "Werkelijke 393px reviewbeelden 18246912048/18247375268 beoordeeld; definitieve kandidaatbundelvergelijking nog uit te voeren."
+      ]
+    }
+  }
+}
+```
