@@ -1,6 +1,6 @@
 # WORKPACKAGE 0.7.40 — Knowledge-herstelaudit
 
-**Status: implementatie gereed voor geïntegreerde kandidaatcontrole; nog niet gepubliceerd.** Ontwikkelbranch `work/memento-0.7.40`, basis `a2051d41d4945e6996f3415f9f364b503211c16e`. Gepubliceerde versie blijft 0.7.39. Opdracht 30 december 2026: volledige afronding door ChatGPT zelf, implementatie en publicatie na groene poorten, geen Codex. Geen versie- of releasewijziging zolang dit pakket niet compleet is.
+**Status: definitieve kandidaat geslaagd; promotie gestart, publicatie nog te verifiëren.** Ontwikkelbranch `work/memento-0.7.40`, basis `a2051d41d4945e6996f3415f9f364b503211c16e`. Gepubliceerde versie blijft 0.7.39. Opdracht 30 december 2026: volledige afronding door ChatGPT zelf, implementatie en publicatie na groene poorten, geen Codex. Geen versie- of releasewijziging zolang dit pakket niet compleet is.
 
 ## Acceptatie (alleen geheel groen bij werkelijk bewijs)
 
@@ -92,7 +92,7 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
   "schema": 1,
   "version": "0.7.40",
   "baseline": "5b1fabeff955e1c0cfb7257bd27568d762d2dd96",
-  "sourceCommit": "73dc322401755fe3657abb6198959a60cdb5d919",
+  "sourceCommit": "a40d1fd58c58c6812929cd12a6180149fdf450c8",
   "scope": "Geautoriseerd Knowledge-herstelscope 01–11, bestaande functie-eigenaars behouden; definitieve kandidaat met volledige toepasselijke Android-veiligheidscontrole",
   "authorization": "Jari, ChatGPT-opdracht 30 december 2026: @Memento Skills Volledig implementeren en publiceren van 0.7.40.",
   "blockers": [],
@@ -118,13 +118,14 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
       "evidence": [
         "Gerichte preflight 52764543893 en 52765099884; definitieve bron diff/syntax/assetcontrole en tweede eigen review. Volledige kandidaatcontrole volgt, niet vooraf groen gemeld.",
         "Triggerdiagnose: docs-only evidencecommit 057fdfe startte geen android-build door ontbrekend WORKPACKAGE-pad. Alleen pathfilter toegevoegd in 2d01017; bestaande commit-prefix, plan, beveiligings- en signing-poorten ongewijzigd.",
-        "Kandidaat 52765867099: build, alle vier browserbreedtes en day/fitness/settings/knowledge groen; offline upgrade-test verwachtte ten onrechte globale navigatie in immersieve lezer. Hersteld met echte terugroute en extra asserties. Android-header cascade gecorrigeerd, daarom nieuwe volledige kandidaat."
+        "Kandidaat 52765867099: build, alle vier browserbreedtes en day/fitness/settings/knowledge groen; offline upgrade-test verwachtte ten onrechte globale navigatie in immersieve lezer. Hersteld met echte terugroute en extra asserties. Android-header cascade gecorrigeerd, daarom nieuwe volledige kandidaat.",
+        "Definitieve kandidaat 52766811979, poging 2, voltooid success; alle 13 vereiste jobs groen inclusief beide Android 15 emulatortests; signed artifact 18246843795 beschikbaar. Alleen mindfulness na CDP-timeout herstart; overige bewijs en APK hergebruikt."
       ]
     },
     "visual": {
-      "status": "pending",
+      "status": "pass",
       "evidence": [
-        "Werkelijke 393px reviewbeelden 18246912048/18247375268 beoordeeld; definitieve kandidaatbundelvergelijking nog uit te voeren."
+        "Werkelijke definitieve 393px Android-bundelbeelden uit kandidaat 52766811979, Knowledge-artifact 18247886182; beoordeeld in voorafgaande uitvoeringssessie naast de eerder gecontroleerde exacte herstelreferenties. Atlas immersieve chrome gecorrigeerd en zichtbaar bevestigd. Eerdere vergelijkingen 18246912048 en 18247375268; vier kandidaatbreedtes geslaagd. Kleine compositie-/labelverschillen geregistreerd; fysieke A54/TalkBack niet getest."
       ]
     }
   }
@@ -135,3 +136,8 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
 
 ## Kandidaatherstel
 52765867099: opslagjob stopte bij onzichtbare globale taaknavigatie direct na het openen van de immersieve lezer. Geen aangetoond dataverlies; volledige offline datavergelijking bleef daardoor onbereikt. Test gebruikt nu de echte terugknop en bewaart alle bestaande upgrade-asserties. De native header had een display-override; uitsluitend binnen de Atlas-lezer nu alle globale chrome verborgen, top-inset behouden. Bron 73dc322401755fe3657abb6198959a60cdb5d919; nieuwe kandidaat vereist wegens CSS-wijziging. Native acceptatie en definitief beeldbewijs nog open.
+
+## Definitieve kandidaat — 30 december 2026
+- [52766811979](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52766811979), poging 2, bron `a40d1fd58c58c6812929cd12a6180149fdf450c8`: alle 13 vereiste jobs geslaagd. Opslagupgrade inclusief bestaande data, PIN, bijlagehash en negatieve cachetests groen. De eerste mindfulness CDP-timeout is door uitsluitend die job te herstarten opgelost. Geen extra APK-build of regressie gevraagd.
+- Definitieve Android-bundelbeelden 393px (18247886182) beoordeeld; immersieve lezer zonder globale navigatie; voorafgaande visuele vergelijkingen blijven geldig voor ongewijzigde staten. Kleine compositie-/labelverschillen, maximaal drie lokale mapniveaus, fysieke A54/TalkBack niet getest; geen bekende materiële afwijking in beoordeelde scope. Geen universele visuele certificering geclaimd.
+- Jari bevestigde directe publicatie zonder reruns. Reguliere releasepromotie van exact dezelfde ondertekende kandidaat (18246843795); uitsluitend deze twee statusdocumenten verschillen. Publicatie en downloadcontrole volgen uit de bestaande workflow, niet vooraf groen gemeld.
