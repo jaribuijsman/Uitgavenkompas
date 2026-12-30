@@ -92,7 +92,7 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
   "schema": 1,
   "version": "0.7.40",
   "baseline": "5b1fabeff955e1c0cfb7257bd27568d762d2dd96",
-  "sourceCommit": "2d010175aa292b061c8ad2c014e792075230bc29",
+  "sourceCommit": "73dc322401755fe3657abb6198959a60cdb5d919",
   "scope": "Geautoriseerd Knowledge-herstelscope 01–11, bestaande functie-eigenaars behouden; definitieve kandidaat met volledige toepasselijke Android-veiligheidscontrole",
   "authorization": "Jari, ChatGPT-opdracht 30 december 2026: @Memento Skills Volledig implementeren en publiceren van 0.7.40.",
   "blockers": [],
@@ -117,7 +117,8 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
       "status": "pass",
       "evidence": [
         "Gerichte preflight 52764543893 en 52765099884; definitieve bron diff/syntax/assetcontrole en tweede eigen review. Volledige kandidaatcontrole volgt, niet vooraf groen gemeld.",
-        "Triggerdiagnose: docs-only evidencecommit 057fdfe startte geen android-build door ontbrekend WORKPACKAGE-pad. Alleen pathfilter toegevoegd in 2d01017; bestaande commit-prefix, plan, beveiligings- en signing-poorten ongewijzigd."
+        "Triggerdiagnose: docs-only evidencecommit 057fdfe startte geen android-build door ontbrekend WORKPACKAGE-pad. Alleen pathfilter toegevoegd in 2d01017; bestaande commit-prefix, plan, beveiligings- en signing-poorten ongewijzigd.",
+        "Kandidaat 52765867099: build, alle vier browserbreedtes en day/fitness/settings/knowledge groen; offline upgrade-test verwachtte ten onrechte globale navigatie in immersieve lezer. Hersteld met echte terugroute en extra asserties. Android-header cascade gecorrigeerd, daarom nieuwe volledige kandidaat."
       ]
     },
     "visual": {
@@ -131,3 +132,6 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
 ```
 
 - Kandidaattrigger gerepareerd: `.github/workflows/android-build.yml` bevat nu `docs/WORKPACKAGE-*.md` naast bestaande productpaden. De noodzakelijke brongebonden eindreceipt kan daardoor een candidate-run starten zonder kunstmatige productwijziging. De reeds bestaande prefix-, plan- en releasechecks blijven beslissend. Definitieve bron inclusief trigger: `2d010175aa292b061c8ad2c014e792075230bc29`.
+
+## Kandidaatherstel
+52765867099: opslagjob stopte bij onzichtbare globale taaknavigatie direct na het openen van de immersieve lezer. Geen aangetoond dataverlies; volledige offline datavergelijking bleef daardoor onbereikt. Test gebruikt nu de echte terugknop en bewaart alle bestaande upgrade-asserties. De native header had een display-override; uitsluitend binnen de Atlas-lezer nu alle globale chrome verborgen, top-inset behouden. Bron 73dc322401755fe3657abb6198959a60cdb5d919; nieuwe kandidaat vereist wegens CSS-wijziging. Native acceptatie en definitief beeldbewijs nog open.
