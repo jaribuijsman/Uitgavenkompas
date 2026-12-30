@@ -82,8 +82,10 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal((await publicLife()).notes.find(n=>n.title==='Een fictief boek').smartValues.research.status,'bezig');
  await shot(page,'knowledge-3-smart-list');
  await page.locator('.kc-smart-row').filter({hasText:'Een fictief boek'}).getByRole('button').click();
- await page.locator('.kc-smart-detail').waitFor();
- assert.match(await page.locator('.kc-smart-detail').innerText(),/Bezig/);
+ await page.locator('.kc-atlas-reader.kc-smart-detail').waitFor();
+ assert.equal(await page.locator('.kc-atlas-reader').count(),1);
+ await page.locator('.kc-reader-info > summary').click();
+ assert.match(await page.locator('.kc-reader-properties').innerText(),/Bezig/);
  await shot(page,'knowledge-3-smart-detail');
  await action('back','.kc-smart-detail').click();
  await page.locator('#kc-smart-view').selectOption('table');

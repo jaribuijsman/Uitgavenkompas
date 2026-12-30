@@ -5,7 +5,7 @@
 ## Acceptatie (alleen geheel groen bij werkelijk bewijs)
 
 1. Audits 01–07: exacte goedgekeurde referenties en functiepariteit inclusief Atlas-leesstand, navigatie, terugkeer, gekoppelde vervolgacties. OPEN.
-2. Audit 08: alle items bereikbaar, behoud van IDs, relaties en selectie, één leesrenderer en eigenschappen per verzameling; pariteit presets, weergaven, filters, berekeningen. DEELS: bereikbaarheid en relatiekeuze lokaal bewezen; volledige pariteit en leesrenderer OPEN.
+2. Audit 08: alle items bereikbaar, behoud van IDs, relaties en selectie, één leesrenderer en eigenschappen per verzameling; pariteit presets, weergaven, filters, berekeningen. DEELS: bereikbaarheid, relatiekeuze en gedeelde leesrenderer lokaal bewezen; volledige pariteit en geïntegreerde acceptatie OPEN.
 3. Audit 09: veilige importpreview, hiërarchie, bronidentiteit, herimport, staging, rollback, bijlagen en conflicten. DEELS: lokaal gewijzigde bron beschermd; volledige hiërarchie, preview en opslag-/integratiebewijs OPEN.
 4. Audits 10–11: exact goedgekeurde Schrijfblad v04 en Sjablonen B, pariteit invoer/blokken/templates. OPEN.
 5. Behoud data, schema, overige domeinen, backup/restore, offline en toegankelijkheid. Geen schemawijziging in huidige patch; integrale verificatie OPEN.
@@ -14,6 +14,7 @@
 8. Eenmalige definitieve ondertekende APK, gecontroleerde promotie en gepubliceerde release. OPEN.
 
 ## Uitgevoerde correcties
+- Atlas: gewone en slimme notities gebruiken één leesrenderer. Lijst, tabel en galerij openen deze direct; eigenschappen per verzameling, volledige inhoud, bijlagen, beheeracties en terugkeercontext blijven beschikbaar. Bestaande journalroute behouden.
 - `assets/memento-knowledge.js`: paginering per 30 in gewone lijsten, Inbox en slimme lijst/tabel/galerij; handmatige sortering blijft onbegrensd, bord en kalender ongewijzigd. Bestaande notitie koppelen doorzoekt de volledige set. Relaties: volledige zoekbare lijst met tijdelijke selectie, annuleren, expliciete bewaring, conflict- en opslagfoutbescherming.
 - `assets/memento-knowledge-workspace.js`: bestaande niet-beschikbare relaties behouden, nieuwe ongeldige relaties weigeren.
 - `assets/memento-knowledge-notion-import.js`: expliciete update alleen wanneer de laatst geïmporteerde revisie aantoonbaar nog intact is. Onbekende provenance en lokaal gewijzigde notities: behouden of bewuste kopie; hercontrole bij commit vóór staging. Geen datamigratie.
@@ -27,3 +28,8 @@ De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-
 - Git-blobs definitieve geteste bytes: JS `1926555866c241ba7aa60462c75c35345f2af423`, CSS `d0a97fd3387e3ba0dba468a8183faeab0de772b2`, workspace `c12041d191e6c9b375da1c155f170c543ac5db78`, importer `5f7df13f16be42fea651d731754d6833a4b7a309`. Node-syntaxcontrole op gewijzigde JS geslaagd.
 - Privébewijspakket in ChatGPT-gesprek: originele testlogs, scripts, patch en screenshot. Geen persoonlijke data of private ontwerpreferenties in repository.
 - Nog te doen: ontbrekende exacte referenties/matrices 01–02 ophalen, resterende toepasselijke documentatie-/functieaudit afronden; alle open acceptatiepunten uitvoeren, volledige bestaande regressies inclusief nieuwe tests, 393px kandidaatbeelden, Android-back/IME/TalkBack, echte opslag/backup/restore en reguliere releasepoorten. Geen claim dat de integrale bron- en visuele acceptatie is voltooid. Geen quality-gate als groen geregistreerd.
+
+## Vervolg 30 december — Atlas-leesstand
+- Geteste productblobs: JS `5da09977f83bffa7f834d48f7af8efc742ce855c`, CSS `ddbdc7bb340cd53b1f82b729579284fd9f0189a7`.
+- Lokale geïsoleerde Chromium-test met echte modules en fictieve mockbridge: directe gedeelde leesstand; globale navigatie verborgen; checklist en mislukte schrijfoperatie; eigenschappen per verzameling op één notitie-ID; locatiekeuze annuleren; AI en contextmenu; lijst/tabel/galerij en terugkeer; expliciete legacy-bewerking; 360px overflow en runtimefouten. Exit 0. JS-syntaxcontrole geslaagd. Geen echte Android- of productieopslagtest.
+- Bestaande geïntegreerde test aangepast aan uitklapbare Gegevens zonder statusassertie te schrappen; uitvoering daarvan nog OPEN. Geen volledige functiepariteit of visuele acceptatie geclaimd. Geen kandidaat of publicatie gestart.
