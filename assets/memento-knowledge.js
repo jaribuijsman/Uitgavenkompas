@@ -643,8 +643,8 @@ function renderJournalEditor(){
 }
 function renderSort(){
  const list=sortState?.ids||[];
- if(sortState?.deferred&&!sortState.manage)return header('Volgorde bewerken',true)+'<p class="kc-muted">Sleep aan de greep om een hoofdkwartier te verplaatsen.</p><div class="kc-editor-actions">'+btn('Volgorde opslaan','hq-save-order','',true)+btn('Annuleren','sort-done')+'</div><div class="kc-sort-list kc-hq-sort" role="list">'+list.map(id=>{const c=sortState.cards.find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><strong>'+esc(c.name)+'</strong><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'; gebruik pijltjes omhoog en omlaag">⠿</button></div>';}).join('')+'</div>'+btn('Volgorde opslaan','hq-save-order','',true);
- return header('Volgorde wijzigen',true,sortState?.manage?btn('Opslaan','manage-save-order','',true):btn('Klaar','sort-done','',true))+'<p class="kc-muted">Houd de sleepgreep even vast en versleep. Alleen de volgorde in deze verzameling verandert. Je kunt ook de pijlen gebruiken.'+(sortState?.manage?' Pas na Opslaan wordt de volgorde gewijzigd.':'')+'</p><div class="kc-sort-list" role="list">'+list.map((id,i)=>{const c=allCollections().find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'">⠿</button>'+collectionIcon(c)+'<strong>'+esc(c.name)+'</strong><div><button type="button" class="kc-btn" data-kc="sort-up" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omhoog"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="kc-btn" data-kc="sort-down" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omlaag"'+(i===list.length-1?' disabled':'')+'>↓</button></div></div>';}).join('')+'</div>';
+ if(sortState?.deferred&&!sortState.manage)return header('Volgorde bewerken',true)+'<p class="kc-muted">Sleep aan de greep om een hoofdkwartier te verplaatsen.</p><div class="kc-editor-actions">'+btn('Volgorde opslaan','hq-save-order','',true)+btn('Annuleren','sort-done')+'</div><div class="kc-sort-list kc-hq-sort" role="list">'+list.map(id=>{const c=sortState.cards.find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><strong>'+esc(c.name)+'</strong><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'; gebruik pijltjes omhoog en omlaag">'+writeIcon('grip')+'</button></div>';}).join('')+'</div>'+btn('Volgorde opslaan','hq-save-order','',true);
+ return header('Volgorde wijzigen',true,sortState?.manage?btn('Opslaan','manage-save-order','',true):btn('Klaar','sort-done','',true))+'<p class="kc-muted">Houd de sleepgreep even vast en versleep. Alleen de volgorde in deze verzameling verandert. Je kunt ook de pijlen gebruiken.'+(sortState?.manage?' Pas na Opslaan wordt de volgorde gewijzigd.':'')+'</p><div class="kc-sort-list" role="list">'+list.map((id,i)=>{const c=allCollections().find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'">'+writeIcon('grip')+'</button>'+collectionIcon(c)+'<strong>'+esc(c.name)+'</strong><div><button type="button" class="kc-btn" data-kc="sort-up" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omhoog"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="kc-btn" data-kc="sort-down" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omlaag"'+(i===list.length-1?' disabled':'')+'>↓</button></div></div>';}).join('')+'</div>';
 }
 function attachmentsHTML(n,exclude=new Set()){
  const files=(n.attachments||[]).filter(a=>!exclude.has(a.id));
@@ -815,13 +815,13 @@ function renderEditor(){
  const writeEditor=writeSheet?'<div class="kc-v3-prototype-editor kc-write-sheet">'+
  '<header class="kc-write-head">'+backAction()+'<h2 tabindex="-1">'+(selectedId?'Notitie bewerken':'Nieuwe notitie')+'</h2>'+more+
  '<button type="button" class="kc-v3-save-btn" data-kc="save">Opslaan</button></header>'+
- '<div class="kc-write-scroll" data-kc-write-scroll><div class="kc-write-meta">'+btn('▱ '+esc(C.collectionPath(life,cid))+' ⌄','editor-folder')+btn(kindNames[type]+'⌄','ws-note-type')+'</div>'+
+ '<div class="kc-write-scroll" data-kc-write-scroll><div class="kc-write-meta">'+btn(writeIcon('folder')+'<span>'+esc(C.collectionPath(life,cid))+'</span>'+writeIcon('fold'),'editor-folder')+btn(kindNames[type]+writeIcon('fold'),'ws-note-type')+'</div>'+
  '<input id="kc-title" class="kc-write-title" data-kc-edit="title" aria-label="Titel optioneel" maxlength="180" placeholder="Titel (optioneel)" value="'+esc(e.title==='Naamloze notitie'&&!selectedId?'':e.title)+'">'+
  renderVisualDocument()+renderTemplateFields(e)+(isLink?'<label>Website<input type="url" id="kc-source" data-kc-edit="sourceUrl" value="'+esc(e.sourceUrl||'')+'"></label>':'')+recipeFields+
  '</div><div class="kc-write-save-state" id="kc-save-state" role="status" aria-live="polite"></div>'+writeDock():'';
  return (writeSheet?writeEditor:legacy)+
  (writeSheet?kcV3Sheet('kc-write-leave-sheet','Concept behouden?',btn('Opslaan','ws-leave-save','',true)+btn('Verder schrijven','editor-sheet-close')+btn('Niet bewaren','ws-leave-discard')):'')+
- (writeSheet?kcV3Sheet('kc-write-dictation-sheet','Dicteren','<label>Transcriptie<textarea id="kc-write-dictation" rows="6" maxlength="20000"></textarea></label>'+(root.MementoDictation?.button?.('kc-write-dictation')||'')+btn('Tekst invoegen','ws-dictate-insert','',true))+kcV3Sheet('kc-write-kind-sheet','Notitietype',kind)+kcV3Sheet('kc-write-templates-sheet','Sjablonen',renderTemplateLibrary('ws-template-insert'))+
+ (writeSheet?kcV3Sheet('kc-write-dictation-sheet','Dicteren','<label>Transcriptie<textarea id="kc-write-dictation" rows="6" maxlength="20000"></textarea></label>'+(root.MementoDictation?.button?.('kc-write-dictation')||'')+btn('Tekst invoegen','ws-dictate-insert','',true))+kcV3Sheet('kc-write-kind-sheet','Type','<div hidden>'+kind+'</div>'+Object.entries(kindNames).filter(([k])=>!['pdf','image'].includes(k)).map(([k,label])=>'<button type="button" class="kc-v3-sheet-item" data-kc="ws-kind-choice" data-id="'+k+'" aria-pressed="'+(type===k)+'">'+writeIcon(({link:'link',recipe:'bullet',note:'text',checklist:'checklist'})[k])+'<span>'+label+'</span>'+(type===k?writeIcon('check'):'')+'</button>').join(''))+kcV3Sheet('kc-write-templates-sheet','Sjablonen',renderTemplateLibrary('ws-template-insert'))+
  kcV3Sheet('kc-write-reference-sheet','Verwijzing','<label>Naam<input id="kc-reference-name" maxlength="180"></label><label>Webadres<input type="url" id="kc-reference-url" maxlength="2048"></label><label>Notitie<select id="kc-reference-note"><option value="">Geen</option>'+life.notes.filter(n=>!n.deletedAt&&n.id!==e.id).map(n=>'<option value="'+esc(n.id)+'">'+esc(n.title)+'</option>').join('')+'</select></label>'+btn('Verwijzing bewaren','ws-reference-save','',true)):'')+
  kcV3Sheet('kc-v3-folder-sheet','Verzameling kiezen','<p class="kc-v3-sheet-help">Kies de hoofdverzameling van dit item. Andere mapkoppelingen blijven apart.</p>'+folderChoices)+
  kcV3Sheet('kc-v3-tags-sheet','Labels beheren','<p class="kc-v3-sheet-help">Labels helpen bij zoeken en terugvinden.</p><label class="kc-v3-sheet-label">Labels, gescheiden door komma’s<input id="kc-v3-tags-input" maxlength="1000" value="'+esc(tags)+'"></label>'+btn('Labels toepassen','editor-tags-apply','',true)+(workspaceReady()?'<div class="kc-v3-tag-suggestions">'+W.suggestions(life,e).map(t=>btn('+ #'+esc(t),'ws-tag',t)).join('')+'</div>':""))+
@@ -834,10 +834,9 @@ function renderEditor(){
  kcV3Sheet('kc-v3-manual-sheet','Passage invoeren','<p class="kc-v3-sheet-help">Neem een passage over of typ zelf een actie. De brontekst blijft staan.</p><label class="kc-v3-sheet-label">Passage<textarea id="kc-task-passage" maxlength="2500" rows="4" placeholder="Welke actie moet hieruit ontstaan?"></textarea></label>'+btn('Taakvoorstel controleren','passage-task','',true))+
  kcV3Sheet('kc-v3-block-tools-sheet','Meer tekstopmaak','<button class="kc-v3-sheet-item" data-kc="ws-block" data-id="heading">Kop toevoegen</button><button class="kc-v3-sheet-item" data-kc="ws-block" data-id="text">Tekstblok toevoegen</button><button class="kc-v3-sheet-item" data-kc="ws-block" data-id="quote">Citaat toevoegen</button><button class="kc-v3-sheet-item" data-kc="ws-block" data-id="check">Checklistpunt toevoegen</button><button class="kc-v3-sheet-item" data-kc="ws-mark" data-id="italic">Cursief</button><button class="kc-v3-sheet-item" data-kc="ws-editor-design">Blokken aanpassen en verplaatsen</button>')+
  kcV3Sheet('kc-v3-attachments-sheet','Bijlagen','<p class="kc-v3-sheet-help">PDF’s en afbeeldingen worden lokaal bewaard en meegenomen in de ZIP-back-up.</p><label class="kc-v3-sheet-label">PDF of afbeelding toevoegen<input id="kc-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple aria-label="PDF of afbeelding toevoegen"></label><p class="kc-v3-sheet-help">Maximaal 25 MB per bestand.</p>'+attachmentsHTML(e))+
- '<dialog id="kc-editor-menu" class="kc-v3-editor-dialog kc-v3-sheet" aria-label="Meer acties voor dit kennisitem"><div class="kc-v3-sheet-handle" aria-hidden="true"></div><div class="kc-v3-sheet-head"><h3>Meer acties</h3><button type="button" data-kc="editor-menu-close" aria-label="Sluiten">×</button></div>'+
- (selectedId?'<div class="kc-v3-dialog-group"><span>Notitie</span>'+btn(e.pinned?"Losmaken":"Vastzetten","pin",selectedId)+btn(e.archived?"Uit archief":"Archiveren","archive-item",selectedId)+'</div>':"")+
- '<div class="kc-v3-dialog-group"><span>Weergave en geschiedenis</span>'+(e.document?btn("Tekstblokken toevoegen","editor-block-options"):"")+btn("Voorbeeld","preview")+btn("Versiegeschiedenis","versions")+'</div>'+
- (writeSheet?'<div class="kc-v3-dialog-group">'+btn('Sjablonen','ws-template-sheet')+btn('Als sjabloon bewaren','ws-template-save')+btn('Nieuw vervolg','editor-followup')+btn('Koppelingen','editor-relations')+btn('Verwerken met AI','ws-editor-ai')+btn('Dicteren','ws-dictate')+btn('Bijlagen','editor-attachments')+(aiEditMode?btn('Annuleren','cancel-ai-edit'):'')+originHTML+(selectedId?followupLinksForNote(e,true):'')+'</div>':'')+
+ '<dialog id="kc-editor-menu" class="kc-v3-editor-dialog kc-v3-sheet" aria-label="Meer acties voor dit kennisitem"><div class="kc-v3-sheet-handle" aria-hidden="true"></div><div class="kc-v3-sheet-head"><h3>'+(writeSheet?'Notitie':'Meer acties')+'</h3><button type="button" data-kc="editor-menu-close" aria-label="Sluiten">×</button></div>'+
+ (writeSheet?writeMenu(e,originHTML):(selectedId?'<div class="kc-v3-dialog-group"><span>Notitie</span>'+btn(e.pinned?"Losmaken":"Vastzetten","pin",selectedId)+btn(e.archived?"Uit archief":"Archiveren","archive-item",selectedId)+'</div>':"")+
+'<div class="kc-v3-dialog-group"><span>Weergave en geschiedenis</span>'+(e.document?btn("Tekstblokken toevoegen","editor-block-options"):"")+btn("Voorbeeld","preview")+btn("Versiegeschiedenis","versions")+'</div>') +
  '<div class="kc-v3-dialog-group kc-v3-dialog-danger"><span>Concept en gegevens</span>'+btn("Concept verwerpen","discard-draft")+(selectedId?btn("Notitie verwijderen","delete",selectedId):"")+'</div></dialog>'+
  '</div>';
 }
@@ -921,11 +920,7 @@ function render(){
  if(writeScroll&&previousScroll!==undefined)writeScroll.scrollTop=previousScroll;
  const inboxScroll=host.querySelector('.kc-inbox-scroll');
  if(inboxScroll&&previousInboxScroll!==undefined)inboxScroll.scrollTop=previousInboxScroll;
- const track=host.querySelector('[data-kc-pages]');
- if(track?.closest?.('.kc-write-tray')){
-  syncEditorPage(track,editorPage,'instant');
-  track.addEventListener('scroll',()=>{if(track.clientWidth)syncEditorPage(track,Math.round(track.scrollLeft/track.clientWidth));},{passive:true});
- }
+
  // Handle list search on the current field, before any parent-level listeners
  // can replace the input during bubbling. Native search clear also fires
  // a non-bubbling "search" event in some browsers.
@@ -1049,7 +1044,7 @@ function preferenceLoad(id){const p=ws()?.preferences?.[id]||{};viewOverride=p.v
 function preferenceSave(){if(!workspaceReady()||screen!=='collection')return;workspaceWrite(life=>{W.workspace(life).preferences[collectionId]={...W.workspace(life).preferences[collectionId],view:viewOverride||'list',sort,kind:kindFilter,tag:tagFilter};});}
 function renderWorkspaceWidgets(context){
  const items=W.widgets(read(),context);return '<section class="kc-workspace-widgets"><div class="kc-section-head"><h3>'+(context==='overview'?'Mijn overzicht':'Mapdashboard')+'</h3>'+btn(workspaceDesign?'Gereed':'Aanpassen','ws-design')+'</div><div class="kc-widget-grid">'+items.map((w,i)=>{
- const actions=workspaceDesign?'<div class="kc-widget-controls"><button type="button" class="kc-widget-grip kc-btn" aria-label="Widget verplaatsen">⠿</button>'+btn('↑','ws-widget-up',String(i))+btn('↓','ws-widget-down',String(i))+btn(w.size==='wide'?'Compact':'Breed','ws-widget-size',w.id)+btn('Verbergen','ws-widget-hide',w.id)+ (w.source!=='knowledge'?btn(w.granted?'Toegang intrekken':'Toegang verlenen','ws-widget-permission',w.id):'')+btn('Positie','ws-widget-position',w.id)+'</div>':'';
+ const actions=workspaceDesign?'<div class="kc-widget-controls"><button type="button" class="kc-widget-grip kc-btn" aria-label="Widget verplaatsen">'+writeIcon('grip')+'</button>'+btn('↑','ws-widget-up',String(i))+btn('↓','ws-widget-down',String(i))+btn(w.size==='wide'?'Compact':'Breed','ws-widget-size',w.id)+btn('Verbergen','ws-widget-hide',w.id)+ (w.source!=='knowledge'?btn(w.granted?'Toegang intrekken':'Toegang verlenen','ws-widget-permission',w.id):'')+btn('Positie','ws-widget-position',w.id)+'</div>':'';
  const title={recent:'Recent',pinned:'Vastgezet',journal:'Dagboek',image:w.name||'Afbeelding',collection:'Mapnotities',tasks:'Taken',appointments:'Afspraken',finance:'Recente transacties'}[w.type];
  const projection=W.projectWidget(read(),w,context,w.source==='finance'&&w.granted?root.MementoFinanceBridgeV9?.state?.():null);
  const content=w.source!=='knowledge'?(!w.granted?'<p>Brontoegang is ingetrokken.</p>':projection.map(r=>'<div class="kc-compact-row"><strong>'+esc(r.title)+'</strong><small>'+esc(r.date||'')+(r.amount!==undefined?' · '+esc(Number(r.amount).toLocaleString('nl-NL',{style:'currency',currency:'EUR'})):'')+'</small></div>').join('')):w.type==='image'?(w.image?'<figure><img data-kc-cover-file="'+esc(w.image.id)+'" alt="'+esc(w.name||'Eigen afbeelding')+'" style="object-position:'+(w.focus||50)+'% center"><figcaption>'+esc(w.caption||'')+'</figcaption></figure>':'<p>Kies een afbeelding via Aanpassen.</p>'):w.type==='journal'?btn('Dagboek openen','ws-journal'):workspaceCompact(projection);
@@ -1165,47 +1160,100 @@ function renderDocumentRead(doc,{template=false,readerNote=null}={}){
  }).join('');
 }
 const blockCommands=[
- ['Basis',[['text','Tekst','file'],['heading','Kop','journal'],['heading2','Subkop','journal'],['check','Checklist','task'],['bullet','Opsomming','file'],['number','Nummerlijst','file']]],
- ['Structuur',[['toggle','Uitklapblok','right'],['quote','Citaat','journal'],['callout','Inzicht','lightbulb'],['table','Tabel','file'],['divider','Scheidingslijn','file'],['code','Codeblok','file'],['template','Sjabloon','file']]],
- ['Media',[['image','Afbeelding','image'],['pdf','Bestand / PDF','paperclip'],['audio','Spraaknotitie','paperclip'],['url','Verwijzing','link']]],
- ['Opmaak',[['bold','Vet','text'],['italic','Cursief','text'],['underline','Onderstrepen','text'],['strike','Doorhalen','text']]],
+ ['Basis',[['text','Tekst','text'],['heading','Kop','heading'],['heading2','Subkop','subheading'],['check','Checklist','checklist'],['bullet','Opsomming','bullet'],['number','Nummerlijst','number']]],
+ ['Structuur',[['toggle','Uitklapblok','toggle'],['quote','Citaat','quote'],['callout','Inzicht','bulb'],['table','Tabel','table'],['divider','Scheidingslijn','divider'],['code','Codeblok','code'],['template','Sjabloon','template']]],
+ ['Media',[['image','Afbeelding','image'],['pdf','Bestand / PDF','clip'],['audio','Spraaknotitie','mic'],['url','Verwijzing','link']]],
+ ['Opmaak',[['bold','Vet','bold'],['italic','Cursief','italic'],['underline','Onderstrepen','under'],['strike','Doorhalen','strikeout']]],
 ];
 let inboxHighlight='';
-let editorTray='',editorBlockMenu='',editorPage=0,editorUndo=[],editorGroup='',editorTemplateQuery='',editorTemplateFilter='',editorTemplateOpen='',editorAssetType='',editorChangeType='';
+let editorTray='',editorBlockMenu='',editorUndo=[],editorGroup='',editorTemplateQuery='',editorTemplateFilter='',editorTemplateOpen='',editorAssetType='',editorChangeType='';
 function rememberBlocks(){
  editorUndo.push(C.clone({document:editing.document,properties:editing.properties,templateId:editing.templateId,templateVersion:editing.templateVersion,templateFields:editing.templateFields}));
  if(editorUndo.length>25)editorUndo.shift();
 }
-function editorPageList(){
- const specs=editorGroup==='Alles'?[['Alles',blockCommands.flatMap(([,items])=>items)]]:blockCommands;
- const pages=specs.flatMap(([group,items])=>{const list=items.filter(([id,label])=>(!editorChangeType||['text','heading','heading2','bullet','number','check','toggle','quote','callout','code'].includes(id))&&(!slashCommand||(id+' '+label).toLocaleLowerCase('nl').includes(slashCommand.query)));return Array.from({length:Math.ceil(list.length/4)},(_,i)=>({group,items:list.slice(i*4,i*4+4)}));});
- return pages.length?pages:[{group:'Geen passende blokken',items:[]}];
+const writePaths={
+ "fold": "<path d=\"m6 9 6 6 6-6\"/>",
+ "pin": "<path d=\"M9 3h6l-1 6 3 4v2H7v-2l3-4zM12 15v6\"/>",
+ "back": "<path d=\"m14 5-7 7 7 7\"/>",
+ "more": "<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>",
+ "folder": "<path d=\"M3 7V5h6l2 2h10v13H3Z\"/>",
+ "file": "<path d=\"M6 3h8l4 4v14H6Z M14 3v5h4 M9 12h6 M9 16h6\"/>",
+ "clip": "<path d=\"m8 13 7-7a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9 M8 13a2 2 0 0 0 3 3l7-7\"/>",
+ "tag": "<path d=\"M3 4h9l9 9-8 8-10-10Z\"/><circle cx=\"7\" cy=\"8\" r=\"1\"/>",
+ "check": "<path d=\"m5 12 4 4 10-10\"/>",
+ "plus": "<path d=\"M12 5v14M5 12h14\"/>",
+ "close": "<path d=\"m6 6 12 12M18 6 6 18\"/>",
+ "link": "<path d=\"m9 15 6-6 M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0 M16 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0\" transform=\"translate(1 1) scale(.9)\"/>",
+ "text": "<path d=\"M4 5h16M12 5v14M8 19h8\"/>",
+ "heading": "<path d=\"M5 4v16M19 4v16M5 12h14\"/>",
+ "bullet": "<path d=\"M9 6h12M9 12h12M9 18h12\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>",
+ "number": "<path d=\"M9 6h12M9 12h12M9 18h12M3 4h1v4M3 11q3-2 3 1l-3 3h3\"/>",
+ "checklist": "<rect x=\"3\" y=\"4\" width=\"7\" height=\"7\" rx=\"2\"/><path d=\"m4 7 2 2 5-5M14 7h7M3 15h7v7H3zM14 18h7\"/>",
+ "toggle": "<path d=\"m8 5 7 7-7 7\"/>",
+ "down": "<path d=\"m5 9 7 7 7-7\"/>",
+ "up": "<path d=\"m5 15 7-7 7 7\"/>",
+ "quote": "<path d=\"M10 5H5l-2 7v5h7v-7H6M21 5h-5l-2 7v5h7v-7h-4\"/>",
+ "bulb": "<path d=\"M9 18h6M10 21h4M8 15a6 6 0 1 1 8 0l-1 2H9Z\"/>",
+ "table": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M10 4v16\"/>",
+ "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8\" cy=\"9\" r=\"2\"/><path d=\"m3 17 6-5 4 4 4-5 4 4\"/>",
+ "mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6\"/>",
+ "code": "<path d=\"m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16\"/>",
+ "divider": "<path d=\"M3 12h18\"/>",
+ "bold": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z\"/>",
+ "italic": "<path d=\"M10 4h8M6 20h8M14 4 10 20\"/>",
+ "grip": "<circle cx=\"9\" cy=\"5\" r=\".8\"/><circle cx=\"15\" cy=\"5\" r=\".8\"/><circle cx=\"9\" cy=\"12\" r=\".8\"/><circle cx=\"15\" cy=\"12\" r=\".8\"/><circle cx=\"9\" cy=\"19\" r=\".8\"/><circle cx=\"15\" cy=\"19\" r=\".8\"/>",
+ "undo": "<path d=\"M4 10h10a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5\"/>",
+ "copy": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V4H4v12h4\"/>",
+ "trash": "<path d=\"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7\"/>",
+ "template": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M4 9h16M10 9v12\"/>",
+ "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l4 2\"/>",
+ "spark": "<path d=\"m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z\"/>",
+ "subheading": "<path d=\"M4 5v14M14 5v14M4 12h10M17 13h4l-4 4h4\"/>",
+ "under": "<path d=\"M6 4v7a6 6 0 0 0 12 0V4M4 21h16\"/>",
+ "strikeout": "<path d=\"M18 7c-1-5-13-4-12 1q0 2 4 3m5 2q4 1 3 4c-1 4-11 4-12 0M3 12h18\"/>"
+};
+function writeIcon(key){
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(writePaths[key]||writePaths.file)+'</svg>';
 }
-function editorPager(){
- const pages=editorPageList(),page=pages[editorPage]||pages[0];
+function editorPicker(){
  const active=editing.document.blocks.find(b=>b.id===workspaceBlock);
- return '<div class="kc-write-tray"><div class="kc-write-pager"><strong data-kc-page-label>'+esc(page.group)+'</strong><button type="button" data-kc="ws-page" data-id="-1" aria-label="Vorige blokpagina"'+(!editorPage?' disabled':'')+'>‹</button><span data-kc-page-number>'+ (editorPage+1)+'/'+pages.length+'</span><button type="button" data-kc="ws-page" data-id="1" aria-label="Volgende blokpagina"'+(editorPage===pages.length-1?' disabled':'')+'>›</button>'+btn('×','ws-tray-close')+'</div>'+
- '<div class="kc-write-tabs" aria-label="Blokcategorie">'+[...blockCommands.map(([group])=>group),'Alles'].map(group=>btn(group,'ws-group',group,group===(editorGroup||page.group))).join('')+'</div>'+
- '<div class="kc-write-pages" data-kc-pages aria-label="Blokpagina’s">'+pages.map((p,i)=>'<div class="kc-write-page" role="group" aria-label="'+esc(p.group)+'">'+p.items.map(([id,label,icon])=>'<button type="button" data-kc="ws-command" data-id="'+id+'" tabindex="'+(i===editorPage?'0':'-1')+'"'+(C.documentMarks.includes(id)?' aria-pressed="'+Boolean(active?.marks?.includes(id)||pendingWritingMarks.has(id))+'"':'')+'>'+symbol(icon)+'<span>'+label+'</span></button>').join('')+'</div>').join('')+'</div></div>';
+ const formatting=editorTray==='format',all=blockCommands.flatMap(([,items])=>items);
+ const group=formatting?'Opmaak':editorGroup||'Basis';
+ const title=slashCommand?'/'+esc(slashCommand.query):editorChangeType?'Bloktype':formatting?'Tekstopmaak':'';
+ const items=slashCommand?all.filter(([id,label])=>(id+' '+label).toLocaleLowerCase('nl').includes(slashCommand.query)):
+  editorChangeType?all.filter(([id])=>['text','heading','heading2','bullet','number','check','toggle','quote','callout','code'].includes(id)):
+  group==='Alles'?all:blockCommands.find(([name])=>name===group)[1];
+ const tabs=title?'<strong>'+title+'</strong>':['Basis','Structuur','Media','Alles'].map(name=>
+  '<button type="button" data-kc="ws-group" data-id="'+name+'" aria-pressed="'+(group===name)+'">'+name+'</button>').join('');
+ const commands=items.map(([id,label,icon])=>{
+  const pressed=C.documentMarks.includes(id)?' aria-pressed="'+Boolean(active?.marks?.includes(id)||pendingWritingMarks.has(id))+'"':'';
+  return '<button type="button" data-kc="ws-command" data-id="'+id+'"'+pressed+'>'+writeIcon(icon)+'<span>'+label+'</span></button>';
+ }).join('');
+ return '<div class="kc-write-tray"><div class="kc-write-tabs" role="group" aria-label="Blokcategorie">'+tabs+
+  '<button type="button" data-kc="ws-tray-close" aria-label="Sluiten">'+writeIcon('close')+'</button></div>'+
+  '<div class="kc-write-page" role="group" aria-label="'+(title||group)+'">'+(commands||'<span role="status">Geen passende blokken</span>')+'</div></div>';
 }
-function syncEditorPage(track,index,behavior){
- const pages=editorPageList();
- editorPage=Math.min(Math.max(0,index),pages.length-1);
- if(behavior){const left=track.clientWidth*editorPage;if(track.scrollTo)track.scrollTo({left,behavior});else track.scrollLeft=left;}
- const pager=track.closest('.kc-write-tray');
- if(!pager)return;
- pager.querySelector('[data-kc-page-label]').textContent=pages[editorPage].group;
- pager.querySelector('[data-kc-page-number]').textContent=(editorPage+1)+'/'+pages.length;
- pager.querySelector('[data-id="-1"]').disabled=!editorPage;
- pager.querySelector('[data-id="1"]').disabled=editorPage===pages.length-1;
- track.querySelectorAll('.kc-write-page').forEach((el,i)=>el.querySelectorAll('button').forEach(button=>button.tabIndex=i===editorPage?0:-1));
- pager.querySelectorAll('[data-kc="ws-group"]').forEach(button=>button.classList.toggle('kc-primary',button.dataset.id===pages[editorPage].group));
+function writeMenu(e,origin){
+ const item=(icon,label,action,id='')=>btn(writeIcon(icon)+'<span>'+label+'</span>',action,id);
+ const group=(name,body)=>'<div class="kc-write-group"><strong>'+name+'</strong>'+body+'</div>';
+ return group('Ordenen',item('folder','Map wijzigen','editor-folder')+item('folder','Ook tonen in','editor-linked-folders')+
+  item('tag','Labels','editor-tags')+item('file','Type wijzigen','ws-note-type')+
+  (selectedId?item('pin',e.pinned?'Losmaken':'Vastzetten','pin',selectedId)+item('folder',e.archived?'Uit archief':'Archiveren','archive-item',selectedId):''))+
+  group('Bewerken',item('text','Titel','ws-title')+item('clip','Bijlagen','editor-attachments')+item('link','Koppelingen','editor-relations')+
+  item('template','Sjablonen','ws-template-sheet')+item('mic','Dicteren','ws-dictate')+item('plus','Blok toevoegen','editor-block-options')+
+  item('template','Als sjabloon bewaren','ws-template-save'))+
+  group('Verder met deze notitie',item('checklist','Vervolgactie','editor-followup')+item('spark','AI Hub','ws-editor-ai')+
+  item('clock','Versiegeschiedenis','versions')+item('file','Voorbeeld','preview'))+
+  (aiEditMode?btn('Annuleren','cancel-ai-edit'):'')+origin+(selectedId?followupLinksForNote(e,true):'');
 }
 function documentEditorBlock(b,i,blocks){
  const label=blockCommands.flatMap(([,items])=>items).find(([id])=>id===b.type)?.[1]||'Tekstblok';
- const ctl='<button type="button" class="kc-write-grip" data-kc="ws-block-menu" data-id="'+esc(b.id)+'" aria-label="Blokopties" aria-expanded="'+(editorBlockMenu===b.id)+'">⠿</button>';
+ const ctl='<button type="button" class="kc-write-grip" data-kc="ws-block-menu" data-id="'+esc(b.id)+'" aria-label="Blokopties" aria-expanded="'+(editorBlockMenu===b.id)+'">'+writeIcon('grip')+'</button>';
  const content=(slot,extra='')=>'<div contenteditable="plaintext-only" role="textbox" aria-label="'+esc(slot==='details'?'Details':label)+'" data-placeholder="'+(b.type==='text'&&i===0?'Schrijf je notitie…':'')+'" data-ws-block="'+esc(b.id)+'"'+(slot?' data-ws-slot="'+slot+'"':'')+extra+'>'+(slot==='details'?esc(b.details):textWithMarks(b))+'</div>';
- const menu=editorBlockMenu===b.id?'<div class="kc-block-tools">'+(!['image','pdf','audio','table','url','note'].includes(b.type)?btn('Bloktype','ws-change-type',b.id):'')+btn('Omhoog','ws-block-up',b.id)+btn('Omlaag','ws-block-down',b.id)+btn('Verwijderen','ws-block-remove',b.id)+'</div>':'';
+ const control=(name,op,label,disabled=false)=>'<button type="button" data-kc="'+op+'" data-id="'+esc(b.id)+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+writeIcon(name)+'</button>';
+ const menu=editorBlockMenu===b.id?'<div class="kc-block-tools">'+control('up','ws-block-up','Omhoog',i===0)+control('down','ws-block-down','Omlaag',i===blocks.length-1)+control('copy','ws-block-copy','Dupliceren')+
+  (!['image','pdf','audio','table','url','note'].includes(b.type)?btn('Bloktype','ws-change-type',b.id):'')+
+  (b.text?.trim()?btn('Taak','ws-block-task',b.id):'')+control('trash','ws-block-remove','Verwijderen')+'</div>':'';
  let body=content('');
  if(b.type==='check')body='<label class="kc-write-check-hit"><input type="checkbox" aria-label="Checklistpunt afvinken" data-ws-block-check="'+esc(b.id)+'"'+(b.checked?' checked':'')+'></label>'+body;
  if(b.type==='bullet')body='<span aria-hidden="true">•</span>'+body;
@@ -1229,9 +1277,9 @@ function renderVisualDocument(){
 }
 function writeDock(){
  const words=editing.body.trim().split(/\s+/).filter(Boolean).length;
- return '<div class="kc-write-dock">'+(editorTray?editorPager():'')+'<div class="kc-write-tools" role="toolbar" aria-label="Schrijfgereedschap">'+
- '<button type="button" data-kc="ws-blocks" aria-label="Blok toevoegen" class="kc-write-plus">+</button>'+btn('Aa','ws-format')+
- '<button type="button" data-kc="editor-attachments" aria-label="Bijlagen">'+kcV3Icon('paperclip')+'</button><button type="button" data-kc="editor-tags" aria-label="Labels">#</button><button type="button" data-kc="ws-block-undo" aria-label="Ongedaan maken"'+(!editorUndo.length?' disabled':'')+'>↶</button><small data-kc-word-count>'+words+' woorden</small></div></div>';
+ return '<div class="kc-write-dock">'+(editorTray?editorPicker():'')+'<div class="kc-write-tools" role="toolbar" aria-label="Schrijfgereedschap">'+
+ '<button type="button" data-kc="ws-blocks" aria-label="Blok toevoegen" aria-expanded="'+(editorTray==='blocks')+'" class="kc-write-plus">'+writeIcon('plus')+'</button><button type="button" aria-label="Tekstopmaak" data-kc="ws-format" aria-expanded="'+(editorTray==='format')+'">Aa</button>'+
+ '<button type="button" data-kc="editor-attachments" aria-label="Bijlagen">'+writeIcon('clip')+'</button><button type="button" data-kc="editor-tags" aria-label="Labels">'+writeIcon('tag')+'</button><button type="button" data-kc="ws-block-undo" aria-label="Ongedaan maken"'+(!editorUndo.length?' disabled':'')+'>'+writeIcon('undo')+'</button><small data-kc-word-count>'+words+' woorden</small></div></div>';
 }
 function renderTemplateFields(n){
  const t=W.templates(read()).find(t=>t.id===n.templateId),fields=n.templateFields||t?.fields||[];
@@ -1291,10 +1339,19 @@ function workspaceAction(op,id,el){
   else pendingWritingMarks.add(id);
   render();return true;
  }
- if(['ws-block-up','ws-block-down','ws-block-remove'].includes(op)){
+ if(['ws-block-task','ws-block-copy','ws-block-up','ws-block-down','ws-block-remove'].includes(op)){
   const blocks=editing?.document?.blocks;if(!blocks)return true;
   const at=blocks.findIndex(b=>b.id===id);if(at<0)return true;
-  if(op==='ws-block-remove'){rememberBlocks();blocks.splice(at,1);editorBlockMenu='';}
+  if(op==='ws-block-task'){
+   const passage=blocks[at].text?.trim();if(passage&&flush())bridge.convert?.(selectedId,'task',passage);return true;
+  }
+  if(op==='ws-block-copy'){
+   const copy=C.clone(blocks[at]);copy.id=C.uid();
+   const next=blocks.slice();next.splice(at+1,0,copy);
+   try{C.validateDocument({...editing.document,blocks:next});}
+   catch{notify('Dit blok past niet meer in de notitie. Maak eerst ruimte.');return true;}
+   rememberBlocks();editing.document.blocks=next;workspaceBlock=copy.id;editorBlockMenu='';
+  }else if(op==='ws-block-remove'){rememberBlocks();blocks.splice(at,1);editorBlockMenu='';}
   else{const to=at+(op==='ws-block-up'?-1:1);if(to>=0&&to<blocks.length){rememberBlocks();[blocks[at],blocks[to]]=[blocks[to],blocks[at]];}}
   if(!blocks.length)blocks.push({id:C.uid(),type:'text',text:''});
   editing.body=C.documentText(editing.document);schedule();render();return true;
@@ -1531,24 +1588,24 @@ function writeEditorAction(op,id,el){
   refreshTemplateLibrary();return true;
  }
  if(!editing?.document)return false;
- if(op==='ws-page'){
-  const track=host.querySelector('[data-kc-pages]');
-  if(track)syncEditorPage(track,editorPage+Number(id),matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth');
-  return true;
- }
  if(op==='ws-group'){
-  editorGroup=id==='Alles'?id:'';
-  editorPage=editorGroup?0:Math.max(0,editorPageList().findIndex(p=>p.group===id));render();return true;
+  editorGroup=id;render();
+  host.querySelector('.kc-write-tabs [aria-pressed=true]')?.focus({preventScroll:true});return true;
+ }
+ if(op==='ws-title'){host.querySelector('#kc-title')?.focus();return true;}
+ if(op==='ws-kind-choice'){
+  const field=host.querySelector('#kc-kind');
+  field.value=id;field.dispatchEvent(new Event('input',{bubbles:true}));return true;
  }
  if(op==='ws-blocks'||op==='ws-blocks-end'||op==='ws-format'||op==='editor-block-options'||op==='ws-tray-close'){
   dialog('#kc-editor-menu')?.close();
   if(op==='ws-blocks-end')workspaceBlock=editing.document.blocks.at(-1)?.id||'';
   const format=op==='ws-format';
-  slashCommand=null;editorChangeType='';editorGroup='';editorPage=format?editorPageList().length-1:0;
+  slashCommand=null;editorChangeType='';editorGroup='';
   editorTray=op==='ws-tray-close'||editorTray===(format?'format':'blocks')&&op!=='ws-blocks-end'?'':format?'format':'blocks';
   render();return true;
  }
- if(op==='ws-change-type'){workspaceBlock=id;editorChangeType=id;editorTray='blocks';editorGroup='';editorPage=0;render();return true;}
+ if(op==='ws-change-type'){workspaceBlock=id;editorChangeType=id;editorTray='blocks';editorGroup='';render();return true;}
  if(op==='ws-block-menu'){workspaceBlock=id;editorBlockMenu=editorBlockMenu===id?'':id;render();return true;}
  if(op==='ws-block-undo'&&editorUndo.length){const prior=editorUndo.pop();for(const key of ['document','properties','templateId','templateVersion','templateFields']){if(Object.hasOwn(prior,key))editing[key]=prior[key];else delete editing[key];}editing.body=C.documentText(editing.document);schedule();render();return true;}
  if(op==='ws-dictate'){dialog('#kc-editor-menu')?.close();open('#kc-write-dictation-sheet');return true;}
@@ -1653,6 +1710,7 @@ function click(event){
   if(ok){inboxChoices='';render();}return;
  }
  const editorMenu=host.querySelector("#kc-editor-menu");
+ if(editorMenu?.open&&el.closest('#kc-editor-menu')&&op!=='editor-menu-close')editorMenu.close();
  const editorSheet=id=>host.querySelector('#'+id);
  const showEditorSheet=id=>{const dialog=editorSheet(id);if(dialog&&!dialog.open)dialog.showModal();};
  const closeEditorSheets=()=>host.querySelectorAll('.kc-v3-sheet[open]').forEach(dialog=>dialog.close());
@@ -2054,9 +2112,9 @@ function onInput(event){
      const text=prefix.toString(),match=/(?:^|\s)\/([^\s/]{0,20})$/.exec(text);
      if(match||slashCommand){
       slashCommand=match?{id:block.id,query:match[1].toLocaleLowerCase('nl'),from:text.length-match[1].length-1,to:text.length}:null;
-      editorTray=match?'blocks':'';editorPage=0;editorGroup='';
+      editorTray=match?'blocks':'';editorGroup='';
       const dock=host.querySelector('.kc-write-dock');if(dock)dock.outerHTML=writeDock();
-      const track=host.querySelector('[data-kc-pages]');if(track)track.addEventListener('scroll',()=>{if(track.clientWidth)syncEditorPage(track,Math.round(track.scrollLeft/track.clientWidth));},{passive:true});
+
      }
     }
    }

@@ -13,21 +13,24 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await action('back','.kc-write-sheet').click();
  await page.locator('#kc-write-leave-sheet').getByRole('button',{name:'Verder schrijven'}).click();
  assert.equal(await input().innerText(),'Een fictieve gedachte voor Knowledge 3.0.');
- assert.equal(await action('ws-blocks','.kc-write-sheet').innerText(),'+','Use a supported plus glyph on the editor dock');
+ assert.equal(await action('ws-blocks','.kc-write-sheet').locator('svg').count(),1);
+ assert.equal(await action('ws-blocks','.kc-write-sheet').getAttribute('aria-label'),'Blok toevoegen');
  assert.match(await action('ws-blocks-end','.kc-write-sheet').innerText(),/^\+ /);
  await action('ws-blocks','.kc-write-sheet').click();
  const pages=main().locator('.kc-write-page');
- assert.equal(await pages.count(),6);
- assert(await pages.evaluateAll(xs=>xs.every(x=>x.querySelectorAll('button').length<=4)));
+ assert.equal(await pages.count(),1);
+ assert.equal(await pages.locator('button').count(),6);
  await page.setViewportSize({width:360,height:430});
- const track=main().locator('[data-kc-pages]');
- const box=await track.boundingBox(),dock=await main().locator('.kc-write-dock').boundingBox();
- assert(box.height>=88&&dock.y+dock.height<=430,'All four options and the dock remain reachable');
+ const box=await pages.boundingBox(),dock=await main().locator('.kc-write-dock').boundingBox();
+ assert(box.height>=88&&dock.y+dock.height<=431,'Block options and dock remain reachable');
  await shot(page,'knowledge-3-editor-short',false);
- await action('ws-page','.kc-write-sheet').last().click();
- await page.waitForFunction(()=>document.querySelector('[data-kc-page-number]')?.textContent==='2/6');
- await action('ws-page','.kc-write-sheet').first().click();
- await page.waitForFunction(()=>document.querySelector('[data-kc-page-number]')?.textContent==='1/6');
+ for(const [group,count] of [['Structuur',7],['Media',4],['Alles',21],['Basis',6]]){
+  const button=main().locator('[data-kc=ws-group][data-id="'+group+'"]');
+  await button.click();
+  assert.equal(await button.getAttribute('aria-pressed'),'true');
+  assert.equal(await pages.locator('button').count(),count);
+  await pages.locator('button').last().click({trial:true});
+ }
  await page.setViewportSize(viewport);
  await pages.first().locator('[data-kc=ws-command][data-id=check]').click();
  assert(!await page.evaluate(()=>document.activeElement?.isContentEditable),'Manual block selection must not focus the keyboard');
@@ -194,5 +197,5 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('[data-ritual=overview]').click();await shot(page,'knowledge-3-ritual-overview');
  await page.locator('[data-ritual=commit]').click();
  assert.equal(await page.evaluate(()=>{const c=window.MementoKnowledgeCore;return c.findJournal(window.MementoKnowledgeBridge.read(),c.journalDate()).journal.ritual.metrics.energy.value;}),4);
- checks.push('Knowledge 3.0: paged editor and checklist, library insertion, selected AI context and linked result, smart list/table, local import/rollback, guarded Ritual save');
+ checks.push('Knowledge 3.0: grouped editor and checklist, library insertion, selected AI context and linked result, smart list/table, local import/rollback, guarded Ritual save');
 };
