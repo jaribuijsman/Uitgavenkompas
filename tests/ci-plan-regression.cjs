@@ -190,4 +190,36 @@ check("Quality Gates preserve candidate promotion and require evidence before re
  assert.equal(androidPlanFor(['scripts/quality-gates.cjs'],()=>null,true).upgradeReason,'identical-web-runtime');
  assert.equal(androidPlanFor(['scripts/quality-gates.cjs','assets/memento-life-app.js'],()=>null,true).upgradeReason,'worker-transition');
 });
+
+check("Isolated domain repair reuses only proven actual jobs and identical APK source",()=>{
+ const {changedDomains,repairPlan,candidateRun}=require('../scripts/android-ci-reuse.cjs');
+ const v='0.7.39',entry=path=>({status:'M',path});
+ const required=['plan','preview','browser-qa (primary-393)','domain-qa (settings)','domain-qa (day)','domain-qa (storage)','native-qa (platform)','native-qa (mindfulness)'];
+ const steps={'plan':['Validate migration and storage before build or browser QA'],'preview':['Record signed candidate provenance'],'browser-qa (primary-393)':['Selected Android browser project','Verify current screenshot coverage'],'native-qa (platform)':['Native Android 15 emulator test'],'native-qa (mindfulness)':['Native Android 15 emulator test']};
+ const jobs=required.map(name=>({name,conclusion:name==='domain-qa (settings)'?'failure':'success',steps:(steps[name]||['Run existing domain contracts']).map(name=>({name,conclusion:'success'}))}));
+ const edit=[entry('tests/memento-assistant-browser.cjs'),entry('docs/WORKPACKAGE-0.7.39.md')];
+ assert.deepEqual(repairPlan(edit,v,required,jobs),['settings']);
+ assert.deepEqual(repairPlan([...edit,entry('tests/day-v3-browser.cjs')],v,required,jobs),['day','settings']);
+ assert.deepEqual(repairPlan(edit,v,required,jobs.map(j=>j.name==='domain-qa (storage)'?{...j,conclusion:'failure'}:j)),['settings','storage']);
+ for(const p of ['assets/memento-settings.js','tests/helpers/visual-fixture.cjs','tests/android-ui.spec.cjs','tests/ci-plan.cjs','scripts/android-ci-domains.cjs','.github/workflows/android-build.yml','package.json','sw.js','native/android/MainActivity.java','AGENTS.md','unknown']){
+  assert.equal(changedDomains([...edit,entry(p)],v),null,p);
+ }
+ assert.equal(changedDomains([{status:'D',path:'tests/memento-assistant-browser.cjs'}],v),null);
+ assert.equal(androidPlanFor(['scripts/android-ci-reuse.cjs'],()=>null,true).upgradeReason,'identical-web-runtime');
+ assert.equal(repairPlan(edit,v,required.filter(n=>n!=='preview'),jobs),null);
+ assert.equal(changedDomains([entry('docs/TECHNISCHE_ROADMAP.md')],v),null);
+ for(const name of ['plan','preview','browser-qa (primary-393)','native-qa (platform)']){
+  assert.equal(repairPlan(edit,v,required,jobs.map(j=>j.name===name?{...j,conclusion:'failure'}:j)),null);
+  assert.equal(repairPlan(edit,v,required,jobs.map(j=>j.name===name?{...j,steps:[]}:j)),null,'No recursive or skipped evidence');
+ }
+ const run={id:123,head_sha:'a'.repeat(40),head_repository:{full_name:'x/y'},path:'.github/workflows/android-build.yml',head_branch:'work/memento-0.7.39',display_title:'Android candidate · work/memento-0.7.39',event:'push',status:'completed',conclusion:'failure'};
+ assert(candidateRun(run,'x/y'));assert(!candidateRun({...run,event:'pull_request'},'x/y'));assert(!candidateRun({...run,head_repository:{full_name:'fork/y'}},'x/y'));assert(!candidateRun({...run,status:'in_progress'},'x/y'));
+ const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
+ assert.equal((workflow.match(/if: needs\.plan\.outputs\.mode == 'full' && needs\.plan\.outputs\.repair_run == ''/g)||[]).length,3);
+ assert(workflow.includes('fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains)'));
+ assert(workflow.includes("startsWith(github.event.head_commit.message, 'Validate Android tooling ')"));
+ assert(workflow.includes('node scripts/android-ci-reuse.cjs --verify "$ID" "$SHA"'));
+ assert(workflow.includes('node scripts/android-ci-reuse.cjs --compatible "$APK_SOURCE_SHA" "$SOURCE_SHA"'));
+});
+
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");

@@ -80,3 +80,9 @@ Kandidaat [52721412510](https://github.com/jaribuijsman/Uitgavenkompas/actions/r
   }
 }
 ```
+
+## Publicatie en afzonderlijke CI-toolingfix
+
+0.7.39 daadwerkelijk gepubliceerd via [release-run 52724389784](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52724389784): plan en publish geslaagd, preview/browser/domain/native overgeslagen wegens promotie van de volledig groene kandidaat. GitHub-releaseassetdigest gelijk aan de lokaal geverifieerde APK-SHA256. Geen extra APK-build.
+
+Op verzoek van Jari is de structurele inefficiëntie afzonderlijk opgelost in de bestaande Android-workflow. `scripts/android-ci-reuse.cjs` verifieert voor expliciet toegewezen zelfstandige domeintestwijzigingen de eerdere werkelijke jobresultaten, exacte productbron, baseline, versie en APK-artifact; herhaalt alleen geraakte of niet-geslaagde domeinen; behoudt lichte core/bundelcontracten. Onbekende/shared/product/workflowwijzigingen of ontbrekende eerdere bewijsstukken volgen de volledige route. Release revalideert bron, vorige en nieuwe jobresultaten en APK-hash, zonder gewijzigde promotie- of certificaatgrens voor normale kandidaten. Pure selectie opnieuw uitgevoerd op echte jobgegevens uit 52721412510 en exacte diff naar 56ebf6e: uitsluitend settings geselecteerd. Bestaande plannerregressie uitgebreid met negatieve gevallen. [Gerichte quick-toolingcontrole 52724573232](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52724573232) groen; geen browser/native/Gradle gestart. Eerste werkelijke end-to-end repair-run en promotie blijven niet geverifieerd; geen extra release uitsluitend om tooling te testen. Geen nieuwe APK-versie of productcode.

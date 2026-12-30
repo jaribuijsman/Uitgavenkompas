@@ -3,9 +3,9 @@
 **Enige actuele technische voortgangsbron.** Android-only. [AGENTS.md](../AGENTS.md) bepaalt bron en werkwijze.
 
 - Bijgewerkt: 30 december 2026; gepubliceerde baseline `82a88cef4f0ce1815e695fd4b6fc63deb3b26814`.
-- Gepubliceerd: [0.7.38](https://github.com/jaribuijsman/Uitgavenkompas/releases/tag/android-v0.7.38), [release-run 52710708557](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52710708557) geslaagd.
-- Actief: [Memento Protocol 0.7.39](WORKPACKAGE-0.7.39.md), werkbranch `work/memento-0.7.39`; geautoriseerde implementatie en publicatie na verificatie.
-- Volgende stap: één geïntegreerde eindcontrole van SuperDark, instructies en bestaande releasecontrole; publicatie na geslaagde poorten.
+- Gepubliceerd: [0.7.39](https://github.com/jaribuijsman/Uitgavenkompas/releases/tag/android-v0.7.39), [release-run 52724389784](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52724389784) geslaagd via promotie; baseline releasecommit `5b1fabeff955e1c0cfb7257bd27568d762d2dd96`.
+- Afgerond: [Memento Protocol 0.7.39](WORKPACKAGE-0.7.39.md); overige protocolonderdelen uitgesteld op verzoek.
+- CI-efficiëntie: aparte toolingverbetering na publicatie. Hergebruik geverifieerde APK en onafhankelijke jobs bij geïsoleerde domeintestcorrecties; [quick-validatie 52724573232](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52724573232) geslaagd. Werkelijke eerste end-to-end reparatiepromotie nog niet uitgevoerd. Knowledge-herstelaudit blijft ontwerp-only.
 - Afgesplitst op expliciet verzoek van Jari (30 december): signing-Environment/rulesets, lokale rooster-/weerinstellingen en volledige privacy-audit/Git-historie, exacte prototype-import en dependency-lockfile. Niet opgelost; aparte toekomstige update. Voorbereide signing-bron blijft terugvindbaar op commit `16965ac974decbe72cacd75e9243d71727a91bdd` (geen productieconfiguratie).
 - Goedgekeurde referenties: [productbesluiten](product/03_BESLUITEN_EN_ROADMAP.md), [0.7.38](WORKPACKAGE-0.7.38.md) en eerdere werkpakketten. Alleen geanonimiseerde exacte referenties mogen publiek worden bewaard.
 
