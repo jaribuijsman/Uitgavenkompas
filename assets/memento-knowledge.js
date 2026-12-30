@@ -901,14 +901,14 @@ function renderTemplateLibrary(mode){
  const filter=editorTemplateFilter,query=editorTemplateQuery.trim().toLocaleLowerCase('nl');
  const list=catalog.filter(t=>(!filter||filter==='Favorieten'&&favorites.includes(t.id)||filter==='Recent'&&recent.includes(t.id)||filter===t.group)&&[t.name,t.group,...(t.fields||[]).map(f=>f.label)].some(text=>text.toLocaleLowerCase('nl').includes(query)));
  if(filter==='Recent')list.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
- return '<div class="kc-template-library" data-kc-template-mode="'+mode+'"><input type="search" aria-label="Sjablonen zoeken" data-kc-input="templates" placeholder="Zoek een sjabloon" value="'+esc(editorTemplateQuery)+'">'+
+ return '<div class="kc-template-library" data-kc-template-mode="'+mode+'"><label class="kc-template-search">'+symbol('search')+'<input id="kc-template-query" type="search" aria-label="Sjablonen zoeken" data-kc-input="templates" placeholder="Zoek een sjabloon" value="'+esc(editorTemplateQuery)+'"></label>'+
  '<div class="kc-write-tabs">'+['','Favorieten','Recent','Mijn sjablonen',...groups.filter(g=>g!=='Mijn sjablonen')].map(g=>btn(esc(g==='Mijn sjablonen'?'Eigen':g||'Alles'),'ws-template-filter',g,g===filter)).join('')+'</div>'+
  ((!query&&!filter?groups:[null]).map(group=>{
   const rows=list.filter(t=>!group||group===t.group);
   return rows.length?(group?'<h4>'+esc(group)+'</h4>':'')+rows.map(t=>'<div class="kc-template-row">'+
    '<button type="button" class="kc-template-expand" data-kc="ws-template-preview" data-id="'+esc(t.id)+'" aria-expanded="'+(editorTemplateOpen===t.id)+'">'+symbol('document')+'<span><strong>'+esc(t.name)+'</strong><small>'+esc(t.document.blocks.filter(b=>b.type==='heading').map(b=>b.text).join(', '))+'</small></span><span aria-hidden="true">⌄</span></button>'+
    '<button type="button" aria-label="Favoriet: '+esc(t.name)+'" aria-pressed="'+favorites.includes(t.id)+'" data-kc="ws-template-favorite" data-id="'+esc(t.id)+'">'+(favorites.includes(t.id)?'★':'☆')+'</button></div>'+
-   (editorTemplateOpen===t.id?'<div class="kc-template-preview"><div class="kc-template-paper"><small>'+esc((t.fields||[]).map(f=>f.label).join(' · '))+'</small>'+renderDocumentRead(t.document)+'</div>'+btn('Sjabloon invoegen',mode,t.id,true)+btn('Sjabloon beheren','ws-template-manage',t.id)+'</div>':'')).join(''):'';
+   (editorTemplateOpen===t.id?'<div class="kc-template-preview"><div class="kc-template-paper"><small>'+esc((t.fields||[]).map(f=>f.label).join(' · '))+'</small>'+renderDocumentRead(t.document,{template:true})+'</div>'+btn('Sjabloon invoegen',mode,t.id,true)+btn('Sjabloon beheren','ws-template-manage',t.id)+'</div>':'')).join(''):'';
  }).join('')||'<p class="kc-muted">Geen passende sjablonen.</p>')+
  '<footer>'+btn('+ Eigen sjabloon','ws-template-draft')+'<label class="kc-template-file">Importeren<input type="file" aria-label="Sjabloon importeren" id="kc-ws-template-file" accept=".json,application/json"></label></footer></div>';
 }
@@ -967,7 +967,7 @@ function changeBlockText(block,next){
  block.text=next;
  if(merged.length)block.ranges=merged;else delete block.ranges;
 }
-function renderDocumentRead(doc){
+function renderDocumentRead(doc,{template=false}={}){
  if(!doc?.blocks)return '';
  const note=editing||read().notes.find(n=>n.id===selectedId);
  return doc.blocks.map(b=>{
@@ -983,6 +983,8 @@ function renderDocumentRead(doc){
   if(b.type==='note'&&b.noteId)return read().notes.some(n=>n.id===b.noteId&&!n.deletedAt)?btn(text,'open',b.noteId):'<p>'+text+' · Niet beschikbaar</p>';
   if(b.type==='toggle')return '<details><summary>'+text+'</summary><p>'+esc(b.details)+'</p></details>';
   const tag={heading:'h3',heading2:'h4',heading3:'h5',quote:'blockquote',code:'pre',callout:'aside'}[b.type]||'p';
+  if(template&&!text&&b.type==='check')return '<p class="kc-template-empty-check" aria-label="Leeg checklistpunt"></p>';
+  if(template&&!text&&['text','bullet','number'].includes(b.type))return '<p class="kc-template-empty-line" aria-label="Leeg tekstblok"></p>';
   const formatted=textWithMarks(b,{whole:true});
   return '<'+tag+'>'+(b.type==='check'?(b.checked?'☑ ':'☐ '):b.type==='bullet'?'• ':'')+formatted+'</'+tag+'>';
  }).join('');
