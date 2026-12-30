@@ -1,0 +1,5 @@
+# Memento 0.7.43 — Stroom v04
+
+Autorisatie Jari 2026-12-30: implementeer en publiceer Stroom v04, voorkeur Quick. Quick-planner sluit nieuwe JS/markup/functionele UI uit; uitsluitend Full toegestaan voor deze diff. Referentie privé `Memento-Inbox-Stroom-v04.html`, SHA-256 `ac8b62b4226a84c3a33adf1bf27d21d7a8f13f1b68f6d5f730607f41a2a10cdd`; eerdere prototypebewijs 29 groepen. Baseline `android-v0.7.42` / `500ba5f24055009cf72770d2ec7ef2cec28cbff8`.
+
+Scope: Inbox, notitielijsten, compacte timeline, filters/paginering, inline mapselectie, verwerking en retour/undo. Bestaande data-eigenaren, Schrijfblad/AI/Atlas/mappenbeheer/centrale prullenbak ongewijzigd. Geen migratie. Nieuwe tests vervangen de oude afzonderlijke locatiepaneel-route. Voor publicatie: actuele visuele review en functionele/veiligheidsverificatie, bevestig werkelijke brongebonden evidence. Status: implementatiecheckpoint, nog geen release-receipt. Functiepariteit in MD/skills uitsluitend onderzoeken na geverifieerde publicatie.
