@@ -537,10 +537,11 @@ html body #lifeApp[data-life-view="today"] #lifeDayTrack :is(.d4-past,.memento-d
 
 .mq-ritual header {padding:8px 16px;justify-content:flex-start;gap:12px;}
 .mq-ritual header>strong {margin-inline-start:auto;font-size:19px;}
-.mq-ritual header>button:first-child {border:1px solid var(--m-line);background:var(--m-surface);}
+ .mq-ritual header>button:first-child {border:0;background:transparent;color:var(--m-muted);}
 .mq-ritual header>button:last-child:not(:first-child) {font-size:23px;}
 .mq-ritual footer {padding:8px 16px;}
 .mq-ritual footer>.mq-ritual-primary {flex:1;}
+.mq-ritual[data-mode="guided"] footer>.mq-ritual-primary {background:transparent;color:var(--m-sage);}
 .mq-ritual[data-mode="intro"] footer {display:grid;border-top:0;}
 .mq-ritual[data-mode="intro"] main {padding:0 16px;}
 .mq-ritual-intro {min-height:0;padding:24px 12px 10px;background:radial-gradient(ellipse at 50% 32%,#29453599,transparent 71%);}
