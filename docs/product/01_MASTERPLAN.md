@@ -27,7 +27,7 @@ Notion-ingrediënten: plak tekst, controleer/selecteer/corrigeer en voeg atomair
 
 ## Kennis, Dagboek, Welzijn en Fitness
 
-- Local-first Kenniscentrum, stabiele IDs, hoofdmap plus meerdere verwijzingen, drie mapniveaus waar actueel ondersteund, één notitie zonder kopieën; Inbox als opvang. Levenspad, eigen illustraties en covers, bijlagen, zoek- en herstelroutes behouden. Exacte actuele keuzes en datacontracten in besluitenregister tot technische consolidatie.
+- Local-first Kenniscentrum, stabiele IDs, hoofdmap plus meerdere verwijzingen, drie mapniveaus waar actueel ondersteund, één notitie zonder kopieën; Inbox als opvang. Levenspad, eigen illustraties en covers, bijlagen, zoek- en herstelroutes behouden. Exacte actuele keuzes in het besluitenregister; [kenniscontract](../knowledge-contract.md) voor datagrenzen.
 - Snelle notitie via typen/expliciete transcriptie, bewerkbaar vóór opslag. Geen stille externe verzending of betaalde API. Dagboek: schrijven eerst, reflectie optioneel, autosave, versiegeschiedenis, betrouwbare opslagfeedback. Eén dag-ID; slaap op ontwaakdatum. Health Connect read-only waar bevoegd; bronstatus, handmatige correcties en geen verzonnen synchronisatie/diagnose.
 - Levenskwaliteit vrijwillig en schaalbewust, routines zonder achterstanden of prestatiedruk. Fitness configureerbare schema’s, behoud actieve sets, eerdere prestaties en historie; zie [Fitnesscontract](../fitness.md).
 

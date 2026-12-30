@@ -44,7 +44,7 @@ Test tijdens ontwikkeling gericht. Actuele planner en workflows bepalen einddekk
 | --- | --- |
 | Productgedrag, keuzes | [Productbronnen](docs/product/README.md), Masterplan en actuele besluiten |
 | Ontwerp / UI | DESIGN.md, [design guardian](.agents/skills/design-system-guardian/SKILL.md), [Android UX](docs/android-pwa-ux-standaard.md), [Android specialist](.agents/skills/android-ux-inspector/SKILL.md), echte beelden en exacte referentie |
-| Geld, opslag, herstel | [Gegevensveiligheid](docs/data-safety-phase-1.md), [financiële validatie](docs/finance-validation-20261031.md), [loonperioden](docs/salary-period-acceptance.md), relevante domeincontracten |
+| Geld, opslag, herstel | [Gegevensveiligheid](docs/data-safety.md), [financieel datacontract](docs/finance-data.md), [kenniscontract](docs/knowledge-contract.md), [Fitness](docs/fitness.md) waar toepasselijk |
 | Functie / AI / architectuur | [Feature architect](.agents/skills/feature-architect/SKILL.md), betrokken code en data |
 | Cleanup / review | [Code auditor](.agents/skills/code-auditor/SKILL.md), echte consumenten |
 | Tests / CI | [Smart regression](.agents/skills/smart-regression/SKILL.md), planner, groepen en actuele workflows |

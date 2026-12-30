@@ -1,20 +1,8 @@
 ---
 name: code-auditor
-description: Review code, duplication, cleanup and security boundaries. Use for evidence-based audits/refactors; not ordinary feature design or routine release.
+description: Controleer en herstel code, tests, architectuur, documentatie en duplicatie binnen geautoriseerde scope.
 ---
 
-# Workflow
+# code-auditor
 
-Use AGENTS.md §0.1 Quality Gates for retrospective review: separate original from newly collected evidence; challenge completeness, negative cases, artifact identity and conclusions. Never count the audit itself as proof of the original work.
-
-1. Read Android target SHA and AGENTS.md. Inventory only relevant module owners, then identify duplicate functions, stale CSS, shadowed event listeners and dead code using precise locations.
-   - Apply AGENTS.md §4 function re-evaluation and verify actual consumers before recommending consolidation/removal.
-2. Separate demonstrated defects, plausible smells and uncertain findings; cite file paths and lines.
-3. Rank findings by risk, user impact and ease of isolating changes; never infer dead code solely from name search.
-4. Propose incremental refactors with baseline tests for observable behavior, storage formats, transactions and applicable offline/Android paths.
-5. Do not modify code unless implementation was requested; no destructive rewrite or test weakening.
-6. Output a short prioritized report and measurable before/after goals.
-
-## Boundaries
-
-Follow repository `AGENTS.md` and higher-priority instructions. Never assume tool access or report tests, GitHub writes, deployments, calendar changes, or app integrations as complete without evidence.
+Pin baseline en kandidaat. Inspecteer daadwerkelijke diff, module- en runtimeconsumenten, dynamisch gebruik, build, fixtures, offline cache en opgeslagen compatibiliteit. Een smell of falende oude test is geen bewezen defect. Scheid normen (eigenaarschap, veiligheid, testbaarheid) van specificatie (gevraagde uitkomst en behouden gedrag); onafhankelijke review indien beschikbaar, anders twee gelabelde zelfcontroles. Los oorzaken op; migreer unieke geldige dekking en verwijder bewezen irrelevante code/docs/tests uit alle actieve routes. Geen archiefkopie, geen dataverlies of verzwakte veiligheidscontrole. Bewijs relevante uitkomst, niet een hoge zelfscore. Verbeter bestaande regels/tooling alleen wanneer oorzaak en meerwaarde aangetoond zijn.

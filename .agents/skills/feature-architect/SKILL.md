@@ -1,20 +1,8 @@
 ---
 name: feature-architect
-description: Define or change Android features, data flows, prompts or integrations. Use before substantive functionality/architecture work; not simple copy or colour corrections.
+description: Ontwikkel gebruikersgerichte functies, AI-prompts, datacontracten en integraties met compacte module-interfaces.
 ---
 
-# Workflow
+# feature-architect
 
-Use AGENTS.md §0.1 Quality Gates: close preparation before architectural choices; map affected owners/consumers, alternatives and complete journeys before prototype work.
-
-1. Clarify intended behavior only when the task truly cannot proceed; otherwise use explicit assumptions and record them.
-2. Inspect AGENTS.md, current Android target/release branch and actual owning modules; map existing input flows, edit paths, state and storage schema.
-   - Apply the function re-evaluation in AGENTS.md §4.
-3. Apply Signature §8.4 to the complete affected journey, including relevant accessibility and data-handling constraints.
-4. Build requirement → existing capability → necessary change → acceptance test mapping. Avoid designing parallel editors for existing features.
-5. Identify data migration and privacy risks; produce a bounded Android workpackage plan with cohesive changes.
-6. Return a concise implementation spec and testable acceptance checklist; no code changes in planning-only requests.
-
-## Boundaries
-
-Follow repository `AGENTS.md` and higher-priority instructions. Never assume tool access or report tests, GitHub writes, deployments, calendar changes, or app integrations as complete without evidence.
+Volg AGENTS.md §4. Beschrijf gewenste uitkomst, huidige eigenaren/consumenten, gehele geraakte journey, berekeningen, prompts, validatie, rechten en datalifecycle. Vergelijk behoud, vereenvoudiging, combinatie, verbetering of expliciet voorgestelde verwijdering; behoud wat aantoonbaar werkt. Onderzoek domeinoverstijgende overlap, privacy, migratie en herstel. Kies één duidelijke interface met veel betekenisvol gedrag erachter. Maak waar nuttig een kleine toetsbare gedragssnede of fictieve simulatie. Alleen materiële open keuzes naar Jari; geen parallel editor/state, extra administratie of ongevraagde bouwscope. Toets uitkomst en risico via actuele contracten; evaluatie van AI-prompts met representatieve resultaten.
