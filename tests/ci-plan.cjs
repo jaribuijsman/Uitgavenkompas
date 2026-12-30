@@ -7,12 +7,13 @@ function normalizeHtml(s){
 }
 function versionOnlyHtml(before,after){return typeof before==="string"&&typeof after==="string"&&normalizeHtml(before)===normalizeHtml(after)}
 function normalizeWorker(s){
- return s.replace(/^const CACHE = [^\n]*\n/m,"const CACHE = VERSION;\n")
-         .replace(/^const CORE = [^\n]*\n/m,"const CORE = VERSION;\n");
+ return s.replace(/^const CACHE = "[A-Za-z0-9._-]+";$/m,"const CACHE = VERSION;")
+         .replace(/^const CORE = \[[^\n]*\];$/m,"const CORE = VERSION;");
 }
 function workerCacheOnly(before,after){
  if(typeof before!=="string"||typeof after!=="string"||normalizeWorker(before)!==normalizeWorker(after))return false;
- const capture=s=>s.match(/^const CORE = (\[[^\n]*\]);/m);
+ if(!/^const CACHE = "[A-Za-z0-9._-]+";$/m.test(before)||!/^const CACHE = "[A-Za-z0-9._-]+";$/m.test(after))return false;
+ const capture=s=>s.match(/^const CORE = (\[[^\n]*\]);$/m);
  const a=capture(before),b=capture(after);
  if(!a||!b)return false;
  try{
@@ -121,16 +122,31 @@ function latestAndroidTag(releases){
  if(!tags.length)throw Error('No verified published Android baseline');
  return tags[tags.length-1];
 }
+// Quick Release is restricted to the proven cosmetic scope and regular files.
+function fastReleaseAllowed(plan,rawDiff){
+ if(plan?.scope!=='local-presentation'||!Array.isArray(plan.files)||typeof rawDiff!=='string')return false;
+ const entries=rawDiff.split('\0');if(entries.pop()!=='')return false;
+ if(entries.length%2||entries.length/2!==plan.files.length)return false;
+ const seen=new Set();
+ for(let i=0;i<entries.length;i+=2){
+  const m=/^:([0-7]{6}) ([0-7]{6}) [0-9a-f]+ [0-9a-f]+ ([A-Z])$/.exec(entries[i]),p=entries[i+1];
+  if(!m||!plan.files.includes(p)||seen.has(p))return false;
+  seen.add(p);
+  const narrative=/^docs\/WORKPACKAGE-[\d.]+\.md$/.test(p)||p==='docs/TECHNISCHE_ROADMAP.md'||p==='README.md';
+  if(m[2]!=='100644'||!(m[1]==='100644'&&m[3]==='M'||narrative&&m[1]==='000000'&&m[3]==='A'))return false;
+ }
+ return seen.size===plan.files.length;
+}
 function collectAndroid(){
  const releases=JSON.parse(cp.execFileSync('gh',['release','list','--limit','100','--json','tagName,isDraft,isPrerelease'],{encoding:'utf8'}));
  const tag=latestAndroidTag(releases);
  git(['fetch','--no-tags','--depth=1','origin','refs/tags/'+tag]);
  const baseline=git(['rev-parse','FETCH_HEAD^{commit}']).trim();
  if(!/^[a-f0-9]{40}$/.test(baseline)||JSON.parse(git(['show',baseline+':package.json'])).version!==tag.slice(9))throw Error('Published baseline does not match Android version');
- const paths=git(['diff','--name-only',baseline,'HEAD']).split(/\r?\n/).filter(Boolean);
+ const paths=git(['diff','--name-only','--no-renames','-z',baseline,'HEAD','--']).split('\0').filter(Boolean);
  const read=(file,which)=>{try{return which==='before'?git(['show',baseline+':'+file]):fs.readFileSync(file,'utf8')}catch{return null}};
  const plan=androidPlanFor(paths,read,true);
- return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan)};
+ return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan),fastAllowed:fastReleaseAllowed(plan,git(['diff','--raw','--no-renames','-z',baseline,'HEAD','--'])),postDomains:plan.domains.filter(d=>d!=='storage')};
 }
 
 // Promotion allows only the current workpackage's narrative and the roadmap.
@@ -169,11 +185,11 @@ if(require.main===module){
  }else{
  if(!process.argv.includes('--android'))throw Error('Use --android: the historical web planner is retired');
  const plan=collectAndroid();
- const outputs={scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs)};
+ const outputs={scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs),fast_allowed:String(plan.fastAllowed),post_domains:JSON.stringify(plan.postDomains)};
  console.log('MEMENTO_ANDROID_PLAN '+JSON.stringify(plan));
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(outputs).map(([k,v])=>k+'='+v).join('\n')+'\n');
 
  }
 }
-module.exports={visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
+module.exports={fastReleaseAllowed,visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
 

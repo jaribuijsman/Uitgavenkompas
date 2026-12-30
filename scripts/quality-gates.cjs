@@ -21,9 +21,10 @@ function readReceipt(markdown){
  return JSON.parse(matches[0][1]);
 }
 function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest}){
- if(!['candidate','release'].includes(mode)||!sha(baseline,40)||!sha(digest,64))throw Error('Invalid verification context');
+ if(!['candidate','release','fast-release'].includes(mode)||!sha(baseline,40)||!sha(digest,64))throw Error('Invalid verification context');
  const binding=record&&((sha(record.sourceDigest,64)&&record.sourceCommit===undefined&&record.sourceDigest===digest)||(sha(record.sourceCommit,40)&&record.sourceDigest===undefined&&sourceCommitDigest===digest));
  if(record?.schema!==1||record.version!==version||record.baseline!==baseline||!binding)throw Error('Quality gate source, baseline or version mismatch');
+ if(mode==='fast-release'&&(record.releaseStrategy!=='quick'||!nonempty(record.releaseStrategyApproval)))throw Error('Missing explicit Quick Release choice');
  if(!nonempty(record.scope)||!nonempty(record.authorization))throw Error('Missing scope or authorization reference');
  if(!Array.isArray(record.blockers)||record.blockers.length)throw Error('Unresolved quality gate blockers');
  if(!record.review||!['self','independent'].includes(record.review.kind)||!nonempty(record.review.evidence))throw Error('Missing traceable review');
@@ -32,7 +33,7 @@ function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest
  for(const [name,gate] of Object.entries(gates)){
   const allowed=['pass'];
   if(['design','visual'].includes(name))allowed.push('not-applicable');
-  if(name==='visual'&&mode==='candidate')allowed.push('pending');
+  if(name==='visual'&&['candidate','fast-release'].includes(mode))allowed.push('pending');
   if(name==='visual')allowed.push('exception');
   if(!allowed.includes(gate?.status)||!Array.isArray(gate.evidence)||!gate.evidence.length||!gate.evidence.every(nonempty))throw Error('Incomplete '+name+' gate');
   if(gate.status==='exception'&&!nonempty(gate.approval))throw Error('Missing explicit visual exception reference');
@@ -75,7 +76,7 @@ function cli(){
  if(mode==='--check'&&args.length===2)checkWorkpackage(process.cwd(),args[0],args[1]);
  else if(mode==='--prototype-run'&&args.length>=3)runPrototype(args[0],args[1],args[2],args.slice(3));
  else if(mode==='--prototype-check'&&args.length===2)checkPrototype(...args);
- else throw Error('Use --digest, --check BASELINE candidate|release, --prototype-run HTML REPORT COMMAND [ARGS...], or --prototype-check HTML REPORT');
+ else throw Error('Use --digest, --check BASELINE candidate|release|fast-release, --prototype-run HTML REPORT COMMAND [ARGS...], or --prototype-check HTML REPORT');
  console.log('Quality gate evidence check passed (scope and semantic review remain human/agent responsibilities)');
 }
 if(require.main===module){try{cli()}catch(e){console.error('Quality gate blocked: '+e.message);process.exitCode=1;}}

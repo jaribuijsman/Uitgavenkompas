@@ -236,11 +236,44 @@ check("Isolated domain repair reuses only proven actual jobs and identical APK s
  const run={id:123,head_sha:'a'.repeat(40),head_repository:{full_name:'x/y'},path:'.github/workflows/android-build.yml',head_branch:'work/memento-0.7.39',display_title:'Android candidate · work/memento-0.7.39',event:'push',status:'completed',conclusion:'failure'};
  assert(candidateRun(run,'x/y'));assert(!candidateRun({...run,event:'pull_request'},'x/y'));assert(!candidateRun({...run,head_repository:{full_name:'fork/y'}},'x/y'));assert(!candidateRun({...run,status:'in_progress'},'x/y'));
  const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
- assert.equal((workflow.match(/if: needs\.plan\.outputs\.mode == 'full' && needs\.plan\.outputs\.repair_run == ''/g)||[]).length,3);
- assert(workflow.includes('fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains)'));
+ assert.equal((workflow.match(/if: needs\.plan\.outputs\.mode == 'full' && needs\.plan\.outputs\.repair_run == ''/g)||[]).length,1);
+ assert.equal((workflow.match(/if: \(needs\.plan\.outputs\.mode == 'full' \|\| needs\.plan\.outputs\.mode == 'fast'\) && needs\.plan\.outputs\.repair_run == ''/g)||[]).length,2);
+ assert(workflow.includes('needs.plan.outputs.repair_domains || needs.plan.outputs.domains'));
  assert(workflow.includes("startsWith(github.event.head_commit.message, 'Validate Android tooling ')"));
  assert(workflow.includes('node scripts/android-ci-reuse.cjs --verify "$ID" "$SHA"'));
  assert(workflow.includes('node scripts/android-ci-reuse.cjs --compatible "$APK_SOURCE_SHA" "$SOURCE_SHA"'));
 });
 
+check("Quick Release is fail-closed and retains pre/post checks",()=>{
+ const {fastReleaseAllowed}=require('./ci-plan.cjs');
+ const css='assets/memento-knowledge.css',p='package.json',wp='docs/WORKPACKAGE-0.7.42.md';
+ const snapshot={[css]:{before:'a{color:#fff}',after:'a{color:#000}'},[p]:{before:'{"version":"0.7.41"}',after:'{"version":"0.7.42"}'}};
+ const files=[css,p,wp],plan=androidPlanFor(files,read(snapshot),true);
+ const raw=(path,status='M',from='100644',to='100644')=>':'+from+' '+to+' 1234567 abcdef0 '+status+'\0'+path+'\0';
+ const diff=raw(css)+raw(p)+raw(wp,'A','000000');
+ assert(fastReleaseAllowed(plan,diff));
+ for(const invalid of ['',diff+raw('unknown'),raw(css,'T','100644','120000')+raw(p)+raw(wp,'A','000000'),raw(css,'M','100644','100755')+raw(p)+raw(wp,'A','000000'),raw(css,'A','000000')+raw(p)+raw(wp,'A','000000'),raw(css)+raw(css)+raw(wp,'A','000000'),raw(css)+raw(p)])assert(!fastReleaseAllowed(plan,invalid));
+ for(const f of ['assets/memento-life-app.js','assets/memento-finance-app.js','assets/memento-storage-guard.js','native/android/MainActivity.java','.github/workflows/android-build.yml','tests/ci-plan.cjs','package-lock.json','unknown'])assert(!fastReleaseAllowed(androidPlanFor([...files,f],read(snapshot),true),diff+raw(f)),f);
+ assert(!fastReleaseAllowed(androidPlanFor(files,read(snapshot),false),diff));
+ assert(!fastReleaseAllowed(androidPlanFor(files,read({...snapshot,[css]:{before:'a{color:#fff}',after:'a{display:none}'}}),true),diff));
+ for(const worker of [swB+'write()',swB.replace('"new";','write();'),swB.replace('"];','"]; write();')])assert(!fastReleaseAllowed(androidPlanFor([...files,'sw.js'],read({...snapshot,'sw.js':{before:swA,after:worker}}),true),diff+raw('sw.js')));
+ assert(fastReleaseAllowed(androidPlanFor([...files,'sw.js'],read({...snapshot,'sw.js':{before:swA,after:swB}}),true),diff+raw('sw.js')));
+ const w=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
+ const job=name=>w.split('\n  '+name+':\n')[1].split(/\n  [a-z][a-z-]+:\n/)[0];
+ assert(job('fast-publish').includes('needs: [plan, preview, domain-qa, native-qa]'));
+ for(const required of ["needs.plan.outputs.fast_allowed == 'true'","needs.plan.outputs.release == 'true'","needs.preview.result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(job('fast-publish').includes(required),required);
+ assert(job('fast-publish').includes('steps: *publish_steps'));
+ assert(job('domain-qa').includes("'[\"storage\"]'"));assert(job('native-qa').includes("'[\"platform\"]'"));
+ assert(job('publish').includes("needs['browser-qa'].result == 'success'"));
+ for(const [name,anchor] of [['post-browser-qa','browser_qa_steps'],['post-domain-qa','domain_qa_steps'],['post-native-qa','native_qa_steps']]){
+  assert(job(name).includes('fast-publish]'));assert(job(name).includes("needs['fast-publish'].result == 'success'"));assert(job(name).includes('steps: *'+anchor));assert(!job(name).includes('contents: write'));
+ }
+ assert(job('post-domain-qa').includes('outputs.post_domains'));
+ assert(job('post-native-qa').includes('suite: [mindfulness]'));
+ assert(job('post-release-result').includes('exit 1'));
+ assert(w.includes('A matching candidate already exists'));
+ assert(w.includes('Quick Release is not eligible against the verified published baseline'));
+ assert.equal((w.match(/gh release create "\$TAG"/g)||[]).length,1);
+ assert.equal((w.match(/steps: &publish_steps/g)||[]).length,1);
+});
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");

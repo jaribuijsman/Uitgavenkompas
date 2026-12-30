@@ -21,10 +21,15 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Quick checks, full candidate validation, or official release promotion
+        description: Tooling checks, full candidate validation, or Android release
         type: choice
         options: [quick, candidate, release]
         default: quick
+      strategy:
+        description: Release only — full verification or eligible Quick Release
+        type: choice
+        options: [full, quick]
+        default: full
 concurrency:
   group: memento-android-v2-${{ github.ref }}-${{ (startsWith(github.event.head_commit.message, 'Release Android ') || inputs.mode == 'release') && 'release' || (startsWith(github.event.head_commit.message, 'Candidate Android ') || inputs.mode == 'candidate') && 'candidate' || 'quick' }}
   cancel-in-progress: ${{ !(startsWith(github.event.head_commit.message, 'Release Android ') || inputs.mode == 'release') }}
@@ -50,6 +55,8 @@ jobs:
       scope: ${{ steps.coverage.outputs.scope }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
+      fast_allowed: ${{ steps.coverage.outputs.fast_allowed }}
+      post_domains: ${{ steps.coverage.outputs.post_domains }}
       upgrade: ${{ steps.coverage.outputs.upgrade }}
       upgrade_reason: ${{ steps.coverage.outputs.upgrade_reason }}
       baseline: ${{ steps.coverage.outputs.baseline }}
@@ -67,7 +74,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tests/ci-plan.cjs --android
-      - name: Choose quick, full or verified promotion
+      - name: Choose tooling, full, Quick Release or verified promotion
         id: route
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,6 +83,8 @@ jobs:
           REQUIRED_JOBS: ${{ steps.coverage.outputs.required_jobs }}
           BASELINE_TAG: ${{ steps.coverage.outputs.baseline_tag }}
           BASELINE: ${{ steps.coverage.outputs.baseline }}
+          FAST_ALLOWED: ${{ steps.coverage.outputs.fast_allowed }}
+          RELEASE_STRATEGY: ${{ inputs.strategy }}
         shell: bash
         run: |
           set -euo pipefail
@@ -93,7 +102,17 @@ jobs:
             fi
             exit 0
           fi
-          node scripts/quality-gates.cjs --check "$BASELINE" release
+          FAST_REQUEST=false
+          VERSION="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(git log -1 --format=%s)" == "Release Android $VERSION quick" ]] || [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$RELEASE_STRATEGY" == quick ]]; then
+            FAST_REQUEST=true
+          fi
+          if [[ "$FAST_REQUEST" == true ]]; then
+            [[ "$FAST_ALLOWED" == true ]] || { echo "::error::Quick Release is not eligible against the verified published baseline. Use the full release route."; exit 1; }
+            node scripts/quality-gates.cjs --check "$BASELINE" fast-release
+          else
+            node scripts/quality-gates.cjs --check "$BASELINE" release
+          fi
           jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
           # Compare the complete candidate source; only two narrative status files may differ.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv')"
@@ -101,6 +120,7 @@ jobs:
             [[ "$ID" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ && ( "$BRANCH" == feature/android-* || "$BRANCH" == work/memento-* ) && "$REPO" == "$GITHUB_REPOSITORY" ]] || continue
             git fetch --depth=1 origin "$SHA" >/dev/null 2>&1 || continue
             node tests/ci-plan.cjs --promotion-compatible "$SHA" || continue
+            [[ "$FAST_REQUEST" != true ]] || { echo "::error::A matching candidate already exists. Verify/reuse it through the full release route; never bypass its results."; exit 1; }
             RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID")"
             if [[ "$(jq -r '.status' <<< "$RUN")" != completed ]]; then
               timeout 1800 gh run watch "$ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
@@ -125,7 +145,11 @@ jobs:
             echo "Reusing verified candidate $ID (complete actual job evidence)."
             exit 0
           done <<< "$RUNS"
-          echo "mode=full" >> "$GITHUB_OUTPUT"
+          if [[ "$FAST_REQUEST" == true ]]; then
+            echo "mode=fast" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          fi
       - name: Select isolated test repair
         id: repair
         if: steps.route.outputs.mode == 'full' && steps.route.outputs.release == 'false'
@@ -168,7 +192,7 @@ jobs:
 
   preview:
     needs: plan
-    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
+    if: (needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast') && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -187,7 +211,7 @@ jobs:
           java -cp "$classes" nl.memento.personal.MementoDriveTransferTest
           java -cp "$classes" nl.memento.personal.MementoDriveQueueTest
       - name: Validate migration code
-        if: needs.plan.outputs.mode == 'full'
+        if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast'
         run: |
           node --check assets/memento-android-updates.js
           node --check assets/memento-android-security.js
@@ -260,7 +284,7 @@ jobs:
             bash gradlew assembleDebug --no-daemon
           fi
       - uses: actions/upload-artifact@v4
-        if: needs.plan.outputs.mode == 'full'
+        if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast'
         with:
           name: memento-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -312,7 +336,7 @@ jobs:
       fail-fast: false
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
-    steps:
+    steps: &browser_qa_steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -351,14 +375,14 @@ jobs:
   domain-qa:
     name: domain-qa (${{ matrix.domain }})
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        domain: ${{ fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains) }}
-    steps:
+        domain: ${{ fromJSON(needs.plan.outputs.mode == 'fast' && '["storage"]' || needs.plan.outputs.repair_domains || needs.plan.outputs.domains) }}
+    steps: &domain_qa_steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -400,14 +424,14 @@ jobs:
   native-qa:
     name: native-qa (${{ matrix.suite }})
     needs: [plan, preview]
-    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
+    if: (needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast') && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        suite: [platform, mindfulness]
-    steps:
+        suite: ${{ fromJSON(needs.plan.outputs.mode == 'fast' && '["platform"]' || '["platform","mindfulness"]') }}
+    steps: &native_qa_steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -454,7 +478,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-    steps:
+    steps: &publish_steps
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
@@ -468,10 +492,17 @@ jobs:
           APK_SOURCE_SHA: ${{ needs.plan.outputs.apk_source_sha }}
           APK_HASH: ${{ needs.plan.outputs.apk_hash }}
           BASELINE: ${{ needs.plan.outputs.baseline }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          FAST_ALLOWED: ${{ needs.plan.outputs.fast_allowed }}
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/quality-gates.cjs --check "$BASELINE" release
+          if [[ "$MODE" == fast ]]; then
+            [[ "$FAST_ALLOWED" == true ]] || exit 1
+            node scripts/quality-gates.cjs --check "$BASELINE" fast-release
+          else
+            node scripts/quality-gates.cjs --check "$BASELINE" release
+          fi
           if [[ -n "$SOURCE_SHA" ]]; then
             [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ && "$SOURCE_TREE" =~ ^[a-f0-9]{40}$ ]]
             git fetch --depth=1 origin "$SOURCE_SHA"
@@ -505,6 +536,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASELINE_TAG: ${{ needs.plan.outputs.baseline_tag }}
+          MODE: ${{ needs.plan.outputs.mode }}
         shell: bash
         run: |
           set -euo pipefail
@@ -536,7 +568,72 @@ jobs:
             CERT_NEW="$("$TOOLS/apksigner" verify --print-certs Memento-release.apk | grep 'certificate SHA-256 digest:')"
             [[ "$CERT_OLD" == "$CERT_NEW" ]] || { echo "::error::Signing certificate changed"; exit 1; }
           fi
-          gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "$GITHUB_SHA" --title "Memento Android $VERSION" --notes "Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
+          NOTES="Permanent signed Android update. Install over existing Memento; do not uninstall. Back up your data before updating."
+          if [[ "$MODE" == fast ]]; then NOTES="$NOTES Quick Release: selected post-publication QA follows in this Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+          gh release create "$TAG" Memento-release.apk Memento-release.apk.sha256 --target "$GITHUB_SHA" --title "Memento Android $VERSION" --notes "$NOTES"
           mkdir -p "$RUNNER_TEMP/published"
           gh release download "$TAG" --pattern Memento-release.apk --dir "$RUNNER_TEMP/published"
           cmp -s Memento-release.apk "$RUNNER_TEMP/published/Memento-release.apk" || { echo "::error::Published APK verification failed."; exit 1; }
+
+  # Same publish and QA steps, same APK; no additional workflow.
+  fast-publish:
+    needs: [plan, preview, domain-qa, native-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && needs.plan.outputs.mode == 'fast' && needs.plan.outputs.fast_allowed == 'true' && needs.preview.result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps: *publish_steps
+
+  post-browser-qa:
+    name: post-browser-qa (${{ matrix.project }})
+    needs: [plan, fast-publish]
+    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
+    steps: *browser_qa_steps
+
+  post-domain-qa:
+    name: post-domain-qa (${{ matrix.domain }})
+    needs: [plan, fast-publish]
+    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.plan.outputs.post_domains) }}
+    steps: *domain_qa_steps
+
+  post-native-qa:
+    name: post-native-qa (${{ matrix.suite }})
+    needs: [plan, preview, fast-publish]
+    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mindfulness]
+    steps: *native_qa_steps
+
+  post-release-result:
+    needs: [fast-publish, post-browser-qa, post-domain-qa, post-native-qa]
+    if: ${{ always() && !cancelled() && needs['fast-publish'].result == 'success' }}
+    runs-on: ubuntu-24.04
+    env:
+      BROWSER: ${{ needs['post-browser-qa'].result }}
+      DOMAIN: ${{ needs['post-domain-qa'].result }}
+      NATIVE: ${{ needs['post-native-qa'].result }}
+    steps:
+      - name: Record published release QA outcome
+        run: |
+          echo "Quick Release APK published; post-release QA: browser=$BROWSER domain=$DOMAIN native=$NATIVE" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$BROWSER" != success || "$DOMAIN" != success || "$NATIVE" != success ]]; then
+            echo "::error::APK is already published; post-release QA is not green. Investigate failed jobs; do not republish the same version."
+            exit 1
+          fi

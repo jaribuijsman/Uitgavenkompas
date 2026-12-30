@@ -12,6 +12,8 @@
 
 - Operation Clean Slate II (docs-only, 30 december 2026): AGENTS gecomprimeerd van 27067 naar 19223 tekens, secties en bronverwijzingen behouden; aanvullende methodiek via dezelfde acht Memento Skills 1.1.0, privépluginrelease `splugrel_6b35150038e08191b711ccea54148326`, bron teruggelezen. Geen product-, test-, signing- of workflowwijziging; geen APK. Verse-chat-gedragsacceptatie en vergelijkbare doorlooptijdmetingen nog open. GitHub is normatief; plugin onderhoud bij gewijzigde route/methodiek.
 
+- Fast Release en handoff (geautoriseerd 30 december 2026): gerichte intake via Memento Skills 1.2.0; broncontract AGENTS §7. Bestaande workflow met strikt bewezen cosmetische Quick Release, veiligheids-/upgrade-/native-platform- en APK-poorten vóór publicatie, geselecteerde overige QA erna. Eén bron en build, geen actieve AI-statuslus. Toolingvalidatie en echte eerste Quick Release zijn afzonderlijke bewijzen; geen APK voor dit procesonderhoud. Door toolingdiff tegen de vorige APK-baseline blijft de eerstvolgende productrelease voorlopig volledig; onbekend/gemengd gedrag blijft volledige route.
+
 ## Resterende technische aandachtspunten (geen automatische bouwopdracht)
 
 | Onderwerp | Status |

@@ -29,6 +29,21 @@ test('each mandatory gate requires evidence; pending is candidate-only and excep
  r.gates.visual.approval='explicit fixture exception';assert.equal(validateReceipt(r,context),true);
  r.gates.preparation={status:'not-applicable',evidence:['fixture']};assert.throws(()=>validateReceipt(r,context));
 });
+test('Quick Release only permits explicitly selected pending visual evidence',()=>{
+ const r=record(),fast={...context,mode:'fast-release'};
+ r.gates.visual={status:'pending',evidence:['scheduled exact-source post-release QA']};
+ assert.throws(()=>validateReceipt(r,fast),/Quick Release choice/);
+ r.releaseStrategy='quick';r.releaseStrategyApproval='explicit fixture choice';
+ assert.equal(validateReceipt(r,fast),true);
+ assert.throws(()=>validateReceipt(r,context),/visual/);
+ for(const key of ['preparation','design','delivery']){
+  const invalid=structuredClone(r);invalid.gates[key]={status:'pending',evidence:['fixture']};
+  assert.throws(()=>validateReceipt(invalid,fast));
+ }
+ assert.throws(()=>validateReceipt({...r,blockers:['known failure']},fast),/blockers/);
+ assert.throws(()=>validateReceipt({...r,sourceDigest:'f'.repeat(64)},fast),/mismatch/);
+ assert.throws(()=>validateReceipt({...r,releaseStrategyApproval:''},fast),/Quick Release choice/);
+});
 function temp(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'quality-gates-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
 test('committed tree digest excludes only current narrative files; changed code or QA invalidates evidence',t=>{
  const cwd=temp(t),git=(...args)=>cp.execFileSync('git',args,{cwd,stdio:'ignore'}),write=(p,s)=>fs.writeFileSync(path.join(cwd,p),s),commit=()=>{git('add','.');git('commit','-qm','fixture');};
