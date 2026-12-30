@@ -97,14 +97,15 @@ const server=http.createServer((req,res)=>{
       assert(css.height>=44,'settings touch target too small');
      }
     }
-    for(const id of ['appearance','backup','privacy','trash']){
+    assert.equal(await page.locator('#mementoSettingsLife [data-ms-target=appearance],#mementoSettingsLife [data-ms-page=appearance],#mementoSettingsLife [data-ms-theme]').count(),0,'Retired theme settings must not return');
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.mementoTheme),'superdark');
+    for(const id of ['backup','privacy','trash']){
      await page.locator('#mementoSettingsLife [data-ms-target="'+id+'"]').click();await shot('life-'+id);
      if(androidBundle){
       const detail=page.locator('#mementoSettingsLife [data-ms-page="'+id+'"]');
       const geometry=await detail.evaluate(el=>({gap:getComputedStyle(el.querySelector('.ms-page-body')).gap,title:getComputedStyle(el.querySelector('.ms-detail-head h2')).fontSize,headGap:getComputedStyle(el.querySelector('.ms-detail-head')).gap}));
       assert.deepEqual(geometry,{gap:'10px',title:'20px',headGap:'8px'},'shared settings owner must determine geometry');
      }
-     if(id==='appearance'){const positions=await page.locator('#mementoSettingsLife [data-ms-theme]').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)));assert.equal(new Set(positions).size,1,'theme choices must share one row');}
      if(id==='backup'){
       const host=page.locator('#ms-life-backup');assert.equal(await host.locator('[data-ms-backup-view]').count(),1);assert.equal(await host.locator('.mg-fold').count(),0,'legacy backup decorators must not run');for(const id of ['lifeExportBackup','lifeExportEncryptedBackup','lifeExportLegacyBackup','lifeImportFile','lifeVerifyFile','lifeRestoreFinance','lifeVerifyStatus','lifeBackupStatus'])assert.equal(await page.locator('#'+id).count(),1,'unique backup control '+id);assert.equal(await host.locator('.ms-backup-actions>.ms-disclosure').count(),3);assert((await host.locator('.ms-backup-hero').boundingBox()).height<240,'backup hero too tall');
       for(const name of ['Back-up herstellen','Back-up controleren','Lokale herstelpunten']){const summary=host.locator('summary').filter({hasText:name});await summary.click();await shot('backup-'+name.replaceAll(' ','-'));await summary.click();}
