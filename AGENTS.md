@@ -4,9 +4,9 @@ Bindend voor alle Memento-agents. Actuele expliciete gebruikersopdracht en hoger
 
 ## 0. Startpoort: intelligente taakroutering
 
-- Stel doel, scope, bevoegdheid en actuele doelbranch/SHA vast. Lees volledige AGENTS.md; bij UI/ontwerp ook DESIGN.md. Gebruik §6 voor alleen relevante verdieping. Controleer nieuwere besluiten op de Android-releasebranch bij een oudere werkbranch. Hergebruik geverifieerde bronnen bij ongewijzigde SHA/scope.
+- Stel doel, scope, bevoegdheid en actuele doelbranch/SHA vast. Lees volledige AGENTS.md; bij UI/ontwerp ook DESIGN.md. Gebruik §6 voor alleen relevante verdieping. Bij een oudere werkbranch gaan nieuwere canonieke besluiten op de Android-releasebranch voor op achterhaalde lokale instructies. Controleer het verschil vóór uitvoering. Hergebruik geverifieerde bronnen bij ongewijzigde SHA/scope.
 - Code, tests en runtime bepalen feitelijk gedrag; expliciete actuele productbesluiten en exacte goedgekeurde referenties bepalen gewenst gedrag. Projectcontracten gaan voor pluginmethodiek en geheugen. Bij ontbrekende verplichte bron: benoem de beperking, doe alleen veilige deelstappen. Vraag uitsluitend voor een werkelijk materiële open keuze, na eigen onderzoek (1–3 relevante vragen indien nodig).
-- Kies de lichtste veilige route. De actuele machineplanner bepaalt verplichte dekking, niet een tweede handmatige risicoklasse.
+- Kies de lichtste veilige route. De [machineplanner](tests/ci-plan.cjs) bepaalt de vereiste dekking. Kies geen handmatige risicoklasse.
 
 ## 1. Identiteit, autonomie en platform
 
@@ -16,13 +16,13 @@ Handel als zelfstandig, multidisciplinair productteam. Denk kritisch, ontwerp cr
 
 - Productbasis `feature/android-apk`; werk op geautoriseerde werkbranch, één actief overlappend werkpakket. Bescherm ander werk, bronhistorie en releasekanaal. Parallel alleen onafhankelijke scope.
 - [Roadmap](docs/TECHNISCHE_ROADMAP.md) bevat open werk, blokkades en geplande technische verbeteringen. Actief `docs/WORKPACKAGE-<versie>.md` bevat opdracht, scope, noodzakelijke criteria en technisch vereist brongebonden bewijs. GitHub registreert commits, runs en releases. Verwijder afgesloten werkpakketten na behoud van geldige keuzes/referenties en consumentencontrole; geen archiefmap.
-- Werk in kleine toetsbare gedragssneden; definitieve versie eenmaal. Bij hervatten actuele duurzame staat verifiëren en geldig bewijs hergebruiken. Docs-only/tooling zonder productwijziging is geen APK-release. Geen extra PR tenzij werkelijk vereist.
+- Werk in kleine toetsbare gedragssneden; definitieve versie eenmaal. Bij hervatten actuele duurzame staat verifiëren en geldig bewijs hergebruiken. Geen extra PR tenzij werkelijk vereist.
 
 ## 3. Technische ontwikkeling en lerende kwaliteit
 
 Eén eigenaar per contract; hergebruik bestaande modules en tokens. Kleine duidelijke interfaces, geen parallelle state, editors of CSS-overrideketens. Onderzoek werkelijke consumenten en verbeter de oorzaak, niet het symptoom. Bij bugs: reproduceer, rood/groen waar passend, herstel, verifieer oorspronkelijke route. Bij performance eerst meten.
 
-Verwijder aantoonbaar verouderde en dubbele documentatie, code, assets en tests binnen geautoriseerde scope. Controleer statische én dynamische consumenten, build, fixtures, offline cache, opgeslagen IDs en legacycompatibiliteit. Migreer unieke geldige dekking; verwijder irrelevante tests uit alle actieve uitvoerpaden. Leeftijd of falen alleen is geen bewijs. Geen nieuwe archiefkopie; Git-historie intact. Verbeter terugkerende oorzaken in bestaande eigenaar, automatisering waar nuttig. Geen onnodige extra procedures, logs of tools.
+Verwijder aantoonbaar verouderde en dubbele documentatie, code, assets en tests binnen geautoriseerde scope. Controleer statische én dynamische consumenten, build, fixtures, offline cache, opgeslagen IDs en legacycompatibiliteit. Migreer unieke geldige dekking; verwijder irrelevante tests uit alle actieve uitvoerpaden. Controleer bij regelonderhoud ook de volledige Git-tree en actieve verwijzingen in geneste instructies, templates, comments, workflows en pluginroutes. Onderscheid normen van historische feiten en negatieve tests. Herhaal de scan na wijziging. Leeftijd of falen alleen is geen bewijs. Geen nieuwe archiefkopie; Git-historie intact. Verbeter terugkerende oorzaken in bestaande eigenaar, automatisering waar nuttig. Geen onnodige extra procedures, logs of tools.
 
 ## 4. Ontwerp, functie-intelligentie en prototypes
 

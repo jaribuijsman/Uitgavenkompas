@@ -30,7 +30,7 @@ CI bindt bewijs aan exacte bron, baseline en versie, controleert werkelijke vere
 
 ## Workflowtriggers
 
-Gebruik de triggers uit AGENTS §7: `Release Android <versie>` (volledig) of exact `Release Android <versie> quick` (geschikte Quick Release), of workflow-dispatchmodus `release` met passende strategy; geen trigger bij onvoltooid werk. Kandidaat en QA: smart-regression. Controleer actuele workflow en exacte versie.
+Gebruik de triggers uit [Android build](../../../.github/workflows/android-build.yml) op de releasebranch volgens AGENTS §7: `Release Android <versie>` (volledig) of exact `Release Android <versie> quick` (geschikte Quick Release), of workflow-dispatchmodus `release` met passende strategy; geen trigger bij onvoltooid werk. Kandidaat en QA: smart-regression. Controleer actuele workflow en exacte versie.
 
 ## Ondertekening en publicatie
 
