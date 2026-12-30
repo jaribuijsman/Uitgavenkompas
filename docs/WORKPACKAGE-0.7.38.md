@@ -23,13 +23,14 @@
 - Zelfstandige tweede controle: bestaande legacy editor lokaal opnieuw bereikt na herstel van onvoorwaardelijke Schrijfblad-rendering; nieuwe Ritual-schemaversie end-to-end door gevalideerde meditatieopslag; importherstel verwijdert alleen bij de transactie horende, ongerefereerde blobs; werkelijke touchblokkade van oude appchrome in Schrijfblad/Inbox verholpen. Oude paneelgeometrie en Notion-cardlocators vervangen in de browserjourney, behoud van unieke data-, touch- en integriteitsasserties. Zie `tests/helpers/knowledge-portal-browser-checks.cjs`, `tests/helpers/knowledge-3-browser-checks.cjs` en `tests/ai-hub-browser.cjs`.
 - Originele lokale uitvoer en beelden staan in de private uitvoerlocatie `/workspace/scratch/mk3-evidence/`. Broncommit bindt product- en QA-bestanden; oorspronkelijke ontwerpbundels blijven privé. APK-publicatie vereist daarnaast de definitieve visuele kandidaatvergelijking en groene workflowjobs.
 - De [eerste kandidaat](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52629486517) stopte in de voorcontrole op een verouderde eis voor het vervangen hoofdkwartierenprototype. De actuele regressietest controleert nog steeds de gegenereerde Android-bundel, de gedeelde portaljourney en de MK3-journey. `android-ci-core.cjs` slaagde daarna lokaal. De gerichte visuele vergelijking leidde tot herstel van de afzonderlijke AI-deelpreview, het selectieve Notion-importoverzicht, het sjabloonvoorbeeld en de slimme collectie. Schrijfblad houdt de tekst als duurzaam concept tot een bewuste actie. De AI-Hub-browserjourney slaagde na die wijzigingen opnieuw voor 17 modi, promptbehoud en veilig archiveren.
+- De [tweede kandidaat](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52631056002) bouwde een ondertekende APK, met vier groene browserformaten en twee groene native suites. De APK uit deze mislukte run is apart gecontroleerd: versie 0.7.38, versionCode 182 tegenover 176 van 0.7.37, dezelfde certificaatvingerafdruk `3ed8becbc117849acbbd2b7ab08e244fe79f1be04592340955dc734f131fe857`, checksum `af7f76275ff7f5fcebbed2c3df16ddd1bfec1ee26b6b7b7eebb3904afa6c54f1`. De domeincontroles op opslag, Knowledge en Mijn dag faalden door verouderde locators en een onvolledig geïnitialiseerde fixture. De nieuwe bron herstelt de échte veiligheidsasserties, waaronder twee tabbladen, quota, herhalen, lokale bijlagen, ZIP en offline. De drie geraakte routes zijn lokaal gericht opnieuw doorlopen. De nieuwe kandidaat en volledige visuele acceptatie blijven vereist.
 
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.38",
   "baseline": "90fab817bde60e0d19d6ad4cf776e093b54ce559",
-  "sourceCommit": "17a827b7c550e563119c28f001712079ed97b93f",
+  "sourceCommit": "42720d39c52e37831405cf631b8c6fde9455f2f5",
   "scope": "MK3-1–7 · Schrijfblad, sjablonen, Inbox en AI Hub, Ritual, Atlas, slimme verzamelingen en lokale Notion-import",
   "authorization": "Gebruikersopdracht en docs/TECHNISCHE_ROADMAP.md op a66900304eb0060349f113777b07baf4ed2776c0",
   "blockers": [],
