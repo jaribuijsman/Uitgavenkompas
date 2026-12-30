@@ -4,8 +4,7 @@ Openstaande werkzaamheden; geen automatische bouwopdracht. GitHub Releases en Ac
 
 | Onderwerp | Open werk / grens |
 | --- | --- |
-| Documentatieconsolidatie | Besluiten 01–54 verwerkt op werkbranch; technische QA en resterende consumenten-/plugincontrole vóór integratie. Geen APK uitsluitend voor documentatie. |
-| Quick Release | Eerste machinebegrensde functionele UI-klasse (disclosure-beginstand) en compacte receipts geïmplementeerd; plannerregressie en eerste daadwerkelijke Quick/nacontrole nog te bewijzen. Andere functionele UI alleen na aantoonbare scheiding. |
+| Quick Release | Eerste machinebegrensde functionele UI-klasse (disclosure-beginstand) en compacte receipts geïmplementeerd; eerste daadwerkelijke Quick-publicatie en nacontrole nog te bewijzen. Andere functionele UI alleen na aantoonbare scheiding. |
 | Signing / rulesets | Afzonderlijk uitgestelde Environment/ruleset-migratie; geen wijziging aan bestaande sleutel of rechten. |
 | Privacy | Lokale rooster-/weerinstellingen, volledige privacy-audit incl. geschiedenis/forks/caches afzonderlijk; geen history rewrite zonder aparte autorisatie. |
 | Exacte referenties | Alleen geanonimiseerde werkelijk goedgekeurde referenties importeren wanneer bytes toegankelijk zijn; private bundels privé. |

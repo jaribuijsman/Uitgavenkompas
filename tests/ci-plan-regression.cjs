@@ -303,4 +303,29 @@ check("Reviewed functional UI permits Quick Release only with exact source and s
  assert(!fastReleaseAllowed(plan,raw.replace(':100644 100644',':100644 120000')));
 });
 
+
+check("Consolidated documentation links resolve and superseded design/test sources have no remaining consumers",()=>{
+ const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),root=path.join(__dirname,'..');
+ const tracked=cp.execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+ const retired=["app-glass-implementation.md","data-safety-phase-1.md","day-tasks-agenda-20261108.md","headquarters-20261103.md","knowledge-portal-correction.md","knowledge-prototype-parity-20261102.md","finance-validation-20261031.md","knowledge-v2.md","knowledge-workspace-v2/README.md","knowledge-workspace-v2/SPEC.md","docs/knowledge.md","mijn-dag-v3-acceptance.md","navigation-contract-20261031.md","notion-grocery-import.md","patches-001-002-004/README.md","02_DESIGN_SYSTEM.md","04_HISTORISCHE_BESLUITENAUDIT.md","salary-period-acceptance.md","search-navigation-ci-20261031.md","taken-v4-acceptance.md","taken-v4-verification.md","headquarters-approved-20261103.html","knowledge-prototype-approved-20261102.html","knowledge-prototype-geometry","knowledge-prototype-parity"];
+ const deleted=["docs/design-review/headquarters-approved-20261103.html","docs/design-review/knowledge-prototype-approved-20261102.html","tests/helpers/knowledge-prototype-geometry.cjs"];
+ for(const file of deleted)assert(!tracked.includes(file),'Retired artifact still tracked: '+file);
+ const errors=[];
+ let inspected=0,links=0;
+ for(const file of tracked){
+  if(file==='tests/ci-plan-regression.cjs'||!/\.(?:md|cjs|mjs|js|ts|json|css|html|ya?ml|sh|txt|xml|java|kt|gradle|kts|py|svg|properties|toml|pro)$/i.test(file))continue;
+  const source=fs.readFileSync(path.join(root,file),'utf8');inspected++;
+  for(const name of retired)if(source.includes(name))errors.push(file+' references retired '+name);
+  if(!file.endsWith('.md'))continue;
+  for(const m of source.matchAll(/\[[^\]\n]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)){
+   const target=m[1].split('#')[0];if(!target||/^[a-z][a-z0-9+.-]*:|^\/\//i.test(target))continue;
+   links++;
+   const absolute=path.resolve(root,path.dirname(file),decodeURIComponent(target));
+   if(!absolute.startsWith(root+path.sep)||!fs.existsSync(absolute))errors.push(file+' has missing local link '+m[1]);
+  }
+ }
+ assert.deepEqual(errors,[],'Resolve every actual retired-source consumer or preserve a still-required contract');
+ console.log('PROJECT_SOURCE_REFERENCE_SCAN '+inspected+' tracked text files, '+links+' local Markdown links');
+});
+
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");
