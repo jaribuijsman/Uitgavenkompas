@@ -67,6 +67,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('[data-hub=review]').click();await page.locator('[data-hub=save-result]').click();
  assert((await publicLife()).notes.some(n=>n.body==='Een bewerkbaar voorbeeldantwoord.'&&n.links?.some(l=>l.id===current.id)));
  await page.evaluate(()=>window.MementoKnowledge.openRoute('collection','research'));
+ assert.equal(await page.locator('.kc-atlas-collection [data-kc=mode]').count(),3);
+ await shot(page,'knowledge-3-atlas-folder');
  await page.locator('.kc-collection-actions summary').click();await action('smart-presets').click();
  await page.locator('[data-kc=smart-preset][data-id=reading]').click();await action('smart-activate').click();
  await action('smart-new').click();await page.locator('#kc-smart-new input').fill('Een fictief boek');
@@ -74,6 +76,11 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('.kc-smart-row').filter({hasText:'Een fictief boek'}).locator('select').selectOption('bezig');
  assert.equal((await publicLife()).notes.find(n=>n.title==='Een fictief boek').smartValues.research.status,'bezig');
  await shot(page,'knowledge-3-smart-list');
+ await page.locator('.kc-smart-row').filter({hasText:'Een fictief boek'}).getByRole('button').click();
+ await page.locator('.kc-smart-detail').waitFor();
+ assert.match(await page.locator('.kc-smart-detail').innerText(),/Bezig/);
+ await shot(page,'knowledge-3-smart-detail');
+ await action('back','.kc-smart-detail').click();
  await page.locator('#kc-smart-view').selectOption('table');
  assert(await page.locator('.kc-smart-table').isVisible());
  await shot(page,'knowledge-3-smart-table');
@@ -84,8 +91,16 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('#kc-notion-destination').selectOption('research');
  await action('notion-select').first().click();
  await action('notion-commit').waitFor();await shot(page,'knowledge-3-notion-preview');
- await action('notion-commit').click();await action('notion-rollback').waitFor();
+ await action('notion-commit').click();await page.getByRole('heading',{name:'Import voltooid'}).waitFor();
+ await shot(page,'knowledge-3-notion-result');
  assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'&&n.collectionId==='research'));
+ await action('notion-history').click();
+ await action('notion-rollback-preview').click();
+ await action('notion-confirm-rollback').click();
+ await page.getByRole('button',{name:'Annuleren'}).click();
+ assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
+ await action('notion-confirm-rollback').click();
+ await shot(page,'knowledge-3-notion-rollback-confirm');
  await action('notion-rollback').click();
  await page.waitForFunction(()=>!window.MementoKnowledgeBridge.read().notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
  await page.locator('#kc-workspace-sheet [data-kc=back]').click();

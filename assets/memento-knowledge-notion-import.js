@@ -224,7 +224,7 @@
    if(!bridge.write(life=>{const w=W.workspace(life);w.notionImports||={version:1,batches:[]};if(w.notionImports.batches.length>=100)throw Error('Importgeschiedenis is vol.');w.notionImports.pending={id:plan.id,phase:'stage',files:stage.map(r=>r.id).concat(snapshotId)};},token))throw Error('Importjournaal niet opgeslagen.');
    await store.putMany([snapshotRecord,...stage],token);
    for(const rec of [snapshotRecord,...stage]){const stored=await store.get(rec.id);if(!stored||stored.size!==rec.size||await store.sha256(stored.blob)!==rec.hash)throw Error('Tijdelijke opslag kon niet worden gecontroleerd.');}
-   const batch={id:plan.id,name:plan.name,date:C.timestamp(),destination,snapshotId,records:[],warnings:plan.ignored.concat(selected.flatMap(({item})=>item.warnings))};
+   const batch={id:plan.id,name:plan.name,date:C.timestamp(),destination,snapshotId,records:[],skipped:plan.items.length-selected.length,warnings:plan.ignored.concat(selected.flatMap(({item})=>item.warnings))};
    const ok=bridge.write(life=>{
     const trail=importTrail(life);if(trail.pending?.id!==plan.id)throw Error('Importjournaal is gewijzigd.');
     for(const {id,target,item,attachments} of changes){
