@@ -198,7 +198,11 @@ function setSmartValue(life,noteId,cid,fieldId,value){
  if(!n||!c||c.detached||!field||!C.memberships(life,n).includes(cid))throw Error('Dit veld is niet beschikbaar');
  if(value!==undefined){
   validateSmartValue(field,value);
-  if(field.type==='relation'&&(field.multiple?value:[value]).some(id=>id===noteId||!life.notes.some(x=>x.id===id&&!x.deletedAt&&!x.archived&&(!field.target||C.memberships(life,x).includes(field.target)))))throw Error('Kies een andere bestaande notitie in de juiste map');
+  if(field.type==='relation'){
+   const prior=n.smartValues?.[cid]?.[fieldId],existing=Array.isArray(prior)?prior:prior?[prior]:[];
+   // An archived, removed or moved target may be retained, never newly selected.
+   if((field.multiple?value:[value]).some(id=>id===noteId||(!existing.includes(id)&&!life.notes.some(x=>x.id===id&&!x.deletedAt&&!x.archived&&(!field.target||C.memberships(life,x).includes(field.target))))))throw Error('Kies een andere bestaande notitie in de juiste map');
+  }
  }
  n.smartValues||={};const values=n.smartValues[cid]||={};
  if(value===undefined)delete values[fieldId];else values[fieldId]=clone(value);

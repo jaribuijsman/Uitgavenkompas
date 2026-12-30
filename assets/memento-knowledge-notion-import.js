@@ -117,7 +117,12 @@
  function classify(life,item){
   const matches=life.notes.filter(n=>n.notionImport?.identity===item.identity&&!n.deletedAt);
   if(matches.some(n=>n.notionImport.hash===item.hash))return {type:'duplicate'};
-  if(matches.length===1&&(!item.csvRow||item.notionId))return {type:'conflict',id:matches[0].id,revision:matches[0].revision||1};
+  if(matches.length===1&&(!item.csvRow||item.notionId)){
+   const n=matches[0],revision=n.revision||1,batch=importTrail(life)?.batches.find(b=>b.id===n.notionImport.batchId),record=batch?.records.find(r=>r.id===n.id);
+   // Without a matching last-import revision, local content cannot be proven unchanged.
+   const updateAllowed=Boolean(record&&record.revision===revision&&!n.archived&&!n.journal&&!n.recipe);
+   return {type:'conflict',id:n.id,revision,updateAllowed};
+  }
   if(matches.length>=1)return {type:'ambiguous'};
   return {type:'new'};
  }
@@ -200,7 +205,9 @@
     if(item.blocked||item.warnings.length&&!choice.acceptWarning)throw Error('Controleer eerst de waarschuwing voor '+item.title+'.');
     const match=classify(before,item);
     if(JSON.stringify(match)!==JSON.stringify(item.match))throw Error('De notities zijn gewijzigd. Bekijk de export opnieuw.');
-    if(match.type==='duplicate'&&choice.action!=='copy'||choice.action==='update'&&match.type!=='conflict')throw Error('Ongeldige keuze voor een bestaande bron.');
+    if(choice.action==='update'&&match.type==='conflict'&&!match.updateAllowed)throw Error('Lokale wijzigingen zijn beschermd. Behoud de notitie of importeer een nieuwe kopie.');
+    const allowed=match.type==='new'?['create']:['copy',...(match.type==='conflict'&&match.updateAllowed?['update']:[])];
+    if(!allowed.includes(choice.action))throw Error('Ongeldige keuze voor een bestaande bron.');
     selected.push({item,choice,match});
    }
    if(!selected.length)throw Error('Selecteer minstens één notitie.');

@@ -177,3 +177,54 @@ test('declarative calculations reject cycles and keep mixed currencies separate'
  assert.throws(()=>W.validate(life),/Kringverwijzing/);
  assert.equal(wishlist.preset,'wishlist');
 });
+
+test('retaining unavailable relations does not permit newly selecting an archived target',()=>{
+ const life=fresh(),config=W.activateSmart(life,'research','reading');
+ config.fields.push({id:'related',label:'Verwijzingen',type:'relation',multiple:true});
+ const book=W.newSmartNote(life,'research','Fictief boek');
+ const old=C.makeNote({title:'Oude bron'},life),next=C.makeNote({title:'Nieuwe bron'},life);
+ life.notes.push(old,next);
+ W.setSmartValue(life,book.id,'research','related',[old.id]);
+ old.archived=true;
+ W.setSmartValue(life,book.id,'research','related',[old.id,next.id]);
+ assert.deepEqual(book.smartValues.research.related,[old.id,next.id]);
+ W.setSmartValue(life,book.id,'research','related',[next.id]);
+ assert.throws(()=>W.setSmartValue(life,book.id,'research','related',[old.id,next.id]),/Kies een andere bestaande notitie/);
+ W.validate(life);
+});
+
+test('Notion updates require proven unchanged local revision and explicit copy preserves local edits',async()=>{
+ const f=importFixture(),file=name=>text('Fictief aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md','# Fictief\n\n'+name);
+ const plan=await I.prepare(file('Origineel'),f.bridge.read(),f.store);
+ const batch=await I.commit(plan,{0:{action:'create'}},'research',f),id=batch.records[0].id;
+ const changed=await I.prepare(file('Nieuw uit Notion'),f.bridge.read(),f.store);
+ assert.equal(changed.items[0].match.updateAllowed,true);
+ await I.commit(changed,{0:{action:'update'}},'research',f);
+ assert.equal(f.bridge.read().notes.length,1);
+ assert.equal(f.bridge.read().notes[0].id,id);
+ const newer=file('Nieuwe bron'),before=await I.prepare(newer,f.bridge.read(),f.store);
+ f.bridge.write(life=>C.updateNote(life,id,{body:'Lokale wijziging'}));
+ await assert.rejects(()=>I.commit(before,{0:{action:'update'}},'research',f),/notities zijn gewijzigd/);
+ const conflict=await I.prepare(newer,f.bridge.read(),f.store);
+ assert.equal(conflict.items[0].match.updateAllowed,false);
+ const protectedLife=C.clone(f.bridge.read()),protectedFiles=f.blobs.size;
+ await assert.rejects(()=>I.commit(conflict,{0:{action:'update'}},'research',f),/Lokale wijzigingen zijn beschermd/);
+ assert.deepEqual(f.bridge.read(),protectedLife);
+ assert.equal(f.blobs.size,protectedFiles);
+ await I.commit(conflict,{0:{action:'copy'}},'research',f);
+ assert.equal(f.bridge.read().notes.length,2);
+ assert.equal(f.bridge.read().notes.find(n=>n.id===id).body,'Lokale wijziging');
+ assert.equal((await I.prepare(newer,f.bridge.read(),f.store)).items[0].match.type,'duplicate');
+ W.validate(f.bridge.read());
+});
+
+test('Notion missing import history prevents unproven overwrite without a migration',async()=>{
+ const f=importFixture(),file=text('Fictief aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md',markdown);
+ const plan=await I.prepare(file,f.bridge.read(),f.store);
+ await I.commit(plan,{0:{action:'create'}},'research',f);
+ f.bridge.write(life=>{life.knowledge.workspace.notionImports.batches=[];});
+ const conflict=await I.prepare(text(file.name,markdown+' Extra.'),f.bridge.read(),f.store);
+ assert.equal(conflict.items[0].match.updateAllowed,false);
+ await assert.rejects(()=>I.commit(conflict,{0:{action:'update'}},'research',f),/Lokale wijzigingen zijn beschermd/);
+ W.validate(f.bridge.read());
+});

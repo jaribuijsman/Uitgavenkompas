@@ -1,0 +1,29 @@
+# WORKPACKAGE 0.7.40 — Knowledge-herstelaudit
+
+**Status: in uitvoering, NIET releasegereed.** Ontwikkelbranch `work/memento-0.7.40`, basis `a2051d41d4945e6996f3415f9f364b503211c16e`. Gepubliceerde versie blijft 0.7.39. Opdracht 30 december 2026: volledige afronding door ChatGPT zelf, implementatie en publicatie na groene poorten, geen Codex. Geen versie- of releasewijziging zolang dit pakket niet compleet is.
+
+## Acceptatie (alleen geheel groen bij werkelijk bewijs)
+
+1. Audits 01–07: exacte goedgekeurde referenties en functiepariteit inclusief Atlas-leesstand, navigatie, terugkeer, gekoppelde vervolgacties. OPEN.
+2. Audit 08: alle items bereikbaar, behoud van IDs, relaties en selectie, één leesrenderer en eigenschappen per verzameling; pariteit presets, weergaven, filters, berekeningen. DEELS: bereikbaarheid en relatiekeuze lokaal bewezen; volledige pariteit en leesrenderer OPEN.
+3. Audit 09: veilige importpreview, hiërarchie, bronidentiteit, herimport, staging, rollback, bijlagen en conflicten. DEELS: lokaal gewijzigde bron beschermd; volledige hiërarchie, preview en opslag-/integratiebewijs OPEN.
+4. Audits 10–11: exact goedgekeurde Schrijfblad v04 en Sjablonen B, pariteit invoer/blokken/templates. OPEN.
+5. Behoud data, schema, overige domeinen, backup/restore, offline en toegankelijkheid. Geen schemawijziging in huidige patch; integrale verificatie OPEN.
+6. Visuele en interactieacceptatie op exacte Android-kandidaat, SuperDark/Contour/Signature en systeemgedrag. OPEN.
+7. Onafhankelijke read-only review of gedocumenteerde tegencontrole, brongebonden bewijs, alle verplichte CI-poorten. OPEN.
+8. Eenmalige definitieve ondertekende APK, gecontroleerde promotie en gepubliceerde release. OPEN.
+
+## Uitgevoerde correcties
+- `assets/memento-knowledge.js`: paginering per 30 in gewone lijsten, Inbox en slimme lijst/tabel/galerij; handmatige sortering blijft onbegrensd, bord en kalender ongewijzigd. Bestaande notitie koppelen doorzoekt de volledige set. Relaties: volledige zoekbare lijst met tijdelijke selectie, annuleren, expliciete bewaring, conflict- en opslagfoutbescherming.
+- `assets/memento-knowledge-workspace.js`: bestaande niet-beschikbare relaties behouden, nieuwe ongeldige relaties weigeren.
+- `assets/memento-knowledge-notion-import.js`: expliciete update alleen wanneer de laatst geïmporteerde revisie aantoonbaar nog intact is. Onbekende provenance en lokaal gewijzigde notities: behouden of bewuste kopie; hercontrole bij commit vóór staging. Geen datamigratie.
+- `assets/memento-knowledge.css`: compacte paginering en relatiedialoog; titel/header gecorrigeerd na lokale visuele controle.
+- `tests/knowledge-3-core.test.cjs`: drie gerichte regressietests toegevoegd aan bestaande suite; volledige suite nog niet uitgevoerd.
+
+## Werkelijk bewijs 30 december
+De APK-webbundel van 0.7.39 werd uit het bestaande releaseartifact gehaald; SHA-vergelijking bevestigde exact overeenkomende Git-blobs voor de geraakte productbestanden. Geen volledige clone beschikbaar (DNS); lokale HTTP-browserroute geblokkeerd. Geïsoleerde Chromium-tests met echte modules en fictieve gegevens/mockbridge op 393 CSS-px, en Node met echte Notion-parser/core en mockopslag, zijn uitgevoerd. Dit is geen volwaardige Android- of productieopslagtest.
+- Baseline: 100 van 171 notities zichtbaar, opgeslagen relatie buiten selectielimiet ontbreekt in keuzelijst, lokaal gewijzigd importrecord overschrijfbaar.
+- Definitieve productbytes: pagina's, terugkeer vanuit smart-detail, volledige zoekset, tabel/galerij, koppelen met behoud van primaire map/ID, Inbox; relatie annuleren, 168 kandidaten, opslagfout, selectie behouden, stale draft en nieuwe gearchiveerde doelen weigeren; herimport met ongewijzigde revisie, wijziging tussen preview en commit, gewijzigde lokale bron zonder metadata/blobmutatie, expliciete kopie, doublure, ontbrekende provenance. Alle drie lokaal uitgevoerde testreeksen exit 0.
+- Git-blobs definitieve geteste bytes: JS `1926555866c241ba7aa60462c75c35345f2af423`, CSS `d0a97fd3387e3ba0dba468a8183faeab0de772b2`, workspace `c12041d191e6c9b375da1c155f170c543ac5db78`, importer `5f7df13f16be42fea651d731754d6833a4b7a309`. Node-syntaxcontrole op gewijzigde JS geslaagd.
+- Privébewijspakket in ChatGPT-gesprek: originele testlogs, scripts, patch en screenshot. Geen persoonlijke data of private ontwerpreferenties in repository.
+- Nog te doen: ontbrekende exacte referenties/matrices 01–02 ophalen, resterende toepasselijke documentatie-/functieaudit afronden; alle open acceptatiepunten uitvoeren, volledige bestaande regressies inclusief nieuwe tests, 393px kandidaatbeelden, Android-back/IME/TalkBack, echte opslag/backup/restore en reguliere releasepoorten. Geen claim dat de integrale bron- en visuele acceptatie is voltooid. Geen quality-gate als groen geregistreerd.
