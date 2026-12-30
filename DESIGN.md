@@ -21,20 +21,11 @@ This is the default for all future designs and authorized changes. The explicit 
 
 ## End-to-End User Experience — binding refinement (29 December 2026)
 
-Approved by Jari for the entire app: design the complete user journey, not isolated screens. Begin with the user's intent and the first actual tap, including entry points from other screens. Follow every materially affected action through intermediate states, confirmation, the resulting data/state and the next natural destination. A visually polished first screen does not compensate for an awkward or unfinished subsequent flow.
-
-- **Continuity and context:** preserve the selected item, filters, scroll position, draft and relevant focus on returning where appropriate. Make the current location, action result and next step clear; do not force the user to find the saved result again.
-- **Compact, intentional interactions:** prefer contextual inline expansion, morphing and direct manipulation when they reduce effort; use a sheet or separate editor when the task genuinely needs space. Avoid unnecessary taps, duplicated actions, nested dialogs, forced keyboard opening, excessive scrolling and abrupt context loss. Keep touch targets, accessibility and reduced-motion behavior intact.
-- **Complete branches:** design meaningful empty, loading, selection, editing, success, failure, cancellation, back, undo/retry and permission/offline states where applicable. Show success only after confirmed completion; preserve input on failure. Cross-domain or external handoffs require deliberate selection and truthful feedback, not assumed completion.
-- **Prototype and evidence:** every materially changed journey must be interactively traversable from its entry to its end state, including relevant branches and returning/reopening. Simulate only with explicit disclosure outside the product interface. Review the sequence of real mobile actions and intermediate/end states at 393 CSS-px, not merely static screens. Keep the existing approved references, data, safety and release contracts; this refinement does not authorize unrelated redesign or publication.
+The authoritative interaction contract is [Signature §8.4](docs/product/02_DESIGN_SYSTEM.md#84-memento-signature-20--functionality-before-redesign-bindend). Apply it proportionately to the changed journey.
 
 ## Function Re-evaluation — binding refinement (29 December 2026)
 
-Every substantive development or redesign begins by re-evaluating the affected capabilities, not by copying their existing implementation. The current app is evidence of behavior, not a prescription for the best interaction. Assess the actual user goal, necessity, friction, overlapping actions, alternative workflows and end-to-end outcomes, including relevant prompts, settings, validation and connected features.
-
-- Prefer the simplest effective solution: retain what works, simplify unnecessary steps, consolidate overlapping actions, and improve or replace awkward implementations where justified. Consider contextual controls, sensible defaults, automation with explicit consent, and native interaction patterns when they genuinely reduce effort. Never add functions or rewrite code merely for novelty.
-- Compare alternatives against the same user goal, data and safety constraints. Measure meaningful gains where possible: fewer unnecessary actions, better discoverability, clearer output, less duplicated logic, or improved performance. For AI prompts, evaluate representative outputs rather than assuming shorter is better.
-- Record the chosen approach and reason in the existing coverage/acceptance record, including why a sound existing function is retained. Preserve approved designs, functionality, accessibility, data and security until any material change has been explicitly approved. This applies proportionally to affected journeys only; it does not authorize unrelated redesign, automatic deletion or publication.
+The authoritative function review is [AGENTS.md §4](AGENTS.md#4-ontwerp-functie-intelligentie-en-prototypes).
 
 ## Colors
 

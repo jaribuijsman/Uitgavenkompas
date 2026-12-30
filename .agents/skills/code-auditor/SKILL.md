@@ -1,6 +1,6 @@
 ---
 name: code-auditor
-description: Perform read-only evidence-based audits of Memento duplication, complexity, handlers, storage and code quality; propose safe bounded refactors.
+description: Review code, duplication, cleanup and security boundaries. Use for evidence-based audits/refactors; not ordinary feature design or routine release.
 ---
 
 # Workflow

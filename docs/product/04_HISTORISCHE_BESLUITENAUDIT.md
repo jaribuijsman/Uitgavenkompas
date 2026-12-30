@@ -23,8 +23,8 @@ Bronnen en bewijskracht:
 | Thema | Relevante historische gesprekperiode | Nieuw zichtbaar geworden keuze(s) | Verwerkt in |
 | --- | --- | --- | --- |
 | Startscherm / Daglijn / Mijn dag | 25, 28–30 okt | Daglijn, Lichtinval/Nieuw Glas, quick-entry, taakrij als afspraakrij, Google-verbinden-pictogram, laatste simplificaties | masterplan §7.1; design §7.1; D08–D15 |
-| Agenda en diensten | 25, 28 okt | Alleen-lezen Google, lokale checkbox, niet-afgevinkte afspraak zichtbaar, OOMMVNNVVV, geen automatische taakprioriteit | masterplan §7.1; D07–D11 |
-| Financiën | 23–29 okt | 2 rekeningen, creditcard betaalwijze, gecombineerde rekeningmutatie vs externe inkomsten, centrale maandselector, splits optioneel, aanwijzer apart, geen auto-aankooptransactie | masterplan §7.2; D01–D06 |
+| Agenda en diensten | 25, 28 okt | Alleen-lezen Google, lokale checkbox, niet-afgevinkte afspraak zichtbaar, lokaal configureerbare roostercyclus, geen automatische taakprioriteit | masterplan §7.1; D07–D11 |
+| Financiën | 23–29 okt | 2 rekeningen, creditcard betaalwijze, gecombineerde rekeningmutatie vs externe inkomsten, historische maandselector (vervangen door loonperiodebesluit), splits optioneel, aanwijzer apart, geen auto-aankooptransactie | masterplan §7.2; D01–D06 |
 | Dagboek / Gezondheid | 27–29 okt | Schrijven voorop; autosave en historie; ontwakingsdatum als slaapdatum; handmatige bronstatus | masterplan §7.3; D16–D17 |
 | Kenniscentrum | 26–27 okt | Levenspad, local-first, één subniveau, ZIP, afbeeldingen en centrale illustratiekeuze; sync later | masterplan §7.3; D18–D20 |
 | Leven / Fitness / Slim Kopen | 24–29 okt | Drie lijstdoelen, geen geldtransactie bij Gekocht, A/B/C, afgebakende spraak- en fitnessfasen, centrale zoekactie excl. Financiën | masterplan §7.2–7.3; D21–D22, D28–D29 |

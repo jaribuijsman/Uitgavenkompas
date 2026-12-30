@@ -57,7 +57,7 @@ Volgens de actuele `AGENTS.md` hebben domeinmodules eigenaarschap van data en be
 
 ## 6. Bronnen en onderhoud
 
-Primaire interne bronnen in `main`:
+Bronstrategie: volg AGENTS.md §2. Historische referenties (geen actuele procedure):
 
 - [AGENTS.md](../../AGENTS.md)
 - [Masterplan eindrapport](https://github.com/jaribuijsman/Uitgavenkompas/blob/edf9a14ce529e96e42e9351017b7afdee35f7630/docs/masterplan-final-report.md)
@@ -67,7 +67,7 @@ Primaire interne bronnen in `main`:
 - [Kenniscentrum V2](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/knowledge-v2.md)
 - [Fitness](https://github.com/jaribuijsman/Uitgavenkompas/blob/fd5b70fc687b56535a7f3a1a21bd7c864ccedf84/docs/fitness.md)
 
-Onderhoud het besluit-/roadmapdocument bij een **wezenlijk nieuw of gewijzigd productbesluit**; niet bij iedere cosmetische patch. Verander geen historische testsuccessen achteraf. Upload een nieuwe documentversie naar ChatGPT-projectbronnen als er inhoudelijk iets wijzigt; deze bestanden synchroniseren niet vanzelf met GitHub of ChatGPT-projectbestanden. Controleer bij wijzigingen ook de kruisverwijzingen met `02_DESIGN_SYSTEM.md`, `03_BESLUITEN_EN_ROADMAP.md` en `04_HISTORISCHE_BESLUITENAUDIT.md`.
+Onderhoud productbesluiten alleen bij wezenlijke wijzigingen. Volg de bronrouter in AGENTS.md; geen handmatige uploads. Verander geen historische testsuccessen achteraf.
 
 
 ## 7. Geconsolideerde functionele contracten (historisch vastgesteld in v1.0)
@@ -76,7 +76,7 @@ Deze eisen zijn afkomstig uit expliciete gebruikerskeuzes uit eerdere projectges
 
 ### 7.1 Planning, Agenda en Mijn dag
 
-- Roosterreferentie: **28 oktober 2026**, repeterend patroon **O O M M V N N V V V** (10 kalenderdagen). O = **06:00–14:00**, M = **14:00–22:00**, N = **22:00–06:00** op de volgende kalenderdag, V = vrij. Gebruik lokale datums en houd rekening met middernacht; test de hele cyclus.
+- Roostercontext: gebruik uitsluitend de lokaal ingestelde cyclus, ankerdatum en diensttijden; voor documentatie en tests uitsluitend fictieve voorbeelden. Verwerk middernacht en lokale kalenderdatums correct.
 - Persoonlijke taken, lokale afspraken en waar bevoegd Google Agenda-afspraken op het dagoverzicht weergeven, maar geen lokale afspraak ongemerkt naar Google schrijven. De eerder gekozen Google-koppeling is **alleen-lezen**. Google-afspraak afvinken in Memento betekent een *lokale* afrondstatus, geen terugschrijven naar Google.
 - Niet-afgevinkte afspraken behouden hun oorspronkelijke datum en moeten volgens de eerdere gebruikerskeuze ook op volgende dagen terugvindbaar blijven onder Vandaag; controleer hun huidige gedrag apart van taken.
 - Verlopen geplande taken blijven zichtbaar met oorspronkelijke datum en vertraging, zonder automatische datumverschuiving of duplicatie; dagtelling onderscheidt vandaag gepland en achterstallig.
@@ -89,7 +89,7 @@ Deze eisen zijn afkomstig uit expliciete gebruikerskeuzes uit eerdere projectges
 - Het financiële **hoofdscherm** draait om transacties, uitgaven, categorieën, maandcontext en grafieken; Budgetten heeft een apart onderdeel. Er was expliciete voorkeur voor drie doorveegbare grafieken.
 - Primaire rekeningtypen in het gewenste model: **Persoonlijk** en **Gezamenlijk**. **Creditcard** is een betaalwijze/transactietype, geen derde bankrekening; de afhandeling van uitgestelde betaling en dubbele boeking vereist aparte verificatie.
 - Een inkomende interne overboeking telt bij de bijschrijvingen/rekeningmutaties van de ontvangende rekening, maar telt **niet** als nieuwe externe inkomsten voor totaal- of categorieanalyses. Uitgaande transfer mag niet dubbel als consumptie-uitgave worden verwerkt. Saldi, financiële periode en transactierichting blijven consistent bij rekening- en maandwissel.
-- Een centrale maandselectie bepaalt de standaardperiode van de financiële tabbladen; aanvullende filters blijven per scherm mogelijk. Onderzoek het huidige gedrag alvorens filters te veranderen.
+- Standaard actuele loonperiode; historische perioden via financiële instellingen. Contextspecifieke filters blijven beschikbaar; zie DESIGN.md.
 - Een uitgavetoewijzing/aanwijzer (persoonlijk, partner of gezamenlijk) is een ander begrip dan de gekozen bankrekening. Behoud daarnaast categorie, **subcategorie**, betaalwijze, omschrijving, bedrag en overige bestaande transactiegegevens in alle invoerpaden.
 - Transactiesplitsing is **volledig optioneel**: pas regels aanmaken na een expliciete keuze **Splitsen**, gewone transacties blijven ongesplitst (`splits: null`, voor zover dit nog de actuele datarepresentatie is). Maak geen ongevraagde splits.
 - De actie **Gekocht** in Aankopen/Aankoopwensen mag **niet automatisch** een financiële transactie creëren. Bestaande relaties tussen aankoop, dossier, budget en historie mogen niet ongemerkt verloren gaan.
@@ -100,7 +100,7 @@ Deze eisen zijn afkomstig uit expliciete gebruikerskeuzes uit eerdere projectges
 - Kenniscentrum is **local-first**, met duurzame IDs, verzamelingen en maximaal één subniveau waar die beperking van toepassing is. **Levenspad** is de expliciet gekozen naam van de hoofdverzameling. PDF's, afbeeldingen, eigen illustraties, categoriehernoeming/-rangschikking en de volledige ZIP-back-up blijven werkend. Voorbereid op latere synchronisatie betekent **niet** dat synchronisatie al actief is.
 - Snelle notities kunnen via typen of expliciet ingeschakelde spraaktranscriptie naar de Inbox; transcriptie is eerst bewerkbaar en wordt niet zelfstandig bewaard of naar derden verzonden. Externe ChatGPT-/AI-hulp is gebruikersgestuurd en mag niet stilzwijgend een betaalde API aanroepen.
 - Dagboek: **schrijven eerst**, reflectie optioneel, groot/meegroeiend tekstvlak, autosave en versiegeschiedenis behouden, bij opslagfout geen schijnbevestiging. Voor slaap over twee datums is de datum **van wakker worden** leidend, ook bij nachtdienst. Gezondheidswaarden zijn handmatig vast te leggen met herkenbare bron; Samsung Health is niet automatisch verbonden.
-- Fitness: schema **A borst/triceps, B rug/biceps, C benen/schouders/buik**; doel spieropbouw/sterker worden, circa 45 minuten, flexibel rond de ploegendienst. Behoud actieve sets, vorige prestaties en trainingshistorie. Een tijdelijke scopekeuze op 29 oktober beperkte een bepaalde fase tot **trainingafsluiting**; dat is geen algemene toestemming alle overige fitnessonderdelen uit te breiden.
+- Fitness: gebruiker configureert eigen trainingsschema, doelen en duur. Behoud actieve sets, vorige prestaties en trainingshistorie. Een historische tijdelijke scopekeuze beperkte een bepaalde fase tot trainingafsluiting; dit is geen algemene toestemming overige onderdelen uit te breiden.
 
 ### 7.4 Beveiliging en toegang: geschiedenis is geen opdracht
 

@@ -1,6 +1,6 @@
 ---
 name: release-guardian
-description: Validate one Memento release against actual scope, CI evidence and deployed assets.
+description: Validate and publish an authorized, completed Android workpackage. Use for candidate promotion or release; not research, design-only, or documentation-only changes.
 ---
 
 # Android
@@ -14,3 +14,15 @@ Use AGENTS.md §0.1 Quality Gates: commit the real workpackage evidence against 
 4. Verify published version, signed APK, update channel and exact CI run. Distinguish publication from installation and untested device behavior.
 
 Report only verified results and material outstanding risks; no duplicate log, release form or approval round.
+
+## Brongebonden Quality Gate-bewijs
+
+Voor een kandidaat of release: voeg in het **bestaande actieve WORKPACKAGE** één JSON-codeblok met taal `quality-gate` toe, naast de bestaande maximaal acht acceptatiecriteria en hun bewijs. Geen extra document. Zet de definitieve versie en commit alle product-/QA-bron eerst; registreer `sourceCommit` (exacte bekende commit-SHA) óf bepaal `sourceDigest` via `node scripts/quality-gates.cjs --digest` op exact die commit. CI berekent bij `sourceCommit` zelf de digest na zo nodig read-only ophalen; een GitHub-only agent hoeft geen lokale Git-clone of extra CI-run voor de hash te maken. Alleen de actuele werkpakketnotitie en technische roadmap zijn uitgesloten van de digest, conform CI 3.0. Velden:
+
+- `schema: 1`, `version`: definitieve packageversie, `baseline`: geverifieerde gepubliceerde commit-SHA, exact één van `sourceCommit`: de 40-tekens broncommit of `sourceDigest`: de gemeten SHA-256, `scope`: concrete scope, `authorization`: vindplaats van autorisatie, `blockers`: lijst met open blokkerende punten (moet leeg zijn), `review: {kind: "self" of "independent", evidence: "vindplaats review"}`.
+- `gates` bevat exact `preparation`, `design`, `delivery` en `visual`; elk object heeft `status` en `evidence` (niet-lege lijst van concrete vindplaatsen, voor niet-toepasselijk ook reden). Status `pass`; alleen design/visual mogen `not-applicable` zijn indien aantoonbaar niet van toepassing. `delivery` betreft afgeronde preflight en lokaal/gericht bewijs, niet alvast geslaagde eind-CI. Alleen visual mag `pending` zijn bij kandidaat (niet release); `exception` alleen voor een concrete expliciete uitzondering van Jari met veld `approval`. Vul geen fictieve waarden in.
+- De bestaande Android-workflow controleert het blok vóór kandidaat/release en opnieuw vóór publicatie. Voor eigen controle op de committed tree: `node scripts/quality-gates.cjs --check BASELINE candidate` of `release`. Verouderde/missende bronbinding, status, bewijsvelden en gemelde blockers falen. De controle bewijst **niet** dat een tekstuele bronverwijzing klopt, een agent een bron daadwerkelijk gelezen heeft, de scope volledig is of een ontwerp goed is. Daarvoor blijven de bovenstaande poorten en review verplicht. De werkelijke eind-CI, bestaande acceptatie-/veiligheids- en APK-poorten blijven ongewijzigd en beslissend. Geen herschreven bewijs om een onvoltooide poort groen te maken.
+
+## Workflowtriggers
+
+Gebruik `Release Android <versie>` op de Android-releasebranch of de bestaande workflow-dispatchmodus `release`; geen trigger bij onvoltooid werk. Kandidaat en QA: smart-regression. Controleer actuele workflow en exacte versie.

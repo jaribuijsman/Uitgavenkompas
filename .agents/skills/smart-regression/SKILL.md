@@ -1,6 +1,6 @@
 ---
 name: smart-regression
-description: Choose minimum sufficient Memento tests by change impact while preserving safety controls for state, storage, finance, security and service workers.
+description: Select proportionate existing checks for implementation, bugs, CI and test changes. Use when executable behavior changes; not for ordinary questions or docs-only copy edits.
 ---
 
 # Workflow
@@ -15,6 +15,14 @@ Use AGENTS.md §0.1 Quality Gates: test exact final bytes, preserve raw output a
 5. Propose any path-to-tier refinement with matching regression tests, negative tests and evidence that state mutations cannot be misclassified. Keep the mixed `memento-life-app.js` module high until a tested presentation/persistence split exists.
 6. Report commands, scope, runtime, coverage and residual risks; compare runtime to prior runs only using real timing data.
 
+## Prototypebewijs
+
+**Technisch bewijs, zonder extra workflow.** Bij een compacte handmatige prototypecontrole: registreer in de bestaande ontwerp-/acceptatiematrix de exacte HTML-hash, viewport, werkelijk doorlopen routes, bevindingen en relevante beelden; bewaar deze met de referentie. Voor toepasselijke geautomatiseerde lokale prototypetests gebruik de bestaande eigen testjourneys met `node scripts/quality-gates.cjs --prototype-run HTML REPORT COMMAND [ARGS...]`. Bewaar HTML, REPORT, REPORT.log, testbron, reproduceerbare setup en relevante beelden/manifest in dezelfde privébundel. Controleer bij overdracht `node scripts/quality-gates.cjs --prototype-check HTML REPORT`; wijzigingen aan geraakte bron/assets/tests vereisen gerichte hertest of bewijs van ongewijzigde toepasselijkheid. Gebruik de wrapper op de daadwerkelijke test van die HTML, niet een dummycommando. Als de omgeving de wrapper niet kan draaien: gelijkwaardig werkelijk testbewijs met SHA-256 vóór/na, ruwe output en exitstatus bewaren; vermeld afwijking en beperkingen. Dit is bewijs van bestandshash en uitvoering, geen automatische semantische ontwerpacceptatie.
+
 ## Boundaries
 
 Follow repository `AGENTS.md` and higher-priority instructions. Never assume tool access or report tests, GitHub writes, deployments, calendar changes, or app integrations as complete without evidence.
+
+## Workflowtriggers
+
+`Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de volledige kandidaatcontrole. Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.

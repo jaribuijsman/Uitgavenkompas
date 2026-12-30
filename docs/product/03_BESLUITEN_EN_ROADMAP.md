@@ -188,13 +188,13 @@ De datums zijn de datums van de oorspronkelijke keuze, niet de datum waarop code
 
 | ID | Datum | Status | Concreet besluit / grens |
 | --- | --- | --- | --- |
-| D01 | 24–28 okt | Besloten | Centrale maandselectie in Financiën; extra lokale filters blijven. Hoofdoverzicht = transacties, uitgaven, categorieën; Budgetten apart; voorkeur drie doorveegbare grafieken. |
+| D01 | 24–28 okt | Historisch; periodekeuze vervangen | Actuele loonperiode, geschiedenis via financiële instellingen (DESIGN.md); behoud overige goedgekeurde financiële functies. |
 | D02 | 23–28 okt | Besloten | Persoonlijk en Gezamenlijk afzonderlijk; saldo/inkomsten/uitgaven per rekening inzichtelijk; interne transfer telt voor rekeningmutatie, niet als nieuwe externe inkomsten/consumptie-uitgaven. |
 | D03 | 28 okt | Besloten | Creditcard als betaalwijze/transactietype, niet als derde bankrekening. Uitgestelde betaling en eventuele dubbeltelling nog apart technisch onderzoeken. |
 | D04 | 23–29 okt | Besloten | Aanwijzer/toewijzing gescheiden van bankrekening; categorie, subcategorie en aanwijzer blijven bij elke transactieroute bereikbaar, inclusief quick-entry. |
 | D05 | 28 okt | Besloten | Transactiesplits alleen na expliciete keuze; standaard geen splits (historisch `splits: null`); geen automatische splitsingsrijen. |
 | D06 | 28 okt | Besloten | Aankoop/wens/dossier koppelen mag optioneel; **Gekocht** maakt nooit vanzelf een financiële transactie. |
-| D07 | 28 okt | Besloten | Roosterpatroon `OOMMVNNVVV` vanaf 28-10-2026; O 06–14, M 14–22, N 22–06, V vrij. Tien dagen cyclisch herhalen. |
+| D07 | 28 okt | Besloten | Herhaal het lokaal ingestelde dienstrooster cyclisch, inclusief middernacht. Geen echte roostergegevens in publieke documentatie. |
 | D08 | 25–29 okt | Besloten | Google Agenda-gegevens alleen lezen; lokale afspraken niet terugschrijven. Afvinken van Google-afspraak is lokale Memento-status. |
 | D09 | 25 okt | Besloten, later vereenvoudigd | Niet-afgevinkte afspraken blijven met oorspronkelijke datum zichtbaar; later compactere Mijn dag-layout zonder verlies van acties. Verifiëren tegen huidige interpretatie. |
 | D10 | 29 okt | Besloten | Achterstallige taken standaard in uitgeklapte sectie met originele datum en 'te laat'; aparte dagtelling; geen automatische verplaatsing of dagelijkse duplicatie. |
@@ -209,15 +209,15 @@ De datums zijn de datums van de oorspronkelijke keuze, niet de datum waarop code
 | D19 | 27 okt | Besloten; gemelde uitvoering | Centrale illustratiekiezer, bestaande en eigen illustraties, categoriebeeldkeuze; geen betaalde AI-API zonder toestemming. |
 | D20 | 27 okt | Besloten; gemelde uitvoering | Snelle notities met typ- en spraaktranscriptie, bewerkbaar vóór opslag, Inbox-route; 'Mijn dag' in die ene patch niet wijzigen. |
 | D21 | 25 okt | Besloten; gemelde uitvoering | Boodschappen, Aankopen en Aankoopwensen gescheiden; compacte invoer, favorieten, gekocht-status en Slim Kopen-actie bij Aankopen. |
-| D22 | 26–29 okt | Besloten + tijdelijke scope | Fitness A/B/C, circa 45 min en flexibel rond diensten; eerdere sets/historie behouden. De afzonderlijke uitrol van 29 okt beperkte nieuwe Fitness-functionaliteit tot trainingafsluiting. |
+| D22 | 26–29 okt | Historische keuze + tijdelijke scope | Gebruikersconfigureerbaar trainingsschema; eerdere sets/historie behouden. De afzonderlijke uitrol beperkte nieuwe Fitness-functionaliteit tot trainingafsluiting. |
 | D23 | 25–29 okt | Conflicterende geschiedenis | Automatische PIN-timer (25 okt) → standaard PIN uit (27 okt) → handmatig vergrendelen met PIN, Doorgaan op dagoverzicht (28 okt) → veiligheid en PIN-tests behouden (29 okt). Runtime/config testen vóór wijziging. |
-| D24 | 26–28 okt | Besloten | Bestaand warm bos, zes illustraties en weers-/dagdeeleffecten, Beverwijk/Open-Meteo en december-/kerstvariant. Weersbron en echte mobielprestaties afzonderlijk verifiëren. |
+| D24 | 26–28 okt | Besloten | Bestaand warm bos, zes illustraties en weers-/dagdeeleffecten, lokaal ingestelde weerslocatie/Open-Meteo en december-/kerstvariant. Weersbron en echte mobielprestaties afzonderlijk verifiëren. |
 | D25 | 27–29 okt | Besloten | Eerst herstel en CSS/JS-consolidatie, geen nieuwe conflicterende lagen; gegevens, IDs, achterliggende functionaliteit en assets veilig. Vóór publicatie aantoonbare mobiele en regressietests. |
 | D26 | 28 okt | Besloten | Vijf beheersbare implementatiefasen; belangrijke wijziging traceerbaar via oorspronkelijke behoefte, code, testresultaat en indien nuttig voor-/na-beelden. De volledige gekozen patchselectie verdient bronaudit. |
 | D27 | 29 okt | Eenmalige scope, niet generiek | Patchopdracht **#001/#002/#004 wel**, **#003/#005 niet**; alleen voor die specifieke run. Geen automatische regel voor alle latere ontwikkelopdrachten. |
 | D28 | 29 okt | Tijdelijke scope | Fase 2 specifiek: Fitness-trainingafsluiting, Wensen en Boodschappen; Fase 3 specifiek: Slim Kopen en Geldcoach, **zonder transactienotities**. Reeds afgeronde patch niet opnieuw zonder vraag uitrollen. |
 | D29 | 28 okt | Besloten | Centrale zoekfunctie voorlopig op notities/taken met type, verzameling en context; **Financiën uitgesloten**. |
-| D30 | 30 okt | Besloten | Kennisbasis na historische besluitenaudit naar gecontroleerde v1.0; versies bewaren, projectdocumenten vervangen na download/upload en oude chats pas opschonen wanneer dekking is beoordeeld. |
+| D30 | 30 okt | Historisch | Kennisbasis gecontroleerd bewaren; actuele bron- en onderhoudsroute uitsluitend volgens AGENTS.md. |
 
 ## 8. Openstaande conflicten en niet-bewijsbare voltooiing
 
@@ -272,7 +272,7 @@ Bestaande editor rechtstreeks gemount bij Levenskwaliteit, Schrijven en Historie
 Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond, geen dubbele paginakop, compacte weergavekeuze, 7 dagen met 44px minimum en volwaardige weekpijlen, datum en vandaag-link, gereedschapsbalk (transcriptie, reflectie, welzijn, meer). Secundaire panelen uitsluitend na bewuste actie. Bestaande opslag, gezondheidsvelden, versiegeschiedenis en bijlagehandler behouden; geen datamigratie. Visuele acceptatie: actieve tab zichtbaar, geen achtergrondillustratie, geen overloop van de pagina, behoud van automatische opslag en validatie. Mobiele acceptatie blijft vereist.
 
 ### Mijn dag V4 — Compact Planner (14 december 2026)
-Goedgekeurd: geen Focus-kaart, alle open taken zichtbaar op hun relevante dag, zoek- en invoerpanelen op afroep, compacte rijen met klokactie en sorteren op verzoek. Tijdkiezer gebruikt bestaande overlapcontrole en bewaart de originele deadline; achterstallig kan ingepland worden zonder dubbele kaart. Oude afspraken onder Nog open, Google lokaal afvinken, bestaande taakdetails, notities, vervolgacties, herhalingen, undo en fitness behouden. Bekende trainingstijden in tijdlijn; geen geschatte trainingsduur verzonnen. Visuele acceptatie vereist op Android en desktop. Geen nieuwe opslagvelden.
+Goedgekeurd: geen Focus-kaart, alle open taken zichtbaar op hun relevante dag, zoek- en invoerpanelen op afroep, compacte rijen met klokactie en sorteren op verzoek. Tijdkiezer gebruikt bestaande overlapcontrole en bewaart de originele deadline; achterstallig kan ingepland worden zonder dubbele kaart. Oude afspraken onder Nog open, Google lokaal afvinken, bestaande taakdetails, notities, vervolgacties, herhalingen, undo en fitness behouden. Bekende trainingstijden in tijdlijn; geen geschatte trainingsduur verzonnen. Visuele acceptatie volgens AGENTS.md voor Android. Geen nieuwe opslagvelden.
 
 ### Mijn dag — kaarten V5 (14 december 2026)
 Gebruikersfeedback: V4 te vlak, te hoge kaarten en gefragmenteerde metadata. Herzien: afgeronde afzonderlijke kaarten met rustige rand, uniforme drie zones (afvinken, inhoud, acties), tijd zelf als enige planningsknop bij geplande taken, klok bij ongeplande taken, leesbare doorlopende metadata en bestaande notitie-preview. Volledige titels zichtbaar, geen vaste hoogte die inhoud afsnijdt. Huidige zoek/invoer-disclosure en alle veiligheidscontroles behouden. Tests aangepast aan daadwerkelijke gebruikershandelingen en aangevuld met kaartgeometrie. Geen opslagwijziging.
