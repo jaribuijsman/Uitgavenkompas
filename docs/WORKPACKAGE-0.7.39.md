@@ -30,6 +30,13 @@ Gerichte controles in deze ronde: zeven exacte JS/CJS bronnen syntactisch gepars
 
 Kandidaat [52721412510](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52721412510): 12/13 verplichte jobs groen. Settings-job 163168001382 faalt op locator `#mementoSettingsLife [data-ms-target=appearance]` in tests/memento-assistant-browser.cjs:101. Deze route is bewust verwijderd door de SuperDark-keuze. De test controleert voortaan afwezigheid van oude bediening en het actieve SuperDark-thema. De bestaande back-up-, privacy-, prullenbak-, assistent-, salaris- en native settings-controles blijven ongewijzigd. Geen productcode aangepast; syntaxiscontrole in V8 geslaagd. Een herhaling van de oude job zou de oude bron opnieuw uitvoeren. Het bestaande bronbindingscontract vereist een nieuwe kandidaat met de gecorrigeerde test; geen uitzondering of workflowwijziging. Definitieve CI en visuele acceptatie nog open.
 
+## Finale kandidaatacceptatie
+
+- Kandidaat [52722745283](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52722745283), head `56ebf6ea38841ceea8c1272b51199e716a4c6c6a`, alle dertien verplichte jobs geslaagd.
+- APK-artifact 18228832871: lokaal gedownload, ZIP-CRC en SHA-256 `01db510108eeeb0d4d2350ecbfb15b2caf23266dfa0f3f1468bca73bb5253a26` bevestigd. Kandidaat-tree `5fe52527f927e61b4318f687752b305e613d5d96`, baseline en versie overeenkomend. Previewlog bevestigt v2/v3 signing en bestaande certificate SHA-256 `3ed8becbc117849acbbd2b7ab08e244fe79f1be04592340955dc734f131fe857`.
+- Visueel daadwerkelijk 19 gepaarde primaire hoofdschermen (bestaande SuperDark) en zeven settings-schermen bekeken, inclusief Leven/Financiën, back-up, privacy, prullenbak, persoonlijke instellingen en salaris. Beoogde verwijdering van Weergave zichtbaar; geen nieuwe materiële afwijking in deze beperkte scope. Geen claim van fysieke A54-installatie of afronding aparte Knowledge-herstelaudit.
+- Nieuwe structurele CI-hergebruikroute wordt afzonderlijk voorbereid op `work/memento-ci-reuse`; niet vermengd met deze geteste kandidaat. Publicatie uitsluitend promotie bestaande APK zonder rebuild.
+
 ```quality-gate
 {
   "schema": 1,
@@ -60,13 +67,14 @@ Kandidaat [52721412510](https://github.com/jaribuijsman/Uitgavenkompas/actions/r
       "status": "pass",
       "evidence": [
         "Gerichte bron- en syntaxiscontrole, vijf mock-migraties, cachekoppelingen en uitgevoerde screenshotmatrix in werkpakket; echte eind-CI volgt",
-        "Kandidaat 52721412510: 12 van 13 verplichte jobs geslaagd; settings faalde op verwijderde appearance-route. Alleen verouderde teststap en rijgeometrie vervangen door afwezigheids-/SuperDark-assertie; gewijzigde CJS syntactisch geparseerd; definitieve kandidaatcontrole open."
+        "Kandidaat 52721412510: 12 van 13 verplichte jobs geslaagd; settings faalde op verwijderde appearance-route. Alleen verouderde teststap en rijgeometrie vervangen door afwezigheids-/SuperDark-assertie; gewijzigde CJS syntactisch geparseerd; definitieve kandidaatcontrole open.",
+        "Kandidaat 52722745283: alle 13 verplichte jobs geslaagd, inclusief herstelde settings-job. Gedownload artifact 18228832871, ZIP-CRC, exacte kandidaat-tree, versie/baseline en APK-SHA256 gecontroleerd. Previewlog bevestigt bestaande ondertekenidentiteit."
       ]
     },
     "visual": {
-      "status": "pending",
+      "status": "pass",
       "evidence": [
-        "Definitieve kandidaatbeelden moeten nog worden gecontroleerd; geen visuele acceptatie geclaimd"
+        "Werkelijk bekeken 19 gepaarde hoofdschermen op 393px in bestaande SuperDark (artifacts 18224095418 en 18229566766) en zeven gepaarde settings-schermen (18224110410 en 18227834675). Bestaande composities behouden, Weergave/themakeuze verwijderd, overige instellingen aanwezig. Geen nieuwe materiële afwijking in beoordeelde scope. Fysiek A54 niet geverifieerd; afzonderlijke Knowledge-herstelaudit valt buiten deze release."
       ]
     }
   }
