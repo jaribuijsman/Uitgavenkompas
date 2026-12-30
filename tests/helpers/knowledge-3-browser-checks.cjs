@@ -13,6 +13,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await action('back','.kc-write-sheet').click();
  await page.locator('#kc-write-leave-sheet').getByRole('button',{name:'Verder schrijven'}).click();
  assert.equal(await input().innerText(),'Een fictieve gedachte voor Knowledge 3.0.');
+ assert.equal(await action('ws-blocks','.kc-write-sheet').innerText(),'+','Use a supported plus glyph on the editor dock');
+ assert.match(await action('ws-blocks-end','.kc-write-sheet').innerText(),/^\+ /);
  await action('ws-blocks','.kc-write-sheet').click();
  const pages=main().locator('.kc-write-page');
  assert.equal(await pages.count(),6);
@@ -48,6 +50,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(current.document.version,2);assert.equal(current.templateId,'recipe');
  assert.equal(current.document.blocks.find(b=>b.text==='Een stap').checked,true);
  assert.equal((await publicLife()).notes.filter(n=>n.id===current.id).length,1);
+ assert.match(await action('new','.kc-inbox-screen footer').innerText(),/^\+ /);
  await shot(page,'knowledge-3-inbox');
  await page.locator(`[data-kc=inbox-toggle][data-id="${current.id}"]`).click();
  await page.locator(`[data-kc=inbox-ai][data-id="${current.id}"]`).click();
@@ -68,6 +71,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert((await publicLife()).notes.some(n=>n.body==='Een bewerkbaar voorbeeldantwoord.'&&n.links?.some(l=>l.id===current.id)));
  await page.evaluate(()=>window.MementoKnowledge.openRoute('collection','research'));
  assert.equal(await page.locator('.kc-atlas-collection [data-kc=mode]').count(),3);
+ assert.match(await action('new','.kc-atlas-collection .kc-smart-hero').innerText(),/^\+ /);
  await shot(page,'knowledge-3-atlas-folder');
  await page.locator('.kc-collection-actions summary').click();await action('smart-presets').click();
  await page.locator('[data-kc=smart-preset][data-id=reading]').click();await action('smart-activate').click();
@@ -90,8 +94,15 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(await action('notion-select').first().getAttribute('aria-pressed'),'false');
  await page.locator('#kc-notion-destination').selectOption('research');
  await action('notion-select').first().click();
- await action('notion-commit').waitFor();await shot(page,'knowledge-3-notion-preview');
+ await action('notion-commit').waitFor();
+ const importPrimaryColor=await action('notion-commit').evaluate(el=>getComputedStyle(el).backgroundColor);
+ await shot(page,'knowledge-3-notion-preview');
  await action('notion-commit').click();await page.getByRole('heading',{name:'Import voltooid'}).waitFor();
+ const resultActions=page.locator('.kc-import-actions');
+ const resultGeometry=await resultActions.evaluate(el=>({width:el.getBoundingClientRect().width,buttons:[...el.querySelectorAll('button')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,background:getComputedStyle(b).backgroundColor}))}));
+ assert.equal(resultGeometry.buttons.length,2);
+ assert(resultGeometry.buttons.every(b=>Math.abs(b.width-resultGeometry.width)<=1&&b.height>=48),'Both result actions must be full-width touch targets');
+ assert.equal(resultGeometry.buttons[0].background,importPrimaryColor,'Open destination retains the primary action treatment');
  await shot(page,'knowledge-3-notion-result');
  assert((await publicLife()).notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'&&n.collectionId==='research'));
  await action('notion-history').click();
@@ -106,7 +117,9 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.locator('#kc-workspace-sheet [data-kc=back]').click();
  await navigate(page,'life','quality');
  assert(await page.evaluate(()=>window.MementoQuality.openCheckin()));
- await page.locator('[data-ritual=guided]').click();await shot(page,'knowledge-3-ritual-guided');
+ await page.locator('[data-ritual=guided]').click();
+ assert.equal(await page.locator('.mq-ritual-metric details summary>span').innerText(),'+');
+ await shot(page,'knowledge-3-ritual-guided');
  await page.locator('[data-ritual=value][data-value="4"]').click();
  await page.locator('[data-ritual=overview]').click();await shot(page,'knowledge-3-ritual-overview');
  await page.locator('[data-ritual=commit]').click();

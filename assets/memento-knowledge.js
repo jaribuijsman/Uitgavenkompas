@@ -204,7 +204,7 @@ function renderInbox(items,searchTools){
  return '<div class="kc-inbox-screen">'+header('Inbox',true,btn('···','inbox-tools'))+
  '<div class="kc-inbox-scroll"><div class="kc-inbox-heading"><div><h2>Gedachten</h2><small>Te verwerken</small></div><div><strong>'+items.length+'</strong><small>notities</small></div></div>'+searchTools+
  '<nav class="kc-inbox-tabs" aria-label="Notitielijsten">'+[['inbox','Inbox'],['pinned','Vastgezet'],['archive','Archief'],['all','Alle notities']].map(([id,label])=>btn(label,id,'',screen===id)).join('')+'</nav>'+
- (items.length?inboxGroups(items.slice(0,100)):'<p class="kc-muted">Geen notities.</p>')+'</div><footer>'+btn('▱　Verzamelingen','collections')+btn('＋　Notitie','new','',true)+'</footer></div>';
+ (items.length?inboxGroups(items.slice(0,100)):'<p class="kc-muted">Geen notities.</p>')+'</div><footer>'+btn('▱　Verzamelingen','collections')+btn('+ Notitie','new','',true)+'</footer></div>';
 }
 let smartPresetChoice='',smartDetail='',templateDraft=null;
 let importPlan=null,importDestination='inbox',importChoices={},importBatchId='',importError='';
@@ -225,7 +225,7 @@ function importPanel(){
   const summary=batch.records.length===1?'1 notitie opgeslagen':batch.records.length+' notities opgeslagen';
   return heading+'<div class="kc-import-success"><strong>✓ '+summary+'</strong><small>'+esc(C.collectionPath(life,batch.destination))+(Number.isInteger(batch.skipped)?' · '+batch.skipped+' niet toegevoegd':'')+'</small></div>'+
    '<div class="kc-import-rows">'+saved.map(n=>'<button type="button" class="kc-import-result-row" data-kc="open" data-id="'+esc(n.id)+'">'+symbol('document')+'<span><strong>'+esc(n.title)+'</strong><small>Open notitie</small></span><span aria-hidden="true">›</span></button>').join('')+'</div>'+
-   btn('Open bestemming',batch.destination==='inbox'?'inbox':'collection',batch.destination,true)+btn('Importgeschiedenis','notion-history');
+   '<div class="kc-import-actions">'+btn('Open bestemming',batch.destination==='inbox'?'inbox':'collection',batch.destination,true)+btn('Importgeschiedenis','notion-history')+'</div>';
  }
  if(workspacePanel==='notion-rollback-confirm'&&batch){
   const count=NI.rollbackPreview(life,importBatchId).filter(r=>r.eligible).length;
@@ -297,7 +297,7 @@ function smartPanel(){
   const active=c.fields.filter(f=>!f.hidden),hidden=c.fields.filter(f=>f.hidden);
   return header('Organiseren',true)+'<h3>Eigenschappen</h3>'+active.map(f=>'<div class="kc-smart-admin-row"><strong>'+esc(f.label)+'</strong>'+btn('Instellen','smart-field-edit',f.id)+'</div>').join('')+
    (hidden.length?'<details><summary>Verborgen eigenschappen</summary>'+hidden.map(f=>btn('Herstel '+esc(f.label),'smart-field-show',f.id)).join('')+'</details>':'')+
-   btn('＋ Eigenschap','smart-field-new')+'<h3>Weergaven</h3>'+
+   btn('+ Eigenschap','smart-field-new')+'<h3>Weergaven</h3>'+
    c.views.map(v=>'<div class="kc-smart-admin-row"><strong>'+esc(v.label)+(c.defaultView===v.id?' · standaard':'')+'</strong>'+btn('Instellen','smart-view-edit',v.id)+'</div>').join('')+
    '<form id="kc-smart-view"><label>Naam<input name="label" maxlength="80" required></label><label>Weergave<select name="type">'+W.smartViewTypes.map(type=>'<option value="'+type+'">'+esc(smartViewName(type))+'</option>').join('')+'</select></label><button>Voeg weergave toe</button></form>'+btn('Slimme indeling loskoppelen','smart-detach');
  }
@@ -369,7 +369,7 @@ function renderSmartCollection(c,config,searchField,filterDrawer,subs){
  if(view.type==='lens'){const result=items.map(n=>view.metric?W.smartResult(state,n,c.id,view.metric):W.smartPercentage(config,values(n))??undefined).filter(v=>v!==undefined);const total=W.summarizeSmart(result,view.metric?'sum':'avg');content='<p>'+items.length+' items'+(total===undefined?'':' · '+esc(smartDisplay(total))+(view.metric?'':'% gemiddeld'))+'</p>'+content;}
  const parent=c.parentId?state.knowledge.collections.find(map=>map.id===c.parentId):null;
  const headerActions='<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Instellingen van deze verzameling">☰</summary><div>'+btn('Organiseren','smart-manage')+btn('Uit Notion importeren','notion-import')+btn('Map bewerken','edit-collection',c.id)+'</div></details></div>';
- return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('＋ Nieuw','smart-new','',true)+'</div>'+
+ return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('+ Nieuw','smart-new','',true)+'</div>'+
  (subs.length?'<details class="kc-compact-fold"><summary>Submappen · '+subs.length+'</summary>'+collectionRows(subs)+'</details>':'')+
  '<div class="kc-smart-toolbar"><label class="kc-smart-view">'+symbol('folder')+'<span class="kc-sr">Weergave</span><select id="kc-smart-view">'+config.views.map(v=>'<option value="'+v.id+'" '+(v.id===view.id?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label>'+
  '<button class="kc-icon-btn" data-kc="smart-search-toggle" type="button" aria-label="Zoeken" aria-expanded="'+smartSearchOpen+'">'+symbol('search')+'</button>'+filterDrawer+'</div>'+
@@ -431,7 +431,7 @@ function renderList(){
   const total=counts(c.id),mapSummary=total+' '+(total===1?'notitie':'notities')+(subs.length?' · '+subs.length+' '+(subs.length===1?'submap':'submappen'):'');
   const viewButtons='<div class="kc-mode-switch" role="group" aria-label="Weergave">'+btn('Lijst','mode','list',mode==='list')+btn('Galerij','mode','gallery',mode==='gallery')+btn('Tabel','mode','table',mode==='table')+'</div>';
   return '<div class="kc-atlas-collection">'+header('Kenniscentrum',true,tools)+nav+
-   '<div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+esc(mapSummary)+'</small></div>'+btn('＋ Nieuw','new','',true)+'</div>'+
+   '<div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+esc(mapSummary)+'</small></div>'+btn('+ Nieuw','new','',true)+'</div>'+
    (subs.length?'<div class="kc-section-head"><h3>Submappen</h3>'+(C.collectionPath(read(),c.id).split(' / ').length<3?btn('+ Map','new-sub',c.id):'')+'</div>'+collectionRows(subs):'')+
    '<div class="kc-section-head"><h3>Notities in deze map</h3></div>'+searchTools+viewButtons+
    itemRows(items.slice(0,100),mode,{filtered,create:true,atlas:mode==='list'})+(items.length>100?'<p class="kc-muted">Eerste 100 van '+items.length+' notities. Zoek of filter om te verfijnen.</p>':'')+
@@ -505,7 +505,7 @@ function diaryHealth(j){
  (h?'<details class="kc-diary-health-import"><summary>Eerdere import</summary><div>'+imported.filter(([key])=>h[key]!==undefined).map(([key,label,format])=>'<div class="kc-diary-health-metric"><span>'+label+'</span><strong>'+esc(format(h[key]))+'</strong></div>').join("")+'<small>'+esc(h.source==="samsung-health"?"Samsung Health":"Health Connect")+' · '+esc(new Date(h.importedAt).toLocaleString("nl-NL"))+'</small></div></details>':'')+
  '</div></details>';
 }
-function diaryPrompts(date){const seed=Math.floor(Date.parse(date+"T12:00:00Z")/86400000);return '<div class="kc-diary-prompts"><div class="kc-diary-heading"><strong>✧ Reflectievragen</strong><small>optioneel</small></div>'+[0,1,2].map(i=>{const q=diaryQuestions[((seed+i*3)%9+9)%9];return '<button type="button" data-kc="journal-prompt" data-id="'+esc(q)+'"><span>'+esc(q)+'</span><b>＋</b></button>';}).join("")+'</div>';}
+function diaryPrompts(date){const seed=Math.floor(Date.parse(date+"T12:00:00Z")/86400000);return '<div class="kc-diary-prompts"><div class="kc-diary-heading"><strong>✧ Reflectievragen</strong><small>optioneel</small></div>'+[0,1,2].map(i=>{const q=diaryQuestions[((seed+i*3)%9+9)%9];return '<button type="button" data-kc="journal-prompt" data-id="'+esc(q)+'"><span>'+esc(q)+'</span><b>+</b></button>';}).join("")+'</div>';}
 function diaryDictationUI(){
  return '<div class="kc-diary-dictation"><button class="kc-btn'+(diaryDictating?' kc-dictating':'')+'" type="button" data-kc="journal-speech" aria-pressed="'+diaryDictating+'" aria-label="'+(diaryDictating?'Stop transcriberen':'Start transcriberen')+'">'+(diaryDictating?'■ Stop':'◉ Transcriberen')+'</button><span id="kc-diary-speech-status" role="status" aria-live="polite"></span></div>';
 }
@@ -751,7 +751,7 @@ function renderLink(){
  return header("Notitie verbinden",true)+(workspaceReady()?'<div class="kc-suggested-relations"><h3>Voorgesteld · nog niet gekoppeld</h3>'+W.related(read(),n).map(x=>btn(esc(x.title)+" · koppelen","ws-related",x.id)).join("")+"</div>":"")+
  '<p class="kc-muted">Leg een verwijzing naar een andere notitie. Er wordt niets gedupliceerd.</p>'+
  '<input type="search" data-kc-input="related-search" placeholder="Zoek een andere notitie…" value="'+esc(linkQuery)+'">'+
- choices.map(x=>'<button class="kc-link-choice" type="button" data-kc="add-link" data-id="'+esc(x.id)+'">'+esc(x.title)+' <span>＋</span></button>').join("")+
+ choices.map(x=>'<button class="kc-link-choice" type="button" data-kc="add-link" data-id="'+esc(x.id)+'">'+esc(x.title)+' <span>+</span></button>').join("")+
  (!choices.length?'<p class="kc-muted">Geen passende notities.</p>':"");
 }
 function renderFile(){
@@ -938,9 +938,9 @@ function renderTemplateDraft(){
  if(!templateDraft)return '';
  return '<form id="kc-template-compose"><label>Naam<input name="name" maxlength="80" required value="'+esc(templateDraft.name)+'"></label><h4>Inhoud</h4>'+
  templateDraft.blocks.map((block,i)=>'<div class="kc-template-draft-row"><label>Blok<select data-template-block="'+i+'" data-template-key="type">'+[['text','Tekst'],['heading','Kop'],['check','Checklist'],['bullet','Opsomming'],['number','Nummerlijst'],['quote','Citaat']].map(([value,label])=>'<option value="'+value+'" '+(value===block.type?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Tekst<textarea data-template-block="'+i+'" data-template-key="text" maxlength="20000">'+esc(block.text)+'</textarea></label>'+btn('Verwijder blok','ws-template-draft-remove',i)+'</div>').join('')+
- btn('＋ Blok','ws-template-draft-block')+'<h4>Eigenschappen</h4>'+
+ btn('+ Blok','ws-template-draft-block')+'<h4>Eigenschappen</h4>'+
  templateDraft.fields.map((field,i)=>'<div class="kc-template-draft-row"><label>Naam<input maxlength="80" required data-template-field="'+i+'" data-template-key="label" value="'+esc(field.label)+'"></label><label>Type<select data-template-field="'+i+'" data-template-key="type">'+[['text','Tekst'],['number','Getal'],['date','Datum']].map(([value,label])=>'<option value="'+value+'" '+(value===field.type?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+btn('Verwijder eigenschap','ws-template-draft-field-remove',i)+'</div>').join('')+
- btn('＋ Eigenschap','ws-template-draft-field')+'<footer>'+btn('Annuleren','ws-template-draft-cancel')+'<button type="submit" class="kc-primary">Sjabloon bewaren</button></footer></form>';
+ btn('+ Eigenschap','ws-template-draft-field')+'<footer>'+btn('Annuleren','ws-template-draft-cancel')+'<button type="submit" class="kc-primary">Sjabloon bewaren</button></footer></form>';
 }
 function renderTemplateLibrary(mode){
  if(templateDraft)return '<div class="kc-template-library" data-kc-template-mode="'+mode+'">'+renderTemplateDraft()+'</div>';
@@ -1098,12 +1098,12 @@ function documentEditorBlock(b,i,blocks){
  return '<div class="kc-visual-block kc-block-'+esc(b.type)+' '+marks.join(' ')+'"><div class="kc-write-block-body">'+body+'</div>'+ctl+menu+'</div>';
 }
 function renderVisualDocument(){
- return '<div class="kc-visual-document">'+editing.document.blocks.map(documentEditorBlock).join('')+'</div>'+btn('＋　Nieuw blok','ws-blocks-end');
+ return '<div class="kc-visual-document">'+editing.document.blocks.map(documentEditorBlock).join('')+'</div>'+btn('+ Nieuw blok','ws-blocks-end');
 }
 function writeDock(){
  const words=editing.body.trim().split(/\s+/).filter(Boolean).length;
  return '<div class="kc-write-dock">'+(editorTray?editorPager():'')+'<div class="kc-write-tools" role="toolbar" aria-label="Schrijfgereedschap">'+
- '<button type="button" data-kc="ws-blocks" aria-label="Blok toevoegen" class="kc-write-plus">＋</button>'+btn('Aa','ws-format')+
+ '<button type="button" data-kc="ws-blocks" aria-label="Blok toevoegen" class="kc-write-plus">+</button>'+btn('Aa','ws-format')+
  '<button type="button" data-kc="editor-attachments" aria-label="Bijlagen">'+kcV3Icon('paperclip')+'</button><button type="button" data-kc="editor-tags" aria-label="Labels">#</button><button type="button" data-kc="ws-block-undo" aria-label="Ongedaan maken"'+(!editorUndo.length?' disabled':'')+'>↶</button><small data-kc-word-count>'+words+' woorden</small></div></div>';
 }
 function renderTemplateFields(n){

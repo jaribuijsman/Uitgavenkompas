@@ -946,7 +946,9 @@ body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] :is(.kc-smar
 #lifeApp[data-life-view="notes"] .kc-import-result-row {display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;background:transparent;color:inherit;text-align:left;}
 #lifeApp[data-life-view="notes"] .kc-import-result-row+button {border-top:1px solid var(--m-line);}
 #lifeApp[data-life-view="notes"] .kc-import-result-row svg {width:23px;height:23px;}
-#lifeApp[data-life-view="notes"] .kc-workspace-sheet [data-kc="notion-commit"] {background:var(--m-sage)!important;color:var(--m-on-sage)!important;border-color:var(--m-sage)!important;}
+#lifeApp[data-life-view="notes"] .kc-import-actions {display:grid;gap:8px;margin-top:12px;}
+#lifeApp[data-life-view="notes"] .kc-import-actions>button {width:100%;min-height:48px;}
+#lifeApp[data-life-view="notes"] .kc-workspace-sheet :is([data-kc="notion-commit"],.kc-import-actions>.kc-primary) {background:var(--m-sage)!important;color:var(--m-on-sage)!important;border-color:var(--m-sage)!important;}
 
 #lifeApp[data-life-view="notes"] .kc-smart-collection>.kc-header {align-items:center;margin-bottom:0;background:transparent;border:0;}
 #lifeApp[data-life-view="notes"] .kc-smart-collection .kc-head-label {text-align:right;}

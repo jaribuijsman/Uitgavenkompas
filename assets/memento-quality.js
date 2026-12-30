@@ -93,7 +93,7 @@ function openRitual(bridge,date,{onFinish=()=>{},onClose=()=>{},metric='',finali
   const unknown=entry.clear||v===undefined&&legacy==='—';
   return '<div class="mq-ritual-metric">'+control+(legacy!=='—'&&v===undefined&&!entry.clear&&key!=='sleepMinutes'?'<small>Eerder: '+esc(legacy)+'</small>':'')+
    (measurement?'<div class="mq-ritual-unknown">'+(unknown?'<small>Onbekend</small>':button('Onbekend','clear:'+key))+'</div>':'')+
-   '<details '+(entry.note?'open':'')+'><summary>'+ritualIcon('note')+'Persoonlijke toelichting <span aria-hidden="true">＋</span></summary><label><span class="mq-ritual-sr">Persoonlijke toelichting</span><textarea maxlength="2000" data-ritual-input="note" data-key="'+key+'">'+esc(entry.note||'')+'</textarea></label></details>'+(m.text&&v!==undefined?button('Waarde wissen','clear:'+key):'')+'</div>';
+   '<details '+(entry.note?'open':'')+'><summary>'+ritualIcon('note')+'Persoonlijke toelichting <span aria-hidden="true">+</span></summary><label><span class="mq-ritual-sr">Persoonlijke toelichting</span><textarea maxlength="2000" data-ritual-input="note" data-key="'+key+'">'+esc(entry.note||'')+'</textarea></label></details>'+(m.text&&v!==undefined?button('Waarde wissen','clear:'+key):'')+'</div>';
  }
  function label(key){
   const entry=draft()?.metrics[key],m=C.ritualMetrics[key];
