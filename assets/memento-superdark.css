@@ -20,6 +20,11 @@ html[data-memento-theme="superdark"] body[data-compass-area="finance"] > .app {
   --m-scene-veil:linear-gradient(180deg,rgba(7,11,9,.72),rgba(7,11,9,var(--m-scene-top,.55)) 18%,rgba(7,11,9,.56) 32%,rgba(7,11,9,.70) 70%,rgba(7,11,9,.72) 90%,var(--m-scene-base));
   color:var(--mg-ink)!important;
 }
+/* Knowledge keeps the original scene but reduces competing detail behind text. */
+html[data-memento-theme="superdark"] body #lifeApp[data-life-view="notes"] {
+  --m-scene-base:var(--m-surface);
+  --m-scene-veil:linear-gradient(180deg,#121f19f5,#121f19e8 35%,#121f19f5 78%,var(--m-scene-base));
+}
 html[data-memento-theme="superdark"] body #compassAreaBar,
 html[data-memento-theme="superdark"] body #mementoQuickNav,
 html[data-memento-theme="superdark"] body #mementoMenuPanel,
