@@ -30,3 +30,12 @@ Vereist vóór integratie: Jari configureert `memento-release-signing` met allee
 De oude kaartstijlen en themakeuzeroute zijn uit settings verwijderd. Vaste SuperDark-startmarkering, centrale tokens, oude voorkeuren en backup-extras normaliseren naar SuperDark; forest-illustraties en gedeelde materiaal-/layoutregels blijven behouden. De bestaande portal-/glass-regressie is aangepast aan de nieuwe keuze, inclusief oude voorkeuren; geen nieuwe testsuite. Browser/upgrade/visuele werking nog NIET GEVERIFIEERD. Aanvullende consumentcontrole blijft nodig.
 
 Privacy-aanvulling: actuele broncode bevat ook vaste rooster- en weerslocatiewaarden (fitness-core, fitnessinstellingen, start en inline weerbron). Die vereisen lokale configureerbare waarden en een veilige route voor bestaande instellingen; nog niet afgerond. Geen persoonlijk patroon opnemen in nieuwe documentatie.
+
+## Gerichte broncontrole
+
+- Exacte JS/CJS blobs voor settings, Life, portaltest, materiaaltest en plannerregressie zijn met V8 geparseerd: vijf syntaxiscontroles geslaagd. Geen browser- of Android-runtimeclaim.
+- De exacte nieuwe theme-initialisatie afzonderlijk uitgevoerd met gesimuleerde DOM/storage (null, forest, glass, superdark, onbekend, geblokkeerde opslag): zes scenario's geslaagd; oude API/storage-event activeert uitsluitend SuperDark. Dit is een geïsoleerde logische controle, geen echte WebView/backup-restore-test.
+- Nieuwe shellregel voor versie-output had onjuiste quote-escaping; gecorrigeerd na lokale reproductie en de gecorrigeerde `printf`-regel afzonderlijk met Bash/Node en fictieve packageversie geverifieerd. Volledige workflow nog niet uitgevoerd.
+- Statische controle: tokens hebben geen dubbele definities of glass-selector; oude secretsreferenties afwezig uit nieuwe workflow. Werkelijke Environment/regels nog niet geverifieerd.
+- Lockfile ontbreekt op basis en in opgehaalde padgeschiedenis; lokale Git/npm-netwerktoegang ontbreekt. Geen fictieve lockfile of ongeteste `npm ci` activeren. Exacte goedgekeurde referentie-import, privacy-migratie van hardcoded rooster/weer, volledige link-/consumentaudit en echte QA blijven open.
+- Productversie bewust nog niet verhoogd; geen kandidaat of publicatie zolang bovenstaande open veiligheids-/implementatiepunten bestaan.

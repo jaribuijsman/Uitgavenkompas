@@ -1,6 +1,6 @@
 # Memento — productbronnen in GitHub
 
-**Canonieke bron:** de actuele Android-releasebranch `feature/android-apk` en geautoriseerde Android-doelbranch, volgens [Master AGENTS 2.0](../../AGENTS.md). `main` is historische webroute. Deze map vervangt de vier statische ChatGPT-projectbronnen. Bestanden in een chat of ChatGPT-project synchroniseren niet automatisch met GitHub; zij zijn na deze migratie alleen tijdsopnames.
+**Canonieke bron:** de actuele Android-releasebranch `feature/android-apk` en geautoriseerde Android-doelbranch, volgens [Master AGENTS 2.0](../../AGENTS.md). `main` is historische webroute. Deze map vervangt de vier statische ChatGPT-projectbronnen; AGENTS.md beheert de branchstrategie en leesroute. Bestanden in een chat of ChatGPT-project synchroniseren niet automatisch met GitHub; zij zijn na deze migratie alleen tijdsopnames.
 
 | Document | Autoriteit | Onderhoud |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Prioriteit: actuele expliciete gebruikerskeuze voor gewenste werking; actuele co
 
 De documenten zijn geïmporteerd uit de aangeleverde bestanden (01 en 03: versie 2.0, 02: versie 1.0, 04: historische audit). Eerdere zinnen over het handmatig opnieuw uploaden naar ChatGPT-projectbestanden zijn **verouderde migratie-instructies**: onderhoud vanaf nu de GitHub-bestanden. De audit van oktober blijft historisch, inclusief het destijds genoemde oude `main`-SHA.
 
-**Privacy:** de repository is publiek. Geen persoonlijke echte transacties, identificeerbare medische aantekeningen, adressen, sleutels, tokens of andere vertrouwelijke documenten committen. Voor vertrouwelijke productnotities moet eerst een aparte private opslagroute worden gekozen.
+**Privacy:** de repository is publiek. Volg de privacygrens in AGENTS.md §5: uitsluitend fictieve fixtures of geanonimiseerde referenties. Geen echte persoonlijke context, roosters, plaatsgegevens, sleutels of tokens committen. Voor vertrouwelijke productnotities moet eerst een aparte private opslagroute worden gekozen.
 
 **Voor gewone ChatGPT-chats:** deze GitHub-bestanden worden niet automatisch als live context geladen. Wanneer een agent Memento herkent, haalt hij zelf de actuele instructies van de Android-branch en passende bronnen op; vraag alleen bij echte ontbrekende toegang of context. Claim geen automatische synchronisatie.
 

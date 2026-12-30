@@ -11,6 +11,8 @@
 
 ## Resterende technische aandachtspunten (geen automatische bouwopdracht)
 
+| Onderwerp | Status |
+| --- | --- |
 | F3-B2/B3 / AE2-C | Historische globale referentiedekking was onvolledig. Gebruik per actuele route de exacte werkelijk goedgekeurde referentie; controleer de nieuwere privébundels uit deze roadmap en historische workpackages. Fysieke A54/TalkBack niet generiek geverifieerd. |
 | F4/F5/F6 / AE2-B | Eerdere afgebakende UI/CSS/moduleverbeteringen zijn historisch bewezen; resterende cascade en gemengde Life/Finance-modules risicogestuurd saneren, geen risicodowngrade. |
 | F7-A / AE2-D | Bestaande ADB/CDP/Logcat- en browserroute behouden; fysieke Android- en effectmeting per relevante wijziging nog nodig. Geen parallelle testinfrastructuur zonder aangetoonde meerwaarde. |
