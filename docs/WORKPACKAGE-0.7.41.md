@@ -13,12 +13,14 @@ Visuele review 52786210178 liet tekstafbreking door gedeelde positionering zien.
 
 Kandidaat 52786986048: drie timeouts op de verborgen notitieknop (jobs 163390286631, 163390286696 en 163390286845). Correctie 0658305c7a97f725a578a2a59509eff9716435d2: vijf instaproutes openen eerst Nieuw en kiezen daarna Nieuwe notitie in het geopende dialoogvenster. Syntax en exacte diff gecontroleerd. Alle gegevensasserties behouden. Geen appwijziging. Opslag en gedeelde helper vallen buiten de lijst voor gedeeltelijk hergebruik.
 
+Kandidaat 52788953803: dag en kennis geslaagd, opslag voorbij de notitieflows maar offline negatief scenario op regel 115 faalde. Dezelfde v252-cache als android-v0.7.40 werd overschreven met de verouderde testfixture. 4ed8403c5c3f546dae6a6b0d087fa48ef20853ec scheidt v253 van v252 zonder wijziging van de workerlevenscyclus. Vervangt ook ontbrekende brede plusglyphs in artifact 18256003757. JS-syntax, gewijzigde CORE-URLs tegen index.html en exacte GitHub-bron gecontroleerd. De volledige offline regressie blijft ongewijzigd.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.41",
   "baseline": "e8322ab2f145d5b8063640b0108b58431b49d150",
-  "sourceCommit": "0658305c7a97f725a578a2a59509eff9716435d2",
+  "sourceCommit": "4ed8403c5c3f546dae6a6b0d087fa48ef20853ec",
   "scope": "Kenniscentrum v02, Android: Atlas-overzicht, recente notities, nieuwmenu, zoekresultaten, map- en terugroutes.",
   "authorization": "Expliciet akkoord en opdracht implementeren en publiceren in het ontwerpgesprek van 30 december 2026.",
   "blockers": [],
@@ -42,7 +44,7 @@ Kandidaat 52786986048: drie timeouts op de verborgen notitieknop (jobs 163390286
     "delivery": {
       "status": "pass",
       "evidence": [
-        "Visual Review 52786646321 op 49c357d8af8633a87cfa754694ee56de6990af85, contracts-core en specialist-browser 393 px. Ruwe logs in Actions, artifact 18255068936; tests/helpers/knowledge-portal-browser-checks.cjs en knowledge-3-browser-checks.cjs."
+        "Preflight 4ed8403: syntax, CORE/index en teruggelezen bron. Eerdere Visual Review 52786646321 op 49c357d8af8633a87cfa754694ee56de6990af85, contracts-core en specialist-browser 393 px. Ruwe logs in Actions, artifact 18255068936; tests/helpers/knowledge-portal-browser-checks.cjs en knowledge-3-browser-checks.cjs."
       ]
     },
     "visual": {
