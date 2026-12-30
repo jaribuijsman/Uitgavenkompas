@@ -157,6 +157,15 @@
    }
    if(items.length>itemLimit)throw Error('Deze export bevat meer dan 500 notities.');
   }
+  // Export paths define source folders. A page with its own child directory
+  // belongs inside that directory; imported CSV rows share their database folder.
+  const sourceDirectories=new Set();
+  for(const item of items){const segments=item.path.split('/');for(let i=1;i<segments.length;i++)sourceDirectories.add(segments.slice(0,i).join('/'));}
+  for(const item of items){
+   const parts=item.path.split('/'),parent=parts.slice(0,-1).join('/'),stem=item.path.replace(/\.(?:md|csv)$/i,'');
+   const csvFolder=stem.replace(/_all$/i,'');
+   item.folderPath=/\.zip$/i.test(name)?(item.csvRow?csvFolder:sourceDirectories.has(stem)?stem:parent):'';
+  }
   const identities=new Set();
   for(const item of items){
    if(!item.title||item.title.length>180||item.body.length>textLimit){item.blocked='Titel of inhoud overschrijdt de notitielimiet.';}
@@ -176,6 +185,68 @@
   if(!items.length&&!ignored.length)throw Error('Geen Markdown- of CSV-bestanden gevonden.');
   return {id:C.uid(),name,items,files,ignored};
  }
+
+ // Read-only preview; never equate a title or a path alone with source identity.
+ function folderIdentity(path){return /(?:^|\s)([a-f0-9]{32})(?:_all)?$/i.exec(basename(path))?.[1]?.toLowerCase()||'';}
+ function folderName(path){return basename(path).replace(/(?:^|\s)[a-f0-9]{32}(?:_all)?$/i,'').trim()||'Notion-pagina';}
+ function hierarchyPreview(life,plan,selection,destination,{preserve=true,choices={}}={}){
+  const maps=life.knowledge.collections,byId=new Map(maps.map(c=>[c.id,c]));
+  const validMap=id=>id==='inbox'||Boolean(byId.get(id)&&!byId.get(id).special&&C.activeCollection(life,id));
+  const depth=id=>{let count=0;const seen=new Set();while(id&&id!=='inbox'){if(seen.has(id)||!byId.has(id))throw Error('Ongeldige bestemmingshiërarchie.');seen.add(id);id=byId.get(id).parentId;count++;}return count;};
+  const keyName=s=>String(s).trim().toLocaleLowerCase('nl');
+  const required=new Set(),routes=[],errors=[];
+  if(!validMap(destination))return {folders:[],routes:[],errors:['Bestemmingsmap is niet beschikbaar.'],signature:''};
+  for(const [index,item] of plan.items.entries()){
+   const choice=selection[index];if(!choice||!['create','copy','update'].includes(choice.action)||item.blocked||item.warnings.length&&!choice.acceptWarning)continue;
+   if(choice.action==='update'){const note=life.notes.find(n=>n.id===item.match.id);routes.push({index,collectionId:note?C.collectionOf(life,note):destination,path:'',update:true});continue;}
+   const path=preserve?item.folderPath||'':'';
+   if(path&&!pathOK(path)){errors.push('Ongeldig bronmappad.');continue;}
+   routes.push({index,path,collectionId:destination});
+   if(path){const parts=path.split('/');for(let i=1;i<=parts.length;i++)required.add(parts.slice(0,i).join('/'));}
+  }
+  if(required.size>entryLimit)return {folders:[],routes:[],errors:['Te veel bronmappen in de selectie. Selecteer een kleinere groep.'],signature:''};
+  const paths=[...required].sort((a,b)=>a.split('/').length-b.split('/').length||a.localeCompare(b,'nl'));
+  const sourceCounts=new Map();for(const path of paths){const id=folderIdentity(path);if(id)sourceCounts.set(id,(sourceCounts.get(id)||0)+1);}
+  const prior=(importTrail(life)?.batches||[]).flatMap(b=>b.folderMappings||[]);
+  const rows=new Map(),usedNames=new Map();
+  for(const c of maps){const k=c.parentId||null;if(!usedNames.has(k))usedNames.set(k,new Set());usedNames.get(k).add(keyName(c.name));}
+  const destParent=destination==='inbox'?null:destination;
+  const rootDepth=depth(destParent),rootPath=destParent?C.collectionPath(life,destParent):'';
+  for(const path of paths){
+   const parentPath=path.split('/').slice(0,-1).join('/'),parent=rows.get(parentPath),parentId=parent?parent.collectionId:destParent,parentKey=parent?.operation==='create'?parent.path:'',parentDepth=parent?parent.depth:rootDepth;
+   const sourceId=folderIdentity(path),explicit=Object.hasOwn(choices,path)?choices[path]:'auto';
+   const candidateIds=new Set();
+   if(sourceId&&sourceCounts.get(sourceId)===1){
+    for(const c of maps)if(C.notionPageId(c.externalUrl)===sourceId)candidateIds.add(c.id);
+    for(const row of prior)if(row.sourceId===sourceId)candidateIds.add(row.collectionId);
+   }
+   const candidates=[...candidateIds].filter(id=>validMap(id)&&id!=='inbox'&&!parentKey&&(byId.get(id).parentId||null)===parentId);
+   const existing=typeof explicit==='string'&&explicit.startsWith('map:')?explicit.slice(4):explicit==='auto'&&candidates.length===1?candidates[0]:'';
+   let row={path,sourceId,operation:'create',collectionId:'',parentId,parentKey,name:folderName(path),depth:parentDepth+1,localPath:'',externalUrl:'',revision:0,error:''};
+   if(existing){
+    if(existing==='inbox'||!validMap(existing)){row.error='Gekozen map is niet beschikbaar.';}
+    else{const c=byId.get(existing);Object.assign(row,{operation:'reuse',collectionId:existing,parentId:c.parentId||null,parentKey:'',name:c.name,depth:depth(existing),localPath:C.collectionPath(life,existing),revision:c.revision||0});}
+   }else if(!['auto','new'].includes(explicit)){row.error='Ongeldige mapkeuze.';}
+   else if(parent?.error){row.error='Los eerst de bovenliggende map op.';}
+   else if(row.depth>3){row.error='Meer dan drie mapniveaus. Kies bewust een bestaande lokale map of een andere hoofdbestemming.';}
+   else if(row.name.length>80){row.error='Bronmapnaam is langer dan 80 tekens. Kies een bestaande map.';}
+   else{
+    const key=parentKey?'source:'+parentKey:parentId;
+    if(!usedNames.has(key))usedNames.set(key,new Set());
+    const names=usedNames.get(key),base=row.name;let i=2;
+    while(names.has(keyName(row.name))){const suffix=' · import '+i++;row.name=base.slice(0,80-suffix.length)+suffix;}
+    names.add(keyName(row.name));
+    row.localPath=[parent?.localPath||rootPath,row.name].filter(Boolean).join(' / ');
+    if(sourceId&&sourceCounts.get(sourceId)===1&&!candidateIds.size&&!maps.some(c=>C.notionPageId(c.externalUrl)===sourceId))row.externalUrl='https://www.notion.so/'+sourceId;
+   }
+   if(row.error)errors.push(path+': '+row.error);
+   rows.set(path,row);
+  }
+  const folders=[...rows.values()];
+  for(const route of routes){const row=rows.get(route.path);if(row)route.localPath=row.localPath;else route.localPath=C.collectionPath(life,route.collectionId);}
+  const signature=JSON.stringify({destination,destinationRevision:byId.get(destination)?.revision||0,rootPath,preserve,folders,routes,errors});
+  return {folders,routes,errors,signature};
+ }
  function importTrail(life){return W.workspace(life).notionImports;}
  const protectedFiles=(life)=>W.fileReferences(life);
  async function recover(bridge,store,guard,heldToken){
@@ -192,7 +263,7 @@
    if(!bridge.write(life=>{const data=importTrail(life);if(data.pending?.id!==pending.id)throw Error('Importjournaal gewijzigd');delete data.pending;},token))throw Error('Importherstel is nog niet opgeslagen.');
   }finally{if(!heldToken)guard.endOperation(token);}
  }
- async function commit(plan,selection,destination,{bridge,store,guard,backup}){
+ async function commit(plan,selection,destination,{bridge,store,guard,backup,hierarchy={}}){
   const token=guard.beginOperation();
   try{
    await recover(bridge,store,guard,token);
@@ -208,12 +279,15 @@
     if(choice.action==='update'&&match.type==='conflict'&&!match.updateAllowed)throw Error('Lokale wijzigingen zijn beschermd. Behoud de notitie of importeer een nieuwe kopie.');
     const allowed=match.type==='new'?['create']:['copy',...(match.type==='conflict'&&match.updateAllowed?['update']:[])];
     if(!allowed.includes(choice.action))throw Error('Ongeldige keuze voor een bestaande bron.');
-    selected.push({item,choice,match});
+    selected.push({index,item,choice,match});
    }
    if(!selected.length)throw Error('Selecteer minstens één notitie.');
+   const preview=hierarchyPreview(before,plan,selection,destination,hierarchy);
+   if(preview.errors.length)throw Error(preview.errors[0]);
+   if(hierarchy.expected!==undefined&&hierarchy.expected!==preview.signature)throw Error('Mapstructuur is gewijzigd. Controleer de import opnieuw.');
    const snapshot=(await backup.create(C.clone(before),store)).blob;
    const stage=[],changes=[];
-   for(const {item,choice,match} of selected){
+   for(const {index,item,choice,match} of selected){
     const target=choice.action==='update'?before.notes.find(n=>n.id===match.id):null;
     if(target?.journal||target?.recipe)throw Error('Dit item kan alleen als nieuwe kopie worden geïmporteerd.');
     const id=target?.id||C.uid(),attachments=[];
@@ -222,7 +296,7 @@
      const {blob,...meta}=f,record={...meta,id:C.uid(),noteId:id,createdAt:C.timestamp(),importTransaction:plan.id};
      const {importTransaction,...linked}=record;attachments.push(linked);stage.push({...record,blob});
     }
-    changes.push({id,target,item,attachments});
+    changes.push({id,target,item,index,attachments});
    }
    const sizes=[...protectedFiles(before).values()].reduce((sum,f)=>sum+f.size,0)+stage.reduce((sum,f)=>sum+f.size,0);
    if(sizes>ZIP.LIMIT)throw Error('De bijlagen overschrijden samen de back-uplimiet van 180 MB.');
@@ -231,10 +305,20 @@
    if(!bridge.write(life=>{const w=W.workspace(life);w.notionImports||={version:1,batches:[]};if(w.notionImports.batches.length>=100)throw Error('Importgeschiedenis is vol.');w.notionImports.pending={id:plan.id,phase:'stage',files:stage.map(r=>r.id).concat(snapshotId)};},token))throw Error('Importjournaal niet opgeslagen.');
    await store.putMany([snapshotRecord,...stage],token);
    for(const rec of [snapshotRecord,...stage]){const stored=await store.get(rec.id);if(!stored||stored.size!==rec.size||await store.sha256(stored.blob)!==rec.hash)throw Error('Tijdelijke opslag kon niet worden gecontroleerd.');}
-   const batch={id:plan.id,name:plan.name,date:C.timestamp(),destination,snapshotId,records:[],skipped:plan.items.length-selected.length,warnings:plan.ignored.concat(selected.flatMap(({item})=>item.warnings))};
+   const batch={id:plan.id,name:plan.name,date:C.timestamp(),destination,snapshotId,records:[],folderMappings:[],skipped:plan.items.length-selected.length,warnings:plan.ignored.concat(selected.flatMap(({item})=>item.warnings))};
    const ok=bridge.write(life=>{
     const trail=importTrail(life);if(trail.pending?.id!==plan.id)throw Error('Importjournaal is gewijzigd.');
-    for(const {id,target,item,attachments} of changes){
+    const currentPreview=hierarchyPreview(life,plan,selection,destination,hierarchy);
+    if(currentPreview.signature!==preview.signature)throw Error('Mapstructuur is gewijzigd tijdens de import.');
+    const localIds=new Map();
+    for(const row of preview.folders){
+     let id=row.collectionId;
+     if(row.operation==='create')id=C.saveCollection(life,{name:row.name,icon:'folder',view:'list',parentId:row.parentKey?localIds.get(row.parentKey):row.parentId,externalUrl:row.externalUrl}).id;
+     localIds.set(row.path,id);
+     batch.folderMappings.push({path:row.path,sourceId:row.sourceId,collectionId:id,operation:row.operation});
+    }
+    const routeByIndex=new Map(preview.routes.map(route=>[route.index,route]));
+    for(const {id,target,item,index,attachments} of changes){
      const provenance={version:1,identity:item.identity,notionId:item.notionId,hash:item.hash,path:item.path,batchId:plan.id};
      let note;
      if(target){
@@ -243,7 +327,9 @@
       note=C.updateNote(life,id,{title:item.title,body:item.body,document:null,attachments:[...(target.attachments||[]),...attachments]});
       if(!note.revisions.some(r=>r.revision===target.revision)){note.revisions=note.revisions.slice(-11);note.revisions.push({revision:target.revision,savedAt:target.updatedAt,title:target.title,body:target.body,kind:C.typeOf(target),...(target.document?{document:target.document}:{}),collectionId:C.collectionOf(life,target),tags:target.tags||[]});}
      }else{
-      note=C.makeNote({title:item.title,body:item.body,collectionId:destination},life);note.id=id;note.attachments=attachments;life.notes.unshift(note);
+      const route=routeByIndex.get(index),localDestination=route?.path?localIds.get(route.path):destination;
+      if(!localDestination||!C.activeCollection(life,localDestination))throw Error('Importbestemming is niet beschikbaar.');
+      note=C.makeNote({title:item.title,body:item.body,collectionId:localDestination},life);note.id=id;note.attachments=attachments;life.notes.unshift(note);
      }
      note.notionImport=provenance;
      batch.records.push({id,revision:note.revision,operation:target?'update':'create',fileIds:attachments.map(a=>a.id)});
@@ -281,5 +367,5 @@
    return {removed:eligible.length,retained:rows.length-eligible.length};
   }finally{guard.endOperation(token);}
  }
- return {csv,extract,prepare,commit,recover,rollback,rollbackPreview};
+ return {csv,extract,prepare,hierarchyPreview,commit,recover,rollback,rollbackPreview};
 });

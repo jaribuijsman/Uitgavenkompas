@@ -279,6 +279,9 @@ function validateImports(life,w){
   if(!record(data)||data.version!==1||!Array.isArray(data.batches)||data.batches.length>100)throw Error('Ongeldige importgeschiedenis');
   if(new Set(data.batches.map(b=>b?.id)).size!==data.batches.length)throw Error('Dubbele importbatch');
   for(const b of data.batches)if(!record(b)||!stableKey(b.id)||typeof b.name!=='string'||b.name.length>512||b.skipped!==undefined&&(!Number.isInteger(b.skipped)||b.skipped<0||b.skipped>500)||!Array.isArray(b.records)||b.records.length>500||b.records.some(r=>!record(r)||!stableKey(r.id)||!Number.isSafeInteger(r.revision)||!['create','update'].includes(r.operation)||!Array.isArray(r.fileIds)||r.fileIds.length>50||r.fileIds.some(id=>!stableKey(id))))throw Error('Ongeldige importbatch');
+  for(const b of data.batches){
+   if(b.folderMappings!==undefined&&(!Array.isArray(b.folderMappings)||b.folderMappings.length>1000||new Set(b.folderMappings.map(r=>r?.path)).size!==b.folderMappings.length||b.folderMappings.some(r=>!record(r)||typeof r.path!=='string'||!r.path||r.path.length>512||/[\\:\u0000-\u001f\u007f]/.test(r.path)||r.path.split('/').some(s=>!s||s==='.'||s==='..')||typeof r.sourceId!=='string'||r.sourceId&&!/^[a-f0-9]{32}$/.test(r.sourceId)||!stableKey(r.collectionId)||!['create','reuse'].includes(r.operation))))throw Error('Ongeldige importmapkoppeling');
+  }
   if(data.pending&&(!['stage','cleanup'].includes(data.pending.phase)||!stableKey(data.pending.id)||!Array.isArray(data.pending.files)||data.pending.files.length>25001||new Set(data.pending.files).size!==data.pending.files.length||data.pending.files.some(id=>!stableKey(id))))throw Error('Ongeldig importjournaal');
  }
  for(const n of life.notes){
