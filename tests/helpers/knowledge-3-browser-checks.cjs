@@ -75,6 +75,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await shot(page,'knowledge-3-atlas-folder');
  await page.locator('.kc-collection-actions summary').click();await action('smart-presets').click();
  await page.locator('[data-kc=smart-preset][data-id=reading]').click();await action('smart-activate').click();
+ assert.match(await action('smart-new','.kc-smart-collection .kc-smart-hero').innerText(),/^\+ /,'The smart collection uses the same supported add glyph');
  await action('smart-new').click();await page.locator('#kc-smart-new input').fill('Een fictief boek');
  await page.locator('#kc-smart-new button').click();
  await page.locator('.kc-smart-row').filter({hasText:'Een fictief boek'}).locator('select').selectOption('bezig');
