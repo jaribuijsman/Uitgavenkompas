@@ -229,7 +229,7 @@ function renderInbox(items,searchTools){
  kcV3Sheet('kc-inbox-lists','Notitielijsten','<div class="kc-inbox-list-menu">'+choices+'</div>')+'</div>';
 }
 let smartPresetChoice='',smartDetail='',templateDraft=null,smartLinkQuery='';
-let importPlan=null,importDestination='inbox',importChoices={},importBatchId='',importError='';
+let importPlan=null,importDestination='inbox',importChoices={},importBatchId='',importError='',importPreserve=true,importFolderChoices=Object.create(null),importPreviewSignature='';
 const NI=root.MementoKnowledgeNotionImport;
 function routeWorkspace(panel){
  if(screen!=='workspace')workspaceContext=screen==='collection'?collectionId:'overview';
@@ -245,14 +245,16 @@ function importPanel(){
  if(workspacePanel==='notion-result'&&batch){
   const saved=batch.records.map(r=>life.notes.find(n=>n.id===r.id&&!n.deletedAt)).filter(Boolean);
   const summary=batch.records.length===1?'1 notitie opgeslagen':batch.records.length+' notities opgeslagen';
+  const importedMaps=[...new Set((batch.folderMappings||[]).map(r=>r.collectionId))].filter(id=>C.activeCollection(life,id));
+  const mapLinks=importedMaps.length?'<details class="kc-compact-fold"><summary>Geïmporteerde mappen · '+importedMaps.length+'</summary>'+importedMaps.map(id=>btn(esc(C.collectionPath(life,id)),'collection',id)).join('')+'</details>':'';
   return heading+'<div class="kc-import-success"><strong>✓ '+summary+'</strong><small>'+esc(C.collectionPath(life,batch.destination))+(Number.isInteger(batch.skipped)?' · '+batch.skipped+' niet toegevoegd':'')+'</small></div>'+
-   '<div class="kc-import-rows">'+saved.map(n=>'<button type="button" class="kc-import-result-row" data-kc="open" data-id="'+esc(n.id)+'">'+symbol('document')+'<span><strong>'+esc(n.title)+'</strong><small>Open notitie</small></span><span aria-hidden="true">›</span></button>').join('')+'</div>'+
+   '<div class="kc-import-rows">'+saved.map(n=>'<button type="button" class="kc-import-result-row" data-kc="open" data-id="'+esc(n.id)+'">'+symbol('document')+'<span><strong>'+esc(n.title)+'</strong><small>Open notitie</small></span><span aria-hidden="true">›</span></button>').join('')+'</div>'+mapLinks+
    '<div class="kc-import-actions">'+btn('Open bestemming',batch.destination==='inbox'?'inbox':'collection',batch.destination,true)+btn('Importgeschiedenis','notion-history')+'</div>';
  }
  if(workspacePanel==='notion-rollback-confirm'&&batch){
   const count=NI.rollbackPreview(life,importBatchId).filter(r=>r.eligible).length;
   return heading+error+'<p>'+count+' ongewijzigde '+(count===1?'notitie verwijderen':'notities verwijderen')+' uit Memento?</p>'+
-   '<p class="kc-muted">De oorspronkelijke export en gewijzigde of gekoppelde notities blijven bewaard.</p>'+btn('Annuleren','notion-rollback-preview',batch.id)+btn('Terugdraaien','notion-rollback',batch.id,true);
+   '<p class="kc-muted">De oorspronkelijke export, mappen en gewijzigde of gekoppelde notities blijven bewaard.</p>'+btn('Annuleren','notion-rollback-preview',batch.id)+btn('Terugdraaien','notion-rollback',batch.id,true);
  }
  if(workspacePanel==='notion-rollback'){
   const b=batch,rows=NI.rollbackPreview(life,importBatchId);
@@ -265,11 +267,17 @@ function importPanel(){
  const destinations='<label class="kc-import-destination">'+symbol('folder')+'<span aria-hidden="true"><strong>'+esc(C.collectionPath(life,importDestination))+'</strong><small>Bestemming</small></span><i aria-hidden="true">›</i><select id="kc-notion-destination" aria-label="Bestemming"><option value="inbox">Inbox</option>'+collections().filter(c=>!c.special).map(c=>'<option value="'+esc(c.id)+'" '+(importDestination===c.id?'selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></label>';
  const selected=importPlan.items.filter((item,i)=>!item.blocked&&['create','update','copy'].includes(importChoices[i]?.action)&&(!item.warnings.length||importChoices[i]?.acceptWarning)).length;
  const duplicates=importPlan.items.filter(item=>item.match.type==='duplicate').length;
- return heading+error+'<button type="button" class="kc-import-back" data-kc="notion-source">‹ Bron kiezen</button>'+destinations+'<p class="kc-import-summary" aria-live="polite">'+esc(importPlan.name)+' · '+selected+' geselecteerd · '+duplicates+' dubbel</p><div class="kc-import-rows">'+importPlan.items.map((item,i)=>{
+ const hierarchy=NI.hierarchyPreview(life,importPlan,importChoices,importDestination,{preserve:importPreserve,choices:importFolderChoices});
+ importPreviewSignature=hierarchy.signature;
+ const hasFolders=importPlan.items.some(item=>item.folderPath);
+ const mapOptions=collections().filter(c=>!c.special);
+ const structure=hasFolders?'<details class="kc-compact-fold kc-import-hierarchy"'+(hierarchy.errors.length?' open':'')+'><summary>Mapstructuur · '+hierarchy.folders.length+'</summary><label class="kc-v3-sheet-check"><input id="kc-notion-preserve" type="checkbox" '+(importPreserve?'checked':'')+'>Behoud bronhiërarchie</label>'+(!importPreserve?'<p class="kc-muted">Nieuwe notities gaan naar de gekozen bestemming. De bronpaden blijven bewaard.</p>':'')+hierarchy.folders.map((row,i)=>'<div class="kc-import-folder"><strong>'+esc(row.path)+'</strong><small>'+esc(row.error||row.localPath)+'</small><label>Bestemming<select data-notion-folder="'+esc(row.path)+'"><option value="auto" '+((importFolderChoices[row.path]||'auto')==='auto'?'selected':'')+'>Bronstructuur behouden</option><option value="new" '+(importFolderChoices[row.path]==='new'?'selected':'')+'>Aparte lokale map maken</option>'+mapOptions.map(c=>'<option value="map:'+esc(c.id)+'" '+(importFolderChoices[row.path]==='map:'+c.id?'selected':'')+'>'+esc(C.collectionPath(life,c.id))+'</option>').join('')+'</select></label></div>').join('')+'</details>':'';
+ const hierarchyErrors=hierarchy.errors.length?'<p role="alert" class="kc-import-error">'+esc(hierarchy.errors[0])+'</p>':'';
+ return heading+error+'<button type="button" class="kc-import-back" data-kc="notion-source">‹ Bron kiezen</button>'+destinations+structure+hierarchyErrors+'<p class="kc-import-summary" aria-live="polite">'+esc(importPlan.name)+' · '+selected+' geselecteerd · '+duplicates+' dubbel</p><div class="kc-import-rows">'+importPlan.items.map((item,i)=>{
   const choice=importChoices[i]||{},s=item.match.type,target=life.notes.find(n=>n.id===item.match.id);
   const options=[['skip','Overslaan'],[s==='new'?'create':'copy',s==='new'?'Importeren':'Nieuwe kopie'],...(s==='conflict'&&item.match.updateAllowed?[['update','Bestaande notitie bijwerken']]:[])];
-  const ready=!item.blocked&&s==='new'&&!item.warnings.length,on=choice.action!=='skip',state=item.blocked||({new:item.warnings[0]||(/\.csv(\/|$)/i.test(item.path)?'CSV':'Markdown')+' · nieuw',duplicate:'Al geïmporteerd',conflict:item.match.updateAllowed?'Gewijzigde bron':'Lokale versie beschermd',ambiguous:'Meerdere overeenkomsten'}[s]);
-  const name='<span class="kc-import-mark" aria-hidden="true">'+(item.blocked||item.warnings.length?'!':(on||s==='duplicate')?'✓':'○')+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(state)+'</small></span>';
+  const ready=!item.blocked&&s==='new'&&!item.warnings.length,on=Boolean(choice.action&&choice.action!=='skip'),state=item.blocked||({new:item.warnings[0]||(/\.csv(\/|$)/i.test(item.path)?'CSV':'Markdown')+' · nieuw',duplicate:'Al geïmporteerd',conflict:item.match.updateAllowed?'Gewijzigde bron':'Lokale versie beschermd',ambiguous:'Meerdere overeenkomsten'}[s]);
+  const name='<span class="kc-import-mark" aria-hidden="true">'+(item.blocked||item.warnings.length?'!':(on||s==='duplicate')?'✓':'○')+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(state)+'</small>'+(item.folderPath?'<small>'+esc(hierarchy.routes.find(r=>r.index===i)?.localPath||item.folderPath)+'</small>':'')+'</span>';
   return '<article class="kc-import-entry"><div class="kc-import-line">'+(ready?'<button type="button" data-kc="notion-select" data-id="'+i+'" aria-pressed="'+on+'">'+name+'</button>':'<div>'+name+'</div>')+
    '<button type="button" class="kc-icon-btn" data-kc="notion-detail" data-id="'+i+'" aria-expanded="'+(importExpanded===i)+'" aria-label="Voorbeeld '+esc(item.title)+'">›</button></div>'+
    (importExpanded===i?'<div class="kc-import-item"><p>'+esc(item.body)+'</p><small>'+esc(item.path)+' · '+esc(item.notionId||item.hash)+'</small>'+
@@ -277,7 +285,7 @@ function importPanel(){
    (s==='conflict'&&!item.match.updateAllowed?'<p class="kc-muted">De lokale versie is gewijzigd of niet verifieerbaar. Sla over of maak een nieuwe kopie.</p>':'')+(target&&choice.action==='update'?'<p>Bestaande versie '+(target.revision||1)+' · '+esc(target.title)+'</p>':'')+
    (item.warnings.length?'<ul>'+item.warnings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(!item.blocked?'<label class="kc-v3-sheet-check"><input type="checkbox" data-notion-warning="'+i+'" '+(choice.acceptWarning?'checked':'')+'>Importeer met deze waarschuwing</label>':''):'')+'</div>':'')+'</article>';
  }).join('')+'</div>'+(importPlan.ignored.length?'<details><summary>Overgeslagen bestanden · '+importPlan.ignored.length+'</summary><ul>'+importPlan.ignored.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+
- '<p class="kc-muted">Niet-ondersteunde items worden overgeslagen. Bron en bestaande notities blijven intact.</p>'+(selected?btn('Importeer '+selected+' '+(selected===1?'notitie':'notities'),'notion-commit','',true):'<p class="kc-muted" role="status">Selecteer minimaal één notitie.</p>');
+ '<p class="kc-muted">Niet-ondersteunde items worden overgeslagen. Bron en bestaande notities blijven intact.</p>'+(selected&&!hierarchy.errors.length?btn('Importeer '+selected+' '+(selected===1?'notitie':'notities'),'notion-commit','',true):'<p class="kc-muted" role="status">Selecteer minimaal één notitie.</p>');
 }
 let importExpanded=-1;
 async function loadNotion(file){
@@ -285,7 +293,7 @@ async function loadNotion(file){
  workspaceBusy=true;importError='';
  try{
   const next=await NI.prepare(file,C.clone(read()),S);
-  importPlan=next;importExpanded=-1;importChoices=Object.fromEntries(next.items.map((item,i)=>[i,{action:'skip'}]));
+  importPlan=next;importExpanded=-1;importPreserve=true;importFolderChoices=Object.create(null);importChoices=Object.fromEntries(next.items.map((item,i)=>[i,{action:'skip'}]));
  }catch(error){importError=error.message;}
  finally{workspaceBusy=false;render();}
 }
@@ -297,7 +305,7 @@ async function performNotion(action){
   if(action==='notion-commit'){
    if(!importPlan)return;
    const choices=Object.fromEntries(Object.entries(importChoices).filter(([index,choice])=>!importPlan.items[index]?.warnings.length||choice.acceptWarning));
-   const batch=await NI.commit(importPlan,choices,importDestination,services);
+   const batch=await NI.commit(importPlan,choices,importDestination,{...services,hierarchy:{preserve:importPreserve,choices:importFolderChoices,expected:importPreviewSignature}});
    importPlan=null;importChoices={};importBatchId=batch.id;workspacePanel='notion-result';
   }else if(action==='notion-rollback'){
    const result=await NI.rollback(importBatchId,services);
@@ -2058,7 +2066,9 @@ function onInput(event){
 function onChange(event){
  const el=event.target;
  if(el.id==='kc-notion-import-file'){loadNotion(el.files?.[0]);return;}
- if(el.id==='kc-notion-destination'){importDestination=el.value;el.parentElement.querySelector('strong').textContent=C.collectionPath(read(),el.value);return;}
+ if(el.id==='kc-notion-destination'){importDestination=el.value;render();return;}
+ if(el.id==='kc-notion-preserve'){importPreserve=el.checked;render();return;}
+ if(el.dataset.notionFolder!==undefined){importFolderChoices[el.dataset.notionFolder]=el.value;render();return;}
  if(el.dataset.notionChoice!==undefined||el.dataset.notionWarning!==undefined){
   const i=el.dataset.notionChoice??el.dataset.notionWarning;importChoices[i]||={};
   if(el.dataset.notionChoice!==undefined)importChoices[i].action=el.value;else importChoices[i].acceptWarning=el.checked;render();return;

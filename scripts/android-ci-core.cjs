@@ -16,4 +16,5 @@ if(process.argv.includes('--compatibility')){
  const extra=selection==='contracts'?compatibility:specialist[selection];
  if(!extra)throw Error('Unknown compatibility domain: '+selection);
  for(const suite of extra)cp.execFileSync(process.execPath,['tests/'+suite+'.cjs'],{stdio:'inherit'});
+ if(selection==='knowledge')cp.execFileSync(process.execPath,['--test','tests/knowledge-3-core.test.cjs'],{stdio:'inherit'});
 }
