@@ -25,6 +25,9 @@ Follow repository `AGENTS.md` and higher-priority instructions. Never assume too
 
 ## Workflowtriggers
 
+Geen lokale clone, HTTP-browser of handmatige workflow-dispatch nodig om bestaande CI te starten: commit een expliciet checkpoint op de actieve `work/memento-<versie>`-branch met onderwerp `Review Android knowledge` (of `icons`, `journal`, `fitness`). Dit start de bestaande read-only Visual Review met de bijbehorende core-contracten en 393px-browsertest. Voeg uitsluitend bij een aantoonbaar layout-/interactierisico ` matrix` toe voor 360/393/412/480px. Gewone pushes voeren deze tests niet uit; de handmatige modes blijven beschikbaar. Een review is geen kandidaat- of publicatiebewijs. Gebruik de GitHub-connector voor commit, runstatus, logs en artifacts; herstart bij gelijke SHA alleen de falende jobs. Geen secrets, release of nieuwe workflow voor deze route.
+
+
 `Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de toepasselijke kandidaatcontrole (volledig of geverifieerd hergebruik volgens hieronder). Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.
 
 ## Geïsoleerde testcorrecties

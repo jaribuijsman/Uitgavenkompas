@@ -145,8 +145,26 @@ function checkPromotionSource(sha){
  const paths=git(['diff','--name-only','--no-renames','-z',sha,'HEAD','--']).split('\0').filter(Boolean);
  return promotionPathsCompatible(paths,version);
 }
+// Explicit review checkpoints let GitHub-only agents use the existing read-only
+// runner without workflow_dispatch access. No automatic test or release on normal pushes.
+function visualReviewPlan(event,ref,subject,manualMode){
+ const specialists=['icons','journal','knowledge','fitness'];
+ if(event==='workflow_dispatch'){
+  if(!['android','contracts',...specialists,'historical-upgrade'].includes(manualMode))throw Error('Unknown manual visual review mode');
+  return {mode:manualMode,widths:[360,393,412,480]};
+ }
+ if(event!=='push'||!/^refs\/heads\/work\/memento-\d+\.\d+\.\d+$/.test(ref)||!subject.startsWith('Review Android '))return null;
+ const match=/^Review Android (icons|journal|knowledge|fitness)( matrix)?$/.exec(subject);
+ if(!match)throw Error('Use Review Android <icons|journal|knowledge|fitness> [matrix]');
+ return {mode:match[1],widths:match[2]?[360,393,412,480]:[393]};
+}
 if(require.main===module){
- if(process.argv[2]==='--promotion-compatible'){
+ if(process.argv[2]==='--visual-review'){
+  const plan=visualReviewPlan(process.env.GITHUB_EVENT_NAME||'',process.env.GITHUB_REF||'',git(['log','-1','--format=%s']).trim(),process.env.MEMENTO_REVIEW_MANUAL_MODE||'');
+  if(!plan)throw Error('Visual review checkpoint not authorized for this event/ref');
+  console.log('MEMENTO_VISUAL_REVIEW_PLAN '+JSON.stringify(plan));
+  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'mode='+plan.mode+'\nwidths='+JSON.stringify(plan.widths)+'\n');
+ }else if(process.argv[2]==='--promotion-compatible'){
   if(!checkPromotionSource(process.argv[3]))process.exitCode=1;
  }else{
  if(!process.argv.includes('--android'))throw Error('Use --android: the historical web planner is retired');
@@ -157,5 +175,5 @@ if(require.main===module){
 
  }
 }
-module.exports={promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
+module.exports={visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
 

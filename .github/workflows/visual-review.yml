@@ -1,6 +1,9 @@
 name: Android visual and contract review
-# Deliberately manual. All Android release and workpackage gates remain separate.
+# Explicit read-only review: manual modes or a deliberate workbranch checkpoint.
+# Android candidate and release gates remain separate.
 on:
+  push:
+    branches: ['work/memento-*']
   workflow_dispatch:
     inputs:
       mode:
@@ -11,8 +14,27 @@ on:
 permissions:
   contents: read
 jobs:
+  route:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Review Android ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.review.outputs.mode }}
+      widths: ${{ steps.review.outputs.widths }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate explicit review checkpoint and choose existing test scope
+        id: review
+        env:
+          MEMENTO_REVIEW_MANUAL_MODE: ${{ inputs.mode }}
+        run: node tests/ci-plan.cjs --visual-review
+
   android-diagnostics:
-    if: inputs.mode == 'android'
+    needs: route
+    if: needs.route.outputs.mode == 'android'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -52,7 +74,8 @@ jobs:
           retention-days: 14
 
   contracts-core:
-    if: inputs.mode != 'android' && inputs.mode != 'historical-upgrade'
+    needs: route
+    if: needs.route.outputs.mode != 'android' && needs.route.outputs.mode != 'historical-upgrade'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,11 +84,12 @@ jobs:
           node-version: '24'
       - name: Current core and preserved domain contracts
         env:
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ needs.route.outputs.mode }}
         run: node scripts/android-ci-core.cjs --compatibility "$MODE"
 
   compatibility-browser:
-    if: inputs.mode == 'contracts'
+    needs: route
+    if: needs.route.outputs.mode == 'contracts'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -115,13 +139,14 @@ jobs:
           retention-days: 7
 
   specialist-browser:
-    if: contains(fromJSON('["icons","journal","knowledge","fitness"]'), inputs.mode)
+    needs: route
+    if: contains(fromJSON('["icons","journal","knowledge","fitness"]'), needs.route.outputs.mode)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        width: [360, 393, 412, 480]
+        width: ${{ fromJSON(needs.route.outputs.widths) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -130,7 +155,7 @@ jobs:
       - *contract-browser
       - name: Selected domain on Android-sized viewport
         env:
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ needs.route.outputs.mode }}
           WIDTH: ${{ matrix.width }}
         run: |
           set -euo pipefail
@@ -147,13 +172,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.mode }}-${{ matrix.width }}
+          name: ${{ needs.route.outputs.mode }}-${{ matrix.width }}
           path: ${{ runner.temp }}/domain-review
           if-no-files-found: error
           retention-days: 7
 
   historical-upgrade:
-    if: inputs.mode == 'historical-upgrade' || inputs.mode == 'contracts'
+    needs: route
+    if: needs.route.outputs.mode == 'historical-upgrade' || needs.route.outputs.mode == 'contracts'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
