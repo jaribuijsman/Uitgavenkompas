@@ -69,6 +69,28 @@ function cosmeticCssOnly(before,after){
  const a=maskCssColours(before),b=maskCssColours(after);
  return a!==null&&b!==null&&a===b;
 }
+// The reviewed disclosure primitive moves existing nodes; only its initial open state may change.
+const REVIEWED_DISCLOSURE="/* Shared presentation primitive. Moves existing nodes, preserving native handlers and data.\n   Callers own component selection and open state; keyed layout folds are idempotent. */\n(()=>{'use strict';\n function fold(nodes,title,{open=false,key}={}){\n  nodes=nodes.filter(Boolean);if(!nodes.length)return null;\n  if(key){const existing=nodes[0].closest('details[data-ml-fold]');if(existing)return existing;}\n  const details=document.createElement('details');details.className='mg-fold';details.open=open;\n  if(key){details.classList.add('ml-fold');details.dataset.mlFold=key;}\n  const summary=document.createElement('summary');summary.textContent=title;details.append(summary);\n  const body=document.createElement('div');body.className='mg-fold-body';details.append(body);\n  nodes[0].before(details);nodes.forEach(node=>body.append(node));return details;\n }\n window.MementoDisclosure=Object.freeze({fold});\n})();\n";
+function safeUiLiteralOnly(path,before,after){
+ if(path!=='assets/memento-disclosure.js'||typeof before!=='string'||typeof after!=='string'||before===after)return false;
+ const closed=REVIEWED_DISCLOSURE,opened=closed.replace('function fold(nodes,title,{open=false,key}={}){','function fold(nodes,title,{open=true,key}={}){');
+ return before===closed&&after===opened||before===opened&&after===closed;
+}
+function assetVersionTransition(path,read){
+ const versions=(html,sw)=>{
+  if(typeof html!=='string'||typeof sw!=='string')return null;
+  try{
+   const prefix='./'+path+'?v=';
+   const scripts=[...html.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>x.startsWith(prefix));
+   const core=JSON.parse(sw.match(/^const CORE = (\[[^\n]*\]);$/m)[1]).filter(x=>x.startsWith(prefix));
+   const cache=sw.match(/^const CACHE = "([A-Za-z0-9._-]+)";$/m)[1];
+   if(scripts.length!==1||core.length!==1||scripts[0]!==core[0]||!/^[\w.-]+$/.test(scripts[0].slice(prefix.length)))return null;
+   return {version:scripts[0].slice(prefix.length),cache};
+  }catch{return null}
+ };
+ const a=versions(read('index.html','before'),read('sw.js','before')),b=versions(read('index.html','after'),read('sw.js','after'));
+ return Boolean(a&&b&&a.version!==b.version&&a.cache!==b.cache);
+}
 function versionOnlyPackage(before,after){
  try{
   const a=JSON.parse(before),b=JSON.parse(after);
@@ -95,6 +117,13 @@ function androidPlanFor(paths,read=()=>null,verifiedBaseline=false){
   ||p==='index.html'&&versionOnlyHtml(read(p,'before'),read(p,'after'))
   ||p==='sw.js'&&workerCacheOnly(read(p,'before'),read(p,'after'))
   ||p==='package.json'&&versionOnlyPackage(read(p,'before'),read(p,'after')));
+ const uiOwners=changes.filter(p=>safeUiLiteralOnly(p,read(p,'before'),read(p,'after')));
+ const functional=verifiedBaseline&&uiOwners.length>0&&changes.includes('index.html')&&changes.includes('sw.js')&&
+  uiOwners.every(p=>assetVersionTransition(p,read))&&changes.every(p=>
+   uiOwners.includes(p)
+   ||p==='index.html'&&versionOnlyHtml(read(p,'before'),read(p,'after'))
+   ||p==='sw.js'&&workerCacheOnly(read(p,'before'),read(p,'after'))
+   ||p==='package.json'&&versionOnlyPackage(read(p,'before'),read(p,'after')));
  const sameRuntime=verifiedBaseline&&identicalWebRuntime(changes,read);
  const harnessChanged=changes.some(p=>p==='tests/recovery-upgrade-browser.cjs'||p==='tests/helpers/visual-fixture.cjs');
  // An identical worker cannot take over from itself. QA-only/native-only changes
@@ -102,7 +131,7 @@ function androidPlanFor(paths,read=()=>null,verifiedBaseline=false){
  // upgrade harness receives the existing immutable older baseline instead.
  const upgradeReason=sameRuntime?(harnessChanged?'historical-harness':'identical-web-runtime'):
   narrow&&!changes.includes('sw.js')?'local-cosmetic':'worker-transition';
- return {scope:narrow?'local-presentation':'full',projects:narrow?['primary-393','compact-360']:[...ANDROID_PROJECTS],
+ return {scope:functional?'safe-functional-ui':narrow?'local-presentation':'full',projects:narrow?['primary-393','compact-360']:[...ANDROID_PROJECTS],
   domains:narrow?[...new Set(['storage',...owners.flatMap(p=>ANDROID_LOCAL_CSS[p])])]:[...ANDROID_DOMAINS],
   upgrade:!['identical-web-runtime','local-cosmetic'].includes(upgradeReason),upgradeReason,files:paths};
 }
@@ -112,7 +141,8 @@ function androidRequiredJobs(plan){
   !plan.projects.every(p=>ANDROID_PROJECTS.includes(p))||!plan.domains.every(d=>ANDROID_DOMAINS.includes(d)))throw Error('Invalid Android coverage plan');
  if(plan.scope==='full'&&(plan.projects.length!==ANDROID_PROJECTS.length||plan.domains.length!==ANDROID_DOMAINS.length||plan.upgrade!==true&&plan.upgradeReason!=='identical-web-runtime'))throw Error('Incomplete full Android coverage');
  if(!['worker-transition','historical-harness','identical-web-runtime','local-cosmetic'].includes(plan.upgradeReason)||plan.upgrade!==!['identical-web-runtime','local-cosmetic'].includes(plan.upgradeReason))throw Error('Invalid offline upgrade decision');
- if(plan.scope!=='full'&&plan.scope!=='local-presentation')throw Error('Unknown Android scope');
+ if(plan.scope==='safe-functional-ui'&&(plan.projects.length!==ANDROID_PROJECTS.length||plan.domains.length!==ANDROID_DOMAINS.length||plan.upgrade!==true||plan.upgradeReason!=='worker-transition'))throw Error('Incomplete functional UI coverage');
+ if(!['full','local-presentation','safe-functional-ui'].includes(plan.scope))throw Error('Unknown Android scope');
  return ['plan','preview',...plan.projects.map(p=>'browser-qa ('+p+')'),...plan.domains.map(d=>'domain-qa ('+d+')'),'native-qa (platform)','native-qa (mindfulness)'];
 }
 function latestAndroidTag(releases){
@@ -122,9 +152,9 @@ function latestAndroidTag(releases){
  if(!tags.length)throw Error('No verified published Android baseline');
  return tags[tags.length-1];
 }
-// Quick Release is restricted to the proven cosmetic scope and regular files.
+// Quick Release accepts only machine-proven presentation scopes and regular files.
 function fastReleaseAllowed(plan,rawDiff){
- if(plan?.scope!=='local-presentation'||!Array.isArray(plan.files)||typeof rawDiff!=='string')return false;
+ if(!['local-presentation','safe-functional-ui'].includes(plan?.scope)||!Array.isArray(plan.files)||typeof rawDiff!=='string')return false;
  const entries=rawDiff.split('\0');if(entries.pop()!=='')return false;
  if(entries.length%2||entries.length/2!==plan.files.length)return false;
  const seen=new Set();

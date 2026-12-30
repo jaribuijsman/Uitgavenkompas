@@ -23,13 +23,15 @@ function readReceipt(markdown){
 function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest}){
  if(!['candidate','release','fast-release'].includes(mode)||!sha(baseline,40)||!sha(digest,64))throw Error('Invalid verification context');
  const binding=record&&((sha(record.sourceDigest,64)&&record.sourceCommit===undefined&&record.sourceDigest===digest)||(sha(record.sourceCommit,40)&&record.sourceDigest===undefined&&sourceCommitDigest===digest));
- if(record?.schema!==1||record.version!==version||record.baseline!==baseline||!binding)throw Error('Quality gate source, baseline or version mismatch');
+ if(![1,2].includes(record?.schema)||record.version!==version||record.baseline!==baseline||!binding)throw Error('Quality gate source, baseline or version mismatch');
  if(mode==='fast-release'&&(record.releaseStrategy!=='quick'||!nonempty(record.releaseStrategyApproval)))throw Error('Missing explicit Quick Release choice');
  if(!nonempty(record.scope)||!nonempty(record.authorization))throw Error('Missing scope or authorization reference');
  if(!Array.isArray(record.blockers)||record.blockers.length)throw Error('Unresolved quality gate blockers');
  if(!record.review||!['self','independent'].includes(record.review.kind)||!nonempty(record.review.evidence))throw Error('Missing traceable review');
- const gates=record.gates;
- if(!gates||Object.keys(gates).sort().join(',')!=='delivery,design,preparation,visual')throw Error('Incomplete or unknown gate set');
+ const compact=record.schema===2;
+ if(compact&&record.gates!==undefined)throw Error('Ambiguous gate set');
+ const gates=compact?{preflight:record.preflight,visual:record.visual}:record.gates;
+ if(!gates||Object.keys(gates).sort().join(',')!==(compact?'preflight,visual':'delivery,design,preparation,visual'))throw Error('Incomplete or unknown gate set');
  for(const [name,gate] of Object.entries(gates)){
   const allowed=['pass'];
   if(['design','visual'].includes(name))allowed.push('not-applicable');

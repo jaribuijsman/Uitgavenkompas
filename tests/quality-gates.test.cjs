@@ -84,3 +84,16 @@ test('GitHub-only agent can cite an exact source commit; shallow CI fetches it a
  fs.writeFileSync(path.join(clone,'app.js'),'changed');git(clone,'config','user.email','qa@example.invalid');git(clone,'config','user.name','QA');git(clone,'add','.');git(clone,'commit','-qm','changed');
  assert.throws(()=>checkWorkpackage(clone,baseline,'release'),/mismatch/);
 });
+
+test('compact schema 2 retains source, preflight, explicit visual exceptions and Quick Release authorization',()=>{
+ const r=record();delete r.gates;r.schema=2;r.preflight=pass();r.visual=pass();
+ assert(validateReceipt(r,context));
+ for(const change of [{sourceDigest:'f'.repeat(64)},{blockers:['failure']},{preflight:null},{preflight:{status:'pending',evidence:['fixture']}},{preflight:{status:'pass',evidence:[]}},{visual:null},{gates:record().gates}])assert.throws(()=>validateReceipt({...r,...change},context));
+ r.visual={status:'pending',evidence:['scheduled exact-source review']};
+ assert(validateReceipt(r,{...context,mode:'candidate'}));assert.throws(()=>validateReceipt(r,context));
+ assert.throws(()=>validateReceipt(r,{...context,mode:'fast-release'}));
+ r.releaseStrategy='quick';r.releaseStrategyApproval='explicit fixture choice';
+ assert(validateReceipt(r,{...context,mode:'fast-release'}));
+ r.visual={status:'exception',evidence:['unverified']};assert.throws(()=>validateReceipt(r,context));
+ r.visual.approval='explicit fixture exception';assert(validateReceipt(r,context));
+});

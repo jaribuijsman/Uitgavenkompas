@@ -276,4 +276,31 @@ check("Quick Release is fail-closed and retains pre/post checks",()=>{
  assert.equal((w.match(/gh release create "\$TAG"/g)||[]).length,1);
  assert.equal((w.match(/steps: &publish_steps/g)||[]).length,1);
 });
+
+check("Reviewed functional UI permits Quick Release only with exact source and synchronized cache transition",()=>{
+ const {fastReleaseAllowed,ANDROID_PROJECTS,ANDROID_DOMAINS}=require('./ci-plan.cjs');
+ const fs=require('node:fs'),path=require('node:path');
+ const file='assets/memento-disclosure.js',closed=fs.readFileSync(path.join(__dirname,'..',file),'utf8').replace('function fold(nodes,title,{open=true,key}={}){','function fold(nodes,title,{open=false,key}={}){');
+ const opened=closed.replace('function fold(nodes,title,{open=false,key}={}){','function fold(nodes,title,{open=true,key}={}){');
+ const html=v=>'<script src="./'+file+'?v='+v+'"></script>';
+ const sw=(v,c=v)=>'const CACHE = "'+c+'";\nconst CORE = ["./'+file+'?v='+v+'"];\n';
+ const data={[file]:{before:closed,after:opened},'index.html':{before:html('old'),after:html('new')},'sw.js':{before:sw('old'),after:sw('new')}};
+ const files=Object.keys(data),plan=androidPlanFor(files,read(data),true);
+ const raw=files.map(f=>':100644 100644 1234567 abcdef0 M\0'+f+'\0').join('');
+ assert.equal(plan.scope,'safe-functional-ui');assert.deepEqual(plan.projects,ANDROID_PROJECTS);assert.deepEqual(plan.domains,ANDROID_DOMAINS);assert(plan.upgrade);assert.equal(plan.upgradeReason,'worker-transition');
+ assert(fastReleaseAllowed(plan,raw));assert.equal(androidRequiredJobs(plan).length,13);
+ assert.throws(()=>androidRequiredJobs({...plan,domains:['storage']}),/coverage/);
+ for(const variant of [
+  {...data,[file]:{before:closed,after:opened+'\nwindow.localStorage.clear();'}},
+  {...data,[file]:{before:closed+'\n// altered',after:opened+'\n// altered'}},
+  {...data,'index.html':{before:html('old'),after:html('old')}},
+  {...data,'sw.js':{before:sw('old'),after:sw('new','old')}},
+  {...data,'sw.js':{before:sw('old'),after:sw('wrong','new')}}
+ ])assert.equal(androidPlanFor(files,read(variant),true).scope,'full');
+ assert.equal(androidPlanFor(files,read(data),false).scope,'full');
+ assert.equal(androidPlanFor(files.filter(f=>f!=='sw.js'),read(data),true).scope,'full');
+ assert.equal(androidPlanFor([...files,'assets/memento-life-app.js'],read(data),true).scope,'full');
+ assert(!fastReleaseAllowed(plan,raw.replace(':100644 100644',':100644 120000')));
+});
+
 console.log("CI_PLANNER_REGRESSION_PASS "+count+" cases");
