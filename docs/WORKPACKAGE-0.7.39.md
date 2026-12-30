@@ -72,3 +72,7 @@ Kandidaat [52721412510](https://github.com/jaribuijsman/Uitgavenkompas/actions/r
   }
 }
 ```
+
+## Afzonderlijke CI-hergebruikverbetering
+
+Jari vraagt op 30 december 2026 de onnodige herhaling van alle jobs na een geïsoleerde testcorrectie structureel te verhelpen. De tweede 0.7.39-kandidaat blijft ongewijzigd; de settings-job is geslaagd. Werkbranch `work/memento-ci-reuse` bevat een afzonderlijke toolingwijziging zonder nieuwe workflow of APK-versie. De nieuwe route kan alleen expliciet toegewezen zelfstandige domeintests hergebruiken; ongewijzigde bron, echte eerdere jobs, baseline en APK worden geverifieerd. De huidige kandidaat kan niet retroactief onder een gewijzigde workflow worden geacht getest. Integratie na 0.7.39-publicatie en gerichte CI-validatie. Geen automatische publicatie uit deze branch.

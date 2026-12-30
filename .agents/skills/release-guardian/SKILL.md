@@ -30,3 +30,5 @@ Gebruik `Release Android <versie>` op de Android-releasebranch of de bestaande w
 ## Ondertekening en publicatie
 
 Use the existing signing configuration and signed candidate promotion until the separately authorized migration is completed. No key change or bypass of existing security checks. The deferred design is recorded in the roadmap. Verify the signed artifact, baseline, versionCode and previous signing certificate; re-download and compare the published APK. Reuse an existing release only when commit and APK bytes match.
+
+Een gerepareerde kandidaat heeft een afzonderlijk automatisch `memento-repair-proof` artifact in de bestaande workflow. De releaseplanner herleidt de eerdere echte geslaagde jobs, werkelijk opnieuw uitgevoerde domeinjobs en de originele APK-provenance opnieuw uit GitHub. De publicatiejob controleert zowel de finale kandidaatbron als de beperkte afwijking van de APK-bron en de exacte APK-hash. Niet-geverifieerd bewijs blokkeert promotie.

@@ -41,6 +41,10 @@ jobs:
       source_run: ${{ steps.route.outputs.source_run }}
       source_tree: ${{ steps.route.outputs.source_tree }}
       source_sha: ${{ steps.route.outputs.source_sha }}
+      apk_source_sha: ${{ steps.route.outputs.apk_source_sha }}
+      apk_hash: ${{ steps.route.outputs.apk_hash }}
+      repair_run: ${{ steps.repair.outputs.repair_run }}
+      repair_domains: ${{ steps.repair.outputs.repair_domains }}
       scope: ${{ steps.coverage.outputs.scope }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
@@ -102,17 +106,45 @@ jobs:
             fi
             jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .path==".github/workflows/android-build.yml" and .status=="completed" and .conclusion=="success"' <<< "$RUN" >/dev/null || { echo "::error::Matching candidate $ID did not pass; resolve its failed checks."; exit 1; }
             JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
-            jq -e --argjson required "$REQUIRED_JOBS" '([.jobs[]|select(.conclusion=="success")|.name] as $ok | $required|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
-            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
-            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
+            if jq -e --argjson required "$REQUIRED_JOBS" '([.jobs[]|select(.conclusion=="success")|.name] as $ok | $required|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null; then
+              ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
+              jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
+              echo "source_run=$ID" >> "$GITHUB_OUTPUT"
+              echo "source_tree=$(git rev-parse "$SHA^{tree}")" >> "$GITHUB_OUTPUT"
+            else
+              REPAIR="$(node scripts/android-ci-reuse.cjs --verify "$ID" "$SHA")" || { echo "::error::Candidate $ID lacks valid complete or repaired evidence."; exit 1; }
+              echo "source_run=$(jq -er '.source_run' <<< "$REPAIR")" >> "$GITHUB_OUTPUT"
+              echo "source_tree=$(jq -er '.source_tree' <<< "$REPAIR")" >> "$GITHUB_OUTPUT"
+              echo "apk_source_sha=$(jq -er '.apk_source_sha' <<< "$REPAIR")" >> "$GITHUB_OUTPUT"
+              echo "apk_hash=$(jq -er '.apk_hash' <<< "$REPAIR")" >> "$GITHUB_OUTPUT"
+            fi
             echo "mode=reuse" >> "$GITHUB_OUTPUT"
-            echo "source_run=$ID" >> "$GITHUB_OUTPUT"
-            echo "source_tree=$(git rev-parse "$SHA^{tree}")" >> "$GITHUB_OUTPUT"
             echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
-            echo "Reusing fully validated candidate $ID (identical product and QA source)."
+            echo "Reusing verified candidate $ID (complete actual job evidence)."
             exit 0
           done <<< "$RUNS"
           echo "mode=full" >> "$GITHUB_OUTPUT"
+      - name: Select isolated test repair
+        id: repair
+        if: steps.route.outputs.mode == 'full' && steps.route.outputs.release == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ steps.coverage.outputs.baseline }}
+          REQUIRED_JOBS: ${{ steps.coverage.outputs.required_jobs }}
+        run: node scripts/android-ci-reuse.cjs --select
+      - name: Validate repaired candidate bundle contracts
+        if: steps.repair.outputs.repair_run != ''
+        run: |
+          npm run build:web
+          node --test tests/android-bundle.test.cjs
+      - name: Upload repair provenance
+        if: steps.repair.outputs.repair_run != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: memento-repair-proof
+          path: candidate-repair.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate migration and storage before build or browser QA
         if: steps.route.outputs.mode != 'reuse'
         run: node scripts/android-ci-core.cjs
@@ -134,7 +166,7 @@ jobs:
 
   preview:
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -271,7 +303,7 @@ jobs:
   browser-qa:
     name: browser-qa (${{ matrix.project }})
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -323,7 +355,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: ${{ fromJSON(needs.plan.outputs.domains) }}
+        domain: ${{ fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -366,7 +398,7 @@ jobs:
   native-qa:
     name: native-qa (${{ matrix.suite }})
     needs: [plan, preview]
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -431,6 +463,8 @@ jobs:
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
           SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
+          APK_SOURCE_SHA: ${{ needs.plan.outputs.apk_source_sha }}
+          APK_HASH: ${{ needs.plan.outputs.apk_hash }}
           BASELINE: ${{ needs.plan.outputs.baseline }}
         shell: bash
         run: |
@@ -439,8 +473,16 @@ jobs:
           if [[ -n "$SOURCE_SHA" ]]; then
             [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ && "$SOURCE_TREE" =~ ^[a-f0-9]{40}$ ]]
             git fetch --depth=1 origin "$SOURCE_SHA"
-            test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
             node tests/ci-plan.cjs --promotion-compatible "$SOURCE_SHA"
+            if [[ -n "$APK_SOURCE_SHA" ]]; then
+              [[ "$APK_SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$APK_HASH" =~ ^[0-9a-f]{64}$ ]]
+              git fetch --depth=1 origin "$APK_SOURCE_SHA"
+              node scripts/android-ci-reuse.cjs --compatible "$APK_SOURCE_SHA" "$SOURCE_SHA"
+              test "$(git rev-parse "$APK_SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+            else
+              test -z "$APK_HASH"
+              test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+            fi
           else
             test -z "$SOURCE_TREE"
             SOURCE_TREE="$(git rev-parse 'HEAD^{tree}')"
@@ -449,6 +491,7 @@ jobs:
           test "$(cat candidate-base.txt)" = "$BASELINE"
           test "$(cat candidate-version.txt)" = "$(node -p "require('./package.json').version")"
           sha256sum -c Memento-release.apk.sha256
+          if [[ -n "$APK_HASH" ]]; then test "$(sha256sum Memento-release.apk | cut -d' ' -f1)" = "$APK_HASH"; fi
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           if [[ ! -x "$TOOLS/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
           "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk

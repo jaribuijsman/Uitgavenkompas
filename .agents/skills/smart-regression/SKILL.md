@@ -26,3 +26,7 @@ Follow repository `AGENTS.md` and higher-priority instructions. Never assume too
 ## Workflowtriggers
 
 `Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de volledige kandidaatcontrole. Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.
+
+## Geïsoleerde testcorrecties
+
+De gewone kandidaatworkflow probeert één eerdere werkelijk gebouwde kandidaat te hergebruiken bij uitsluitend wijzigingen aan expliciet aan één domein toegewezen zelfstandige browser-testbestanden. Herhaal alleen gewijzigde of niet-geslaagde domeinen; hergebruik de APK, browser- en native resultaten uitsluitend na GitHub-job-/bron-/baseline-/artifactverificatie. Shared helpers, workflow, planner, productcode, versie, onbekende bestanden, ontbrekend bewijs of ongeschikte kandidaat houden de volledige route. De lichte core- en bundelcontracten blijven draaien. Geen handmatige groenverklaring; geen recursief hergebruik van gedeeltelijke runs. Bij ongewijzigde SHA uitsluitend de falende job opnieuw starten.

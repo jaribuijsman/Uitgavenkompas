@@ -22,3 +22,5 @@
 ## Historisch bewijs (alleen indien relevant)
 
 Eerdere werkpakketlogs en bronhistorie blijven beschikbaar; geen oude procedures activeren. [Knowledge 3.0-uitvoering](WORKPACKAGE-0.7.38.md), [Quality Gates en CI 3.0](WORKPACKAGE-0.7.37.md), [Clean Slate](WORKPACKAGE-0.7.36.md), [CI 3.0](WORKPACKAGE-0.7.35.md), [Vaste lasten](WORKPACKAGE-0.7.34.md), [Drive](WORKPACKAGE-0.7.33.md). De eerdere roadmap is een historische tijdsopname in de Git-geschiedenis, geen actuele procedure.
+
+- CI-hergebruik: werkbranch `work/memento-ci-reuse` (afzonderlijke toolingfix; 0.7.39-kandidaat niet annuleren/herbouwen). Integreren na bevestigde 0.7.39-publicatie en gerichte validatie. Zie `scripts/android-ci-reuse.cjs` en bestaande plannerregressie.
