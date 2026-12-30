@@ -1,5 +1,5 @@
 'use strict';
-// Contract: docs/mijn-dag-v3-acceptance.md. Isolated data, no production accounts.
+// Contract: docs/product/01_MASTERPLAN.md and current decisions in docs/product/03_BESLUITEN_EN_ROADMAP.md. Isolated data, no production accounts.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const androidBundle=process.argv.includes('--android-bundle');
