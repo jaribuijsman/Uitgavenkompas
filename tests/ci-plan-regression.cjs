@@ -205,6 +205,8 @@ check("Isolated domain repair reuses only proven actual jobs and identical APK s
   assert.equal(changedDomains([...edit,entry(p)],v),null,p);
  }
  assert.equal(changedDomains([{status:'D',path:'tests/memento-assistant-browser.cjs'}],v),null);
+ assert.equal(androidPlanFor(['scripts/android-ci-reuse.cjs'],()=>null,true).upgradeReason,'identical-web-runtime');
+ assert.equal(repairPlan(edit,v,required.filter(n=>n!=='preview'),jobs),null);
  assert.equal(changedDomains([entry('docs/TECHNISCHE_ROADMAP.md')],v),null);
  for(const name of ['plan','preview','browser-qa (primary-393)','native-qa (platform)']){
   assert.equal(repairPlan(edit,v,required,jobs.map(j=>j.name===name?{...j,conclusion:'failure'}:j)),null);
@@ -215,6 +217,7 @@ check("Isolated domain repair reuses only proven actual jobs and identical APK s
  const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/android-build.yml'),'utf8');
  assert.equal((workflow.match(/if: needs\.plan\.outputs\.mode == 'full' && needs\.plan\.outputs\.repair_run == ''/g)||[]).length,3);
  assert(workflow.includes('fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains)'));
+ assert(workflow.includes("startsWith(github.event.head_commit.message, 'Validate Android tooling ')"));
  assert(workflow.includes('node scripts/android-ci-reuse.cjs --verify "$ID" "$SHA"'));
  assert(workflow.includes('node scripts/android-ci-reuse.cjs --compatible "$APK_SOURCE_SHA" "$SOURCE_SHA"'));
 });

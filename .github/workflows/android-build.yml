@@ -32,7 +32,7 @@ permissions:
 jobs:
   plan:
     # Development pushes are not candidate builds. A candidate is explicitly requested once.
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'feature/android-') || startsWith(github.event.head_commit.message, 'Candidate Android ')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'feature/android-') || startsWith(github.event.head_commit.message, 'Candidate Android ') || startsWith(github.event.head_commit.message, 'Validate Android tooling ')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:

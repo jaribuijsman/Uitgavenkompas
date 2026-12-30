@@ -42,7 +42,7 @@ function reusedJobPassed(jobs,name){
 }
 function repairPlan(entries,version,required,jobs){
  const changed=changedDomains(entries,version);
- if(!changed||!Array.isArray(required)||new Set(required).size!==required.length||!Array.isArray(jobs))return null;
+ if(!changed||!Array.isArray(required)||required.some(n=>typeof n!=='string')||new Set(required).size!==required.length||!Array.isArray(jobs)||!required.includes('plan')||!required.includes('preview'))return null;
  const selected=new Set(),available=new Set(required.filter(n=>/^domain-qa \([a-z-]+\)$/.test(n)).map(n=>n.slice(11,-1)));
  if(changed.some(d=>!available.has(d)))return null;
  for(const n of required){
@@ -108,8 +108,9 @@ function context(){
 }
 function writeOutputs(values){fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(values).map(([k,v])=>k+'='+v+'\n').join(''));}
 function select(){
- const c=context(),runs=api('repos/'+c.repo+'/actions/workflows/android-build.yml/runs?per_page=30').workflow_runs;
- if(!Array.isArray(runs))throw Error('Missing candidate inventory');
+ const c=context();let runs;
+ try{runs=api('repos/'+c.repo+'/actions/workflows/android-build.yml/runs?per_page=30').workflow_runs;}catch(e){console.log('Previous evidence unavailable; normal full candidate.');return;}
+ if(!Array.isArray(runs)){console.log('Previous candidate inventory unavailable; normal full candidate.');return;}
  for(const run of runs){
   if(!candidateRun(run,c.repo)||run.head_sha===c.target||run.head_branch!==process.env.GITHUB_REF_NAME)continue;
   try{

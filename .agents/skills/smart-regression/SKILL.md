@@ -30,3 +30,5 @@ Follow repository `AGENTS.md` and higher-priority instructions. Never assume too
 ## Geïsoleerde testcorrecties
 
 De gewone kandidaatworkflow probeert één eerdere werkelijk gebouwde kandidaat te hergebruiken bij uitsluitend wijzigingen aan expliciet aan één domein toegewezen zelfstandige browser-testbestanden. Herhaal alleen gewijzigde of niet-geslaagde domeinen; hergebruik de APK, browser- en native resultaten uitsluitend na GitHub-job-/bron-/baseline-/artifactverificatie. Shared helpers, workflow, planner, productcode, versie, onbekende bestanden, ontbrekend bewijs of ongeschikte kandidaat houden de volledige route. De lichte core- en bundelcontracten blijven draaien. Geen handmatige groenverklaring; geen recursief hergebruik van gedeeltelijke runs. Bij ongewijzigde SHA uitsluitend de falende job opnieuw starten.
+
+Een expliciete commit `Validate Android tooling <onderwerp>` op de werkbranch gebruikt alleen de bestaande quick-route (core, syntaxis, bundelcontracten), zonder kandidaat-APK, browser-/native matrix of publicatie. Geschikt voor afgebakende CI-tooling, niet als vervanging voor kandidaat-QA bij productwijzigingen.
