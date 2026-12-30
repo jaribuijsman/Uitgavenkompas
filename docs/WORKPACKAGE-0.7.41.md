@@ -11,12 +11,14 @@ Basis 0.7.40. Productbron 49c357d8af8633a87cfa754694ee56de6990af85. Werkbranch w
 
 Visuele review 52786210178 liet tekstafbreking door gedeelde positionering zien. Verholpen bij SuperDark-eigenaar. Nieuwe controle https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52786646321.
 
+Kandidaat 52786986048: drie timeouts op de verborgen notitieknop (jobs 163390286631, 163390286696 en 163390286845). Correctie 0658305c7a97f725a578a2a59509eff9716435d2: vijf instaproutes openen eerst Nieuw en kiezen daarna Nieuwe notitie in het geopende dialoogvenster. Syntax en exacte diff gecontroleerd. Alle gegevensasserties behouden. Geen appwijziging. Opslag en gedeelde helper vallen buiten de lijst voor gedeeltelijk hergebruik.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.41",
   "baseline": "e8322ab2f145d5b8063640b0108b58431b49d150",
-  "sourceCommit": "49c357d8af8633a87cfa754694ee56de6990af85",
+  "sourceCommit": "0658305c7a97f725a578a2a59509eff9716435d2",
   "scope": "Kenniscentrum v02, Android: Atlas-overzicht, recente notities, nieuwmenu, zoekresultaten, map- en terugroutes.",
   "authorization": "Expliciet akkoord en opdracht implementeren en publiceren in het ontwerpgesprek van 30 december 2026.",
   "blockers": [],
