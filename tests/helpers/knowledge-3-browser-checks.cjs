@@ -92,6 +92,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(await inbox.locator('[data-kc=inbox-toggle][data-id="'+current.id+'"]').getAttribute('aria-expanded'),'true');
  assert.deepEqual((await publicLife()).notes,beforeLocations.notes);
  await shot(page,'knowledge-3-inbox-expanded');
+ await inbox.locator('.kc-header h2').focus();
  const metrics=await inbox.locator('.kc-stream-actions button').evaluateAll(nodes=>nodes.map(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,background:getComputedStyle(el).backgroundColor,icon:el.querySelector('svg')?.getBoundingClientRect().width})));
  assert(metrics.length===3&&metrics.every(x=>x.width>=44&&x.height>=44&&x.icon===18&&x.background==='rgba(0, 0, 0, 0)'),'Compact visible controls retain independent touch areas');
  await inbox.locator('[data-kc=inbox-options][data-id="'+current.id+'"]').click();
