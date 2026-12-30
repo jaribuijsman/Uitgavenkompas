@@ -59,7 +59,7 @@ const btn=(text,action,id="",primary=false)=>'<button type="button" class="kc-bt
 let centralQuery="",centralType="",centralCollection="",centralStatus="active",searchReturn=null;
 let focusWriting=false,journalSearch="",recipeFactor=1,journalHome=null;
 const recipeChecks=new Map();
-let collectionReturnHome=false;
+let collectionReturnHome=false,collectionReturnManage=false;
 let colDraft=null,sortState=null,journalFilter="",migrationBusy=false,filtersExpanded=false;
 let quickDraft="",quickListening=false;
 let diaryDictating=false;
@@ -388,6 +388,12 @@ function smartInput(field,value,note,cid){
  return '<input type="'+type+'" '+(field.type==='rating'?'min="1" max="'+field.max+'" step="1"':field.type==='number'?'step="any"':'maxlength="2000"')+attrs+' value="'+esc(value??'')+'">';
 }
 let smartSearchOpen=false;
+function atlasPath(c){
+ const byId=new Map(allCollections().map(x=>[x.id,x])),seen=new Set([c.id]),parents=[];
+ let parent=byId.get(c.parentId);
+ while(parent&&!seen.has(parent.id)){seen.add(parent.id);parents.unshift(parent);parent=byId.get(parent.parentId);}
+ return '<nav class="kc-smart-path" aria-label="Kruimelpad">'+btn('Hoofdkwartieren','home')+parents.map(p=>'<span aria-hidden="true">›</span>'+btn(esc(p.name),'collection',p.id)).join('')+'</nav>';
+}
 function renderSmartCollection(c,config,searchField,filterDrawer,subs){
  const view=config.views.find(v=>v.id===config.selectedView)||config.views.find(v=>v.id===config.defaultView),state=read();
  let items=C.search(state,{collectionId:c.id,query,kind:kindFilter,tag:tagFilter,sort:view.sort});
@@ -417,7 +423,7 @@ function renderSmartCollection(c,config,searchField,filterDrawer,subs){
  if(view.type==='lens'){const result=items.map(n=>view.metric?W.smartResult(state,n,c.id,view.metric):W.smartPercentage(config,values(n))??undefined).filter(v=>v!==undefined);const total=W.summarizeSmart(result,view.metric?'sum':'avg');content='<p>'+items.length+' items'+(total===undefined?'':' · '+esc(smartDisplay(total))+(view.metric?'':'% gemiddeld'))+'</p>'+content;}
  const parent=c.parentId?state.knowledge.collections.find(map=>map.id===c.parentId):null;
  const headerActions='<div class="kc-collection-actions"><details class="kc-tools"><summary aria-label="Instellingen van deze verzameling">☰</summary><div>'+btn('Organiseren','smart-manage')+btn('Uit Notion importeren','notion-import')+btn('Map bewerken','edit-collection',c.id)+'</div></details></div>';
- return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+'<p class="kc-smart-path">'+btn('Hoofdkwartieren','home')+(parent?' › '+esc(parent.name):'')+'</p><div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('+ Nieuw','smart-new','',true)+'</div>'+
+ return '<div class="kc-smart-collection">'+header('Kenniscentrum',true,headerActions)+atlasPath(c)+'<div class="kc-smart-hero kc-atlas-folder">'+(ArtUI?.cards(c,parent?.name)||'')+'<div><small>Verzameling</small><h2>'+esc(c.name)+'</h2><small>'+items.length+' notities</small></div>'+btn('+ Nieuw','smart-new','',true)+'</div>'+
  (subs.length?'<details class="kc-compact-fold"><summary>Submappen · '+subs.length+'</summary>'+collectionRows(subs)+'</details>':'')+
  '<div class="kc-smart-toolbar"><label class="kc-smart-view">'+symbol('folder')+'<span class="kc-sr">Weergave</span><select id="kc-smart-view">'+config.views.map(v=>'<option value="'+v.id+'" '+(v.id===view.id?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label>'+
  '<button class="kc-icon-btn" data-kc="smart-search-toggle" type="button" aria-label="Zoeken" aria-expanded="'+smartSearchOpen+'">'+symbol('search')+'</button>'+filterDrawer+'</div>'+
@@ -468,7 +474,7 @@ function renderList(){
  const page=listPage(items,mode,!(screen==='collection'&&sort==='manual'&&!filtered));
  if(atlasCollection){
   const parent=c.parentId?allCollections().find(map=>map.id===c.parentId):null;
-  const nav='<nav class="kc-smart-path" aria-label="Kruimelpad">'+btn('Hoofdkwartieren','home')+(parent?'<span>›</span>'+btn(esc(parent.name),'collection',parent.id):'')+'</nav>';
+  const nav=atlasPath(c);
   const total=counts(c.id),mapSummary=total+' '+(total===1?'notitie':'notities')+(subs.length?' · '+subs.length+' '+(subs.length===1?'submap':'submappen'):'');
   const viewButtons='<div class="kc-mode-switch" role="group" aria-label="Weergave">'+btn('Lijst','mode','list',mode==='list')+btn('Galerij','mode','gallery',mode==='gallery')+btn('Tabel','mode','table',mode==='table')+'</div>';
   return '<div class="kc-atlas-collection">'+header('Kenniscentrum',true,tools)+nav+
@@ -487,7 +493,7 @@ function renderCollections(){
  '<p class="kc-muted">Archiveren verbergt een verzameling; alle inhoud en subverzamelingen blijven bewaard. Er worden geen verzamelingen definitief verwijderd.</p><div class="kc-manage-collections">'+allCollections().map(c=>'<div class="kc-manage-row"><span class="kc-manage-name">'+collectionIcon(c)+'<span><strong>'+esc(pathName(c))+'</strong><small>'+(c.archived?'Gearchiveerd':c.parentId?'Subverzameling':c.parentId===null?'Hoofdverzameling':'Nog in te delen')+'</small></span></span>'+btn(c.archived?'Herstellen':'Bewerk',c.archived?'restore-collection':'edit-collection',c.id)+'</div>').join('')+'</div>';
 }
 function openCollectionEditor(id='',parentId=null){
- collectionReturnHome=screen==='home';
+ collectionReturnHome=screen==='home';collectionReturnManage=screen==='collections';
  const c=allCollections().find(c=>c.id===id);collectionId=id;ArtUI?.start(c);colDraft={id,name:c?.name||'',subtitle:c?.subtitle||'',icon:iconAliases[c?.icon]||c?.icon||'folder',view:c?.view||'list',parentId:c?.parentId||parentId||'',coverFile:c?.coverFile||null,externalUrl:c?.externalUrl||'',dirty:false};screen='collection-editor';render();
 }
 function renderCollectionEditor(){
@@ -981,14 +987,28 @@ function headquarters(){
 }
 
 
-function renderFolderTree(parent=null,seen=new Set()){
- return allCollections().filter(c=>C.activeCollection(read(),c.id)&&(c.parentId||null)===parent).sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>{
- if(seen.has(c.id))return '';const next=new Set([...seen,c.id]),has=allCollections().some(x=>x.parentId===c.id),open=ws().expanded.includes(c.id);
- const row='<div class="kc-tree-row">'+(has?'<button type="button" class="kc-tree-toggle" data-kc="ws-fold" data-id="'+esc(c.id)+'" aria-expanded="'+open+'" aria-label="Submappen van '+esc(c.name)+'">'+(open?'⌄':'›')+'</button>':'<span class="kc-tree-spacer"></span>')+'<button class="kc-tree-open" data-kc="collection" data-id="'+esc(c.id)+'">'+collectionIcon(c)+'<span><strong>'+esc(c.name)+'</strong><small>'+counts(c.id)+' notities'+(c.archived?' · Archief':'')+'</small></span></button>'+btn('⋯','edit-collection',c.id)+'</div>';
- return row+(has&&open?'<div class="kc-tree-children">'+renderFolderTree(c.id,next)+'</div>':'');
+let manageMapQuery='';
+function managementMatches(active,q){
+ const byId=new Map(active.map(c=>[c.id,c])),visible=new Set(),expanded=new Set();
+ if(!q)return null;
+ for(const c of active){
+  if(!pathName(c).toLocaleLowerCase('nl').includes(q))continue;
+  visible.add(c.id);const visited=new Set([c.id]);let parent=byId.get(c.parentId);
+  while(parent&&!visited.has(parent.id)){visited.add(parent.id);visible.add(parent.id);expanded.add(parent.id);parent=byId.get(parent.parentId);}
+ }
+ return {visible,expanded};
+}
+function renderFolderTree(parent=null,seen=new Set(),active=collections(),filter=null){
+ return active.filter(c=>(c.parentId||null)===parent&&(!filter||filter.visible.has(c.id))).sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>{
+ if(seen.has(c.id))return '';const next=new Set([...seen,c.id]),subs=active.filter(x=>x.parentId===c.id&&(!filter||filter.visible.has(x.id))),has=subs.length>0,open=filter?filter.expanded.has(c.id)||has:ws().expanded.includes(c.id);
+ const row='<div class="kc-tree-row">'+(has?'<button type="button" class="kc-tree-toggle" data-kc="ws-fold" data-id="'+esc(c.id)+'" aria-expanded="'+open+'" aria-label="Submappen van '+esc(c.name)+'"'+(filter?' disabled':'')+'>'+(open?'⌄':'›')+'</button>':'<span class="kc-tree-spacer"></span>')+'<button type="button" class="kc-tree-open" data-kc="collection" data-id="'+esc(c.id)+'">'+collectionIcon(c)+'<span><strong>'+esc(c.name)+'</strong><small>'+counts(c.id)+' notities'+(subs.length?' · '+subs.length+' '+(subs.length===1?'submap':'submappen'):'')+'</small></span></button><button type="button" class="kc-btn" data-kc="manage-options" data-id="'+esc(c.id)+'" aria-label="Opties voor '+esc(c.name)+'">'+kcV3Icon('more')+'</button></div>';
+ return row+(has&&open?'<div class="kc-tree-children">'+renderFolderTree(c.id,next,active,filter)+'</div>':'');
  }).join('');
 }
-function renderWorkspaceCollections(){return header('Mappen',false,btn('+ Nieuwe map','new-collection','',true))+'<div class="kc-tree">'+renderFolderTree()+'</div><details class="kc-compact-fold"><summary>Gearchiveerde mappen</summary>'+allCollections().filter(c=>!C.activeCollection(read(),c.id)).map(c=>'<div class="kc-tree-row"><span>'+esc(pathName(c))+'</span>'+btn('Herstellen','restore-collection',c.id)+'</div>').join('')+'</details><div class="kc-workspace-shortcuts">'+btn('Inbox','inbox')+btn('Archief','archive')+btn('Volgorde wijzigen','sort-roots')+'</div>';}
+function renderWorkspaceCollections(){
+ const active=collections(),q=manageMapQuery.trim().toLocaleLowerCase('nl'),filter=managementMatches(active,q),archived=allCollections().filter(c=>!C.activeCollection(read(),c.id)&&(!q||pathName(c).toLocaleLowerCase('nl').includes(q))),roots=active.filter(c=>!c.parentId);
+ return '<div class="kc-folder-manager">'+header('Mappen beheren',true,btn('✓ Gereed','manage-done'))+'<div class="kc-manage-toolbar"><label class="kc-search">'+symbol('search')+'<input type="search" data-kc-input="manage-map-search" aria-label="Zoek map" placeholder="Zoek map" value="'+esc(manageMapQuery)+'"></label>'+btn('+ Nieuw','new-collection')+'</div><div class="kc-manage-summary"><span>Hoofdkwartieren</span><span>'+roots.length+' hoofdmappen</span></div><div class="kc-tree">'+(renderFolderTree(null,new Set(),active,filter)||'<p class="kc-muted">Geen mappen gevonden.</p>')+'</div><details class="kc-compact-fold"'+(q&&archived.length?' open':'')+'><summary>Gearchiveerde mappen · '+archived.length+'</summary>'+archived.map(c=>'<div class="kc-tree-row"><span>'+esc(pathName(c))+'</span>'+btn('Herstellen','restore-collection',c.id)+'</div>').join('')+'</details><div class="kc-workspace-shortcuts">'+btn('Inbox','inbox')+btn('Archief','archive')+btn('Volgorde wijzigen','sort-roots')+btn('Importeren en migreren','notion-import')+'</div></div>';
+}
 function preferenceLoad(id){const p=ws()?.preferences?.[id]||{};viewOverride=p.view||'';sort=p.sort||'recent';kindFilter=p.kind||'';tagFilter=p.tag||'';}
 function preferenceSave(){if(!workspaceReady()||screen!=='collection')return;workspaceWrite(life=>{W.workspace(life).preferences[collectionId]={...W.workspace(life).preferences[collectionId],view:viewOverride||'list',sort,kind:kindFilter,tag:tagFilter};});}
 function renderWorkspaceWidgets(context){
@@ -1190,6 +1210,8 @@ function workspaceAction(op,id,el){
  if(op==='ws-conflict'){clearTimeout(timer);workspacePanel='conflict';screen='workspace';render();return true;}
  if(op==='ws-copy'){const text=editing?.body||'';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>notify('Tekst gekopieerd')).catch(()=>notify('Selecteer en kopieer de tekst handmatig.'));return true;}
  if(!workspaceReady())return false;
+ if(op==='manage-done'){manageMapQuery='';back();return true;}
+ if(op==='manage-options'){const c=allCollections().find(x=>x.id===id);if(!c)return true;host.querySelector('#kc-manage-options')?.remove();const actions=btn('Map openen','collection',c.id)+btn('Bewerken / verplaatsen','edit-collection',c.id)+(c.parentId?btn('Volgorde wijzigen','sort-children',c.parentId):btn('Volgorde wijzigen','sort-roots'))+btn('Archiveren','archive-collection',c.id);host.insertAdjacentHTML('beforeend',kcV3Sheet('kc-manage-options',esc(c.name),'<div class="kc-inbox-list-menu">'+actions+'</div>'));host.querySelector('#kc-manage-options')?.showModal();return true;}
  if(op==='ws-fold'){workspaceWrite(life=>{const w=W.workspace(life);w.expanded=w.expanded.includes(id)?w.expanded.filter(x=>x!==id):[...w.expanded,id];});render();return true;}
  if(op==='ws-undo'){if(!workspaceUndo||JSON.stringify(read())!==workspaceUndoAfter){notify('Ongedaan maken kan niet na een nieuwere wijziging.');return true;}const prior=workspaceUndo;workspaceUndo=null;if(write(life=>{life.notes=prior.notes;life.knowledge=prior.knowledge;})){notice='Wijziging teruggedraaid.';render();}return true;}
  if(op==='ws-templates'){if(screen==='collection')workspaceContext=collectionId;workspacePanelOpen('templates');return true;}
@@ -1379,8 +1401,9 @@ function back(){
  if(screen==="edit"&&aiEditMode){cancelAIEdit();return;}
  if(visualDraft()&&dirty){host.querySelector('#kc-write-leave-sheet')?.showModal();return;}
  if(screen==="detail"&&searchReturn){const y=searchReturn.y;searchReturn=null;screen="search";render();requestAnimationFrame(()=>window.scrollTo(0,y));return;}
- if(screen==='sort'){screen=sortState.parentId?'collection':'home';if(sortState.parentId)collectionId=sortState.parentId;sortState=null;render();return;}
+ if(screen==='sort'){screen=sortState.returnScreen||(sortState.parentId?'collection':'home');if(sortState.parentId)collectionId=sortState.parentId;sortState=null;render();return;}
  if(screen==='collection-editor'){cancelCollection();return;}
+ if(screen==='collections'){manageMapQuery='';if(backToPreviousRoute())return;screen='home';render();return;}
  if(screen==='smart-detail'){if(backToPreviousRoute())return;screen='collection';render();return;}
  if(screen==='collection'){const c=allCollections().find(c=>c.id===collectionId),next=c?.parentId?'collection':'home';if(historyBackTo(next,c?.parentId))return;resetListFilters();collectionId=c?.parentId||collectionId;screen=next;render();return;}
  if(screen==="edit"){const next=selectedId?{screen:readerReturnScreen()}:editing?.journal?{screen:'collection'}:newNoteReturn||{screen:'home'};if(!leave(next.screen,next.collectionId))return;newNoteReturn=null;return}
@@ -1808,9 +1831,9 @@ function click(event){
 }
 function cancelCollection(){
  if(colDraft?.dirty&&!confirm('Wijzigingen aan deze verzameling annuleren?'))return;
- const id=colDraft?.id;ArtUI?.clearPending();colDraft=null;screen=collectionReturnHome?'home':id?'collection':'home';if(id)collectionId=id;render();
+ const id=colDraft?.id;ArtUI?.clearPending();colDraft=null;screen=collectionReturnManage?'collections':collectionReturnHome?'home':id?'collection':'home';if(id)collectionId=id;render();
 }
-function startSort(parentId){sortState={parentId:parentId||null,ids:children(parentId||null).map(c=>c.id)};screen='sort';render();}
+function startSort(parentId){sortState={parentId:parentId||null,returnScreen:screen==='collections'?'collections':'',ids:children(parentId||null).map(c=>c.id)};screen='sort';render();}
 function persistSort(ids){
  if(sortState?.deferred){if(!root.MementoSortableUI.sameMembers(sortState.ids,ids))return false;sortState.ids=ids.slice();render();return true;}
  const before=children(sortState.parentId).map(c=>c.id);
@@ -1848,8 +1871,8 @@ function kc2Action(op,id,el){
   if(!colDraft)return true;
   if(colDraft.hq&&!C.notionPageId(colDraft.externalUrl)){notify('Plak een geldige Notion-paginalink.');return true;}
   if(colDraft.externalUrl&&!/^https:\/\/[^\s/?#]+/i.test(colDraft.externalUrl)){notify('Gebruik een volledige https://-URL.');return true;}
-  if(ArtUI)ArtUI.save(colDraft,{store:S,core:C,guard:root.MementoStorageGuard,write,onSaved:id=>{collectionId=id;colDraft=null;screen=collectionReturnHome?'home':'collection';notice='Kaart en illustratie opgeslagen.';render();},notify});
-  else {let id=colDraft.id;if(write(state=>{id=C.saveCollection(state,colDraft).id;})){collectionId=id;colDraft=null;screen=collectionReturnHome?'home':'collection';render();}}
+  if(ArtUI)ArtUI.save(colDraft,{store:S,core:C,guard:root.MementoStorageGuard,write,onSaved:id=>{collectionId=id;colDraft=null;screen=collectionReturnManage?'collections':collectionReturnHome?'home':'collection';notice='Kaart en illustratie opgeslagen.';render();},notify});
+  else {let id=colDraft.id;if(write(state=>{id=C.saveCollection(state,colDraft).id;})){collectionId=id;colDraft=null;screen=collectionReturnManage?'collections':collectionReturnHome?'home':'collection';render();}}
   return true;
  }
  if(op==='archive-collection'||op==='restore-collection'){
@@ -1987,6 +2010,7 @@ function onInput(event){
   }
   return;
  }
+ if(field.dataset.kcInput==='manage-map-search'){manageMapQuery=field.value;const cursor=field.selectionStart;render();const next=host.querySelector('[data-kc-input=manage-map-search]');next?.focus({preventScroll:true});next?.setSelectionRange(cursor,cursor);return;}
  if(field.dataset.kcInput==='journal-search'){journalSearch=field.value;const cursor=field.selectionStart;render();const next=host.querySelector('[data-kc-input="journal-search"]');next?.focus();next?.setSelectionRange(cursor,cursor);return;}
  if(field.dataset.mgIngredient!==undefined&&editing){const row=editing.recipe?.ingredients[Number(field.dataset.mgIngredient)];if(row){row[field.dataset.key]=field.value;const raw=host.querySelector('[data-kc-edit="ingredients"]');if(raw)raw.value=editing.recipe.ingredients.map(x=>[x.name,x.amount,x.unit].join(' | ')).join('\n');schedule();}return;}
 

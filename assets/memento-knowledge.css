@@ -416,14 +416,25 @@
 #lifeApp[data-life-view="notes"] .kc-compact-row{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:9px 12px;background:none;border:0;border-bottom:1px solid #abc49826;border-radius:0;text-align:left;color:#eaf1e4}
 #lifeApp[data-life-view="notes"] .kc-compact-row strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere;flex:1;min-width:0}
 #lifeApp[data-life-view="notes"] .kc-compact-row small{font-size:10px;color:#b3c5af;max-width:32%;overflow-wrap:anywhere}
-#lifeApp[data-life-view="notes"] .kc-tree-row{display:flex;align-items:center;gap:5px;min-width:0;padding:5px 0;border-bottom:1px solid #9eb89130}
+#lifeApp[data-life-view="notes"] .kc-tree-row{display:flex;align-items:center;gap:5px;min-width:0;padding:2px 0;border-bottom:1px solid var(--m-line)}
 #lifeApp[data-life-view="notes"] .kc-tree-toggle,#lifeApp[data-life-view="notes"] .kc-tree-spacer{width:44px;min-width:44px;min-height:44px;background:none;border:0}
-#lifeApp[data-life-view="notes"] .kc-tree-open{display:flex;align-items:center;gap:8px;flex:1;min-width:0;text-align:left;min-height:62px;background:none;border:0;color:#eaf1e4;padding:5px 0}
+#lifeApp[data-life-view="notes"] .kc-tree-open{display:flex;align-items:center;gap:8px;flex:1;min-width:0;text-align:left;min-height:52px;background:none;border:0;color:var(--m-ink);padding:4px 0}
 #lifeApp[data-life-view="notes"] .kc-tree-open .kc-collection-icon{width:32px;min-width:32px;height:32px}
 #lifeApp[data-life-view="notes"] .kc-tree-open strong{display:block;font-size:14px;overflow-wrap:anywhere}
 #lifeApp[data-life-view="notes"] .kc-tree-open small{font-size:11px;color:#b7c9b3}
 #lifeApp[data-life-view="notes"] .kc-tree-row>.kc-btn{width:44px;min-width:44px;padding:0}
 #lifeApp[data-life-view="notes"] .kc-tree-children{margin-left:14px;padding-left:8px;border-left:1px solid #b1c58e40}
+#lifeApp[data-life-view="notes"] .kc-folder-manager>.kc-header {margin-bottom:12px;}
+#lifeApp[data-life-view="notes"] .kc-folder-manager>.kc-header h2 {font:700 18px/1.3 var(--m-font);text-align:right;}
+#lifeApp[data-life-view="notes"] .kc-manage-toolbar {display:flex;gap:8px;align-items:center;}
+#lifeApp[data-life-view="notes"] .kc-manage-toolbar .kc-search {display:flex;align-items:center;min-width:0;flex:1;background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--m-radius-small);padding-inline-start:8px;gap:8px;}
+#lifeApp[data-life-view="notes"] .kc-manage-toolbar .kc-search svg {width:20px;height:20px;flex:none;}
+#lifeApp[data-life-view="notes"] .kc-manage-toolbar input {min-width:0;width:100%;min-height:44px;background:transparent;border:0;}
+#lifeApp[data-life-view="notes"] .kc-folder-manager :is([data-kc="manage-done"],.kc-manage-toolbar>[data-kc="new-collection"],.kc-tree-row>[data-kc="manage-options"]) {background:transparent;border-color:transparent;min-height:44px;}
+#lifeApp[data-life-view="notes"] .kc-tree-row>[data-kc="manage-options"] svg {width:18px;height:18px;}
+#lifeApp[data-life-view="notes"] .kc-manage-summary {display:flex;justify-content:space-between;font-size:12px;color:var(--m-muted);margin:10px 0 6px;}
+#lifeApp[data-life-view="notes"] .kc-folder-manager .kc-tree {border-top:1px solid var(--m-line);}
+
 #lifeApp[data-life-view="notes"] .kc-widget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #lifeApp[data-life-view="notes"] .kc-widget{border:1px solid #abc49830;border-radius:14px;background:#18362880;min-width:0;overflow:hidden}
 #lifeApp[data-life-view="notes"] .kc-widget-wide{grid-column:1/-1}
@@ -456,7 +467,7 @@
 #lifeApp[data-life-view="notes"] .kc-compare pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 inherit;background:#163626;padding:14px;border:1px solid #abc49830;border-radius:12px;min-width:0}
 #lifeApp[data-life-view="notes"] .kc-location-check{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14px}
 #lifeApp[data-life-view="notes"] .kc-location-check input{min-width:22px;min-height:22px;max-width:22px}
-@media(max-width:700px){#lifeApp[data-life-view="notes"] .kc-widget-grid,#lifeApp[data-life-view="notes"] .kc-compare{grid-template-columns:1fr}#lifeApp[data-life-view="notes"] .kc-tree-children{margin-left:10px;padding-left:5px}#lifeApp[data-life-view="notes"] .kc-tree-toggle,#lifeApp[data-life-view="notes"] .kc-tree-spacer{width:44px;min-width:44px}#lifeApp[data-life-view="notes"] .kc-tree-open .kc-collection-icon{display:none}#lifeApp[data-life-view="notes"] .kc-visual-toolbar{position:static}#lifeApp[data-life-view="notes"] .kc-editor-head .kc-header{flex-wrap:wrap}}
+@media(max-width:700px){#lifeApp[data-life-view="notes"] .kc-widget-grid,#lifeApp[data-life-view="notes"] .kc-compare{grid-template-columns:1fr}#lifeApp[data-life-view="notes"] .kc-tree-children{margin-left:10px;padding-left:5px}#lifeApp[data-life-view="notes"] .kc-tree-toggle,#lifeApp[data-life-view="notes"] .kc-tree-spacer{width:44px;min-width:44px}#lifeApp[data-life-view="notes"] .kc-tree-open .kc-collection-icon{width:24px;min-width:24px;height:24px}#lifeApp[data-life-view="notes"] .kc-visual-toolbar{position:static}#lifeApp[data-life-view="notes"] .kc-editor-head .kc-header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){}
 @media(max-width:700px){#lifeApp[data-life-view="notes"] .kc-widget{grid-column:auto!important;grid-row:auto!important}}
 
@@ -956,7 +967,7 @@ body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] :is(.kc-smar
 #lifeApp[data-life-view="notes"] .kc-smart-collection .kc-head-label {text-align:right;}
 #lifeApp[data-life-view="notes"] .kc-smart-collection .kc-head-label>span {display:none;}
 #lifeApp[data-life-view="notes"] .kc-smart-collection .kc-head-label h2 {font:700 18px/1.3 var(--m-font);}
-#lifeApp[data-life-view="notes"] .kc-smart-path {display:flex;align-items:center;gap:4px;margin:0;color:var(--m-muted);font-size:12px;}
+#lifeApp[data-life-view="notes"] .kc-smart-path {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;color:var(--m-muted);font-size:12px;}
 #lifeApp[data-life-view="notes"] .kc-smart-path button {min-height:44px;padding:0 4px;background:transparent!important;border-color:transparent!important;}
 #lifeApp[data-life-view="notes"] .kc-smart-hero>div>small:first-child {text-transform:uppercase;letter-spacing:.08em;color:var(--m-accent);}
 #lifeApp[data-life-view="notes"] .kc-smart-hero .kc-primary {background:var(--m-sage)!important;border-color:var(--m-sage)!important;color:var(--m-on-sage)!important;}
