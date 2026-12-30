@@ -1,6 +1,6 @@
 # Memento Android 0.7.41 · Kenniscentrum v02
 
-Basis 0.7.40. Productbron 49c357d8af8633a87cfa754694ee56de6990af85. Werkbranch work/memento-0.7.41.
+Basis 0.7.40. Definitieve bron 4ed8403c5c3f546dae6a6b0d087fa48ef20853ec. Werkbranch work/memento-0.7.41.
 
 1. Eén zoekingang voor mappen, notities en taken. Type direct, status en verzameling op aanvraag. Lege zoekopdracht herstellen en vanuit een map terugkeren met behoud van zoektekst.
 2. Recent bewaart uitsluitend sessie-IDs. Koude start gebruikt wijzigingsdatum, zonder leesgedrag te veronderstellen. Open notitie en keer terug met uitgeklapte lijst.
@@ -14,6 +14,8 @@ Visuele review 52786210178 liet tekstafbreking door gedeelde positionering zien.
 Kandidaat 52786986048: drie timeouts op de verborgen notitieknop (jobs 163390286631, 163390286696 en 163390286845). Correctie 0658305c7a97f725a578a2a59509eff9716435d2: vijf instaproutes openen eerst Nieuw en kiezen daarna Nieuwe notitie in het geopende dialoogvenster. Syntax en exacte diff gecontroleerd. Alle gegevensasserties behouden. Geen appwijziging. Opslag en gedeelde helper vallen buiten de lijst voor gedeeltelijk hergebruik.
 
 Kandidaat 52788953803: dag en kennis geslaagd, opslag voorbij de notitieflows maar offline negatief scenario op regel 115 faalde. Dezelfde v252-cache als android-v0.7.40 werd overschreven met de verouderde testfixture. 4ed8403c5c3f546dae6a6b0d087fa48ef20853ec scheidt v253 van v252 zonder wijziging van de workerlevenscyclus. Vervangt ook ontbrekende brede plusglyphs in artifact 18256003757. JS-syntax, gewijzigde CORE-URLs tegen index.html en exacte GitHub-bron gecontroleerd. De volledige offline regressie blijft ongewijzigd.
+
+Definitieve kandidaat 16731b8c59b6861af8f08035387a0cc90ac8059b https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52789411015. Alle 13 toepasselijke jobs geslaagd. Artifact 18257038403: versie en basis gecontroleerd, ZIP-integriteit en SHA256 9d7463c9d4cba0e783bc8725dceacb5a732aeabdbcf09b3c0935651921aa7776 lokaal bevestigd. Promotie zonder nieuwe productwijzigingen.
 
 ```quality-gate
 {
@@ -48,9 +50,9 @@ Kandidaat 52788953803: dag en kennis geslaagd, opslag voorbij de notitieflows ma
       ]
     },
     "visual": {
-      "status": "pending",
+      "status": "pass",
       "evidence": [
-        "Vergelijking kandidaatbeelden na volledige Android-QA. Voorcontrole 18255068936."
+        "Kandidaat 52789411015, artifact 18257387035. Overzicht 360/393/412, Recent, zoeken en Nieuw 393 vergeleken met v02 en 18255068936. Plus zichtbaar, Atlas in twee kolommen, afzonderlijke bestemmingen en uitgebreide filters behouden. Geen materiële afwijking."
       ]
     }
   }
