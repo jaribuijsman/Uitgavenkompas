@@ -45,8 +45,8 @@ function overview(){
  const resume=(n,i)=>`<button class="mm-resume" data-kc="open" data-id="${esc(n.id)}">${i?'':(view.lastRead===n.id?'<span>Verder lezen</span>':'<span>Recent gewijzigd</span>')}<strong>${esc(n.title||'Naamloze notitie')}</strong></button>`;
  draw(`<div class="mm-row mm-atlas-head"><h2>Kenniscentrum</h2><button class="mm-icon" data-action="manage" aria-label="Hoofdkwartieren beheren">${contour('settings')||'⋯'}</button></div>
  <button class="mm-find" data-action="search">${contour('search')}Zoek in mappen, notities en taken</button>
- <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="inbox">${contour('folder')}Inbox <b>${count}</b></button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="create" aria-label="Nieuw">＋</button></nav>
- ${recent.length?`<div class="mm-reading">${resume(recent[0],0)}${recent.length>1?`<button data-action="recent" aria-expanded="${Boolean(view.recentOpen)}" aria-controls="mm-recent">Recent ${view.recentOpen?'−':'＋'}</button>`:''}</div><div id="mm-recent" ${view.recentOpen?'':'hidden'}>${recent.slice(1).map(n=>resume(n,1)).join('')}</div>`:''}
+ <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="inbox">${contour('folder')}Inbox <b>${count}</b></button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="create" aria-label="Nieuw">+</button></nav>
+ ${recent.length?`<div class="mm-reading">${resume(recent[0],0)}${recent.length>1?`<button data-action="recent" aria-expanded="${Boolean(view.recentOpen)}" aria-controls="mm-recent">Recent ${view.recentOpen?'−':'+'}</button>`:''}</div><div id="mm-recent" ${view.recentOpen?'':'hidden'}>${recent.slice(1).map(n=>resume(n,1)).join('')}</div>`:''}
  <div class="mm-row mm-atlas-label"><strong>Hoofdkwartieren</strong><button class="mm-edit-mode cursor-interaction" data-action="collections">Mappen beheren</button></div>
  <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>
  <div class="kc-app">${view.dashboard||''}
@@ -72,7 +72,7 @@ draw(`<h2>${x?'Hoofdkwartier bewerken':'Nieuw hoofdkwartier'}</h2><form id="mm-f
 function renderCover(){const area=screen.querySelector('.mm-cover-area');if(area&&coverDraft){area.innerHTML=Art?.render(coverDraft,'',{customOnly:true})||'';Art?.hydrate(area,rootWindow.MementoKnowledgeStore);}}
 function manage(){
 if(!draft)draft=items.slice();
-draw(`<h2>Volgorde bewerken</h2><div class="mm-footer"><button class="mm-action cursor-interaction" data-action="save-order">Volgorde opslaan</button><button class="mm-action mm-secondary cursor-interaction" data-action="home">Terug</button><button class="mm-action mm-secondary" data-action="add">＋ Toevoegen</button><button class="mm-action mm-secondary" data-action="import">Uit Notion importeren</button></div><div id="mm-order-list" role="list" aria-label="Volgorde hoofdkwartieren">${draft.map(x=>`<div class="mm-manage-row" role="listitem" data-order-id="${x.id}" data-moving="${dragging===x.id}"><span>${esc(x.name)}${x.hidden?'<small>Verborgen</small>':''}</span><button type="button" class="mm-choice" data-edit="${x.id}">Bewerk</button>${x.hidden?`<button class="mm-choice" data-hide="${x.id}">Weer tonen</button>`:''}<button class="mm-drag" data-drag="${x.id}" aria-label="${esc(x.name)} verplaatsen" aria-describedby="mm-drag-help">${icon('grip-vertical')}</button></div>`).join('')}</div><small id="mm-drag-help">Met toetsenbord: focus de greep en gebruik de pijltjes omhoog of omlaag.</small>`);
+draw(`<h2>Volgorde bewerken</h2><div class="mm-footer"><button class="mm-action cursor-interaction" data-action="save-order">Volgorde opslaan</button><button class="mm-action mm-secondary cursor-interaction" data-action="home">Terug</button><button class="mm-action mm-secondary" data-action="add">+ Toevoegen</button><button class="mm-action mm-secondary" data-action="import">Uit Notion importeren</button></div><div id="mm-order-list" role="list" aria-label="Volgorde hoofdkwartieren">${draft.map(x=>`<div class="mm-manage-row" role="listitem" data-order-id="${x.id}" data-moving="${dragging===x.id}"><span>${esc(x.name)}${x.hidden?'<small>Verborgen</small>':''}</span><button type="button" class="mm-choice" data-edit="${x.id}">Bewerk</button>${x.hidden?`<button class="mm-choice" data-hide="${x.id}">Weer tonen</button>`:''}<button class="mm-drag" data-drag="${x.id}" aria-label="${esc(x.name)} verplaatsen" aria-describedby="mm-drag-help">${icon('grip-vertical')}</button></div>`).join('')}</div><small id="mm-drag-help">Met toetsenbord: focus de greep en gebruik de pijltjes omhoog of omlaag.</small>`);
 rootWindow.MementoSortableUI?.mountAll(screen,[{element:screen.querySelector('#mm-order-list'),itemSelector:'.mm-manage-row',idAttr:'data-order-id',handleSelector:'.mm-drag',injectHandle:false,onOrder:ids=>{draft=ids.map(id=>draft.find(c=>String(c.id)===id));manage();return true;}}]);
 
 }
@@ -80,7 +80,7 @@ screen.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
 if(b.dataset.action==='recent'){
  const list=screen.querySelector('#mm-recent');
- list.hidden=!list.hidden;b.setAttribute('aria-expanded',String(!list.hidden));b.textContent=list.hidden?'Recent ＋':'Recent −';return;
+ list.hidden=!list.hidden;b.setAttribute('aria-expanded',String(!list.hidden));b.textContent=list.hidden?'Recent +':'Recent −';return;
 }
 if(b.dataset.action==='create'){screen.querySelector('#mm-create').showModal();return;}
 b.closest('#mm-create')?.close();
