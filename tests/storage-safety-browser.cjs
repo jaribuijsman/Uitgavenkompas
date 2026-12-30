@@ -71,9 +71,10 @@ async function addTransaction(page, description) {
     checks.push("Native two-tab transaction conflict preserves A and B's unsaved form");
     await b.locator("#cancelTx").click(); await navigate(a, "life", "tasks");
     await a.locator('#lifeAdd').click();await a.locator('#lifeTaskTitle').fill('Taak A');await a.locator('[form="lifeTaskForm"]').click();
-    await navigate(a,'life','notes');await a.locator('[data-action=inbox]').first().click();
-    await a.locator('#kc-quick-text').fill('Notitie A');await a.locator('#mm-note-form button').click();
+    await navigate(a,'life','notes');await a.locator('[data-action=new-note]').click();
+    await a.locator('.kc-write-sheet [contenteditable][data-ws-block]').first().fill('Notitie A');await a.locator('.kc-write-head [data-kc=save]').click();
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).notes.some(n=>n.title==="Notitie A"));
+    await a.locator('.kc-inbox-screen [data-kc=back]').click();
     await navigate(b,"life","tasks");await b.locator('#lifeAdd').click();
     await b.locator('#lifeTaskTitle').fill('Taakconcept B');await b.locator('[form="lifeTaskForm"]').click();
     assert.equal(await b.locator('#lifeTaskTitle').inputValue(),'Taakconcept B');
@@ -94,8 +95,12 @@ async function addTransaction(page, description) {
     assert.equal(await b.evaluate(()=>window.MementoStorageGuard.writable),false);
     await b.locator("#lifeDialog [data-life-close]").first().click();
     checks.push("Stale purge is rejected before touching active tasks");
-    await navigate(b, "life", "notes");await b.locator('[data-action=inbox]').first().click();await b.locator('#kc-quick-text').fill('Invoer blijft bewaard');await b.locator('#mm-note-form button').click();
-    assert.equal(await b.locator('#kc-quick-text').inputValue(),'Invoer blijft bewaard');assert(await b.evaluate(()=>window.MementoKnowledge.hasPending()));
+    await navigate(b, "life", "notes");await b.locator('[data-action=new-note]').click();
+    const readonlyBody=b.locator('.kc-write-sheet [contenteditable][data-ws-block],#kc-body').first();
+    await readonlyBody.fill('Invoer blijft bewaard');
+    await b.locator('.kc-write-head [data-kc=save],.kc-v3-editor-head [data-kc=save]').click();
+    const draft=await readonlyBody.evaluate(el=>el.isContentEditable?el.innerText:el.value);
+    assert.equal(draft,'Invoer blijft bewaard');assert(await b.evaluate(()=>window.MementoKnowledge.hasPending()));
     checks.push('Read-only portal Inbox retains a rejected note draft');
     // A real storage fault on a writable page must keep the DOM input for retry.
     await a.evaluate(() => { window.originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === "compass_life_preview_v1") throw Error("Quota fixture"); return window.originalSetItem.call(this, key, value); }; });
@@ -107,15 +112,17 @@ async function addTransaction(page, description) {
     await until(a,()=>JSON.parse(localStorage.getItem("compass_life_preview_v1")).tasks.some(t=>t.title==="Quotaconcept"));
     checks.push("Writable-tab quota failure preserves input and retry saves it");
     await a.close(); await b.close(); const c = await context.newPage(); await c.goto(url, { waitUntil: "domcontentloaded" }); await unlock(c); await until(c, () => window.MementoStorageGuard?.writable);
-    await navigate(c, "life", "notes"); await c.evaluate(()=>window.MementoKnowledge.newNote()); // Legacy attachment engine remains for backup compatibility.
-    await c.locator("#kc-title").fill("Fictieve PDF"); await c.locator("#kc-body").fill("Bijlagefixture");
+    await navigate(c, "life", "notes"); await c.locator('[data-action=new-note]').click();
+    await c.locator("#kc-title").fill("Fictieve PDF"); await c.locator(".kc-write-sheet [contenteditable][data-ws-block]").first().fill("Bijlagefixture");
     // The current editor owns its attachment sheet; exercise that real path.
-    await c.locator('[data-kc="editor-attachments"]').click();
+    await c.locator('.kc-write-tools [data-kc="editor-attachments"]').click();
     await c.locator('#kc-v3-attachments-sheet[open]').waitFor();
     await c.locator("#kc-file-input").setInputFiles({ name: "fictief.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nFictieve integriteitsbytes\n%%EOF") });
     await until(c, () => JSON.parse(localStorage.getItem("compass_life_preview_v1")).notes.some(n => n.attachments?.length));
     const binary = await c.evaluate(async () => { const all = (await window.MementoKnowledgeStore.all()).filter(r => r.noteId !== "kc-system-snapshot"); const attached=all.find(r=>r.name==="fictief.pdf"); return { count: all.length, text: attached?await attached.blob.text():"", meta: attached?.id }; });
     assert.equal(binary.count, 1); assert(binary.text.startsWith("%PDF-1.4")); checks.push("Real IndexedDB attachment write uses the owning operation token");
+    await c.locator('.kc-write-head [data-kc=save]').click();
+    await c.locator('.kc-inbox-screen [data-kc=back]').click();
     await c.evaluate(()=>window.MementoFinanceValidation.validate(JSON.parse(localStorage.getItem("uitgavenkompas_v1"))));
     await navigate(c, "life", "backup"); await c.locator("#mementoSettingsLife [data-ms-target=backup]").click(); await c.locator('#ms-life-backup summary').filter({hasText:'Geavanceerde opties'}).click(); const downloadPromise = c.waitForEvent("download"); await c.locator("#lifeExportBackup").click(); const download = await downloadPromise;
     const archive = fs.readFileSync(await download.path()); assert.equal(archive.readUInt32LE(0), 0x04034b50);

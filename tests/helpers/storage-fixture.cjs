@@ -52,8 +52,9 @@ async function tab(storage = new Map(), manager = locks(), options = {}) {
 }
 function knowledge(s) {
   let source = fs.readFileSync(path.join(root, "assets/memento-knowledge.js"), "utf8");
-  source = source.replace("root.MementoKnowledge={mount,", "globalThis.knowledgeTest={flush,onInput,startEdit,get editing(){return editing}};root.MementoKnowledge={mount,");
+  source = source.replace("root.MementoKnowledge={", "globalThis.knowledgeTest={flush,onInput,startEdit,get editing(){return editing}};root.MementoKnowledge={");
   vm.runInContext(source, s); s.MementoKnowledge.mount(s.get("knowledge-host"), s.MementoKnowledgeBridge);
+  if (!s.knowledgeTest) throw Error("Knowledge storage fixture did not expose the real editor");
   return s.knowledgeTest;
 }
 const sha256 = async blob => require("node:crypto").createHash("sha256").update(Buffer.from(await blob.arrayBuffer())).digest("hex");

@@ -11,7 +11,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.waitForTimeout(1000);
  assert(!(await publicLife()).notes.some(n=>n.body.includes('Een fictieve gedachte')),'The durable draft must not become a note before Save');
  await action('back','.kc-write-sheet').click();
- await action('editor-sheet-close','#kc-write-leave-sheet').click();
+ await page.locator('#kc-write-leave-sheet').getByRole('button',{name:'Verder schrijven'}).click();
  assert.equal(await input().innerText(),'Een fictieve gedachte voor Knowledge 3.0.');
  await action('ws-blocks','.kc-write-sheet').click();
  const pages=main().locator('.kc-write-page');
@@ -36,6 +36,9 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await shot(page,'knowledge-3-editor');
  await action('editor-menu','.kc-write-sheet').click();
  await action('ws-template-sheet').click();
+ const libraryTabs=page.locator('.kc-template-library .kc-write-tabs');
+ const tabsFit=await libraryTabs.evaluate(el=>el.children[2].getBoundingClientRect().right<=el.getBoundingClientRect().right);
+ assert(tabsFit,'The selected tab leaves Favorites and Recent in view');
  await page.locator('[data-kc-input=templates]').fill('recept');
  await page.locator('[data-kc=ws-template-preview][data-id=recipe]').click();
  await shot(page,'knowledge-3-template');

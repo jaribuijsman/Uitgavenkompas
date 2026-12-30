@@ -6,7 +6,8 @@ const androidBundle=process.argv.includes('--android-bundle');
 const root=path.resolve(__dirname,'..',androidBundle?'www':'.'),out=androidBundle?'day-qa/android-bundle':'/tmp/memento-day-v3';fs.mkdirSync(out,{recursive:true});
 const reports=[];
 (async()=>{
- const fixture=await require('./helpers/visual-fixture.cjs').fixture();
+ const {fixture:makeFixture,seedBrowser}=require('./helpers/visual-fixture.cjs');
+ const fixture=await makeFixture();
  const {task}=require('./helpers/storage-fixture.cjs');
  const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
@@ -33,7 +34,7 @@ const reports=[];
   const shot=label=>page.screenshot({path:path.join(out,tag+'-'+label+'.png'),animations:'disabled'});
   try{
    await page.goto('https://memento.test/manifest.json');
-   await page.evaluate(d=>{localStorage.setItem('compass_life_preview_v1',JSON.stringify(d.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(d.finance));},data);
+   await seedBrowser(page,data,{includePin:false});
    await page.goto('https://memento.test/');if(androidBundle)assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version);
    // The welcome portal must not inherit the height of the hidden, populated day.
    if(width<800){
