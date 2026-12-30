@@ -1018,7 +1018,8 @@ body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] :is(.kc-smar
 #lifeApp[data-life-view="notes"] .kc-reader-check input {width:22px;height:22px;flex:none;margin:0;accent-color:var(--m-sage);}
 #lifeApp[data-life-view="notes"] .kc-reader-menu-items h4 {font-size:12px;color:var(--m-muted);margin:16px 0 2px;}
 #lifeApp[data-life-view="notes"] .kc-reader-menu-items>.kc-btn {display:block;min-height:48px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--m-line);border-radius:0;background:transparent;}
-body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] .kc-atlas-reader) :is(#mementoQuickNav,#mementoPlus,#compassAreaBar) {display:none;}
+body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] .kc-atlas-reader) :is(#mementoQuickNav,#mementoPlus,#compassAreaBar) {display:none!important;}
+body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] .kc-atlas-reader) #lifeApp {padding-top:env(safe-area-inset-top,0px)!important;}
 #lifeApp[data-life-view="notes"] .kc-smart-detail-value {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2.4fr) 16px;align-items:center;gap:8px;min-height:44px;padding:5px 4px;border-top:1px solid var(--m-line);list-style:none;font-size:14px;}
 #lifeApp[data-life-view="notes"] .kc-smart-detail-value::-webkit-details-marker {display:none;}
 #lifeApp[data-life-view="notes"] .kc-smart-detail-value>span:first-child {display:flex;align-items:center;gap:7px;min-width:0;color:var(--m-muted);}

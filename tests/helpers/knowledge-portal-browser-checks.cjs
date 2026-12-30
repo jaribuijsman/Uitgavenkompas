@@ -89,6 +89,7 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await page.evaluate(()=>window.MementoKnowledge.showNote('visual-note'));
  const reader=page.locator('.kc-atlas-reader');
  await reader.waitFor({state:'visible'});
+ for(const id of ['#mementoQuickNav','#mementoPlus','#compassAreaBar'])assert.equal(await page.locator(id).isVisible(),false,'Immersive reader must hide '+id);
  assert.equal(await reader.locator('h1').innerText(),expectedNote.title);
  assert((await reader.locator('.kc-readable').innerText()).includes('Deze week wil ik ruimte houden voor wat belangrijk is.'),'Reader preserves the saved body');
  assert.equal(await page.locator('#kc-title:visible').count(),0,'Reading must not open the editor');

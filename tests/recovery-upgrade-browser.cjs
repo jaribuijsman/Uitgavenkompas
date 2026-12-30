@@ -57,6 +57,11 @@ async function seed(page,data,url){
   await ctx.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();await page.waitForFunction(()=>window.MementoStorageGuard?.writable&&window.MementoFitnessCore?.duty);await openNotes();
   // Enter the actual note workspace before asserting its additive migration.
   await page.evaluate(()=>window.MementoKnowledge.showNote('visual-note'));
+  const reader=page.locator('.kc-atlas-reader');
+  await reader.waitFor({state:'visible'});
+  assert.equal(await page.locator('#mementoQuickNav').isVisible(),false,'Immersive reading hides global navigation');
+  await reader.locator('.kc-reader-bar [data-kc=back]').click();
+  await reader.waitFor({state:'hidden'});
   await page.locator('#mementoQuickNav [data-memento-dest="life:tasks"]').click();
   await openNotes();
   await page.waitForFunction(()=>window.MementoKnowledgeBridge.read().knowledge?.workspace?.version===2);
