@@ -175,6 +175,13 @@ check("candidate promotion excludes only exact narrative paths and never code, t
  assert(workflow.includes('test "$(cat candidate-version.txt)" = "$(node -p "require(\'./package.json\').version")"'));
  assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
  assert(workflow.includes('[[ "$CERT_OLD" == "$CERT_NEW" ]]'));
+ const signing=workflow.split('\n  sign:\n')[1].split('\n  publish:\n')[0];
+ assert(signing.includes('environment: memento-release-signing'));
+ assert(!/checkout@|npm install|gradlew/.test(signing.split('\n').filter(l=>!l.trim().startsWith('#')).join('\n')),'Signing must not run application dependencies');
+ assert(!/secrets\\.MEMENTO_KEYSTORE_/.test(workflow),'Legacy repository secrets must not be used by the workflow');
+ assert.equal((signing.match(/secrets\\.MEMENTO_RELEASE_KEYSTORE_/g)||[]).length,2);
+ assert(workflow.includes('name: memento-android-unsigned'));
+ assert(workflow.includes("needs.sign.result == 'success'"));
  assert(workflow.includes('Set the final next Android version before candidate QA'));
 });
 check("Quality Gates preserve candidate promotion and require evidence before release and publish",()=>{
