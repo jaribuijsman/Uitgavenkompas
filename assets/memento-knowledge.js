@@ -621,8 +621,8 @@ function renderJournalEditor(){
 }
 function renderSort(){
  const list=sortState?.ids||[];
- if(sortState?.deferred)return header('Volgorde bewerken',true)+'<p class="kc-muted">Sleep aan de greep om een hoofdkwartier te verplaatsen.</p><div class="kc-editor-actions">'+btn('Volgorde opslaan','hq-save-order','',true)+btn('Annuleren','sort-done')+'</div><div class="kc-sort-list kc-hq-sort" role="list">'+list.map(id=>{const c=sortState.cards.find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><strong>'+esc(c.name)+'</strong><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'; gebruik pijltjes omhoog en omlaag">⠿</button></div>';}).join('')+'</div>'+btn('Volgorde opslaan','hq-save-order','',true);
- return header('Volgorde wijzigen',true,btn('Klaar','sort-done','',true))+'<p class="kc-muted">Houd de sleepgreep even vast en versleep. Alleen de volgorde in deze verzameling verandert. Je kunt ook de pijlen gebruiken.</p><div class="kc-sort-list" role="list">'+list.map((id,i)=>{const c=allCollections().find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'">⠿</button>'+collectionIcon(c)+'<strong>'+esc(c.name)+'</strong><div><button type="button" class="kc-btn" data-kc="sort-up" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omhoog"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="kc-btn" data-kc="sort-down" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omlaag"'+(i===list.length-1?' disabled':'')+'>↓</button></div></div>';}).join('')+'</div>';
+ if(sortState?.deferred&&!sortState.manage)return header('Volgorde bewerken',true)+'<p class="kc-muted">Sleep aan de greep om een hoofdkwartier te verplaatsen.</p><div class="kc-editor-actions">'+btn('Volgorde opslaan','hq-save-order','',true)+btn('Annuleren','sort-done')+'</div><div class="kc-sort-list kc-hq-sort" role="list">'+list.map(id=>{const c=sortState.cards.find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><strong>'+esc(c.name)+'</strong><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'; gebruik pijltjes omhoog en omlaag">⠿</button></div>';}).join('')+'</div>'+btn('Volgorde opslaan','hq-save-order','',true);
+ return header('Volgorde wijzigen',true,sortState?.manage?btn('Opslaan','manage-save-order','',true):btn('Klaar','sort-done','',true))+'<p class="kc-muted">Houd de sleepgreep even vast en versleep. Alleen de volgorde in deze verzameling verandert. Je kunt ook de pijlen gebruiken.'+(sortState?.manage?' Pas na Opslaan wordt de volgorde gewijzigd.':'')+'</p><div class="kc-sort-list" role="list">'+list.map((id,i)=>{const c=allCollections().find(c=>c.id===id);return '<div class="kc-sort-row" role="listitem" data-sort-id="'+esc(id)+'"><button type="button" class="kc-drag-handle" data-drag-id="'+esc(id)+'" aria-label="Versleep '+esc(c.name)+'">⠿</button>'+collectionIcon(c)+'<strong>'+esc(c.name)+'</strong><div><button type="button" class="kc-btn" data-kc="sort-up" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omhoog"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="kc-btn" data-kc="sort-down" data-id="'+esc(id)+'" aria-label="'+esc(c.name)+' omlaag"'+(i===list.length-1?' disabled':'')+'>↓</button></div></div>';}).join('')+'</div>';
 }
 function attachmentsHTML(n,exclude=new Set()){
  const files=(n.attachments||[]).filter(a=>!exclude.has(a.id));
@@ -1841,7 +1841,11 @@ function cancelCollection(){
  if(colDraft?.dirty&&!confirm('Wijzigingen aan deze verzameling annuleren?'))return;
  const id=colDraft?.id;ArtUI?.clearPending();colDraft=null;screen=collectionReturnManage?'collections':collectionReturnHome?'home':id?'collection':'home';if(id)collectionId=id;render();
 }
-function startSort(parentId){sortState={parentId:parentId||null,returnScreen:screen==='collections'?'collections':'',ids:children(parentId||null).map(c=>c.id)};screen='sort';render();}
+function startSort(parentId){
+ const parent=parentId||null,manage=screen==='collections',siblings=manage&&parent===null?collections().filter(c=>!c.parentId).sort((a,b)=>(a.order||0)-(b.order||0)):children(parent);
+ sortState={parentId:parent,returnScreen:manage?'collections':'',ids:siblings.map(c=>c.id),manage,deferred:manage,original:siblings.map(c=>[c.id,c.order??null,c.revision??null])};
+ screen='sort';render();
+}
 function persistSort(ids){
  if(sortState?.deferred){if(!root.MementoSortableUI.sameMembers(sortState.ids,ids))return false;sortState.ids=ids.slice();render();return true;}
  const before=children(sortState.parentId).map(c=>c.id);
@@ -1889,6 +1893,17 @@ function kc2Action(op,id,el){
  }
  if(op==='sort-roots'){startSort(null);return true;}
  if(op==='sort-children'){startSort(id);return true;}
+ if(op==='manage-save-order'){
+  if(!sortState?.manage)return true;
+  const {parentId,ids,original}=sortState;
+  const ok=write(life=>{
+   const siblings=life.knowledge.collections.filter(c=>(parentId===null?!c.parentId:c.parentId===parentId)&&C.activeCollection(life,c.id)).sort((a,b)=>(a.order||0)-(b.order||0));
+   if(JSON.stringify(siblings.map(c=>[c.id,c.order??null,c.revision??null]))!==JSON.stringify(original))throw Error('De mappen zijn ondertussen gewijzigd. Annuleer en probeer opnieuw.');
+   C.reorderCollections(life,parentId,ids,{includeLegacyRoots:parentId===null});
+  });
+  if(ok){notice='Volgorde opgeslagen.';back();}else notify('Volgorde niet opgeslagen. Je kunt opnieuw proberen of annuleren.');
+  return true;
+ }
  if(op==='sort-done'){back();return true;}
  if(op==='sort-up'||op==='sort-down'){
   const ids=[...sortState.ids],index=ids.indexOf(id),target=index+(op==='sort-up'?-1:1);if(index<0||target<0||target>=ids.length)return true;

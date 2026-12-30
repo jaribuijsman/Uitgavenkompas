@@ -109,6 +109,14 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(await manager.locator('[data-kc-input=manage-map-search]').inputValue(),'Onderzoek');
  assert.deepEqual((await publicLife()).knowledge.collections,beforeManage.knowledge.collections,'Search and cancel management edit preserve collection records');
  await shot(page,'knowledge-3-folder-manager');
+ await manager.locator('[data-kc=sort-roots]').click();
+ const orderBefore=await publicLife();
+ const down=page.locator('.kc-sort-row [data-kc=sort-down]:not([disabled])').first();
+ await down.click();
+ assert.deepEqual((await publicLife()).knowledge.collections,orderBefore.knowledge.collections,'Reordering in management is staged');
+ await page.locator('.kc-app [data-kc=back]').first().click();
+ await manager.waitFor();
+ assert.deepEqual((await publicLife()).knowledge.collections,orderBefore.knowledge.collections,'Canceling staged order changes nothing');
  await page.evaluate(()=>window.MementoKnowledge.openRoute('collection','research'));
  assert.equal(await page.locator('.kc-atlas-collection [data-kc=mode]').count(),3);
  assert.match(await action('new','.kc-atlas-collection .kc-smart-hero').innerText(),/^\+ /);
@@ -159,7 +167,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.waitForFunction(()=>!window.MementoKnowledgeBridge.read().notes.some(n=>n.notionImport?.notionId==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
  await page.locator('#kc-workspace-sheet [data-kc=back]').click();
  await page.evaluate(()=>window.MementoKnowledge.openImport());
- const zip=Buffer.from(require('../../assets/memento-backup.js').zip([{name:'QA project aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md',bytes:new TextEncoder().encode('# QA project\n\nInhoud')},{name:'QA project aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Bronnen bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/QA note eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md',bytes:new TextEncoder().encode('# QA note\n\nGeneste inhoud')}]));
+ const zipBlob=require('../../assets/memento-backup.js').zip([{name:'QA project aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md',bytes:new TextEncoder().encode('# QA project\n\nInhoud')},{name:'QA project aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Bronnen bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/QA note eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md',bytes:new TextEncoder().encode('# QA note\n\nGeneste inhoud')}]);
+ const zip=Buffer.from(await zipBlob.arrayBuffer());
  await page.locator('#kc-notion-import-file').setInputFiles({name:'QA.zip',mimeType:'application/zip',buffer:zip});
  await action('notion-select').first().waitFor();
  await page.locator('#kc-notion-destination').selectOption('research');
