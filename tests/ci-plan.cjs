@@ -81,7 +81,8 @@ function assetVersionTransition(path,read){
   if(typeof html!=='string'||typeof sw!=='string')return null;
   try{
    const prefix='./'+path+'?v=';
-   const scripts=[...html.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>x.startsWith(prefix));
+   const tag=path.endsWith('.css')?/<link\b[^>]*?\shref=["']([^"']+)["']/g:/<script\b[^>]*?\ssrc=["']([^"']+)["']/g;
+   const scripts=[...html.matchAll(tag)].map(m=>m[1]).filter(x=>x.startsWith(prefix));
    const core=JSON.parse(sw.match(/^const CORE = (\[[^\n]*\]);$/m)[1]).filter(x=>x.startsWith(prefix));
    const cache=sw.match(/^const CACHE = "([A-Za-z0-9._-]+)";$/m)[1];
    if(scripts.length!==1||core.length!==1||scripts[0]!==core[0]||!/^[\w.-]+$/.test(scripts[0].slice(prefix.length)))return null;
@@ -90,6 +91,27 @@ function assetVersionTransition(path,read){
  };
  const a=versions(read('index.html','before'),read('sw.js','before')),b=versions(read('index.html','after'),read('sw.js','after'));
  return Boolean(a&&b&&a.version!==b.version&&a.cache!==b.cache);
+}
+// Only the changed owners may roll their cache keys. Other script, style
+// and worker entries must stay byte-identical across the transition.
+function boundedTransition(owners,read){
+ if(!owners.every(p=>assetVersionTransition(p,read)))return false;
+ for(const file of ['index.html','sw.js']){
+  const normalized=which=>{
+   let text=read(file,which);
+   if(file==='sw.js')text=text.replace(/^const CACHE = "[A-Za-z0-9._-]+";$/m,'const CACHE = VERSION;');
+   for(const p of owners){
+    const prefix='./'+p+'?v=',start=text.indexOf(prefix);
+    if(start<0||start!==text.lastIndexOf(prefix))return null;
+    const pos=start+prefix.length;
+    text=text.slice(0,pos)+text.slice(pos).replace(/^[\w.-]+/,'VERSION');
+   }
+   return text;
+  };
+  const old=normalized('before');
+  if(!old||old!==normalized('after'))return false;
+ }
+ return true;
 }
 function versionOnlyPackage(before,after){
  try{
@@ -119,7 +141,7 @@ function androidPlanFor(paths,read=()=>null,verifiedBaseline=false){
   ||p==='package.json'&&versionOnlyPackage(read(p,'before'),read(p,'after')));
  const uiOwners=changes.filter(p=>safeUiLiteralOnly(p,read(p,'before'),read(p,'after')));
  const functional=verifiedBaseline&&uiOwners.length>0&&changes.includes('index.html')&&changes.includes('sw.js')&&
-  uiOwners.every(p=>assetVersionTransition(p,read))&&changes.every(p=>
+  boundedTransition(uiOwners,read)&&changes.every(p=>
    uiOwners.includes(p)
    ||p==='index.html'&&versionOnlyHtml(read(p,'before'),read(p,'after'))
    ||p==='sw.js'&&workerCacheOnly(read(p,'before'),read(p,'after'))
@@ -131,7 +153,10 @@ function androidPlanFor(paths,read=()=>null,verifiedBaseline=false){
  // upgrade harness receives the existing immutable older baseline instead.
  const upgradeReason=sameRuntime?(harnessChanged?'historical-harness':'identical-web-runtime'):
   narrow&&!changes.includes('sw.js')?'local-cosmetic':'worker-transition';
- return {scope:functional?'safe-functional-ui':narrow?'local-presentation':'full',projects:narrow?['primary-393','compact-360']:[...ANDROID_PROJECTS],
+ // Coverage and publication timing are separate. A local diff without an
+ // aligned cache transition still gets its tests but cannot be expedited.
+ const quickReady=functional||narrow&&changes.includes('sw.js')&&changes.includes('index.html')&&boundedTransition(owners,read);
+ return {quickReady,scope:functional?'safe-functional-ui':narrow?'local-presentation':'full',projects:narrow?['primary-393','compact-360']:[...ANDROID_PROJECTS],
   domains:narrow?[...new Set(['storage',...owners.flatMap(p=>ANDROID_LOCAL_CSS[p])])]:[...ANDROID_DOMAINS],
   upgrade:!['identical-web-runtime','local-cosmetic'].includes(upgradeReason),upgradeReason,files:paths};
 }
@@ -145,6 +170,18 @@ function androidRequiredJobs(plan){
  if(!['full','local-presentation','safe-functional-ui'].includes(plan.scope))throw Error('Unknown Android scope');
  return ['plan','preview',...plan.projects.map(p=>'browser-qa ('+p+')'),...plan.domains.map(d=>'domain-qa ('+d+')'),'native-qa (platform)','native-qa (mindfulness)'];
 }
+function releaseTiming(plan,quick){
+ const jobs=androidRequiredJobs(plan);
+ if(!quick)return {pre:jobs,post:[]};
+ if(!plan.quickReady||!['local-presentation','safe-functional-ui'].includes(plan.scope)||!plan.upgrade)throw Error('No proven Quick boundary');
+ // Journal and Ritual share Knowledge and Quality. Keep their native journey
+ // up front too. Only an unrelated timer/reflection suite may move.
+ const isolated=plan.scope==='local-presentation'&&!plan.domains.includes('knowledge');
+ const post=isolated?['native-qa (mindfulness)']:[];
+ const pre=jobs.filter(name=>!post.includes(name));
+ if(pre.length+post.length!==jobs.length||!pre.includes('native-qa (platform)')||!pre.includes('domain-qa (storage)'))throw Error('Incomplete publication coverage');
+ return {pre,post};
+}
 function latestAndroidTag(releases){
  const tags=releases.filter(r=>r.isDraft===false&&r.isPrerelease===false&&/^android-v\d+\.\d+\.\d+$/.test(r.tagName)).map(r=>r.tagName);
  const version=t=>t.slice(9).split('.').map(Number);
@@ -154,7 +191,7 @@ function latestAndroidTag(releases){
 }
 // Quick Release accepts only machine-proven presentation scopes and regular files.
 function fastReleaseAllowed(plan,rawDiff){
- if(!['local-presentation','safe-functional-ui'].includes(plan?.scope)||!Array.isArray(plan.files)||typeof rawDiff!=='string')return false;
+ if(!plan?.quickReady||!['local-presentation','safe-functional-ui'].includes(plan?.scope)||!Array.isArray(plan.files)||typeof rawDiff!=='string')return false;
  const entries=rawDiff.split('\0');if(entries.pop()!=='')return false;
  if(entries.length%2||entries.length/2!==plan.files.length)return false;
  const seen=new Set();
@@ -176,7 +213,9 @@ function collectAndroid(){
  const paths=git(['diff','--name-only','--no-renames','-z',baseline,'HEAD','--']).split('\0').filter(Boolean);
  const read=(file,which)=>{try{return which==='before'?git(['show',baseline+':'+file]):fs.readFileSync(file,'utf8')}catch{return null}};
  const plan=androidPlanFor(paths,read,true);
- return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan),fastAllowed:fastReleaseAllowed(plan,git(['diff','--raw','--no-renames','-z',baseline,'HEAD','--'])),postDomains:plan.domains.filter(d=>d!=='storage')};
+ const fastAllowed=fastReleaseAllowed(plan,git(['diff','--raw','--no-renames','-z',baseline,'HEAD','--']));
+ const fast=releaseTiming(plan,fastAllowed);
+ return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan),fastAllowed,fast};
 }
 
 // Promotion allows only the current workpackage's narrative and the roadmap.
@@ -215,11 +254,11 @@ if(require.main===module){
  }else{
  if(!process.argv.includes('--android'))throw Error('Use --android: the historical web planner is retired');
  const plan=collectAndroid();
- const outputs={scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs),fast_allowed:String(plan.fastAllowed),post_domains:JSON.stringify(plan.postDomains)};
+ const outputs={visual_required:String(plan.scope!=='full'||plan.files.some(f=>/^assets\/.*\.css$/.test(f))),scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs),fast_allowed:String(plan.fastAllowed),fast_pre:JSON.stringify(plan.fast.pre),pre_native:JSON.stringify(plan.fast.pre.filter(j=>j.startsWith('native-qa (')).map(j=>j.slice(11,-1))),post_native:JSON.stringify(plan.fast.post.map(j=>j.slice(11,-1)))};
  console.log('MEMENTO_ANDROID_PLAN '+JSON.stringify(plan));
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(outputs).map(([k,v])=>k+'='+v).join('\n')+'\n');
 
  }
 }
-module.exports={fastReleaseAllowed,visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
+module.exports={releaseTiming,fastReleaseAllowed,visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
 

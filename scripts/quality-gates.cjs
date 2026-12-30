@@ -20,7 +20,7 @@ function readReceipt(markdown){
  if(matches.length!==1)throw Error('Exactly one quality-gate block required in the active workpackage');
  return JSON.parse(matches[0][1]);
 }
-function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest}){
+function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest,visualRequired=false}){
  if(!['candidate','release','fast-release'].includes(mode)||!sha(baseline,40)||!sha(digest,64))throw Error('Invalid verification context');
  const binding=record&&((sha(record.sourceDigest,64)&&record.sourceCommit===undefined&&record.sourceDigest===digest)||(sha(record.sourceCommit,40)&&record.sourceDigest===undefined&&sourceCommitDigest===digest));
  if(![1,2].includes(record?.schema)||record.version!==version||record.baseline!==baseline||!binding)throw Error('Quality gate source, baseline or version mismatch');
@@ -34,8 +34,8 @@ function validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest
  if(!gates||Object.keys(gates).sort().join(',')!==(compact?'preflight,visual':'delivery,design,preparation,visual'))throw Error('Incomplete or unknown gate set');
  for(const [name,gate] of Object.entries(gates)){
   const allowed=['pass'];
-  if(['design','visual'].includes(name))allowed.push('not-applicable');
-  if(name==='visual'&&['candidate','fast-release'].includes(mode))allowed.push('pending');
+  if(name==='design'||name==='visual'&&!visualRequired&&mode!=='fast-release')allowed.push('not-applicable');
+  if(name==='visual'&&mode==='candidate')allowed.push('pending');
   if(name==='visual')allowed.push('exception');
   if(!allowed.includes(gate?.status)||!Array.isArray(gate.evidence)||!gate.evidence.length||!gate.evidence.every(nonempty))throw Error('Incomplete '+name+' gate');
   if(gate.status==='exception'&&!nonempty(gate.approval))throw Error('Missing explicit visual exception reference');
@@ -51,7 +51,7 @@ function checkWorkpackage(cwd,baseline,mode){
   if(git(cwd,'rev-parse',record.sourceCommit+'^{commit}').toString().trim()!==record.sourceCommit)throw Error('Invalid source commit');
   sourceCommitDigest=sourceDigest(cwd,version,record.sourceCommit);
  }
- return validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest});
+ return validateReceipt(record,{version,baseline,digest,mode,sourceCommitDigest,visualRequired:process.env.VISUAL_REQUIRED==='true'});
 }
 function runPrototype(html,report,command,args=[]){
  if(!nonempty(command)||!Array.isArray(args))throw Error('Explicit test command required');

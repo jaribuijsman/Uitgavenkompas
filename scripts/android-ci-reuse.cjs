@@ -40,6 +40,14 @@ function reusedJobPassed(jobs,name){
  if(name.startsWith('domain-qa ('))return successful(jobs,name,[domainStep]);
  return false;
 }
+function verifyPreJobs(required,jobs,head){
+ if(!sha(head)||!Array.isArray(required)||new Set(required).size!==required.length||
+    !['plan','preview','browser-qa (primary-393)','domain-qa (storage)','native-qa (platform)'].every(name=>required.includes(name)))throw Error('Invalid publication matrix');
+ for(const name of required){
+  if(!reusedJobPassed(jobs,name)||jobs.find(j=>j.name===name).head_sha!==head)throw Error('Unverified release job: '+name);
+ }
+ return true;
+}
 function repairPlan(entries,version,required,jobs){
  const changed=changedDomains(entries,version);
  if(!changed||!Array.isArray(required)||required.some(n=>typeof n!=='string')||new Set(required).size!==required.length||!Array.isArray(jobs)||!required.includes('plan')||!required.includes('preview'))return null;
@@ -150,7 +158,11 @@ function verify(candidateId,candidateSha){
 if(require.main===module){
  try{
   const [mode,a,b]=process.argv.slice(2);
-  if(mode==='--select')select();
+  if(mode==='--check-pre'){
+   const run=Number(process.env.GITHUB_RUN_ID);
+   if(!id(run))throw Error('Missing release run');
+   verifyPreJobs(JSON.parse(process.env.PRE_JOBS),jobsFor(process.env.GITHUB_REPOSITORY,run),process.env.GITHUB_SHA);
+  }else if(mode==='--select')select();
   else if(mode==='--verify')verify(Number(a),b);
   else if(mode==='--compatible'){
    const version=JSON.parse(fs.readFileSync('package.json','utf8')).version;
@@ -158,4 +170,4 @@ if(require.main===module){
   }else throw Error('Unknown repair mode');
  }catch(e){console.error('Android repair evidence: '+e.message);process.exitCode=1;}
 }
-module.exports={changedDomains,repairPlan,successful,candidateRun};
+module.exports={verifyPreJobs,changedDomains,repairPlan,successful,candidateRun};

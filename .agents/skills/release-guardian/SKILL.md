@@ -8,7 +8,7 @@ description: Validate and publish an authorized, completed Android workpackage. 
 Volg AGENTS.md §7. Controleer technisch vereist brongebonden bewijs, toepasselijke echte jobs, visuele acceptatie en getekend artifact; preflight is geen eind-CI.
 
 1. Controleer actuele autorisatie, afgeronde scope, versie, baseline en werkelijke diff. Geen tweede toestemming; respecteer stop en blokkades.
-2. Check only actually changed UI states against approved designs using available real screenshots; report missing proof as NIET GEVERIFIEERD. Do not invent acceptance. Known unaccepted material defects block release. On eligible Quick Release only, pending final visual comparison is recorded honestly and reviewed after publication.
+2. Check only actually changed UI states against approved designs using available real screenshots; report missing proof as NIET GEVERIFIEERD. Do not invent acceptance. Known unaccepted material defects block release.
 3. Set the definitive version before candidate QA.
    - Choose the authorized route under AGENTS §7. Full: promote a verified existing candidate immediately when eligible; otherwise start the regular release workflow. Quick Release: only if planner eligibility is proven and no matching candidate exists; one quick release trigger. No duplicate APK solely for approval.
    - Normal promotion requires identical product/QA source, all required successful jobs, the same published baseline, matching version and an available valid signed APK. Only the active WORKPACKAGE narrative and TECHNISCHE_ROADMAP may differ.
@@ -23,7 +23,7 @@ Report only verified results and material outstanding risks; no duplicate log, r
 Eén JSON-codeblok `quality-gate` in het actieve WORKPACKAGE; geen extra formulier. Commit definitieve product-/QA-bron eerst. Gebruik schema 2 met `version`, gepubliceerde `baseline`, exact één van `sourceCommit` (40-tekens SHA) of `sourceDigest` (SHA-256 via `node scripts/quality-gates.cjs --digest`), `scope`, `authorization`, lege `blockers` en `review: {kind: "self" of "independent", evidence: "vindplaats"}`.
 
 - `preflight: {status: "pass", evidence: [...]}`: concrete broncontrole, toepasselijke voorbereiding/ontwerpcriteria, verificatie en review. Niet alvast eind-CI groen verklaren.
-- `visual: {status: "pass" | "not-applicable" | "pending" | "exception", evidence: [...]}`: motiveer niet-toepasselijkheid; pending alleen kandidaat of toegestane Quick Release; exception uitsluitend expliciete concrete toestemming met `approval`. Beide bewijslijsten zijn niet leeg.
+- `visual: {status: "pass" | "not-applicable" | "pending" | "exception", evidence: [...]}`: motiveer niet-toepasselijkheid; pending alleen kandidaat, Quick vereist visueel bewijs of de uitdrukkelijke uitzondering uit AGENTS §7; exception uitsluitend expliciete concrete toestemming met `approval`. Beide bewijslijsten zijn niet leeg.
 - Quick Release: aanvullend `releaseStrategy: "quick"` en `releaseStrategyApproval` met expliciete autorisatievindplaats. Schema 1 blijft leesbaar voor bestaande brongebonden receipts.
 
 CI bindt bewijs aan exacte bron, baseline en versie, controleert werkelijke vereiste jobs, APK en signing. Alleen actief werkpakket en roadmap zijn uitgesloten van de digest. Controle: `node scripts/quality-gates.cjs --check BASELINE candidate|release|fast-release` (kies één modus). Receipt is geen zelfstandig bewijs van agentonderzoek, ontwerpgetrouwheid of geslaagde nacontrole. Geen fictief bewijs of omzeiling.

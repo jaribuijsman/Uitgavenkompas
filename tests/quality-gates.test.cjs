@@ -29,13 +29,18 @@ test('each mandatory gate requires evidence; pending is candidate-only and excep
  r.gates.visual.approval='explicit fixture exception';assert.equal(validateReceipt(r,context),true);
  r.gates.preparation={status:'not-applicable',evidence:['fixture']};assert.throws(()=>validateReceipt(r,context));
 });
-test('Quick Release only permits explicitly selected pending visual evidence',()=>{
+test('Quick requires authorization and actual visual evidence',()=>{
  const r=record(),fast={...context,mode:'fast-release'};
  r.gates.visual={status:'pending',evidence:['scheduled exact-source post-release QA']};
  assert.throws(()=>validateReceipt(r,fast),/Quick Release choice/);
  r.releaseStrategy='quick';r.releaseStrategyApproval='explicit fixture choice';
- assert.equal(validateReceipt(r,fast),true);
+ assert.throws(()=>validateReceipt(r,fast),/visual/);
  assert.throws(()=>validateReceipt(r,context),/visual/);
+ r.gates.visual={status:'not-applicable',evidence:['UI']};
+ assert.throws(()=>validateReceipt(r,fast),/visual/);
+ assert.throws(()=>validateReceipt(r,{...context,visualRequired:true}),/visual/);
+ assert(validateReceipt(r,context));
+ r.gates.visual=pass();assert.equal(validateReceipt(r,fast),true);
  for(const key of ['preparation','design','delivery']){
   const invalid=structuredClone(r);invalid.gates[key]={status:'pending',evidence:['fixture']};
   assert.throws(()=>validateReceipt(invalid,fast));
@@ -93,7 +98,8 @@ test('compact schema 2 retains source, preflight, explicit visual exceptions and
  assert(validateReceipt(r,{...context,mode:'candidate'}));assert.throws(()=>validateReceipt(r,context));
  assert.throws(()=>validateReceipt(r,{...context,mode:'fast-release'}));
  r.releaseStrategy='quick';r.releaseStrategyApproval='explicit fixture choice';
- assert(validateReceipt(r,{...context,mode:'fast-release'}));
+ assert.throws(()=>validateReceipt(r,{...context,mode:'fast-release'}),/visual/);
+ r.visual=pass();assert(validateReceipt(r,{...context,mode:'fast-release'}));
  r.visual={status:'exception',evidence:['unverified']};assert.throws(()=>validateReceipt(r,context));
  r.visual.approval='explicit fixture exception';assert(validateReceipt(r,context));
 });

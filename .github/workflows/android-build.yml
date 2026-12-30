@@ -53,10 +53,14 @@ jobs:
       repair_run: ${{ steps.repair.outputs.repair_run }}
       repair_domains: ${{ steps.repair.outputs.repair_domains }}
       scope: ${{ steps.coverage.outputs.scope }}
+      visual_required: ${{ steps.coverage.outputs.visual_required }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
       fast_allowed: ${{ steps.coverage.outputs.fast_allowed }}
-      post_domains: ${{ steps.coverage.outputs.post_domains }}
+      required_jobs: ${{ steps.coverage.outputs.required_jobs }}
+      fast_pre: ${{ steps.coverage.outputs.fast_pre }}
+      pre_native: ${{ steps.coverage.outputs.pre_native }}
+      post_native: ${{ steps.coverage.outputs.post_native }}
       upgrade: ${{ steps.coverage.outputs.upgrade }}
       upgrade_reason: ${{ steps.coverage.outputs.upgrade_reason }}
       baseline: ${{ steps.coverage.outputs.baseline }}
@@ -83,6 +87,7 @@ jobs:
           REQUIRED_JOBS: ${{ steps.coverage.outputs.required_jobs }}
           BASELINE_TAG: ${{ steps.coverage.outputs.baseline_tag }}
           BASELINE: ${{ steps.coverage.outputs.baseline }}
+          VISUAL_REQUIRED: ${{ steps.coverage.outputs.visual_required }}
           FAST_ALLOWED: ${{ steps.coverage.outputs.fast_allowed }}
           RELEASE_STRATEGY: ${{ inputs.strategy }}
         shell: bash
@@ -329,14 +334,14 @@ jobs:
   browser-qa:
     name: browser-qa (${{ matrix.project }})
     needs: plan
-    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.repair_run == ''
+    if: (needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast') && needs.plan.outputs.repair_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
-    steps: &browser_qa_steps
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -381,8 +386,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: ${{ fromJSON(needs.plan.outputs.mode == 'fast' && '["storage"]' || needs.plan.outputs.repair_domains || needs.plan.outputs.domains) }}
-    steps: &domain_qa_steps
+        domain: ${{ fromJSON(needs.plan.outputs.repair_domains || needs.plan.outputs.domains) }}
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -430,7 +435,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(needs.plan.outputs.mode == 'fast' && '["platform"]' || '["platform","mindfulness"]') }}
+        suite: ${{ fromJSON(needs.plan.outputs.mode == 'fast' && needs.plan.outputs.pre_native || '["platform","mindfulness"]') }}
     steps: &native_qa_steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -485,6 +490,12 @@ jobs:
           name: memento-android-release
           github-token: ${{ github.token }}
           run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
+      - name: Verify actual pre-publication jobs on this source
+        if: needs.plan.outputs.mode != 'reuse'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRE_JOBS: ${{ needs.plan.outputs.mode == 'fast' && needs.plan.outputs.fast_pre || needs.plan.outputs.required_jobs }}
+        run: node scripts/android-ci-reuse.cjs --check-pre
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}
@@ -493,6 +504,7 @@ jobs:
           APK_HASH: ${{ needs.plan.outputs.apk_hash }}
           BASELINE: ${{ needs.plan.outputs.baseline }}
           MODE: ${{ needs.plan.outputs.mode }}
+          VISUAL_REQUIRED: ${{ needs.plan.outputs.visual_required }}
           FAST_ALLOWED: ${{ needs.plan.outputs.fast_allowed }}
         shell: bash
         run: |
@@ -577,63 +589,37 @@ jobs:
 
   # Same publish and QA steps, same APK; no additional workflow.
   fast-publish:
-    needs: [plan, preview, domain-qa, native-qa]
-    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && needs.plan.outputs.mode == 'fast' && needs.plan.outputs.fast_allowed == 'true' && needs.preview.result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success' }}
+    needs: [plan, preview, browser-qa, domain-qa, native-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && needs.plan.outputs.mode == 'fast' && needs.plan.outputs.fast_allowed == 'true' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     steps: *publish_steps
 
-  post-browser-qa:
-    name: post-browser-qa (${{ matrix.project }})
-    needs: [plan, fast-publish]
-    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        project: ${{ fromJSON(needs.plan.outputs.projects) }}
-    steps: *browser_qa_steps
-
-  post-domain-qa:
-    name: post-domain-qa (${{ matrix.domain }})
-    needs: [plan, fast-publish]
-    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        domain: ${{ fromJSON(needs.plan.outputs.post_domains) }}
-    steps: *domain_qa_steps
-
   post-native-qa:
     name: post-native-qa (${{ matrix.suite }})
     needs: [plan, preview, fast-publish]
-    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success'
+    if: needs.plan.outputs.mode == 'fast' && needs['fast-publish'].result == 'success' && needs.plan.outputs.post_native != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        suite: [mindfulness]
+        suite: ${{ fromJSON(needs.plan.outputs.post_native) }}
     steps: *native_qa_steps
 
   post-release-result:
-    needs: [fast-publish, post-browser-qa, post-domain-qa, post-native-qa]
-    if: ${{ always() && !cancelled() && needs['fast-publish'].result == 'success' }}
+    needs: [plan, fast-publish, post-native-qa]
+    if: ${{ always() && !cancelled() && needs['fast-publish'].result == 'success' && needs.plan.outputs.post_native != '[]' }}
     runs-on: ubuntu-24.04
     env:
-      BROWSER: ${{ needs['post-browser-qa'].result }}
-      DOMAIN: ${{ needs['post-domain-qa'].result }}
       NATIVE: ${{ needs['post-native-qa'].result }}
     steps:
       - name: Record published release QA outcome
         run: |
-          echo "Quick Release APK published; post-release QA: browser=$BROWSER domain=$DOMAIN native=$NATIVE" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$BROWSER" != success || "$DOMAIN" != success || "$NATIVE" != success ]]; then
+          echo "Quick Release APK published; post-release QA: native=$NATIVE" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$NATIVE" != success ]]; then
             echo "::error::APK is already published; post-release QA is not green. Investigate failed jobs; do not republish the same version."
             exit 1
           fi

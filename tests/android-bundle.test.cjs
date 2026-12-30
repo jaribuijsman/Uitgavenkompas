@@ -323,9 +323,9 @@ test('Android design review verifies provenance and publication follows the simp
  assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('--argjson required "$REQUIRED_JOBS"'),'Candidate reuse requires the complete selected job set');
  assert(workflow.includes('candidate-base.txt')&&workflow.includes('Published baseline changed'),'Candidate baseline must stay identical');
  const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  publish:\n')[0];
- assert(nativeQA.includes("fromJSON(needs.plan.outputs.mode == 'fast' && '[\"platform\"]' || '[\"platform\",\"mindfulness\"]')"),'Full route must run both native suites, Quick Release platform before publication');
+ assert(nativeQA.includes("fromJSON(needs.plan.outputs.mode == 'fast' && needs.plan.outputs.pre_native || '[\"platform\",\"mindfulness\"]')"),'Full route must run both native suites, Quick Release platform before publication');
  const postNative=workflow.split('\n  post-native-qa:\n')[1].split('\n  post-release-result:\n')[0];
- assert(postNative.includes('suite: [mindfulness]')&&postNative.includes('needs: [plan, preview, fast-publish]')&&postNative.includes('steps: *native_qa_steps')&&postNative.includes("needs['fast-publish'].result == 'success'"),'Deferred mindfulness must actually follow publication and reuse native test steps');
+ assert(postNative.includes('suite: ${{ fromJSON(needs.plan.outputs.post_native) }}')&&postNative.includes('needs: [plan, preview, fast-publish]')&&postNative.includes('steps: *native_qa_steps')&&postNative.includes("needs['fast-publish'].result == 'success'"),'Deferred mindfulness must actually follow publication and reuse native test steps');
  assert.match(nativeQA,/api-level: 35\s+(?:#.*\n\s*)*target: default\b/,'Baseline native QA must use Android 15 AOSP without Pixel Launcher');
  assert.match(nativeQA,/script: node scripts\/test-android-native\.cjs/,'Retain the complete native QA journey');
  assert(workflow.includes('Validate migration and storage before build or browser QA'));
@@ -333,8 +333,8 @@ test('Android design review verifies provenance and publication follows the simp
  assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
  assert(workflow.includes('CERT_OLD')&&workflow.includes('CERT_NEW'));
  assert(workflow.includes('"$NEW" -gt "$OLD"'));
- const fast=workflow.split('\n  fast-publish:\n')[1].split('\n  post-browser-qa:\n')[0];
- for(const condition of ["needs.plan.result == 'success'","needs.plan.outputs.release == 'true'","needs.plan.outputs.mode == 'fast'","needs.plan.outputs.fast_allowed == 'true'","needs.preview.result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(fast.includes(condition),'Quick Release must not bypass: '+condition);
+ const fast=workflow.split('\n  fast-publish:\n')[1].split('\n  post-native-qa:\n')[0];
+ for(const condition of ["needs['browser-qa'].result == 'success'","needs.plan.result == 'success'","needs.plan.outputs.release == 'true'","needs.plan.outputs.mode == 'fast'","needs.plan.outputs.fast_allowed == 'true'","needs.preview.result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(fast.includes(condition),'Quick Release must not bypass: '+condition);
  assert(fast.includes('steps: *publish_steps'),'Same source-bound signing and publication verification');
  assert(workflow.includes('A matching candidate already exists'),'Quick Release may not bypass a matching candidate');
 });
