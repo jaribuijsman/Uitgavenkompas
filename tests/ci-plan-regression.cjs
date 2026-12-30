@@ -144,7 +144,7 @@ check("Android planner fails closed against complete verified baseline",()=>{
 });
 check("Android browser matrix retains all current navigation and responsive contracts",()=>{
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
- const {projects,primary,primaryOnly,responsiveExclude,screenshotKeys,finance,life}=require('../scripts/android-qa-matrix.cjs');
+ const {projects,primary,primaryOnly,responsiveExclude,screenshotKeys,finance,life,themes}=require('../scripts/android-qa-matrix.cjs');
  const spec=fs.readFileSync(path.join(root,'tests/android-ui.spec.cjs'),'utf8');
  const titles=[...spec.matchAll(/^\s*test\('([^']+)'/gm)].map(m=>m[1]);
  assert.equal(new Set(titles).size,titles.length);
@@ -152,7 +152,8 @@ check("Android browser matrix retains all current navigation and responsive cont
  assert.deepEqual(titles.filter(t=>responsiveExclude.test(t)).sort(),[...primaryOnly].sort());
  for(const title of ['mobile navigation and visual smoke audit','all themes and critical control geometry','transaction creation and exact amount survive reload','Memento Plus: four choices, actual drag, safe cancel and button-only motion','Health Connect and first meditation preserve the existing journal'])assert(titles.includes(title)&&!responsiveExclude.test(title),'Lost responsive touch/geometry: '+title);
  assert(finance.includes('goals'));assert.equal(projects.find(p=>p.name===primary).use.viewport.width,393);
- for(const project of projects)assert.equal(screenshotKeys([project.name]).length,3*(life.length+finance.length));
+ assert.deepEqual(themes,['superdark']);
+ for(const project of projects)assert.equal(screenshotKeys([project.name]).length,life.length+finance.length);
  assert.throws(()=>screenshotKeys(['unknown']),/Unknown/);
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/android-build.yml'),'utf8');
  for(const obsolete of ['finance-copy-027','plus-composer-fix','retry-composer:','retry-day-qa:','finance-copy-qa:'])assert(!workflow.includes(obsolete),'Old release-specific path: '+obsolete);
@@ -175,13 +176,6 @@ check("candidate promotion excludes only exact narrative paths and never code, t
  assert(workflow.includes('test "$(cat candidate-version.txt)" = "$(node -p "require(\'./package.json\').version")"'));
  assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
  assert(workflow.includes('[[ "$CERT_OLD" == "$CERT_NEW" ]]'));
- const signing=workflow.split('\n  sign:\n')[1].split('\n  publish:\n')[0];
- assert(signing.includes('environment: memento-release-signing'));
- assert(!/checkout@|npm install|gradlew/.test(signing.split('\n').filter(l=>!l.trim().startsWith('#')).join('\n')),'Signing must not run application dependencies');
- assert(!/secrets\\.MEMENTO_KEYSTORE_/.test(workflow),'Legacy repository secrets must not be used by the workflow');
- assert.equal((signing.match(/secrets\\.MEMENTO_RELEASE_KEYSTORE_/g)||[]).length,2);
- assert(workflow.includes('name: memento-android-unsigned'));
- assert(workflow.includes("needs.sign.result == 'success'"));
  assert(workflow.includes('Set the final next Android version before candidate QA'));
 });
 check("Quality Gates preserve candidate promotion and require evidence before release and publish",()=>{

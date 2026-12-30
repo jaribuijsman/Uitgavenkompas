@@ -5,8 +5,8 @@
 - Bijgewerkt: 30 december 2026; gepubliceerde baseline `82a88cef4f0ce1815e695fd4b6fc63deb3b26814`.
 - Gepubliceerd: [0.7.38](https://github.com/jaribuijsman/Uitgavenkompas/releases/tag/android-v0.7.38), [release-run 52710708557](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52710708557) geslaagd.
 - Actief: [Memento Protocol 0.7.39](WORKPACKAGE-0.7.39.md), werkbranch `work/memento-0.7.39`; geautoriseerde implementatie en publicatie na verificatie.
-- Volgende stap: afgeschermde ondertekening/rulesets configureren; SuperDark, CI en referenties afronden; één toepasselijke eindcontrole. Geen publicatie zolang veiligheidsblokkade openstaat.
-- Open: beheerrechten voor secrets/Environment, onafhankelijke bescherming releasebranch, referentiebytes, verificatie van privacy buiten huidige tree.
+- Volgende stap: één geïntegreerde eindcontrole van SuperDark, instructies en bestaande releasecontrole; publicatie na geslaagde poorten.
+- Afgesplitst op expliciet verzoek van Jari (30 december): signing-Environment/rulesets, lokale rooster-/weerinstellingen en volledige privacy-audit/Git-historie, exacte prototype-import en dependency-lockfile. Niet opgelost; aparte toekomstige update. Voorbereide signing-bron blijft terugvindbaar op commit `16965ac974decbe72cacd75e9243d71727a91bdd` (geen productieconfiguratie).
 - Goedgekeurde referenties: [productbesluiten](product/03_BESLUITEN_EN_ROADMAP.md), [0.7.38](WORKPACKAGE-0.7.38.md) en eerdere werkpakketten. Alleen geanonimiseerde exacte referenties mogen publiek worden bewaard.
 
 ## Resterende technische aandachtspunten (geen automatische bouwopdracht)

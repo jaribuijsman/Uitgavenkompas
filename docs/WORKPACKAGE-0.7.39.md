@@ -1,41 +1,27 @@
-# WORKPACKAGE 0.7.39 — Memento Protocol
+# WORKPACKAGE 0.7.39 — Memento Protocol (afgebakende release)
 
-**Autorisatie:** Jari heeft op 30 december 2026 in de reviewchat alle 27 bevindingen (H1–H4, M1–M15, L0–L7) afzonderlijk goedgekeurd en vervolgens implementatie/publicatie opgedragen. Baseline `82a88cef4f0ce1815e695fd4b6fc63deb3b26814` (0.7.38). Werkbranch `work/memento-0.7.39`. Ontwerpwerk elders niet wijzigen.
+**Autorisatie:** Jari geeft op 30 december 2026 expliciet opdracht 0.7.39 te publiceren zonder de nieuwe signing-Environment en andere niet uitvoerbare onderdelen. De goedgekeurde 27 reviewbesluiten blijven bestaan; de resterende veiligheid/privacymigratie, prototype-import en lockfile gaan naar een apart toekomstig pakket. Baseline `82a88cef4f0ce1815e695fd4b6fc63deb3b26814` (0.7.38). Bestaande ondertekensleutel, release-identiteit en verificaties blijven ongewijzigd.
 
-## Acceptatie (maximaal acht)
+## Scope en acceptatie
 
-1. Permanente bestaande APK-sleutel uitsluitend in afgeschermde ondertekenjob, geen werkbranch- of dependencytoegang; behoud certificaat. Environment/ruleset en onafhankelijke beveiligingsgrens werkelijk geconfigureerd en geverifieerd.
-2. Herkenbare privégegevens uit actuele publieke bronnen; historische refs, forks, caches en gevolgen voor releasebewijzen afzonderlijk beoordelen. Geen destructieve history rewrite zonder gecontroleerd plan.
-3. Proportionele taakrouter, één normatieve eigenaar, compacte actuele roadmap, actuele Android-contracten, geldige links en skilltriggers; geen extra instructie- of testlagen.
-4. Goedgekeurde exacte geanonimiseerde prototypes buiten APK beschikbaar voor agents; onbereikbare bytes expliciet open, niet reconstrueren.
-5. SuperDark als enige thema; oude voorkeuren en restores veilig omzetten, andere stijlen en keuze verwijderen zonder gegevensverlies; bestaande schermen behouden.
-6. Reproduceerbare dependency-installaties; lockfile werkelijk genereren en verifiëren; bestaande CI-planner niet ongemerkt verzwakken.
-7. Release meldt alleen terecht succes; hergebruik aantoonbaar identieke kandidaat, proportioneel visueel bewijs, kleine herstelbare cosmetische afwijkingen registreren.
-8. Eén geïntegreerde toepasselijke eindcontrole, behoud bestaande veiligheid en ondertekenidentiteit; publicatie alleen na groene poorten.
+1. AGENTS, DESIGN, Signature, bestaande skills, verwijzingen en roadmap gericht consolideren; proportionele lees-/testregels; geen extra workflows.
+2. Aangetroffen persoonlijke waarden uit geselecteerde productdocumentatie verwijderen; geen claim van volledige privacyverwijdering.
+3. SuperDark als enige materiaal; bestaande SuperDark-tokens en vormgeving behouden; oude keuzeroute uit beide settings; oude voorkeuren en backup-extras normaliseren; oude deep links veilig terug naar instellingen.
+4. Bestaande screenshots-/QA-matrix en testasserties aanpassen naar het ene werkelijk ondersteunde thema; behouden veiligheids-, opslag-, financiële, upgrade- en native controles.
+5. Bestaande signing-route uit 0.7.38 behouden; publicatie bevestigt dezelfde releasecommit en APK-bytes bij bestaande release en verifieert de APK na publicatie.
+6. Definitieve versie 0.7.39, cache- en assetversies consistent, één geïntegreerde kandidaatcontrole; promotie zonder rebuild uitsluitend bij volledig geldig bewijs.
 
-## Voortgang
+## Uitstel (geen voltooiingsclaim)
 
-- Baseline/release-run en lege rulesetlijst via GitHub-leestoegang geverifieerd. Werkbranch gemaakt.
-- Eerste documentatieconsolidatie: read tiers, één eigenaar, bronrouter, actuele roadmap, skillbeschrijvingen, historische privacyvermeldingen in geselecteerde productdocumenten, actuele Mijn dag-verwijzingen.
-- Open: volledige privacy-audit van overige bronnen/refs, signing-/rulesetinstellingen (GitHub-koppeling kan deze niet beheren), signing-workflow en lockfile, SuperDark-bronwijzigingen, referentie-import, visuele en functionele uitvoering. Geen kandidaat of publicatie; geen quality-gate-pass geclaimd.
+- H2/H4: nieuwe signing-job/Environment en rulesets; bronvoorbereiding op `16965ac974decbe72cacd75e9243d71727a91bdd` in Git-geschiedenis, uit deze release verwijderd. Geen secrets gewijzigd.
+- H1: volledige privacy-audit, hardcoded persoonlijke rooster-/weerwaarden naar lokale instellingen, Git-historie/forks/caches apart.
+- M4: geanonimiseerde exacte goedgekeurde referenties naar GitHub zodra bytes bereikbaar.
+- L7: reproduceerbare lockfile genereren zodra npm-netwerk beschikbaar.
+- L6: persoonlijke ChatGPT-instructies afzonderlijk door gebruiker aanpassen indien gewenst.
+- Overblijvende globale link-/consumentaudit en verdere consolidatie niet als afgerond markeren.
 
-## Ondertekenroute — voorbereid, niet geverifieerd
+## Broncontrole vóór kandidaat
 
-Bouw- en kandidaatjobs produceren alleen debug- en unsigned APK. De afzonderlijke sign-job op de releasebranch downloadt de gevalideerde kandidaat, voert geen checkout/npm/Gradle uit en gebruikt uitsluitend nieuwe Environment-secretnamen. Bestaande publicatie blijft certificaat, versiecode, bronbinding en APK verifiëren; bestaande afwijkende release faalt en nieuw gepubliceerde APK wordt opnieuw opgehaald en vergeleken. Gerichte invarianten toegevoegd aan de bestaande planner-regressie, geen extra workflow. De bronbewerking is statisch gecontroleerd in de connector; YAML/shell/runtime en integrale tests nog NIET GEVERIFIEERD.
+Bestaande releasebasis 0.7.38 en huidige releasebranch bevestigd. Vorige vier commits bevatten de documentatieconsolidatie, eerste privacyredactie, SuperDark-bron en voorbereide signing-scheiding. De laatste is nu expliciet uitgesteld: de werkende oude ondertekenroute en bijbehorende testcontracten zijn hersteld; uitsluitend de publicatie-uitkomstcontrole blijft aangepast. De nieuwe versie bevat geen nieuwe secretnaam of Environment-afhankelijkheid. De bestaande QA-matrix doorloopt alleen SuperDark in plaats van drie thema's; geen verlies van bestaande actuele veiligheidsroutes. Eerder uitgevoerde geïsoleerde theme-initialisatiecontrole (zes scenario's) blijft op de ongewijzigde settings-bron toepasselijk. Geïntegreerde CI en daadwerkelijke visuele beoordeling volgen; geen geslaagde CI of fysieke Android-controle geclaimd.
 
-Vereist vóór integratie: Jari configureert `memento-release-signing` met alleen `feature/android-apk`, onafhankelijke verplichte goedkeuring, geen admin-bypass en bevestigt dat de AI niet kan goedkeuren. Plaats exact dezelfde bestaande keystore en wachtwoord in de Environment-secrets `MEMENTO_RELEASE_KEYSTORE_BASE64` en `MEMENTO_RELEASE_KEYSTORE_PASSWORD`; nooit via chat. Oude repository-secrets pas verwijderen na veilige bevestiging van dezelfde sleutel en gecontroleerde cutover; laat geen release vanaf de oude route lopen tijdens migratie. Geen nieuwe sleutel genereren. GitHub-ruleset en onafhankelijke wijzigingen aan beschermde CI verifiëren. Zonder deze instellingen geen publicatie.
-
-## SuperDark — bronwijziging voorbereid
-
-De oude kaartstijlen en themakeuzeroute zijn uit settings verwijderd. Vaste SuperDark-startmarkering, centrale tokens, oude voorkeuren en backup-extras normaliseren naar SuperDark; forest-illustraties en gedeelde materiaal-/layoutregels blijven behouden. De bestaande portal-/glass-regressie is aangepast aan de nieuwe keuze, inclusief oude voorkeuren; geen nieuwe testsuite. Browser/upgrade/visuele werking nog NIET GEVERIFIEERD. Aanvullende consumentcontrole blijft nodig.
-
-Privacy-aanvulling: actuele broncode bevat ook vaste rooster- en weerslocatiewaarden (fitness-core, fitnessinstellingen, start en inline weerbron). Die vereisen lokale configureerbare waarden en een veilige route voor bestaande instellingen; nog niet afgerond. Geen persoonlijk patroon opnemen in nieuwe documentatie.
-
-## Gerichte broncontrole
-
-- Exacte JS/CJS blobs voor settings, Life, portaltest, materiaaltest en plannerregressie zijn met V8 geparseerd: vijf syntaxiscontroles geslaagd. Geen browser- of Android-runtimeclaim.
-- De exacte nieuwe theme-initialisatie afzonderlijk uitgevoerd met gesimuleerde DOM/storage (null, forest, glass, superdark, onbekend, geblokkeerde opslag): zes scenario's geslaagd; oude API/storage-event activeert uitsluitend SuperDark. Dit is een geïsoleerde logische controle, geen echte WebView/backup-restore-test.
-- Nieuwe shellregel voor versie-output had onjuiste quote-escaping; gecorrigeerd na lokale reproductie en de gecorrigeerde `printf`-regel afzonderlijk met Bash/Node en fictieve packageversie geverifieerd. Volledige workflow nog niet uitgevoerd.
-- Statische controle: tokens hebben geen dubbele definities of glass-selector; oude secretsreferenties afwezig uit nieuwe workflow. Werkelijke Environment/regels nog niet geverifieerd.
-- Lockfile ontbreekt op basis en in opgehaalde padgeschiedenis; lokale Git/npm-netwerktoegang ontbreekt. Geen fictieve lockfile of ongeteste `npm ci` activeren. Exacte goedgekeurde referentie-import, privacy-migratie van hardcoded rooster/weer, volledige link-/consumentaudit en echte QA blijven open.
-- Productversie bewust nog niet verhoogd; geen kandidaat of publicatie zolang bovenstaande open veiligheids-/implementatiepunten bestaan.
+Gerichte controles in deze ronde: zeven exacte JS/CJS bronnen syntactisch geparseerd; vijf geïsoleerde thema-migraties opnieuw uitgevoerd met mock-DOM/storage; zes cacheverwijzingen in HTML en worker exact gelijk; QA-matrix uitvoer 76 actuele schermkeys (was 228). Bestaande signing-secretreferenties en certificaatvergelijking statisch behouden. Geen lokale browser-/APK-uitvoering: GitHub CI is de daadwerkelijke geïntegreerde controle.

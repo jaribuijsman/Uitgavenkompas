@@ -41,8 +41,6 @@ jobs:
       source_run: ${{ steps.route.outputs.source_run }}
       source_tree: ${{ steps.route.outputs.source_tree }}
       source_sha: ${{ steps.route.outputs.source_sha }}
-      build_tree: ${{ steps.route.outputs.build_tree }}
-      version: ${{ steps.route.outputs.version }}
       scope: ${{ steps.coverage.outputs.scope }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
@@ -76,8 +74,6 @@ jobs:
         run: |
           set -euo pipefail
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
-          echo "build_tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-          printf 'version=%s\n' "$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
           if [[ "$RELEASE" != true ]]; then
             if [[ "$CANDIDATE" == true ]]; then
               node scripts/quality-gates.cjs --check "$BASELINE" candidate
@@ -108,7 +104,7 @@ jobs:
             JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=latest&per_page=100")"
             jq -e --argjson required "$REQUIRED_JOBS" '([.jobs[]|select(.conclusion=="success")|.name] as $ok | $required|all(. as $name|$ok|index($name)!=null)) and any(.jobs[]; .name=="plan" and any(.steps[]; .name=="Validate migration and storage before build or browser QA" and .conclusion=="success"))' <<< "$JOBS" >/dev/null || { echo "::error::Candidate $ID lacks successful mandatory jobs."; exit 1; }
             ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts?per_page=100")"
-            jq -e '[.artifacts[]|select(.name=="memento-android-unsigned" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
+            jq -e '[.artifacts[]|select(.name=="memento-android-release" and .expired==false)]|length==1' <<< "$ARTIFACTS" >/dev/null || continue
             echo "mode=reuse" >> "$GITHUB_OUTPUT"
             echo "source_run=$ID" >> "$GITHUB_OUTPUT"
             echo "source_tree=$(git rev-parse "$SHA^{tree}")" >> "$GITHUB_OUTPUT"
@@ -205,30 +201,67 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
+      - name: Check permanent signing configuration
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.MEMENTO_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MEMENTO_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$KEYSTORE_B64" ] && [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Permanent signing not configured; debug preview only."
+          elif [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Both Memento signing secrets are required."
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build debug and unsigned release APK in one Gradle invocation
         working-directory: android
-        run: bash gradlew assembleDebug assembleRelease --no-daemon
+        run: |
+          if [ "${{ steps.signing.outputs.enabled }}" = "true" ]; then
+            bash gradlew assembleDebug assembleRelease --no-daemon
+          else
+            bash gradlew assembleDebug --no-daemon
+          fi
       - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.mode == 'full'
         with:
           name: memento-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Record unsigned candidate provenance
+      - name: Align and sign release APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.MEMENTO_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MEMENTO_KEYSTORE_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk Memento-unsigned.apk
+          umask 077
+          KEYFILE="$(mktemp "$RUNNER_TEMP/memento-key.XXXXXX")"
+          trap 'rm -f "$KEYFILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYFILE"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/memento-aligned.apk"
+          "$TOOLS/apksigner" sign --ks "$KEYFILE" --ks-key-alias memento --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out Memento-release.apk "$RUNNER_TEMP/memento-aligned.apk"
+          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
+      - name: Record signed candidate provenance
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
           git rev-parse 'HEAD^{tree}' > candidate-tree.txt
           printf '%s\n' '${{ needs.plan.outputs.baseline }}' > candidate-base.txt
           node -p "require('./package.json').version" > candidate-version.txt
-          sha256sum Memento-unsigned.apk > Memento-unsigned.apk.sha256
+          sha256sum Memento-release.apk > Memento-release.apk.sha256
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.enabled == 'true'
         with:
-          name: memento-android-unsigned
+          name: memento-android-release
           path: |
-            Memento-unsigned.apk
-            Memento-unsigned.apk.sha256
+            Memento-release.apk
+            Memento-release.apk.sha256
             candidate-tree.txt
             candidate-version.txt
             candidate-base.txt
@@ -380,78 +413,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  sign:
-    # Only an official release can enter the independently configured environment.
-    # No checkout, npm, Gradle, or application scripts on the signing runner.
-    needs: [plan, preview, browser-qa, domain-qa, native-qa]
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/feature/android-apk' && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: memento-release-signing
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: memento-android-unsigned
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
-      - name: Verify unsigned APK and provenance
-        env:
-          SOURCE_TREE: ${{ needs.plan.outputs.source_tree || needs.plan.outputs.build_tree }}
-          BASELINE: ${{ needs.plan.outputs.baseline }}
-          VERSION: ${{ needs.plan.outputs.version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ && "$BASELINE" =~ ^[0-9a-f]{40}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$(cat candidate-tree.txt)" = "$SOURCE_TREE"
-          test "$(cat candidate-base.txt)" = "$BASELINE"
-          test "$(cat candidate-version.txt)" = "$VERSION"
-          test "$(cat Memento-unsigned.apk.sha256)" = "$(sha256sum Memento-unsigned.apk)"
-          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          if [[ ! -x "$TOOLS/apksigner" || ! -x "$TOOLS/aapt" || ! -x "$TOOLS/zipalign" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
-          fi
-          "$TOOLS/aapt" dump badging Memento-unsigned.apk > "$RUNNER_TEMP/unsigned-badging.txt"
-          grep -F "package: name='nl.memento.personal'" "$RUNNER_TEMP/unsigned-badging.txt"
-          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/unsigned-badging.txt"
-      - name: Align and sign verified APK
-        env:
-          KEYSTORE_B64: ${{ secrets.MEMENTO_RELEASE_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.MEMENTO_RELEASE_KEYSTORE_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" ]]; then
-            echo "::error::Protected signing environment secrets are missing."
-            exit 1
-          fi
-          umask 077
-          KEYFILE="$(mktemp "$RUNNER_TEMP/memento-key.XXXXXX")"
-          trap 'rm -f "$KEYFILE"' EXIT
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYFILE"
-          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          "$TOOLS/zipalign" -f -P 16 4 Memento-unsigned.apk "$RUNNER_TEMP/memento-aligned.apk"
-          "$TOOLS/apksigner" sign --ks "$KEYFILE" --ks-key-alias memento --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out Memento-release.apk "$RUNNER_TEMP/memento-aligned.apk"
-          "$TOOLS/apksigner" verify --verbose --print-certs Memento-release.apk
-          sha256sum Memento-release.apk > Memento-release.apk.sha256
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: memento-android-release
-          path: |
-            Memento-release.apk
-            Memento-release.apk.sha256
-            candidate-tree.txt
-            candidate-version.txt
-            candidate-base.txt
-          if-no-files-found: error
-          retention-days: 30
-
   publish:
-    needs: [plan, sign]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.sign.result == 'success' && needs.plan.outputs.release == 'true' && github.ref == 'refs/heads/feature/android-apk' }}
+    needs: [plan, preview, browser-qa, domain-qa, native-qa]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'full' && needs.preview.result == 'success' && needs['browser-qa'].result == 'success' && needs['domain-qa'].result == 'success' && needs['native-qa'].result == 'success')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -462,7 +426,7 @@ jobs:
         with:
           name: memento-android-release
           github-token: ${{ github.token }}
-          run-id: ${{ github.run_id }}
+          run-id: ${{ needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.source_run || github.run_id }}
       - name: Verify identical source and signed APK
         env:
           SOURCE_TREE: ${{ needs.plan.outputs.source_tree }}

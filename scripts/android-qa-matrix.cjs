@@ -2,7 +2,7 @@
 // projects retain geometry and real touch journeys. Unknown/new tests run everywhere.
 const life=['today','tasks','agenda','groceries','wishes','notes','fitness','quality','backup'];
 const finance=['dashboard','transactions','analysis','budgets','planning','goals','smartbuy','moneycoach','receipts','settings'];
-const themes=['forest','glass','superdark'];
+const themes=['superdark'];
 const primary='primary-393';
 const projects=[{name:primary,use:{viewport:{width:393,height:852}}},{name:'compact-360',use:{viewport:{width:360,height:780}}},{name:'standard-411',use:{viewport:{width:411,height:891}}},{name:'large-480',use:{viewport:{width:480,height:960}}}];
 const primaryOnly=[

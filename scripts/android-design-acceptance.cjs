@@ -13,7 +13,7 @@ const scopes=Object.freeze({
  'life:notes':['portal','sort','portal-editor','cover','note-editor','recipe','followup'],
  'life:fitness':['overview','program','active','rest','insights','editor'],
  'life:quality':['overview','sleep','mental','physical','meditation','selfcare','food','sport','journal','journal-options'],
- 'life:backup':['overview','personal','privacy','appearance','backup','restore','trash','assistant'],
+ 'life:backup':['overview','personal','privacy','backup','restore','trash','assistant'],
  'finance:dashboard':['overview','chart','detail'],
  'finance:transactions':['overview','filters','empty','editor','details'],
  'finance:analysis':['overview','filters','detail'],
