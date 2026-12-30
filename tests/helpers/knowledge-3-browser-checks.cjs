@@ -59,10 +59,27 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(current.document.version,2);assert.equal(current.templateId,'recipe');
  assert.equal(current.document.blocks.find(b=>b.text==='Een stap').checked,true);
  assert.equal((await publicLife()).notes.filter(n=>n.id===current.id).length,1);
- assert.match(await action('new','.kc-inbox-screen footer').innerText(),/^\+ /);
+ assert.equal(await action('new','.kc-inbox-screen footer').innerText(),'Notitie');
+ assert.equal(await action('new','.kc-inbox-screen footer').locator('svg').count(),1);
  await shot(page,'knowledge-3-inbox');
  const inbox=page.locator('.kc-inbox-screen');
  assert.equal(await inbox.locator('.kc-inbox-tabs').count(),0,'Retired permanent tabs must not return');
+ // The approved HTML swaps rowHTML for streamRow at runtime.
+ assert.deepEqual(await inbox.locator('[data-kc=inbox-toggle]').first().evaluate(row=>[
+  getComputedStyle(row).minHeight,getComputedStyle(row.querySelector('strong')).fontSize,
+  getComputedStyle(row.querySelector('.kc-stream-time svg')).width,getComputedStyle(row.querySelector('.kc-stream-excerpt')).webkitLineClamp,
+  document.getElementById(row.getAttribute('aria-controls')).inert
+ ]),['100px','18px','25px','2',true]);
+ assert.equal(await inbox.locator('[data-kc-input=search]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+ const folder=(await publicLife()).knowledge.collections.find(c=>!c.archived&&!c.parentId);
+ await inbox.locator('[data-kc=inbox-folders]').click();
+ const chooser=inbox.locator('#kc-inbox-folders');
+ await chooser.getByRole('searchbox').fill(folder.name);
+ assert.equal(await chooser.locator('[data-kc=collections]').innerText(),'Mappen beheren');
+ await shot(page,'knowledge-3-inbox-folders');
+ await chooser.locator('[data-kc=collection][data-id="'+folder.id+'"]').click();
+ await page.locator('.kc-atlas-collection [data-kc=back]').first().click();
+ await inbox.waitFor();
  await inbox.locator('[data-kc=inbox-tools]').click();
  const listMenu=page.locator('#kc-inbox-lists');
  await listMenu.waitFor({state:'visible'});
@@ -87,6 +104,8 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await pane.locator('[data-kc=inbox-primary][data-id="'+destination.id+'"]').click();
  await pane.locator('[data-kc=inbox-primary][data-id="'+destination.id+'"]').focus();await page.keyboard.press('Escape');
  assert.equal(await inbox.locator('#kc-inbox-location-error').innerText(),'Bewaar of annuleer eerst je wijzigingen.');
+ assert.equal(await page.evaluate(()=>window.MementoKnowledge.prefillShared({text:'Test'})),false);
+ assert.equal(await page.evaluate(()=>window.MementoKnowledge.openImport()),false);
  assert.deepEqual((await publicLife()).notes,beforeLocations.notes,'Selecting and Back do not persist a map draft');
  await inbox.locator('footer [data-kc=inbox-cancel]').click();
  assert.equal(await inbox.locator('[data-kc=inbox-toggle][data-id="'+current.id+'"]').getAttribute('aria-expanded'),'true');
@@ -99,6 +118,12 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await shot(page,'knowledge-3-inbox-actions');
  await inbox.locator('[data-kc=inbox-pin]').click();
  assert.equal((await publicLife()).notes.find(n=>n.id===current.id).pinned,true);
+ await page.evaluate(()=>{const b=window.MementoKnowledgeBridge;window.restoreWriter=b.write;b.write=()=>false;});
+ try{
+  await inbox.locator('[data-kc=ws-undo]').click();
+  assert.match(await inbox.locator('.kc-stream-notice').innerText(),/mislukt/);
+  assert.equal((await publicLife()).notes.find(n=>n.id===current.id).pinned,true);
+ }finally{await page.evaluate(()=>{window.MementoKnowledgeBridge.write=window.restoreWriter;delete window.restoreWriter;});}
  await inbox.locator('[data-kc=ws-undo]').click();
  assert.equal((await publicLife()).notes.find(n=>n.id===current.id).pinned,beforeLocations.notes.find(n=>n.id===current.id).pinned);
  const expanded=inbox.locator('[data-kc=inbox-toggle][data-id="'+current.id+'"]');
@@ -168,7 +193,13 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  const beforeRound=(await publicLife()).notes.filter(n=>generated.includes(n.id));
  await page.emulateMedia({reducedMotion:'reduce'});
  await inbox.locator('[data-kc=inbox-process]').click();
+ await inbox.locator('[data-kc=inbox-toggle][aria-expanded=true]').click();
+ assert.equal(await inbox.locator('.kc-stream-process progress').getAttribute('value'),'0');
  for(let i=0;i<30;i++)await inbox.locator('[data-kc=inbox-next]').click();
+ assert.equal(await inbox.locator('[data-kc=inbox-toggle][aria-expanded=true]').getAttribute('data-id'),generated[30]);
+ await inbox.locator('[data-kc=page-notes][data-page-step="-1"]').click();
+ assert.equal(await inbox.locator('[data-kc=inbox-toggle][aria-expanded=true]').getAttribute('data-id'),generated[0]);
+ await inbox.locator('[data-kc=inbox-next]').click();
  assert.equal(await inbox.locator('[data-kc=inbox-toggle][aria-expanded=true]').getAttribute('data-id'),generated[30]);
  await inbox.locator('[data-kc=inbox-next]').click();
  assert.equal(await inbox.locator('.kc-stream-process').count(),0);
@@ -183,6 +214,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  await page.evaluate(()=>window.MementoKnowledge.openRoute('inbox'));
  await toggle(current.id);
  checks.push('Stroom: real guarded map save/undo, archive/trash restore, metadata search, 31-note pagination and non-mutating cross-page processing');
+ await inbox.locator('.kc-inbox-row[data-open=true] .kc-stream-grid').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
  await page.locator(`[data-kc=inbox-ai][data-id="${current.id}"]`).click();
  assert.equal(await page.locator('.ai-groups .ai-group-count').count(),6);
  await shot(page,'knowledge-3-ai-hub');
