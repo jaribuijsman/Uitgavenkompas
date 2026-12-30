@@ -1,231 +1,56 @@
----
-name: "Memento Signature 2.0"
-description: "Warm, forest-green Android-only personal life-management design system with sage, moss, and refined gold accents."
----
+# Memento Signature 2.0
 
-## Overview
+## Identiteit en compositie
 
-Memento Signature 2.0 is a calm, personal Android-only companion for life and finance management (*Reflect · Refine · Conquer*). Designed primarily for one-handed operation on a 393 CSS-px viewport (Samsung Galaxy A54), it pairs deep natural forest-green surfaces with tactile sage, moss, and restrained gold accents. Rather than feeling like a generic SaaS dashboard or a stack of web forms, Memento uses editorial typography, organic proportions, progressive disclosure, and direct manipulation so daily check-ins feel unhurried and grounded.
+Memento is een persoonlijke Android-app voor Leven en Financiën: **Reflect · Refine · Conquer**. Werk op het niveau van een premium ontwerpstudio: artistiek, volwassen, persoonlijk en zorgvuldig afgewerkt. Ontwerp vanuit gebruikersdoel, handeling, informatiehiërarchie, sfeer en natuurlijke interactie, niet vanuit standaardcomponenten.
 
-## Compact Composition — binding refinement (28 December 2026)
+**SuperDark is het enige thema.** Diepe bosgroene oppervlakken, salie, mos en spaarzaam goud; eigen bosillustraties, branding en Contour-pictogrammen. Geen aparte domeinpaletten, generieke stockiconen of themawisselaar. Bewaar bestaande goedgekeurde merkassets. Gebruik tonaliteit, proportie, licht, typografie en betekenisvolle beweging voor persoonlijkheid; vermijd zware live blur, permanente dure effecten en onnodige CSS-overrides.
 
-Approved by Jari for the entire app: content determines the shape and size, not the component. Prefer a coherent, native Android composition over a stack of large cards. This refines the original Stitch export without changing Memento's palette, typography, illustrative identity, or existing accessibility and data contracts.
+- Compact betekent minder visuele massa, niet kleinere bediening. Eén samenhangende compositie; verwante lijstitems delen een oppervlak met subtiele scheiding. Geen uniforme kaartstapels, kaarten in kaarten, grote lege introducties of permanent geopende formulieren. Grotere oppervlakken alleen voor inhoud die ruimte verdient.
+- Gewone rijen circa 48–60 CSS-px, transacties circa 56–60, illustratieve categorie-iconen circa 32–36, compacte binnenruimte en 16px paginamarge. Richtwaarden, nooit ten koste van leesbaarheid of inhoud. Werk vanuit 393px, pas aan bij andere Android-breedtes en tekstvergroting.
+- Een duidelijke hoofdactie per context; secundaire bediening dicht bij de inhoud, zeldzame of destructieve acties in een herkenbaar menu. Overzichten tonen informatie, bewerking pas op verzoek. Behoud bereikbare functies.
+- Gelasio voor expressieve titels en displaywaarden, PT Sans voor leesbare rijen en bediening, Red Hat Mono voor compacte technische labels. Tabular nums voor bedragen, data en percentages. Geen ongewenste afbreking van meetwaarde, eenheid of bedrag.
+- Eén centrale eigenaar voor palette, typografie, spacing, radius, touch en motion: [memento-tokens.css](assets/memento-tokens.css); gebruik de toepasselijke component-/domeineigenaar. Zichtbare checkbox circa 22–24px, volwaardig tikvlak; minstens 44×44 CSS-px, nieuwe primaire acties en navigatie bij voorkeur 48×48. Geen parallel stijlsysteem.
 
-- **Lists first, cards when justified.** Group related items in one shared surface, with compact rows and subtle 1px separators. Do not give each transaction, task, or comparable list item its own rounded bordered card. Avoid cards within cards, redundant borders, excessive padding, arbitrary minimum heights, and empty space that does not serve the content.
-- **Practical density targets (CSS pixels at 393px viewport):** ordinary interactive list rows approximately 48–60px; transaction rows approximately 56–60px; category illustrations approximately 32–36px; card inner padding 12–16px; related-item gaps 8–12px. Keep the existing 4px rhythm, 16px page margin and at least 44×44px actual touch targets (48px+ for primary actions and navigation). These are layout defaults, not hard maximum heights: content, accessibility, larger text, error states, and required controls may need more room. Do not shrink text or clip essential values merely to meet a density target.
-- **Meaningful visual hierarchy.** Reserve larger hero surfaces for genuinely important figures, useful charts, or content that needs space. Prefer simple headings, flat rows, integrated controls, progressive disclosure and compact contextual actions for ordinary information. Keep the established color, typography, icons and illustrations; compact does not mean generic or cramped.
-- **Financial period controls:** remove the permanent shared/global salary-period toolbar from every application screen, including the legacy settings/period/search bar. Default to the current salary period. Historical salary periods belong in financial settings; returning to the financial overview restores the current period. Retain the underlying period, account, date, and filtering capabilities, including contextual screen-specific controls where genuinely needed. A small context-specific period label or on-demand filter is not a permanent global toolbar; do not duplicate it across screens. Keep settings, search and export reachable through the appropriate local controls or menu.
-- **Verification:** compare the actual rendered screen at the standard Android viewport with the approved composition. Check measured row height, visible meaningful items, correct title/amount alignment, touch areas, scroll end, overflow and unintended card-within-card styling from shared CSS. Use one primary style owner and fix conflicting rules at their source. A green functional test alone is not visual acceptance.
+## Navigatie en domeinkarakter
 
-This is the default for all future designs and authorized changes. The explicit correction to the shared period toolbar and oversized transaction rows supersedes those parts of the earlier approved designs; other approved interactions and data remain intact. Do not silently redesign unrelated approved screens or publish an APK solely because this document was updated.
+Index: compact gegroepeerd Meer-menu met één gedeelde lijst per groep, één domeinswitch, rustige actieve selectie, instellingen en sluiten. Contour: originele transparante salielijn-SVG’s met beheerste goudaccenten, contextkleur en behoud van opgeslagen icon-ID's. Landschapsillustraties, logo en launcher zijn geen pictogrammen. Contextuele bovenbalk bij schrijven/lezen, geen overbodige globale chrome. Behoud systeemterug, relevante focus, selectie, scroll en terugkeercontext.
 
-## End-to-End User Experience — binding refinement (29 December 2026)
+Slaap kalm en chronologisch; welzijn persoonlijk en inzichtelijk; gezondheid helder en betrouwbaar; meditatie immersief en rustig; verzorging natuurlijk en ritmisch; voeding warm en culinair; sport krachtig; dagboek intiem en literair. Startscherm met goedgekeurd bos-/pixelartkarakter, dagdeel, weersinvloeden en betekenisvolle organische beweging. Mijn dag en Agenda tonen planning vroeg; taken en afspraken visueel verwant. Financiën geeft transacties, relevante bedragen, categorieën en grafieken voorrang; budgetten eigen context. Kennis geeft schrijven, zoeken en herkenbare collecties voorrang; behoud coververhoudingen. Boodschappen, Aankopen en Aankoopwensen visueel verwant maar onderscheiden. Fitness toont actieve set, doelrange en vorige prestatie zonder verborgen hoofdactie. Herstel en privacy helder onderscheiden. Exacte specifieke schermkeuzes: [besluitenregister](docs/product/03_BESLUITEN_EN_ROADMAP.md).
 
-The authoritative interaction contract is [Signature §8.4](docs/product/02_DESIGN_SYSTEM.md#84-memento-signature-20--functionality-before-redesign-bindend). Apply it proportionately to the changed journey.
+## Motion & interactie
 
-## Function Re-evaluation — binding refinement (29 December 2026)
+Bij ieder inhoudelijk nieuw of herzien ontwerp **pas moderne, bruikbare interacties en betekenisvolle motion daadwerkelijk toe in het interactieve prototype**. Kies technieken die de handeling verbeteren, niet alle tegelijk. Directe manipulatie en inline bewerken waar eenvoud en veiligheid dit toelaten; complexe, financiële of destructieve acties houden passende validatie en bevestiging. Motion verklaart verandering, nooit alleen decoratie.
 
-The authoritative function review is [AGENTS.md §4](AGENTS.md#4-ontwerp-functie-intelligentie-en-prototypes).
+| Techniek | Betekenis en mogelijke toepassing |
+| --- | --- |
+| Inline expansion / collapse | Een bestaande rij of kaart klapt vloeiend open en dicht; detail of bediening verschijnt binnen dezelfde compositie. |
+| Inline editing | Een waarde rechtstreeks op de eigen plek wijzigen; slider, chip, teller, tekst of tijdgreep. |
+| Morphing / container transform | Een element transformeert vloeiend naar een andere vorm, grootte of bediening, zonder verlies van context. |
+| Micro-interactions | Korte visuele reactie op aantikken, selecteren, afvinken, opslaan of fouten. |
+| Spring animations | Beheerste natuurlijk verende beweging bij slepen, loslaten en terugveren; geen overmatige bounce. |
+| Shared element transitions | Een geselecteerde kaart, afbeelding of titel behoudt visuele continuïteit naar detail en terug. |
+| Swipe actions | Veegacties voor taakstatus, archivering of andere passende snelle handelingen; bied zichtbare alternatieven en waar nodig bevestiging/undo. |
+| Drag & drop | Versleep taken, agenda-items, volgordes en tijdgrepen met duidelijke doelzones, terugkoppeling en toegankelijke alternatieven. |
+| Long press | Contextuele extra opties of verplaatsmodus; nooit de enige route naar een noodzakelijke functie. |
+| Haptic feedback | Subtiele, betekenisvolle native trillingsfeedback bij selectie, vastklikken, bevestigen of fout, indien beschikbaar en gewenst. |
+| Animated counters | Scores, bedragen, voortgang en tijden veranderen begrijpelijk naar hun nieuwe waarde, zonder nauwkeurigheid te verhullen. |
+| Animated charts | Grafieken tonen dataveranderingen vloeiend; interactieve datapunten, tooltips, bereikselectie en toegankelijke tekstalternatieven. |
+| Progressive disclosure | Toon eerst de kern; details en minder frequente instellingen verschijnen pas op verzoek. |
+| Contextual controls | Bediening verschijnt bij de relevante actie of selectie, niet permanent als extra formulier. |
+| Animated state changes | Duidelijke overgangen tussen leeg, actief, geselecteerd, bezig, opgeslagen, voltooid en fout. |
+| Undo snackbar | Korte, toegankelijke mogelijkheid een omkeerbare handeling ongedaan te maken; geen vervanging voor noodzakelijke bevestiging. |
+| Skeleton loading | Rustige, layoutstabiele tijdelijke inhoud uitsluitend wanneer werkelijk wordt geladen; toon geen schijnvoortgang. |
+| Gesture navigation | Horizontale veegbewegingen, natuurlijke terugnavigatie en pagina-/dagovergangen zonder conflict met systeemgebaren of verticaal scrollen. |
 
-## Colors
+Aanvullend: tijdlijnen en onafhankelijke tijdgrepen, tijdwielen, portie-/gewichtstellers, sliders met live waarde, interactieve illustraties, ritme-animaties en grafieken. Overweeg CSS transitions/keyframes, Web Animations, View Transitions met fallback, SVG, bestaande sortable-hulp, haptiek en predictive back; Lottie/Rive alleen bij aangetoonde meerwaarde. Verifieer concrete Android/WebView-ondersteuning. Gebruik centrale motion-tokens, snelle reactie en rustige deceleratie; langere betekenisvolle rituele beweging mag. Vermijd layout thrashing, onnodige rerenders, geblokkeerde bediening en springende scroll. Respecteer reduced motion, toegankelijkheid en gebruikersvoorkeuren.
 
-SuperDark is the only supported Memento theme across Leven and Financiën (approved 30 December 2026). Legacy theme choices are retired; old preferences and backup fields normalize to SuperDark. Keep the existing forest illustrations and semantic styling. The token source is assets/memento-tokens.css; there is no theme switcher. Deep moss and pine surfaces establish calm depth; sage (`#c7e3bc`) anchors primary actions and active navigation; refined gold (`#e8cf94`) is reserved sparingly for meaningful highlights, selected states, and key moments. Semantic hues (`positive`, `danger`) carry financial and status meaning only.
+Eenvoudige veilige directe waarden: toon live waarde, commit eenmaal bij bewuste afronding of toetsenbordbevestiging, geef pas na geslaagde bewaakte opslag feedback. Annulering/fout bewaart de oude waarde; onbekend blijft onbekend. Bied waar passend herstel/undo. Beweging is nooit de enige informatiedrager.
 
-- **Background & Surfaces:** Layered forest greens (`#070b09` → `#121f19` → `#1c3025`) create tonal depth without heavy drop shadows or GPU-expensive live backdrop blurs.
-- **Sage & Moss:** Interactive primary controls and active pills use sage (`#c7e3bc`) with deep forest ink (`#13261a`) for crisp legibility.
-- **Gold Accent:** Used with restraint for active period markers, selected options, and subtle signature flourishes.
+## Taal
 
-```yaml
-colors:
-  background: "#070b09"
-  on-background: "#eff5ef"
-  surface: "#121f19"
-  on-surface: "#eff5ef"
-  surface-raised: "#1c3025"
-  on-surface-raised: "#eff5ef"
-  surface-deep: "#0d1812"
-  on-surface-deep: "#eff5ef"
-  muted: "#bacbbf"
-  line: "#384e41"
-  primary: "#c7e3bc"
-  on-primary: "#13261a"
-  primary-container: "#214c37"
-  on-primary-container: "#eff5ef"
-  secondary: "#7da584"
-  on-secondary: "#070b09"
-  accent: "#e8cf94"
-  on-accent: "#1f1600"
-  positive: "#8defb5"
-  on-positive: "#0a2014"
-  danger: "#f1b6aa"
-  on-danger: "#410002"
-```
+Natuurlijk Nederlands; alleen tekst die informatie, actie, betekenisvolle status of risico verduidelijkt. Geen permanente tutorialtekst, redundante labels, generieke subtitels of prototypecommentaar. Gebruik korte actiewerkwoorden, eenheden, toegankelijke namen, validatie, privacy-/risico-informatie en echte opslagfeedback. Nederlandse geld- en datumnotatie. Uitleg over simulaties, ontwerpkeuzes en testbeperkingen buiten de productinterface.
 
-## Typography
+## Referentie en ontwerpkwaliteit
 
-Memento pairs **Gelasio** (a warm transitional serif echoing Memento's editorial Baskerville wordmark) for display figures and screen titles with **PT Sans** (a clear humanist sans-serif) for scannable rows, controls, and metadata, and **Red Hat Mono** for compact codes or technical badges. All currency, dates, and percentages use `tabular-nums` so numbers align cleanly without horizontal jitter.
-
-```yaml
-typography:
-  display-lg:
-    fontFamily: "Gelasio"
-    fontSize: 36px
-    fontWeight: 600
-    lineHeight: 42px
-    letterSpacing: -0.75px
-  display-lg-mobile:
-    fontFamily: "Gelasio"
-    fontSize: 30px
-    fontWeight: 600
-    lineHeight: 36px
-    letterSpacing: -0.5px
-  headline-lg:
-    fontFamily: "Gelasio"
-    fontSize: 26px
-    fontWeight: 600
-    lineHeight: 32px
-    letterSpacing: -0.4px
-  headline-md:
-    fontFamily: "PT Sans"
-    fontSize: 20px
-    fontWeight: 700
-    lineHeight: 26px
-    letterSpacing: -0.25px
-  title-lg:
-    fontFamily: "PT Sans"
-    fontSize: 17px
-    fontWeight: 700
-    lineHeight: 22px
-    letterSpacing: -0.15px
-  title-md:
-    fontFamily: "PT Sans"
-    fontSize: 15px
-    fontWeight: 700
-    lineHeight: 20px
-    letterSpacing: 0px
-  body-lg:
-    fontFamily: "PT Sans"
-    fontSize: 15px
-    fontWeight: 400
-    lineHeight: 22px
-    letterSpacing: 0px
-  body-md:
-    fontFamily: "PT Sans"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 20px
-    letterSpacing: 0px
-  body-sm:
-    fontFamily: "PT Sans"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 16px
-    letterSpacing: 0.1px
-  label-lg:
-    fontFamily: "PT Sans"
-    fontSize: 13px
-    fontWeight: 700
-    lineHeight: 18px
-    letterSpacing: 0.1px
-  label-md:
-    fontFamily: "PT Sans"
-    fontSize: 12px
-    fontWeight: 700
-    lineHeight: 14px
-    letterSpacing: 0.4px
-  mono-sm:
-    fontFamily: "Red Hat Mono"
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 16px
-    letterSpacing: 0px
-```
-
-## Layout & Spacing
-
-Built for a 393 CSS-px Android viewport with 16px outer horizontal margins and a 4px base rhythm. Interactive touch targets are at least `44px × 44px`, with primary actions and bottom navigation targets at `48px+`. Sticky bottom navigation and floating controls respect `env(safe-area-inset-bottom)` so the last list item never hides behind system gestures.
-
-```yaml
-spacing:
-  gutter-xs: 4px
-  gutter-sm: 8px
-  gutter-md: 12px
-  gutter-lg: 16px
-  gutter-xl: 24px
-  section: 28px
-  page-margin: 16px
-```
-
-## Elevation & Depth
-
-Depth is communicated through tonal surface steps (`background` `#070b09` → `surface` `#121f19` → `surface-raised` `#1c3025`) and crisp `1px` hairline borders (`line` `#384e41` or subtle translucent sage) rather than heavy drop shadows or GPU-intensive live `backdrop-filter` blurs. Modal sheets and drawers use a solid deep forest surface (`surface-deep` `#0d1812`) over a dimmed scrim.
-
-## Shapes
-
-Organic, calm curvature without excessive pill-stacking: small controls and chips use `12px`, primary cards and list containers use `16px`–`20px`, hero summary surfaces and bottom sheets use `26px`, and circular toggles or FABs use `9999px`.
-
-```yaml
-rounded:
-  sm: 8px
-  DEFAULT: 12px
-  md: 16px
-  lg: 20px
-  xl: 26px
-  full: 9999px
-```
-
-## Motion & Micro-interaction
-
-Motion explains state changes rather than decorating the screen. Touch feedback is immediate (`80ms`); inline expansions and sheet transitions decelerate smoothly (`220ms`–`280ms`). All animations respect `prefers-reduced-motion` and animate only `transform`, `opacity`, and color.
-
-```yaml
-motion:
-  touch-feedback:
-    duration: 80ms
-    delay: 0ms
-    timingFunction: ease-out
-  select-change:
-    duration: 120ms
-    delay: 0ms
-    timingFunction: ease-out
-  task-complete:
-    duration: 180ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  inline-expand:
-    duration: 220ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  container-morph:
-    duration: 280ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  sheet-enter:
-    duration: 280ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  screen-transition:
-    duration: 320ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-```
-
-## Voice & Content Strategy
-
-All visible copy is in natural Dutch (`nl-NL`), calm, and direct.
-
-- **Self-explanatory UI:** No tutorial text, no "tik hier" or "veeg voor grafieken" instructions, and no redundant subtitles. Let values, labels, and affordances speak for themselves.
-- **Formatting:** Dutch currency (`€ 1.240,50` or `− € 48,20`), short Dutch dates (`27 dec`), and `tabular-nums` on all amounts and percentages.
-- **Actions:** Verb-led labels (`Nieuwe transactie`, `Saldo afstemmen`, `Bewaar transactie`) instead of generic `OK` or `Verzenden`.
-
-## Components
-
-The original Stitch export referred to sticker sheets in components/ that are not present in the repository. Use the actual [central tokens](assets/memento-tokens.css) and existing component, renderer and cascade owners identified from current source, not invented paths or parallel component systems. Button, card, chip and modal treatments follow the tokens above and approved screen references. Inspect the owning CSS/JS before reuse; preserve functionality and approved references.
-
-## Index & Contour — binding refinement (28 December 2026)
-
-Jari selected Index for the full navigation menu and Contour for app-wide pictograms. Index uses one shared list surface per group, compact 48px+ rows, 32px icons, a quiet selected marker, one domain switch, settings and close. Contour replaces the painted miniature icon artwork with transparent original sage-line SVGs and restrained gold detail; controls inherit their context colour. Keep the existing 67 icon IDs, category mappings, labels, accessibility and stored preferences. Meaningful landscape illustrations, the logo and current launcher assets are not pictograms and remain intact. Remove obsolete image files, cache entries and legacy styling only after consumer and regression checks. This explicit choice supersedes the older material-icon rendering preference, not the overall Signature 2.0 identity.
-
-## Android-only interaction and Visual First — binding refinement (29 December 2026)
-
-Memento is an Android-only product; browser tooling and HTML prototypes remain implementation/verification tools. Capacitor/WebView is not a request for a native rewrite. Follow the [Master AGENTS 2.0](AGENTS.md) task router and Visual First contract for real screens, actual assets and modern Android interactions. The visual baseline is not a constraint on creative composition. For detailed interaction and acceptance rules see [Signature 2.0 §8](docs/product/02_DESIGN_SYSTEM.md) and [Android UX](docs/android-pwa-ux-standaard.md). No desktop/web product target unless explicitly authorized later. Preserve all earlier approved designs and safety contracts. Motion timings above are defaults; meaningful longer ritual animations are permitted with responsiveness and reduced-motion alternatives.
+De actuele exact goedgekeurde referentie bepaalt binnen scope compositie, hiërarchie, maten, interactie, motion en vervolgtoestanden. Creatief vóór akkoord, trouw erna. De broncode bepaalt feitelijke functie; behoud gedrag, data en toegankelijkheid tenzij anders beslist. Ontwerp de hele geraakte journey, inclusief menu, editor, bevestiging, fout, lege toestand, herstel en natuurlijke terugkeer. Volg [AGENTS.md](AGENTS.md), de design-system-guardian en [Android UX](docs/android-pwa-ux-standaard.md).
