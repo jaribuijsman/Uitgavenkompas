@@ -328,10 +328,17 @@
 
 /* Central local retrieval reuses the Notes surfaces and existing stable IDs. */
 #lifeApp[data-life-view="notes"] .kc-central-search {display:grid;gap:7px;font-size:13px;font-weight:700;color:#d7e8db;margin:12px 0}
-#lifeApp[data-life-view="notes"] .kc-central-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#lifeApp[data-life-view="notes"] .kc-central-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lifeApp[data-life-view="notes"] .kc-search-tabs{display:flex;padding:4px;background:var(--m-surface);border-radius:16px}
+#lifeApp[data-life-view="notes"] .kc-search-tabs button{flex:1;background:none;border:0;color:var(--m-ink);min-height:44px;border-radius:12px}
+#lifeApp[data-life-view="notes"] .kc-search-tabs button[aria-pressed=true]{background:var(--m-surface-raised,#1c3025);color:var(--m-sage);font-weight:700}
+#lifeApp[data-life-view="notes"] .kc-search-options summary{min-height:44px;padding:12px 0;color:var(--m-muted)}
+#lifeApp[data-life-view="notes"] .kc-central-results{background:var(--m-surface);border-radius:16px;overflow:hidden}
+#lifeApp[data-life-view="notes"] .kc-central-results p{padding:12px}
+#lifeApp[data-life-view="notes"] .kc-central-result span:empty{display:none}
 #lifeApp[data-life-view="notes"] .kc-central-filters label {font-size:12px;min-width:0;color:#c5d9ca}
-#lifeApp[data-life-view="notes"] .kc-filter-status {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;font-size:12px;color:#d4e8d8}
-#lifeApp[data-life-view="notes"] .kc-central-result {display:grid;text-align:left;gap:7px;width:100%;min-height:80px;padding:13px;margin:8px 0;border:1px solid #527159;border-radius:12px;color:#edf6ee;background:#1c3527;overflow-wrap:anywhere;cursor:pointer}
+#lifeApp[data-life-view="notes"] .kc-filter-status {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:4px 0;font-size:15px;color:#d4e8d8}
+#lifeApp[data-life-view="notes"] .kc-central-result {display:grid;text-align:left;gap:3px;width:100%;min-height:56px;padding:10px 12px;margin:0;border:0;border-bottom:1px solid var(--m-line);border-radius:0;color:var(--m-ink);background:none;overflow-wrap:anywhere;cursor:pointer}
 #lifeApp[data-life-view="notes"] .kc-central-result small {color:#c5d9ca}
 #lifeApp[data-life-view="notes"] .kc-central-result span {font-size:13px;line-height:1.5}
 #lifeApp[data-life-view="notes"] .kc-passage-actions {display:flex;align-items:start;flex-wrap:wrap;gap:10px;margin:14px 0}

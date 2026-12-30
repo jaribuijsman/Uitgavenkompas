@@ -42,11 +42,11 @@ function overview(){
  draft=null;dragging=null;coverDraft=null;Art?.clearPending();
  const count=C.search(bridge.read(),{collectionId:'inbox'}).length;
  const recent=view.recent||[];
- const resume=(n,i)=>`<button class="mm-resume" data-kc="open" data-id="${esc(n.id)}">${i?'':'<span>Verder lezen</span>'}<strong>${esc(n.title||'Naamloze notitie')}</strong></button>`;
+ const resume=(n,i)=>`<button class="mm-resume" data-kc="open" data-id="${esc(n.id)}">${i?'':(view.lastRead===n.id?'<span>Verder lezen</span>':'<span>Recent gewijzigd</span>')}<strong>${esc(n.title||'Naamloze notitie')}</strong></button>`;
  draw(`<div class="mm-row mm-atlas-head"><h2>Kenniscentrum</h2><button class="mm-icon" data-action="manage" aria-label="Hoofdkwartieren beheren">${contour('settings')||'⋯'}</button></div>
  <button class="mm-find" data-action="search">${contour('search')}Zoek in mappen, notities en taken</button>
  <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="inbox">${contour('folder')}Inbox <b>${count}</b></button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="create" aria-label="Nieuw">＋</button></nav>
- ${recent.length?`<div class="mm-reading">${resume(recent[0],0)}${recent.length>1?'<button data-action="recent" aria-expanded="false" aria-controls="mm-recent">Recent ＋</button>':''}</div><div id="mm-recent" hidden>${recent.slice(1).map(n=>resume(n,1)).join('')}</div>`:''}
+ ${recent.length?`<div class="mm-reading">${resume(recent[0],0)}${recent.length>1?`<button data-action="recent" aria-expanded="${Boolean(view.recentOpen)}" aria-controls="mm-recent">Recent ${view.recentOpen?'−':'＋'}</button>`:''}</div><div id="mm-recent" ${view.recentOpen?'':'hidden'}>${recent.slice(1).map(n=>resume(n,1)).join('')}</div>`:''}
  <div class="mm-row mm-atlas-label"><strong>Hoofdkwartieren</strong><button class="mm-edit-mode cursor-interaction" data-action="collections">Mappen beheren</button></div>
  <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>
  <div class="kc-app">${view.dashboard||''}

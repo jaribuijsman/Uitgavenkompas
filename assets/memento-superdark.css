@@ -338,9 +338,8 @@ html[data-memento-theme="superdark"] #memento-hq-preview .mm-hq {
 }
 html[data-memento-theme="superdark"] #memento-hq-preview .mm-hq::before {
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,#020805b7 0%,#05110a9e 48%,#06130b75 100%);
+  background:linear-gradient(0deg,#02080565,transparent 90%);
 }
-html[data-memento-theme="superdark"] #memento-hq-preview .mm-hq > * {position:relative}
 html[data-memento-theme="superdark"] #memento-hq-preview :is(.mm-icon,.mm-secondary) {
   background:#14251b;color:#e8cf94;
 }

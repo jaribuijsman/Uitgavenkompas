@@ -30,6 +30,13 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  await shot(page,'portal-create');
  await page.locator('[data-action=close-create]').click();
  assert.equal(await page.locator('#mementoPlusButton:visible').count(),0);
+ await page.locator('[data-action=recent]').click();
+ await page.locator('#mm-recent button').first().click();
+ await page.locator('.kc-reader-bar [data-kc=back]').click();
+ await page.locator('#mm-recent:visible').waitFor();
+ assert.equal(await page.locator('.mm-reading span').innerText(),'Verder lezen');
+ await shot(page,'portal-recent');
+ await page.locator('[data-action=recent]').click();
  await page.locator('[data-action=search]').click();
  const search=page.locator('[data-kc-input=central-search]');
  await search.fill('zzzz-test-geen-resultaat');
@@ -38,6 +45,9 @@ module.exports=async(page,navigate,shot,context,url,width,checks)=>{
  assert.equal(await search.inputValue(),'');
  const folderName=original.knowledge.collections.find(c=>!c.special&&!c.archived&&!c.parentId).name;
  await search.fill(folderName);
+ await page.locator('[data-kc=central-type][data-id=task]').click();
+ assert.equal(await page.locator('.kc-central-result[data-kc=collection]').count(),0);
+ await page.locator('[data-kc=central-type][data-id=""]').click();
  await shot(page,'portal-search');
  await page.locator('.kc-central-result[data-kc=collection]').first().click();
  await page.locator('#lifeApp .kc-app [data-kc=back]').first().click();

@@ -84,12 +84,13 @@ function listPage(items,variant='',enabled=true){return pagedNotes(items,'notes'
 function resetListFilters(){listPages.delete('notes');filtersExpanded=false;smartSearchOpen=false;query="";kindFilter="";tagFilter="";viewOverride="";sort="recent";}
 function routeKey(s=screen,cid=collectionId,nid=selectedId){return s+(s==='collection'?':'+cid:s==='smart-detail'?':'+cid+':'+nid:s==='detail'?':'+nid:'');}
 function listContext(s,cid,nid){return ['collection','smart-detail','detail'].includes(s)?cid:s;}
-function rememberListRoute(){const r=notesTrail[notesIndex];if(!r||!['home','collection','all','inbox','archive','trash','pinned','search'].includes(screen))return;r.list={query,kindFilter,tagFilter,sort,viewOverride,filtersExpanded,smartSearchOpen,page:listPages.get('notes'),scrollY:root.scrollY||0,inboxY:host?.querySelector('.kc-inbox-scroll')?.scrollTop||0};}
+function rememberListRoute(){const r=notesTrail[notesIndex];if(!r||!['home','collection','all','inbox','archive','trash','pinned','search'].includes(screen))return;r.list={recentOpen:host?.querySelector('[data-action=recent]')?.getAttribute('aria-expanded')==='true',query,kindFilter,tagFilter,sort,viewOverride,filtersExpanded,smartSearchOpen,page:listPages.get('notes'),scrollY:root.scrollY||0,inboxY:host?.querySelector('.kc-inbox-scroll')?.scrollTop||0};}
 function backToPreviousRoute(){const prior=notesTrail[notesIndex-1];if(!prior)return false;root.history.go(-1);return true;}
 function readerReturnScreen(){const last=notesTrail[notesIndex];return last?.selectedId===selectedId&&last.screen==='smart-detail'?'smart-detail':'detail';}
 let recentReads=[];
 function portalRecent(life){
- const active=C.search(life,{}).filter(n=>!n.journal);
+ const active=life.notes.filter(n=>!n.journal&&!n.archived&&!n.deletedAt)
+  .sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
  const byId=new Map(active.map(n=>[n.id,n]));
  return [...new Set([...recentReads,...byId.keys()])].filter(id=>byId.has(id)).slice(0,8).map(id=>byId.get(id));
 }
@@ -186,7 +187,7 @@ function quickExpand(){
  selectedId="";editing=C.makeNote({body:quickDraft,kind:"note",collectionId:"inbox"},read());dirty=true;quickDraft="";screen="edit";render();setSaveIndicator("Nog niet opgeslagen");
 }
 
-function centralSearchBox(){return '<label class="kc-central-search">Zoek in mappen, notities en taken<input type="search" data-kc-input="central-search" value="'+esc(centralQuery)+'" placeholder="Map, titel, inhoud of tags…" autocomplete="off"></label>';}
+function centralSearchBox(){return '<label class="kc-central-search"><input aria-label="Zoek in mappen, notities en taken" type="search" data-kc-input="central-search" value="'+esc(centralQuery)+'" placeholder="Map, titel, inhoud of tags…" autocomplete="off"></label>';}
 function highlight(value,query){const text=String(value||""),word=String(query||"").trim();if(!word)return esc(text);const lower=text.toLocaleLowerCase('nl-NL'),q=word.toLocaleLowerCase('nl-NL');let start=0,out='',i;while((i=lower.indexOf(q,start))!==-1){out+=esc(text.slice(start,i))+'<mark>'+esc(text.slice(i,i+word.length))+'</mark>';start=i+word.length;}return out+esc(text.slice(start));}
 function matchingFolders(){
  const q=centralQuery.trim().toLocaleLowerCase('nl');
@@ -202,15 +203,18 @@ function matchingFolders(){
 function renderCentralSearch(){
  const folders=matchingFolders();
  const rows=C.centralSearch(read(),{query:centralQuery,type:centralType,collectionId:centralCollection,status:centralStatus});
- return header('Zoeken',true)+centralSearchBox()+'<div class="kc-central-filters">'+
- '<label>Type<select data-kc-central="type">'+[['','Alles'],['note','Notities'],['task','Taken']].map(([v,l])=>'<option value="'+v+'"'+(centralType===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ const total=folders.length+rows.length;
+ const advanced=centralCollection||centralStatus!=='active';
+ return header('Zoeken',true)+centralSearchBox()+'<div class="kc-search-tabs">'+
+ [['','Alles'],['note','Notities'],['task','Taken']].map(([v,l])=>'<button type="button" data-kc="central-type" data-id="'+v+'" aria-pressed="'+(centralType===v)+'">'+l+'</button>').join('')+'</div>'+
+ '<details class="kc-search-options"'+(advanced?' open':'')+'><summary>Status en verzameling</summary><div class="kc-central-filters">'+
  '<label>Status<select data-kc-central="status">'+[['active','Actief / open'],['all','Alle bewaarde items'],['done','Afgeronde taken'],['archive','Archief']].map(([v,l])=>'<option value="'+v+'"'+(centralStatus===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<label>Verzameling<select data-kc-central="collection"><option value="">Alle bestemmingen</option><option value="inbox"'+(centralCollection==='inbox'?' selected':'')+'>Inbox</option>'+allCollections().map(c=>'<option value="'+esc(c.id)+'"'+(centralCollection===c.id?' selected':'')+'>'+esc(pathName(c))+'</option>').join('')+'</select></label></div>'+
- '<div class="kc-filter-status" role="status">'+(folders.length+rows.length)+' resultaten · '+esc(centralQuery?'“'+centralQuery+'” · ':'')+esc(centralType==='task'?'Taken':centralType==='note'?'Notities':'Alles')+' · '+esc({active:'Actief / open',all:'Alle bewaarde items',done:'Afgeronde taken',archive:'Archief'}[centralStatus])+(centralCollection?' · '+esc(C.collectionPath(read(),centralCollection)):'')+btn('Filters wissen','central-clear')+'</div>'+
- '<div class="kc-central-results">'+folders.map(c=>'<button type="button" class="kc-central-result" data-kc="collection" data-id="'+esc(c.id)+'"><small>Map · '+esc(pathName(c))+'</small><strong>'+esc(c.name)+'</strong></button>').join('')+(rows.length?rows.map(x=>'<button class="kc-central-result" type="button" data-kc="search-result" data-kind="'+x.type+'" data-id="'+esc(x.id)+'"><small>'+esc(x.type==='task'?'Taak':'Notitie')+' · '+esc(x.context)+'</small><strong>'+esc(x.title)+'</strong><span>'+highlight(x.snippet===x.title?'':x.snippet,centralQuery)+'</span></button>').join(''):folders.length?'':'<p>Geen resultaten.</p>')+'</div><p class="kc-muted">Zoekt lokaal in mappen, notities en taken. PDF-inhoud en financiële transacties hebben geen centrale zoekindex.</p>';
+ '</details><div class="kc-filter-status" role="status">'+total+(total===1?' resultaat':' resultaten')+btn('Wissen','central-clear')+'</div>'+
+ '<div class="kc-central-results">'+folders.map(c=>'<button type="button" class="kc-central-result" data-kc="collection" data-id="'+esc(c.id)+'"><small>Map'+(c.parentId?' · '+esc(C.collectionPath(read(),c.parentId)):'')+'</small><strong>'+esc(c.name)+'</strong></button>').join('')+(rows.length?rows.map(x=>'<button class="kc-central-result" type="button" data-kc="search-result" data-kind="'+x.type+'" data-id="'+esc(x.id)+'"><small>'+esc(x.type==='task'?'Taak':'Notitie')+' · '+esc(x.context)+'</small><strong>'+esc(x.title)+'</strong><span>'+highlight(x.snippet===x.title?'':x.snippet,centralQuery)+'</span></button>').join(''):folders.length?'':'<p>Geen resultaten.</p>')+'</div><p class="kc-muted">Zoekt lokaal in mappen, notities en taken. PDF-inhoud en financiële transacties hebben geen centrale zoekindex.</p>';
 }
 function breadcrumbs(){
- if(['home','edit','collection-editor','sort'].includes(screen))return '';
+ if(['home','search','edit','collection-editor','sort'].includes(screen))return '';
  const note=['detail','file','versions'].includes(screen)?read().notes.find(n=>n.id===selectedId):null;
  const cid=note?C.collectionOf(read(),note):collectionId;
  const c=allCollections().find(c=>c.id===cid),parent=c?.parentId?allCollections().find(x=>x.id===c.parentId):null;
@@ -883,7 +887,7 @@ function render(){
  const overlay=screen==='workspace'&&(workspacePanel.startsWith('notion-')||['smart-presets','smart-preview','smart-new','smart-link','smart-manage','smart-field-new','smart-field-edit','smart-view'].includes(workspacePanel));
  if((screen==='home'||overlay&&workspaceContext==='overview')&&root.MementoKnowledgePortal){
   workspaceContext='overview';
-  root.MementoKnowledgePortal.mount(host,bridge,{recent:portalRecent(life),dashboard:workspaceReady()?renderWorkspaceWidgets('overview'):''});
+  root.MementoKnowledgePortal.mount(host,bridge,{recent:portalRecent(life),lastRead:recentReads[0],recentOpen:notesTrail[notesIndex]?.screen==='home'&&notesTrail[notesIndex]?.list?.recentOpen,dashboard:workspaceReady()?renderWorkspaceWidgets('overview'):''});
   if(overlay){host.insertAdjacentHTML('beforeend','<dialog class="kc-v3-sheet kc-workspace-sheet" id="kc-workspace-sheet"><div class="kc-workspace-sheet-grip"></div>'+workspaceSheetContent()+'<p data-kc-sheet-status role="status" hidden></p></dialog>');showWorkspaceSheet(host.querySelector('#kc-workspace-sheet'));}
   if(!overlay)finishKnowledgeRender(false);
   return;
@@ -1719,6 +1723,7 @@ function click(event){
  if(op==='recipe-shop'){if(!flush())return;screen='recipe-groceries';render();return;}
  if(op==='recipe-shop-confirm'){const n=read().notes.find(n=>n.id===selectedId);if(!n)return;const rows=ingredientRows(n.recipe).filter((x,i)=>host.querySelector('[data-mg-shop="'+i+'"]')?.checked);if(!rows.length){notify('Kies ten minste één ingrediënt.');return;}if(!confirm(rows.length+' ingrediënten op je boodschappenlijst zetten?'))return;if(bridge.addRecipeIngredients?.(rows)){screen='detail';notice='Ingrediënten toegevoegd.';render();}else notify('Ingrediënten niet opgeslagen. Probeer opnieuw.');return;}
 
+ if(op==='central-type'){centralType=id;if(id!=='note')centralCollection='';render();host.querySelector('[data-kc=central-type][aria-pressed=true]')?.focus({preventScroll:true});return;}
  if(op==="central-clear"){centralQuery="";centralType="";centralCollection="";centralStatus="active";screen="search";render();root.MementoFeedback?.filter(host.querySelector(".kc-filter-status"));return;}
  if(op==="search-result"){if(!flush())return;rememberListRoute();if(el.dataset.kind==="task")bridge.openRelated?.("task",id);else{if(selectedId!==id)recipeFactor=1;selectedId=id;editing=null;screen="detail";render();}return;}
  if(["selection-task","passage-task","convert-task"].includes(op)){
@@ -2132,7 +2137,7 @@ function onChange(event){
  if(el.id==='kc-ws-backup-file'){const file=el.files?.[0],pass=host.querySelector('#kc-ws-password')?.value||'';if(file)KB.prepare(file,S,pass).then(plan=>{workspacePendingImport=plan;workspacePanel='restore-preview';render();}).catch(e=>notify(e.message));return;}
  if(el.hasAttribute('data-mg-recipe-scale')){recipeFactor=Number(el.value)||1;render();return;}
  if(el.dataset.mgCook!==undefined){const checked=recipeChecks.get(selectedId)||new Set();if(el.checked)checked.add(Number(el.dataset.mgCook));else checked.delete(Number(el.dataset.mgCook));recipeChecks.set(selectedId,checked);return;}
- if(el.dataset.kcCentral){if(el.dataset.kcCentral==="type"){centralType=el.value;if(centralType==="task")centralCollection="";}if(el.dataset.kcCentral==="status")centralStatus=el.value;if(el.dataset.kcCentral==="collection"){centralCollection=el.value;if(centralCollection)centralType="note";}screen="search";render();root.MementoFeedback?.filter(host.querySelector(".kc-filter-status"));return;}
+ if(el.dataset.kcCentral){if(el.dataset.kcCentral==="status")centralStatus=el.value;if(el.dataset.kcCentral==="collection"){centralCollection=el.value;if(centralCollection)centralType="note";}screen="search";render();root.MementoFeedback?.filter(host.querySelector(".kc-filter-status"));return;}
  if(el.dataset.kcCol||el.dataset.kcJournal||el.dataset.kcManualHealth){onInput(event);return;}
  if(el.dataset.kcChange){filtersExpanded=true;const val=el.value;if(el.dataset.kcChange==="kind")kindFilter=val;if(el.dataset.kcChange==="sort")sort=val;if(el.dataset.kcChange==="tag")tagFilter=val;preferenceSave();render();return}
  if(el.dataset.kcCheck){
