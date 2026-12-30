@@ -48,7 +48,7 @@
 #lifeDialog:has([data-hub]) .life-dialog-footer{flex:none;padding:7px 16px max(14px,env(safe-area-inset-bottom));background:transparent;border:0}
 #lifeDialog:has([data-hub]) .life-dialog-footer .life-btn{min-height:48px}
 #lifeDialog:has([data-hub]) .life-dialog-footer [data-hub=open]{grid-row:2}
-#lifeDialog:has([data-hub]) .life-dialog-footer :is([data-hub=preview],[data-hub=answer],[data-hub=review],[data-hub=save-result]){grid-column:1/-1}
+#lifeDialog:has([data-hub]) .life-dialog-footer :is([data-hub=preview],[data-hub=answer],[data-hub=review],[data-hub=save-result],[data-hub=context-done],[data-hub=compose]){grid-column:1/-1}
 #lifeDialog:has([data-hub]) .life-dialog-footer [data-hub=answer]{justify-self:start;background:transparent!important;border-color:transparent!important;color:var(--m-ink)!important}
 #lifeDialog:has([data-hub]) .life-dialog-footer .life-btn-primary{background:var(--m-sage)!important;border-color:var(--m-sage)!important;color:var(--m-bg)!important}
 #lifeDialog:has([data-hub]) #mementoNoteAIPreview{min-height:112px;max-height:30dvh;padding:10px;background:var(--m-surface)!important;border-color:var(--m-line)!important;font:14px/1.5 var(--m-font)!important}
@@ -58,6 +58,10 @@
 #lifeDialog .ai-depth{border:0;min-inline-size:0;padding:0}
 #lifeDialog .ai-depth>label{display:flex;flex:1;justify-content:center;align-items:center;gap:5px;min-height:44px;background:var(--m-surface);border-radius:var(--m-radius-small)}
 #lifeDialog .ai-depth>label:has(:checked){background:var(--m-surface-raised)}
+#lifeDialog .ai-context-picker{padding:7px;background:var(--m-surface);border-radius:var(--m-radius-small)}
+#lifeDialog .ai-context-picker .ai-card{background:transparent;border:0;text-align:left}
+#lifeDialog .ai-context-picker .ai-check{background:transparent;border:0;border-bottom:1px solid var(--m-line);min-height:44px;font-size:14px}
+#lifeDialog .ai-context-picker .ai-check span{overflow-wrap:anywhere;white-space:pre-wrap}
 
 .ai-groups {display:grid;gap:0;border:1px solid var(--m-line);border-radius:var(--m-radius);overflow:hidden;background:var(--m-surface);}
 .ai-groups>section+section {border-top:1px solid var(--m-line);}

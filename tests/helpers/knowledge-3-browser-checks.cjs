@@ -56,8 +56,9 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  const prompt=page.locator('#mementoNoteAIPreview');
  await page.locator('[data-hub=preview]').click();
  assert(!await prompt.count(),'A note must be selected before the handoff preview');
- await page.getByText('Bronselectie',{exact:true}).click();
+ await page.locator('[data-hub=context]').click();
  await page.locator('[data-ai-context-block]').first().check();
+ await page.locator('[data-hub=context-done]').click();
  await page.locator('[data-hub=preview]').click();
  assert((await prompt.inputValue()).includes('Een fictieve gedachte'));
  await shot(page,'knowledge-3-ai-preview');

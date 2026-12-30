@@ -30,6 +30,7 @@ switch(domain){
   const file=path.join(process.env.RUNNER_TEMP||os.tmpdir(),'memento-knowledge-fixture.json');
   fs.writeFileSync(file,cp.execFileSync(process.execPath,['tests/helpers/visual-fixture.cjs']));
   run('knowledge-workspace-browser',[],{MEMENTO_VISUAL_ROOT:'www',MEMENTO_VISUAL_WIDTH:'393',MEMENTO_VISUAL_OUT:'domain-qa/knowledge',MEMENTO_VISUAL_FIXTURE:file});
+  run('ai-hub-browser',[],{MEMENTO_VISUAL_ROOT:'www'});
   break;
  }
  case 'fitness':

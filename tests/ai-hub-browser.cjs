@@ -1,16 +1,17 @@
 'use strict';
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
-const width=Number(process.env.MEMENTO_VISUAL_WIDTH||393),root=path.resolve(__dirname,'..'),fixture=require('./helpers/visual-fixture.cjs');
+const width=Number(process.env.MEMENTO_VISUAL_WIDTH||393),root=path.resolve(process.env.MEMENTO_VISUAL_ROOT||path.join(__dirname,'..')),fixture=require('./helpers/visual-fixture.cjs');
 const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'}[path.extname(file)]||'application/octet-stream'));res.end(fs.readFileSync(file))});
 (async()=>{let browser;try{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
- browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({viewport:{width,height:852},hasTouch:true,reducedMotion:'reduce'});await context.route('https://**/*',route=>route.abort());const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const data=await fixture.fixture();const url='http://127.0.0.1:'+server.address().port;await page.goto(url);await fixture.seedBrowser(page,data);await page.reload();await require('./helpers/enter-app.cjs')(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+ if(path.basename(root)==='www')assert.equal(await page.evaluate(()=>window.MementoAndroidVersion),require('../package.json').version);
  const groups={Begrijpen:['summary','explain','ask'],Verdiepen:['brainstorm','research','decide'],Reflecteren:['reflect','patterns'],Uitwerken:['plan','checklist','actions'],Schrijven:['improve','structure','shorter','translate'],Organiseren:['organize','notion']};
  const group=async name=>{const b=page.locator('[data-hub=group][data-group="'+name+'"]');if(await b.getAttribute('aria-expanded')!=='true')await b.click();};
  const mode=async id=>{const name=Object.keys(groups).find(k=>groups[k].includes(id));await group(name);await page.locator('.ai-groups [data-hub=mode][data-mode='+id+']').click();};
- const selectBody=async()=>{const summary=page.getByText('Bronselectie',{exact:true});if(!await page.locator('[data-ai-context-block]').first().isVisible())await summary.click();await page.locator('[data-ai-context-block]').first().check();};
+ const selectBody=async()=>{await page.locator('[data-hub=context]').click();await page.locator('[data-ai-context-block]').first().check();await page.locator('[data-hub=context-done]').click();};
  await page.locator('[data-memento-menu="open"]').click();
  await page.locator('#mementoMenuGrid [data-memento-dest="life:notes"]').click();
  await page.waitForFunction(()=>window.MementoKnowledgeBridge.read().knowledge?.workspace?.version===2);
@@ -28,7 +29,12 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  const preview=()=>action('preview').click();
  const settings=()=>action('compose').click();
  await mode('research');await preview();assert.equal(await prompt.count(),0);
- await selectBody();await preview();assert.match(await prompt.inputValue(),/Nieuwe tekst van de snelle Inbox-notitie/);
+ await selectBody();await action('sources').click();
+ await page.locator('.ai-source-picker summary').filter({hasText:'Link'}).click();
+ await page.locator('#ai-source-link').fill('https://example.com/fictieve-bron');
+ await action('add-link').click();
+ await preview();assert.match(await prompt.inputValue(),/Nieuwe tekst van de snelle Inbox-notitie/);
+ assert.match(await prompt.inputValue(),/https:\/\/example\.com\/fictieve-bron/);
  await page.locator('[data-life-close]').click();
  await page.evaluate(()=>window.MementoKnowledgeBridge.openAI('visual-note'));
  await action('group').first().waitFor();await page.screenshot({path:'/tmp/memento-ai-hub-choose-'+width+'.png'});

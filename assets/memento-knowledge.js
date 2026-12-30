@@ -328,7 +328,7 @@ function smartInput(field,value,note,cid){
  if(field.type==='relation')return '<select'+attrs+(field.multiple?' multiple':'')+'>'+(field.multiple?'':option('','—'))+(value&&!read().notes.some(n=>n.id===value&&!n.deletedAt&&!n.archived)?option(value,'Niet beschikbaar'):'')+read().notes.filter(n=>n.id!==note.id&&!n.deletedAt&&!n.archived&&(!field.target||C.memberships(read(),n).includes(field.target))).slice(0,150).map(n=>option(n.id,n.title)).join('')+'</select>';
  if(field.type==='checkbox')return '<select'+attrs+'>'+option('','—')+'<option value="true" '+(value===true?'selected':'')+'>Ja</option><option value="false" '+(value===false?'selected':'')+'>Nee</option></select>';
  if(field.type==='price')return '<div class="kc-smart-price"><input inputmode="decimal" type="number" step="0.01"'+attrs+' value="'+esc(value?value.minor/100:'')+'"><select data-smart-currency aria-label="Valuta">'+['EUR','USD','GBP'].map(c=>'<option '+(value?.currency===c?'selected ':'')+'>'+c+'</option>').join('')+'</select></div>';
- const type={date:'date',number:'number',rating:'number'}[field.type]||'text';
+ const type=field.format==='url'?'url':{date:'date',number:'number',rating:'number'}[field.type]||'text';
  return '<input type="'+type+'" '+(field.type==='rating'?'min="1" max="'+field.max+'" step="1"':field.type==='number'?'step="any"':'maxlength="2000"')+attrs+' value="'+esc(value??'')+'">';
 }
 let smartSearchOpen=false;
@@ -347,7 +347,7 @@ function renderSmartCollection(c,config,searchField,filterDrawer,subs){
  const visibleFields=config.fields.filter(f=>!f.hidden&&(!view.visible||view.visible.includes(f.id)));
  const rows=notes=>'<div class="kc-smart-list">'+notes.map(n=>{
   const v=values(n),progress=W.smartPercentage(config,v),statusLabel=status?.options?.find(o=>o.id===v[status.id])?.label;
-  const theme=config.fields.find(f=>f.id==='theme')?.options?.find(o=>o.id===v.theme)?.label||v.theme||v.place||'';
+  const theme=config.fields.find(f=>f.id==='theme')?.options?.find(o=>o.id===v.theme)?.label||v.author||v.theme||v.place||v.shop||'';
   const subtitle=[theme,v.rating?(''+v.rating+' / 5'):''].filter(Boolean).join(' · ');
   const control=status?'<div class="kc-smart-status">'+(statusLabel?'<span aria-hidden="true">'+esc(statusLabel)+'</span>':'')+smartInput(status,v[status.id],n,c.id)+'</div>':'';
   return '<div class="kc-smart-row"><button type="button" data-kc="smart-properties" data-id="'+esc(n.id)+'">'+symbol(W.smartPresets[config.preset]?.icon||'document')+'<span><strong>'+esc(n.title)+'</strong>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span></button><div class="kc-smart-progress" data-status="'+esc(v[status?.id])+'">'+control+(progress!==null?'<small>'+progress.toLocaleString('nl-NL',{maximumFractionDigits:2})+'%</small><progress max="100" value="'+progress+'"></progress>':'')+'</div></div>';

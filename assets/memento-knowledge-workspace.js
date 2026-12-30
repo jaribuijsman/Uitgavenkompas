@@ -63,12 +63,12 @@ function validateTemplate(t){
  if(t.document.blocks.some(b=>C.attachmentBlockTypes.includes(b.type)||b.fileId!==undefined||b.noteId!==undefined))throw Error('Sjabloonbestanden mogen geen apparaatgebonden bijlagen bevatten');return t;
 }
 const smartPresets={
- reading:{label:'Leeslijst',subtitle:'Leesstatus, voortgang en beoordeling',icon:'book-open',fields:[['status','Leesstatus','status',['Te lezen','Bezig','Gelezen']],['theme','Thema','select',['Filosofie','Psychologie','Natuur','Techniek']],['page','Gelezen pagina’s','number'],['pages','Aantal pagina’s','number'],['rating','Beoordeling','rating'],['read-date','Leesdatum','date'],['lent','Uitgeleend','checkbox']],views:[['list','Alle boeken'],['board','Leesstatus'],['table','Tabel']],defaultStatus:'te-lezen',calculation:{kind:'percentage',numerator:'page',denominator:'pages'}},
- wishlist:{label:'Verlanglijst',subtitle:'Wensen, prijzen en links',icon:'house',fields:[['status','Status','status',['Gewenst','Aan het vergelijken','Gekocht']],['price','Prijs','price'],['link','Bron','text']],views:[['list','Alle wensen'],['table','Prijzen'],['board','Status']],defaultStatus:'gewenst'},
- sources:{label:'Inzichten & bronnen',subtitle:'Thema’s en bronverwijzingen',icon:'journal',fields:[['theme','Thema','text'],['source','Bron','text'],['date','Datum','date'],['related','Verwante notitie','relation']],views:[['list','Inzichten'],['table','Tabel'],['calendar','Kalender']]},
- ideas:{label:'Ideeën',subtitle:'Ideeën bewaren en beoordelen',icon:'lightbulb',fields:[['status','Status','status',['Nieuw','Verkennen','Uitgewerkt']],['rating','Beoordeling','rating'],['related','Verwante notitie','relation']],views:[['list','Alle ideeën'],['board','Status'],['gallery','Galerij']],defaultStatus:'nieuw'},
- travel:{label:'Reizen & plekken',subtitle:'Bestemmingen, kosten en ervaringen',icon:'travel',fields:[['date','Datum','date'],['place','Bestemming','text'],['price','Kosten','price'],['visited','Bezocht','checkbox']],views:[['list','Alle plekken'],['calendar','Kalender'],['gallery','Galerij']]},
- blank:{label:'Zelf samenstellen',subtitle:'Begin zonder eigenschappen',icon:'folder',fields:[],views:[['list','Alle items']]},
+ reading:{label:'Leeslijst',subtitle:'Leesstatus, voortgang en beoordeling',icon:'book-open',fields:[['status','Status','status',['Te lezen','Bezig','Gelezen']],['author','Auteur','text'],['pages','Pagina’s','number'],['page','Gelezen pagina’s','number'],['rating','Beoordeling','rating'],['progress','Voortgang','formula',null,{op:'percent',left:'page',right:'pages'}]],shown:['status','progress','author','rating'],defaultStatus:'te-lezen',calculation:{kind:'percentage',numerator:'page',denominator:'pages'}},
+ wishlist:{label:'Verlanglijst',subtitle:'Wensen, prijzen en links',icon:'house',fields:[['status','Status','status',['Gewenst','Overwegen','Gekocht']],['price','Prijs','price'],['shop','Winkel','text'],['link','Link','text',null,{format:'url'}],['priority','Prioriteit','select',['Laag','Normaal','Hoog']]],shown:['status','price','shop'],defaultStatus:'gewenst'},
+ sources:{label:'Inzichten & bronnen',subtitle:'Thema’s en bronverwijzingen',icon:'notebook',fields:[['theme','Thema','text'],['source','Bron','text',null,{format:'url'}],['date','Datum','date']],shown:['theme','source']},
+ ideas:{label:'Ideeën',subtitle:'Ideeën bewaren en beoordelen',icon:'lightbulb',fields:[['status','Status','status',['Idee','Verkennen','Uitgewerkt']],['theme','Thema','text'],['rating','Beoordeling','rating']],shown:['status','theme','rating'],defaultStatus:'idee'},
+ travel:{label:'Reizen & plekken',subtitle:'Bestemmingen, kosten en ervaringen',icon:'travel',fields:[['status','Status','status',['Bewaren','Gepland','Bezocht']],['place','Locatie','text'],['price','Geschatte kosten','price'],['rating','Beoordeling','rating'],['source','Link','text',null,{format:'url'}]],shown:['status','place','rating'],defaultStatus:'bewaren'},
+ blank:{label:'Zelf samenstellen',subtitle:'Begin zonder eigenschappen',icon:'folder',fields:[],shown:[]},
 };
 const fieldTypes=['text','number','date','status','select','rating','price','checkbox','relation','formula','rollup'];
 const numericFields=['number','rating','price','formula','rollup'];
@@ -78,7 +78,7 @@ const stableKey=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9_-]{0,119}$/i.t
 const smartConfig=(life,id)=>{const configs=workspace(life).smartCollections;return configs&&Object.hasOwn(configs,id)?configs[id]:undefined;};
 function validateSmartValue(field,value){
  const clean=()=>{throw Error('Ongeldige waarde voor '+field.label);};
- if(field.type==='text'){if(typeof value!=='string'||value.length>2000)clean();}
+ if(field.type==='text'){if(typeof value!=='string'||value.length>2000||field.format==='url'&&!C.isDocumentURL(value))clean();}
  else if(field.type==='number'){if(!Number.isFinite(value))clean();}
  else if(field.type==='date'){
   const d=new Date(value+'T12:00:00Z');if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)clean();
@@ -124,6 +124,7 @@ function validateSmart(life,w){
   if(!Array.isArray(c.fields)||c.fields.length>30||!Array.isArray(c.views)||!c.views.length||c.views.length>30)throw Error('Ongeldige velden of weergaven');
   for(const f of c.fields){
    if(!record(f)||!stableKey(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!fieldTypes.includes(f.type)||f.hidden!==undefined&&typeof f.hidden!=='boolean')throw Error('Ongeldig eigenschapsveld');
+   if(f.format!==undefined&&(f.type!=='text'||f.format!=='url'))throw Error('Ongeldige eigenschapsopmaak');
    if(['status','select'].includes(f.type)&&(!Array.isArray(f.options)||!f.options.length||f.options.length>30||f.options.some(o=>!record(o)||!stableKey(o.id)||typeof o.label!=='string'||!o.label.trim()||o.label.length>80)||new Set(f.options.map(o=>o.id)).size!==f.options.length))throw Error('Ongeldige eigenschapsopties');
    if(f.type==='relation'&&(f.multiple!==undefined&&typeof f.multiple!=='boolean'||f.target!==undefined&&(!safeKey(f.target)||!Object.hasOwn(configs,f.target))))throw Error('Ongeldige relatiebestemming');
    if(f.type==='rating'&&(!Number.isInteger(f.max)||f.max<2||f.max>10))throw Error('Ongeldige beoordelingsschaal');
@@ -169,8 +170,14 @@ function activateSmart(life,id,preset){
  if(smartConfig(life,id))throw Error('Deze slimme indeling bestaat al. Herstel de bewaarde indeling.');
  w.smartCollections||={};
  const optionId=name=>name.toLowerCase().replace(/\s+/g,'-');
- const fields=p.fields.map(([id,label,type,options])=>({id,label,type,...(type==='rating'?{max:5}:{}),...(options?{options:options.map(label=>({id:optionId(label),label}))}:{})}));
- const views=p.views.map(([type,label])=>({id:type,type,label,sort:'recent'}));
+ const fields=p.fields.map(([id,label,type,options,config])=>({id,label,type,...(type==='rating'?{max:5}:{}),...(options?{options:options.map(label=>({id:optionId(label),label}))}:{}),...config}));
+ const status=fields.find(field=>field.type==='status'),date=fields.find(field=>field.type==='date');
+ const view=(id,type,label,visible=p.shown,extra={})=>({id,type,label,sort:'title',visible:[...visible],...extra});
+ const views=[view('list','list','Alles')];
+ if(status)views.push(...status.options.map(option=>view('status-'+option.id,'list',option.label,p.shown,{filters:[{field:status.id,op:'is',value:option.id}]})));
+ views.push(view('table','table','Tabel',fields.map(field=>field.id)),view('gallery','gallery','Galerij'));
+ if(status)views.push(view('board','board','Statusbord',p.shown,{group:status.id}),view('lens','lens','Inzicht'));
+ if(date)views.push(view('calendar','calendar','Kalender',p.shown,{date:date.id}));
  const config={version:1,preset,fields,views,detached:false,defaultView:'list',selectedView:'list'};
  if(p.calculation)config.calculation=clone(p.calculation);
  w.smartCollections[id]=config;

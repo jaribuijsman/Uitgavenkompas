@@ -31,14 +31,14 @@ function contextBlocks(n){
 function sourcesText(){return hub.sources.length?hub.sources.map(s=>s.kind+': '+s.value).join('\n\n'):'Geen';}
 function build(){
  const n=note();if(!n)return '';
- const fields={TITEL:hub.title?n.title:'',INHOUD:contextBlocks(n).filter(([id])=>hub.blocks.includes(id)).map(([,text])=>text).join('\n\n'),BRONNEN:sourcesText(),VRAAG:hub.question,ACTUEEL:hub.actueel?'JA':'NEE'};
+ const fields={TITEL:hub.title?n.title:'',INHOUD:contextBlocks(n).filter(([id])=>hub.blocks.includes(id)).map(([,text])=>text).join('\n\n'),BRONNEN:sourcesText(),VRAAG:focusModes.includes(hub.mode)?hub.question.trim():'',ACTUEEL:hub.actueel?'JA':'NEE'};
  if(hub.properties&&n.properties)fields.INHOUD+='\n\nEigenschappen: '+Object.entries(n.properties).map(([key,value])=>key+': '+value).join('; ');
  const old=window.MementoAIHubPrompts[hub.mode],additional=window.MementoAIHubAdditionalPrompts;
  let result=old?old.replace(/{{(TITEL|INHOUD|BRONNEN|VRAAG|ACTUEEL)}}/g,(_,key)=>fields[key]):
   [additional.shared,additional.modules[modes[hub.mode][0]],'Gekozen context',fields.TITEL,fields.INHOUD,fields.BRONNEN,fields.VRAAG].filter(Boolean).join('\n\n');
  if(hub.mode==='summary')result+='\n\nGewenst detailniveau: '+hub.detail+'.';
  if(hub.mode!=='summary'&&depthModes.includes(hub.mode))result+='\n\nGewenste diepgang: '+hub.detail+'.';
- if(old&&hub.mode!=='ask'&&hub.question.trim())result+='\n\nFocus: '+hub.question.trim();
+ if(old&&hub.mode!=='ask'&&fields.VRAAG)result+='\n\nFocus: '+fields.VRAAG;
  if(hub.instruction.trim())result+='\n\nEigen instructie: '+hub.instruction.trim();
  if(parameters[hub.mode])result+='\n\n'+parameters[hub.mode][0]+': '+(hub.parameter[hub.mode]||parameters[hub.mode][1][0])+'.';
  if(hub.mode==='notion'&&hub.actueel)result+='\n\nActueel-rubriek: '+hub.rubriek+'. Bij AI bepaalt: kies op basis van de beschikbare context zonder zelf een deadline te verzinnen.';
@@ -55,19 +55,30 @@ function cards(){
 }
 function card(key){return '<button type="button" class="ai-card ai-submode" data-hub="mode" data-mode="'+key+'"><strong>'+esc(modes[key][0])+'</strong><b aria-hidden="true">›</b></button>';}
 function sourceList(){return hub.sources.map((s,i)=>'<span class="ai-source">'+esc(s.label)+' <button type="button" data-hub="remove-source" data-index="'+i+'" aria-label="Verwijder bron '+esc(s.label)+'">×</button></span>').join('')}
+function sourceCount(){return hub.sources.length+(hub.title||hub.blocks.length||hub.properties?1:0);}
+function contextPicker(){
+ return '<div class="ai-context-picker"><label class="ai-check"><input type="checkbox" id="ai-context-title" '+(hub.title?'checked':'')+'>Titel · '+esc(note().title)+'</label>'+
+ contextBlocks(note()).map(([id,text],i)=>'<label class="ai-check"><input type="checkbox" data-ai-context-block="'+esc(id)+'" '+(hub.blocks.includes(id)?'checked':'')+'><span>'+esc(text||'Blok '+(i+1))+'</span></label>').join('')+
+ (note().properties?'<label class="ai-check"><input type="checkbox" id="ai-context-properties" '+(hub.properties?'checked':'')+'>Eigenschappen</label>':'')+'</div>'+
+ '<p class="ai-hint">Bestanden, opnamen en afbeeldingen blijven op je toestel.</p>';
+}
+function sourcePicker(){
+ return '<details class="ai-source-picker" open><summary>Notitie</summary><label>Andere Memento-notitie<select id="ai-source-note"><option value="">Kies bewust een notitie</option>'+api.read().notes.filter(n=>!n.deletedAt&&n.id!==hub.id).map(n=>'<option value="'+esc(n.id)+'">'+esc(n.title)+'</option>').join('')+'</select></label><button type="button" data-hub="add-note">Notitie toevoegen</button></details>'+
+ '<details class="ai-source-picker"><summary>Link</summary><label>HTTPS- of Notion-link<input id="ai-source-link" type="url" inputmode="url" maxlength="2048" placeholder="https://…"></label><button type="button" data-hub="add-link">Link toevoegen</button></details>'+
+ '<details class="ai-source-picker"><summary>Tekst</summary><label>Vrije tekst<textarea id="ai-source-text" rows="3" maxlength="10000"></textarea></label><button type="button" data-hub="add-text">Tekst toevoegen</button></details>'+statusMarkup();
+}
 function composer(){let extra='';
  if(depthModes.includes(hub.mode))extra+='<fieldset class="ai-field ai-depth"><legend>Diepgang</legend>'+['Kort','Normaal','Uitgebreid'].map(v=>'<label><input type="radio" name="ai-detail" value="'+v+'" '+(hub.detail===v?'checked':'')+'> '+v+'</label>').join('')+'</fieldset>';
  if(focusModes.includes(hub.mode))extra+='<label class="ai-field">'+(hub.mode==='ask'?'Mijn vraag':'Focus · optioneel')+'<textarea id="ai-question" rows="2" maxlength="10000" placeholder="'+(hub.mode==='ask'?'Wat wil je weten?':'Waar wil je op inzoomen?')+'">'+esc(hub.question)+'</textarea></label>';
  if(parameters[hub.mode]){const [label,choices]=parameters[hub.mode];extra+='<label class="ai-field">'+esc(label)+'<select id="ai-parameter">'+choices.map(x=>'<option'+(hub.parameter[hub.mode]===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>';}
  if(hub.mode==='notion')extra+='<label class="ai-check"><input id="ai-actueel" type="checkbox" '+(hub.actueel?'checked':'')+'><span><strong>Ook in Actueel</strong><small>Extra verwijzing; de inhoud blijft in het juiste hoofdkwartier.</small></span></label>'+(hub.actueel?'<label class="ai-field">Rubriek in Actueel (optioneel)<select id="ai-rubriek">'+['AI bepaalt','Nu oppakken','Binnenkort','Wachten op'].map(x=>'<option '+(hub.rubriek===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>':'');
  return '<div class="ai-selected"><strong>'+modes[hub.mode][0]+'</strong><small>'+modes[hub.mode][1]+'</small></div><div class="ai-hero"><span aria-hidden="true">'+icon('doc',21)+'</span><div><strong>'+esc(note().title)+'</strong><small>'+esc(note().body.slice(0,100))+'</small></div></div><button type="button" class="ai-edit" data-hub="edit">Bewerk oorspronkelijke notitie</button>'+extra+
- '<details class="ai-field"><summary>Bronselectie</summary><label class="ai-check"><input type="checkbox" id="ai-context-title" '+(hub.title?'checked':'')+'>Titel</label>'+contextBlocks(note()).map(([id,text],i)=>'<label class="ai-check"><input type="checkbox" data-ai-context-block="'+esc(id)+'" '+(hub.blocks.includes(id)?'checked':'')+'>'+esc(text.slice(0,110)||'Blok '+(i+1))+'</label>').join('')+(note().properties?'<label class="ai-check"><input type="checkbox" id="ai-context-properties" '+(hub.properties?'checked':'')+'>Eigenschappen</label>':'')+'</details>'+
- '<div class="ai-field"><strong>Extra bronnen / context</strong><p>Optioneel. Voeg alleen relevante informatie toe.</p><div class="ai-sources">'+sourceList()+'</div><details class="ai-source-picker"><summary>+ Toevoegen</summary><label>Andere Memento-notitie<select id="ai-source-note"><option value="">Kies bewust een notitie</option>'+api.read().notes.filter(n=>!n.deletedAt&&n.id!==hub.id).map(n=>'<option value="'+esc(n.id)+'">'+esc(n.title)+'</option>').join('')+'</select></label><button type="button" data-hub="add-note">Notitie toevoegen</button><label>HTTPS- of Notion-link<input id="ai-source-link" type="url" inputmode="url" maxlength="2048" placeholder="https://app.notion.com/p/..."></label><button type="button" data-hub="add-link">Link toevoegen</button><label>Vrije tekst<textarea id="ai-source-text" rows="3" maxlength="10000"></textarea></label><button type="button" data-hub="add-text">Tekst toevoegen</button></details></div>'+
+ '<div class="ai-context-picker"><button type="button" class="ai-card" data-hub="context">'+icon('doc')+'<span><strong>Context</strong><small>'+sourceCount()+' '+(sourceCount()===1?'bron':'bronnen')+' · '+hub.blocks.length+' '+(hub.blocks.length===1?'blok':'blokken')+'</small></span><b aria-hidden="true">›</b></button><div class="ai-sources">'+sourceList()+'</div><button type="button" class="ai-back" data-hub="sources">＋ Bron toevoegen</button></div>'+
  '<details class="ai-field ai-source-picker"><summary>Eigen instructie</summary><label>Toevoeging<textarea id="ai-instruction" rows="2" maxlength="10000">'+esc(hub.instruction)+'</textarea></label></details>'+statusMarkup();
 }
 function statusMarkup(){return '<p id="mementoNoteAIStatus" role="status" aria-live="polite"></p>';}
 function preview(){
- const words=prompt().trim().split(/\s+/).filter(Boolean).length,count=hub.sources.length+(hub.title||hub.blocks.length||hub.properties?1:0);
+ const words=prompt().trim().split(/\s+/).filter(Boolean).length,count=sourceCount();
  return '<button type="button" data-hub="compose" class="ai-back">‹ Instellingen</button><div class="ai-preview-summary"><strong>'+esc(modes[hub.mode][0])+'</strong><small>'+count+' '+(count===1?'bron':'bronnen')+' · <span id="ai-word-count">'+words+'</span> woorden</small></div>'+
  (hub.stale?'<p class="ai-hint">De geselecteerde gegevens zijn gewijzigd. Stel de opdracht opnieuw samen voordat je deze deelt.</p>':'')+
  '<label class="ai-field">Exacte deeltekst<textarea id="mementoNoteAIPreview" rows="8" spellcheck="false">'+esc(prompt())+'</textarea></label>'+(dirty()||hub.stale?'<button type="button" class="ai-back" data-hub="regenerate">Opnieuw samenstellen</button>':'')+
@@ -80,15 +91,16 @@ function resultForm(){
 }
 function render(){
  const n=note();if(!n){api.close();return;}
- const body={choose:cards,confirm:confirmScreen,compose:composer,preview,answer:resultForm,review:resultForm}[hub.screen]();
+ const body={choose:cards,confirm:confirmScreen,compose:composer,preview,context:contextPicker,sources:sourcePicker,answer:resultForm,review:resultForm}[hub.screen]();
  const button=(label,action,primary=false)=>'<button type="button" class="life-btn'+(primary?' life-btn-primary':'')+'" data-hub="'+action+'">'+label+'</button>';
  const answer=button('Ontvangen antwoord toevoegen','answer');
  const footer=hub.screen==='compose'?button('Controleer opdracht','preview',true)+answer+(hub.mode==='notion'?button('Verwerking bevestigen','confirm-screen'):''):
   hub.screen==='preview'?button('Kopieer prompt','copy')+button('Android delen','share')+button('Open ChatGPT','open',true)+answer:
+  hub.screen==='context'?button('Gereed','context-done',true):hub.screen==='sources'?button('Terug naar opdracht','compose') :
   hub.screen==='confirm'?button('Link bewaren en archiveren','archive',true):hub.screen==='answer'?button('Antwoord controleren','review',true):hub.screen==='review'?button('Bewaar als notitie','save-result',true):'';
- api.show({choose:'AI Hub',confirm:'Verwerking bevestigen',compose:modes[hub.mode][0],preview:'Opdracht controleren',answer:'Antwoord toevoegen',review:'Resultaat bewaren'}[hub.screen],'',body,footer);
+ api.show({choose:'AI Hub',confirm:'Verwerking bevestigen',compose:modes[hub.mode][0],preview:'Opdracht controleren',context:'Context selecteren',sources:'Bron toevoegen',answer:'Antwoord toevoegen',review:'Resultaat bewaren'}[hub.screen],'',body,footer);
  const panel=dialog.querySelector('.life-dialog-panel');panel.dataset.aiScreen=hub.screen;
- if(!['choose','preview'].includes(hub.screen)){const head=dialog.querySelector('.life-dialog-head');head.insertAdjacentHTML('afterbegin','<button type="button" class="ai-header-back" data-hub="'+(hub.screen==='review'?'answer':hub.screen==='confirm'||hub.screen==='answer'?'compose':'back')+'" aria-label="Terug">'+icon('back',20)+'</button>');}
+ if(!['choose','preview'].includes(hub.screen)){const head=dialog.querySelector('.life-dialog-head');head.insertAdjacentHTML('afterbegin','<button type="button" class="ai-header-back" data-hub="'+(hub.screen==='review'?'answer':hub.screen==='compose'?'back':'compose')+'" aria-label="Terug">'+icon('back',20)+'</button>');}
 }
 function sync(){hub.handoffConfirmed=false;const box=dialog.querySelector('#ai-handoff-confirm');if(box)box.checked=false;if(dirty()){hub.stale=true;return;}const preview=dialog.querySelector('#mementoNoteAIPreview');if(preview)preview.value=build();}
 function checkPrompt(){if(hub.stale||snapshot(note())!==hub.snapshot){status('De bronselectie is gewijzigd. Stel de prompt opnieuw samen.',true);return '';}if(!hub.handoffConfirmed){status('Controleer en bevestig eerst de te delen tekst.',true);return '';}if(hub.mode==='ask'&&!hub.question.trim()){status('Stel eerst een vraag.',true);dialog.querySelector('#ai-question')?.focus();return ''}const p=prompt().trim();if(!p){status('Schrijf eerst een opdracht.',true);return ''}return p}
@@ -96,9 +108,10 @@ async function copy(){const p=checkPrompt();if(!p)return;let ok=false;try{await 
 async function click(e){const b=e.target.closest('[data-hub]');if(!b||!hub||!dialog.contains(b))return;const action=b.dataset.hub;
  if(action==='close'){api.close();return}if(action==='back'){hub.screen='choose';render();return}if(action==='compose'){hub.screen='compose';render();return}if(action==='mode'){if(!Object.hasOwn(modes,b.dataset.mode))return;hub.mode=b.dataset.mode;recentModes=[hub.mode,...recentModes.filter(x=>x!==hub.mode)].slice(0,3);hub.recent=recentModes;hub.screen='compose';hub.stale=snapshot(note())!==hub.snapshot;hub.handoffConfirmed=false;render();return}
  if(action==='group'){hub.group=hub.group===b.dataset.group?'':b.dataset.group;render();return;}
+ if(action==='context'||action==='sources'||action==='context-done'){hub.screen=action==='context-done'?'compose':action;render();return;}
  if(action==='preview'){
   if(hub.mode==='ask'&&!hub.question.trim()){status('Vul eerst je vraag in.',true);dialog.querySelector('#ai-question')?.focus();return;}
-  if(!hub.title&&!hub.properties&&!hub.blocks.length&&!hub.sources.length&&!hub.question.trim()){status('Selecteer inhoud of voeg een vraag toe.',true);return;}
+  if(!sourceCount()&&!(focusModes.includes(hub.mode)&&hub.question.trim())){status('Selecteer inhoud of voeg een vraag toe.',true);return;}
   hub.screen='preview';hub.handoffConfirmed=false;render();return;
  }
  if(action==='answer'){hub.screen='answer';render();return;}
@@ -121,9 +134,9 @@ async function click(e){const b=e.target.closest('[data-hub]');if(!b||!hub||!dia
  }
  if(action==='edit'){const id=hub.id;api.close();api.edit(id);return}
  if(action==='remove-source'){hub.sources.splice(Number(b.dataset.index),1);sync();render();return}
- if(action==='add-note'){const id=dialog.querySelector('#ai-source-note').value,n=api.read().notes.find(x=>x.id===id&&!x.deletedAt);if(!n){status('Kies eerst een notitie.',true);return}if(hub.sources.some(s=>s.kind==='Memento'&&s.id===id)){status('Deze bron is al toegevoegd.',true);return}hub.sources.push({kind:'Memento',id,label:n.title,value:n.title+'\n'+n.body});sync();render();return}
- if(action==='add-link'){const href=safeLink(dialog.querySelector('#ai-source-link').value.trim());if(!href){status('Gebruik een geldige HTTPS-link van maximaal 2048 tekens.',true);return}hub.sources.push({kind:'Link',label:new URL(href).hostname,value:href});sync();render();return}
- if(action==='add-text'){const value=dialog.querySelector('#ai-source-text').value.trim();if(!value){status('Vul eerst tekst in.',true);return}hub.sources.push({kind:'Toelichting',label:value.slice(0,32),value});sync();render();return}
+ if(action==='add-note'){const id=dialog.querySelector('#ai-source-note').value,n=api.read().notes.find(x=>x.id===id&&!x.deletedAt);if(!n){status('Kies eerst een notitie.',true);return}if(hub.sources.some(s=>s.kind==='Memento'&&s.id===id)){status('Deze bron is al toegevoegd.',true);return}hub.sources.push({kind:'Memento',id,label:n.title,value:n.title+'\n'+n.body});sync();hub.screen='compose';render();return}
+ if(action==='add-link'){const href=safeLink(dialog.querySelector('#ai-source-link').value.trim());if(!href){status('Gebruik een geldige HTTPS-link van maximaal 2048 tekens.',true);return}hub.sources.push({kind:'Link',label:new URL(href).hostname,value:href});sync();hub.screen='compose';render();return}
+ if(action==='add-text'){const value=dialog.querySelector('#ai-source-text').value.trim();if(!value){status('Vul eerst tekst in.',true);return}hub.sources.push({kind:'Toelichting',label:value.slice(0,32),value});sync();hub.screen='compose';render();return}
  if(action==='regenerate'){if(dirty()&&!confirm('Handmatige promptwijzigingen vervangen door de nieuwste opgeslagen notitie?'))return;delete hub.drafts[hub.mode];hub.snapshot=snapshot(note());hub.stale=false;hub.handoffConfirmed=false;render();return}
  if(action==='copy'){copy();return}
  if(action==='share'){

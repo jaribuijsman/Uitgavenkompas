@@ -69,6 +69,7 @@ test('local portal mapping never infers an ID from the card title',()=>{
 
 test('smart collection detach keeps values, stable IDs and safe relations',()=>{
  const life=fresh(),c=W.activateSmart(life,'research','ideas');
+ c.fields.push({id:'related',type:'relation',label:'Verwante notitie'});
  const n=W.newSmartNote(life,'research','Fictief idee');
  const other=C.makeNote({title:'Fictieve bron'},life);life.notes.push(other);
  W.setSmartValue(life,n.id,'research','related',other.id);
@@ -154,11 +155,17 @@ test('declarative calculations reject cycles and keep mixed currencies separate'
  const life=fresh(),books=W.activateSmart(life,'research','reading'),wishlist=W.activateSmart(life,'home','wishlist');
  const book=W.newSmartNote(life,'research','Fictief boek');
  W.setSmartValue(life,book.id,'research','page',10);W.setSmartValue(life,book.id,'research','pages',40);
- books.fields.push({id:'progress',label:'Voortgang',type:'formula',op:'percent',left:'page',right:'pages'});
  assert.equal(W.smartResult(life,book,'research','progress'),25);
+ const readView=books.views.find(view=>view.id==='status-te-lezen');
+ assert(W.smartFilter(life,book,'research',readView));
+ W.setSmartValue(life,book.id,'research','status','bezig');
+ assert(!W.smartFilter(life,book,'research',readView));
+ assert.deepEqual(wishlist.fields.map(field=>field.id),['status','price','shop','link','priority']);
  books.fields.push({id:'references',label:'Wensen',type:'relation',target:'home',multiple:true});
  books.fields.push({id:'total',label:'Kosten',type:'rollup',op:'sum',relation:'references',field:'price'});
  const a=W.newSmartNote(life,'home','Voorbeeldwens A'),b=W.newSmartNote(life,'home','Voorbeeldwens B');
+ W.setSmartValue(life,a.id,'home','link','https://example.com/product');
+ assert.throws(()=>W.setSmartValue(life,a.id,'home','link','javascript:alert(1)'),/Ongeldige waarde/);
  W.setSmartValue(life,a.id,'home','price',{minor:1000,currency:'EUR'});
  W.setSmartValue(life,b.id,'home','price',{minor:500,currency:'EUR'});
  W.setSmartValue(life,book.id,'research','references',[a.id,b.id]);
