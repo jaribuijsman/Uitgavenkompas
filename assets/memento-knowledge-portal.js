@@ -28,7 +28,7 @@ let nextId=Math.max(10,...items.map(x=>x.id))+1;
 let draft=null;let dragging=null;let coverDraft=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=n=>'<span aria-hidden="true">'+({plus:'+',pencil:'✎',ellipsis:'⋯','grip-vertical':'⠿'}[n]||'⌂')+'</span>';
-function draw(markup){rootWindow.MementoSortableUI?.clear(screen);screen.innerHTML=markup;Art?.hydrate(screen,rootWindow.MementoKnowledgeStore);}
+function draw(markup,mode='manage'){rootWindow.MementoSortableUI?.clear(screen);root.dataset.mmMode=mode;screen.innerHTML=markup;Art?.hydrate(screen,rootWindow.MementoKnowledgeStore);}
 function say(text){status.textContent=text;}
 function contour(key){return rootWindow.MementoIllustratedIcons?.svg(key,{quiet:true})||'';}
 function localCard(x){
@@ -45,7 +45,7 @@ function overview(){
  <div class="mm-inbox"><button class="mm-inbox-main cursor-interaction" data-action="inbox">${contour('folder')}<span><strong>Inbox</strong><small>${count} te verwerken</small></span><b aria-hidden="true">›</b></button><button class="mm-icon cursor-interaction" data-action="new-note" aria-label="Nieuwe notitie">＋</button></div>
  <nav class="mm-atlas-tools" aria-label="Kenniscentrum"><button data-action="search">${contour('search')}Zoeken</button><button data-action="pinned">${contour('star')}Vastgezet</button><button data-action="collections">${contour('folder')}Mappen</button></nav>
  <div class="mm-row mm-atlas-label"><strong>Jouw hoofdkwartieren</strong><button class="mm-edit-mode cursor-interaction" data-action="manage">Beheren</button></div>
- <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>`);
+ <div class="mm-list">${items.filter(x=>!x.hidden).map(localCard).join('')}</div>`,'overview');
 }
 function destinations(x){
  if(!x)return;

@@ -78,6 +78,7 @@ module.exports=async function knowledge3(page,navigate,shot,checks){
  assert.equal(await inbox.locator(`[data-kc=inbox-toggle][data-id="${current.id}"]`).getAttribute('aria-expanded'),'true');
  await shot(page,'knowledge-3-inbox-expanded');
  await page.locator(`[data-kc=inbox-ai][data-id="${current.id}"]`).click();
+ assert.equal(await page.locator('.ai-groups .ai-group-count').count(),6);
  await shot(page,'knowledge-3-ai-hub');
  await page.locator('[data-hub=group][data-group=Begrijpen]').click();
  await page.locator('[data-hub=mode][data-mode=summary]').click();

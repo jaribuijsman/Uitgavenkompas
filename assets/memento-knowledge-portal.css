@@ -82,3 +82,7 @@
 #memento-hq-preview .mm-hq .mm-more {position:absolute;right:0;top:0;margin:0;width:44px;height:44px;}
 #memento-hq-preview .mm-hq .mm-more svg {width:16px;height:16px;}
 #memento-hq-preview .mm-external {display:inline-flex;align-items:center;min-height:44px;color:var(--m-sage);}
+
+/* Management screens use the same local route without overlapping global controls. */
+#memento-hq-preview[data-mm-mode="manage"] {position:fixed;inset:0;z-index:109;overflow:auto;overscroll-behavior:contain;background:var(--m-surface);padding:env(safe-area-inset-top) var(--m-page-margin) max(16px,env(safe-area-inset-bottom));}
+body[data-compass-area="life"]:has(#memento-hq-preview[data-mm-mode="manage"]) :is(#mementoQuickNav,#mementoPlus,#compassAreaBar){visibility:hidden;}

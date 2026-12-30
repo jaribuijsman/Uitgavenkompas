@@ -917,7 +917,7 @@ body[data-compass-area="life"]:has(#lifeApp[data-life-view="notes"] :is(.kc-smar
 
 #lifeApp[data-life-view="notes"] .kc-write-sheet :is(.kc-write-meta button,.kc-write-tools button:not(.kc-write-plus),[data-kc="ws-blocks-end"]),
 #lifeApp[data-life-view="notes"] .kc-inbox-screen :is(.kc-inbox-heading>button,footer>button:not(.kc-primary),[data-kc="inbox-tools"]) {background:transparent!important;border-color:transparent!important;}
-#lifeApp[data-life-view="notes"] #kc-write-templates-sheet {padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--m-bg);color:var(--m-ink);}
+#lifeApp[data-life-view="notes"] #kc-write-templates-sheet {inset:0;width:100%;height:100dvh;max-height:100dvh;max-width:100%;padding:env(safe-area-inset-top) var(--m-page-margin) calc(12px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:var(--m-surface);color:var(--m-ink);}
 #lifeApp[data-life-view="notes"] #kc-write-templates-sheet .kc-v3-sheet-handle {display:none;}
 #lifeApp[data-life-view="notes"] #kc-write-templates-sheet .kc-v3-sheet-head h3 {font:700 21px/1.2 var(--m-font-display);}
 #lifeApp[data-life-view="notes"] #kc-write-templates-sheet .kc-v3-sheet-close {color:var(--m-muted);font-size:22px;}

@@ -49,9 +49,9 @@ function prompt(){return hub.drafts[hub.mode]??build()}
 function dirty(){return Object.hasOwn(hub.drafts,hub.mode)}
 function status(message,error=false){const el=dialog.querySelector('#mementoNoteAIStatus');if(el){el.textContent=message;el.dataset.error=String(error)}}
 function cards(){
- return '<div class="ai-hero">'+icon('doc',21)+'<div><strong>'+esc(note().title)+'</strong><small>'+esc(note().body.slice(0,100))+'</small></div></div><button type="button" class="ai-edit" data-hub="edit">Bewerk oorspronkelijke notitie</button>'+
+ return '<div class="ai-hero ai-choose-source">'+icon('doc',21)+'<div><strong>'+esc(note().title)+'</strong><small>'+esc(note().body.slice(0,100))+'</small></div><button type="button" class="ai-edit" data-hub="edit" aria-label="Bewerk oorspronkelijke notitie">Bewerk</button></div>'+
  (hub.recent.length?'<div class="ai-recent"><strong>Recent</strong>'+hub.recent.map(card).join('')+'</div>':'')+
- '<div class="ai-groups">'+groups.map(([group,picture,keys])=>'<section><button class="ai-card" type="button" data-hub="group" data-group="'+esc(group)+'" aria-expanded="'+(hub.group===group)+'"><span class="ai-icon">'+icon(picture)+'</span><strong>'+group+'</strong><b aria-hidden="true">⌄</b></button>'+(hub.group===group?'<div>'+keys.map(card).join('')+'</div>':'')+'</section>').join('')+'</div>';
+ '<div class="ai-groups">'+groups.map(([group,picture,keys])=>'<section><button class="ai-card" type="button" data-hub="group" data-group="'+esc(group)+'" aria-expanded="'+(hub.group===group)+'"><span class="ai-icon">'+icon(picture)+'</span><strong>'+group+'</strong><small class="ai-group-count">'+keys.length+'</small><b aria-hidden="true">'+(hub.group===group?'⌄':'›')+'</b></button>'+(hub.group===group?'<div>'+keys.map(card).join('')+'</div>':'')+'</section>').join('')+'</div>';
 }
 function card(key){return '<button type="button" class="ai-card ai-submode" data-hub="mode" data-mode="'+key+'"><strong>'+esc(modes[key][0])+'</strong><b aria-hidden="true">›</b></button>';}
 function sourceList(){return hub.sources.map((s,i)=>'<span class="ai-source">'+esc(s.label)+' <button type="button" data-hub="remove-source" data-index="'+i+'" aria-label="Verwijder bron '+esc(s.label)+'">×</button></span>').join('')}

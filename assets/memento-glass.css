@@ -26,7 +26,7 @@ body #lifeApp[data-life-view=today]{
 }
 body #lifeApp[data-life-view=agenda]{--m-scene-art:url('./illustrations/memento-misty-horizon.webp')}
 body #lifeApp:is([data-life-view=quality],[data-life-view=fitness]){--m-scene-art:url('./illustrations/memento-forest-sanctuary.webp')}
-body #lifeApp[data-life-view=notes]{--m-scene-art:url('./illustrations/memento-woodland-library.webp');--m-scene-base:var(--m-surface);--m-scene-veil:linear-gradient(180deg,#121f19e8,#121f19e0 35%,#121f19f2 78%,var(--m-scene-base))}
+body #lifeApp[data-life-view=notes]{--m-scene-art:url('./illustrations/memento-woodland-library.webp');--m-scene-base:var(--m-surface);--m-scene-veil:linear-gradient(180deg,#121f19fa,#121f19f2 35%,#121f19fa 78%,var(--m-scene-base))}
 body[data-compass-area=finance]>.app{--m-scene-bottom:.70;--m-scene-art:url('./illustrations/memento-moonlit-lake.webp')}
 
 body #lifeApp[data-life-view=backup],body[data-compass-area=finance]>.app:has(#view-settings.active){--m-scene-art:none;background-image:none!important}
