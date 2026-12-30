@@ -26,18 +26,22 @@ Bestaande releasebasis 0.7.38 en huidige releasebranch bevestigd. Vorige vier co
 
 Gerichte controles in deze ronde: zeven exacte JS/CJS bronnen syntactisch geparseerd; vijf geïsoleerde thema-migraties opnieuw uitgevoerd met mock-DOM/storage; zes cacheverwijzingen in HTML en worker exact gelijk; QA-matrix uitvoer 76 actuele schermkeys (was 228). Bestaande signing-secretreferenties en certificaatvergelijking statisch behouden. Geen lokale browser-/APK-uitvoering: GitHub CI is de daadwerkelijke geïntegreerde controle.
 
+## Herstel settings-QA
+
+Kandidaat [52721412510](https://github.com/jaribuijsman/Uitgavenkompas/actions/runs/52721412510): 12/13 verplichte jobs groen. Settings-job 163168001382 faalt op locator `#mementoSettingsLife [data-ms-target=appearance]` in tests/memento-assistant-browser.cjs:101. Deze route is bewust verwijderd door de SuperDark-keuze. De test controleert voortaan afwezigheid van oude bediening en het actieve SuperDark-thema. De bestaande back-up-, privacy-, prullenbak-, assistent-, salaris- en native settings-controles blijven ongewijzigd. Geen productcode aangepast; syntaxiscontrole in V8 geslaagd. Een herhaling van de oude job zou de oude bron opnieuw uitvoeren. Het bestaande bronbindingscontract vereist een nieuwe kandidaat met de gecorrigeerde test; geen uitzondering of workflowwijziging. Definitieve CI en visuele acceptatie nog open.
+
 ```quality-gate
 {
   "schema": 1,
   "version": "0.7.39",
   "baseline": "82a88cef4f0ce1815e695fd4b6fc63deb3b26814",
-  "sourceCommit": "c086df9522d48eadf1bb6815efd038b2e92bdf25",
+  "sourceCommit": "577e0e63cfaa1fac01e2afecce324dec603c3138",
   "scope": "SuperDark, instructieconsolidatie, gedeeltelijke privacyredactie en betrouwbare release-uitkomstcontrole; signingmigratie, volledige privacy, referentie-import en lockfile uitgesteld",
   "authorization": "Expliciete opdracht Jari 30 december 2026: publiceer deze update zonder nieuwe beveiligde ondertekenomgeving en overige onbereikbare onderdelen",
   "blockers": [],
   "review": {
     "kind": "self",
-    "evidence": "Tweede broncontrole in dit werkpakket: scope, legacy signing, thema-consumenten, cachebinding, bestaande QA en resterende risico's"
+    "evidence": "Tweede broncontrole in dit werkpakket: scope, legacy signing, thema-consumenten, cachebinding, bestaande QA en resterende risico's Settings-log en actuele renderer vergeleken; uitsluitend achterhaalde thema-asserties vervangen, overige instellingenasserties behouden."
   },
   "gates": {
     "preparation": {
@@ -55,7 +59,8 @@ Gerichte controles in deze ronde: zeven exacte JS/CJS bronnen syntactisch gepars
     "delivery": {
       "status": "pass",
       "evidence": [
-        "Gerichte bron- en syntaxiscontrole, vijf mock-migraties, cachekoppelingen en uitgevoerde screenshotmatrix in werkpakket; echte eind-CI volgt"
+        "Gerichte bron- en syntaxiscontrole, vijf mock-migraties, cachekoppelingen en uitgevoerde screenshotmatrix in werkpakket; echte eind-CI volgt",
+        "Kandidaat 52721412510: 12 van 13 verplichte jobs geslaagd; settings faalde op verwijderde appearance-route. Alleen verouderde teststap en rijgeometrie vervangen door afwezigheids-/SuperDark-assertie; gewijzigde CJS syntactisch geparseerd; definitieve kandidaatcontrole open."
       ]
     },
     "visual": {
