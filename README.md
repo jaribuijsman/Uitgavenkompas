@@ -5,3 +5,16 @@ Persoonlijke Android-app (Capacitor/WebView + native Android). Geen afzonderlijk
 - Android-productbasis: `feature/android-apk`.
 - Ontwikkeling: [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md), [productbronnen](docs/product/README.md) en [technische roadmap](docs/TECHNISCHE_ROADMAP.md).
 - `npm run build:web` genereert de Android-webbundel `www/`; `npm run test:migration` voert de bestaande migratie- en financiële coretests uit. Android-build en toepasselijke QA volgen de actuele planner en workflows.
+
+## Korte ontwikkelfeedback
+
+Gebruik een normale checkout op de geautoriseerde werkbranch (Node 22 voor de bestaande tooling- en primaire Android-QA-route). Controleer eerst de actuele testbasis volgens AGENTS §5. Deze bestaande commando's vereisen geen APK, signing of release:
+
+```sh
+node --test tests/quality-gates.test.cjs
+node tests/grocery-import-storage.cjs
+npm run build:web
+node --test tests/android-bundle.test.cjs
+```
+
+De eerste controle toetst bron-/gatecontracten zonder gegenereerde bundel. De tweede gebruikt de bestaande fictieve opslagfixture en de echte opslagguard; dit is geen fysieke toesteltest. Voer de geraakte controles uit, niet automatisch alle vier. Voor browserfeedback gebruikt de primaire Android-route de bestaande Playwright-configuratie met de lokale HTTP-server op 127.0.0.1:8765; volg de actuele workflow voor installatie. De dependency-lockfile en harmonisatie van runner-versies blijven open in de roadmap. Bij ontbrekende checkout: bestaande `Validate Android tooling <onderwerp>` op een `work/memento-*`-branch voor tooling-QA, geen kandidaat of publicatie.

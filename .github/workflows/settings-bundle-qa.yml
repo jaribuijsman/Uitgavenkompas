@@ -37,6 +37,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify Quality Gate evidence contracts
+        run: node --test tests/quality-gates.test.cjs
       - name: Determine coverage from the published Android baseline
         id: coverage
         env:

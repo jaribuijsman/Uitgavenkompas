@@ -114,6 +114,7 @@ test('visual acceptance rejects missing, stale, mismatched and removed evidence'
  for(const bad of [{...m,references:[]},{...m,active:null},{...m,active:{...m.active,coverage:{}}},{...m,references:[{...r,prototypeSha256:'c'.repeat(64)}]}])assert.throws(()=>validateManifest(bad,ctx,inspect));
  assert.throws(()=>validateManifest(m,ctx,()=>({...inspect(),sha256:'c'.repeat(64)})));
  assert.throws(()=>assertRetained(m,{...m,required:[]}));
+ assert.throws(()=>assertRetained(m,{...m,references:[]}));
  assert.throws(()=>assertRetained(m,{...m,references:[{...r,capture:'other.png'}]}));
 });
 test('visual gate detects local and global pixel drift',()=>{
@@ -137,4 +138,36 @@ test('visual exception is bound to the exact release, missing states and authori
  assert.throws(()=>validateManifest({...m,active:{...m.active,exception:{...m.active.exception,ids:['life:groceries/stock']}}},ctx,()=>{}));
  const r={...q,kind:'approved',fixture:'fictional',viewport:{width:393,height:852},capture:'shop.png',reference:{path:'docs/design-review/shop.png',sha256:h}};
  assert.throws(()=>validateManifest({...m,references:[r]},ctx,()=>({sha256:'c'.repeat(64),width:393,height:852})));
+});
+
+// Source and publication contracts require no generated web bundle; run before fan-out.
+test('Android design review verifies the current evidence and publication contract',()=>{
+ const actual=JSON.parse(fs.readFileSync(path.join(__dirname,'..','docs/design-review/android-acceptance.json'),'utf8'));
+ assert.equal(actual.version,3);
+ assert(actual.required.length>0);
+ const workflow=fs.readFileSync(path.join(__dirname,'..','.github/workflows/android-build.yml'),'utf8');
+ assert(workflow.includes('node scripts/android-design-acceptance.cjs --preflight'));
+ assert(workflow.includes('node scripts/android-design-acceptance.cjs --compare test-results'));
+ assert(workflow.indexOf('node scripts/android-design-acceptance.cjs --preflight')<workflow.indexOf('RUNS="$(gh api'));
+ assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('node scripts/android-ci-reuse.cjs --check-candidate "$ID" "$SHA"'),'Candidate reuse requires the complete selected job set');
+ assert(workflow.includes('candidate-base.txt')&&workflow.includes('Published baseline changed'),'Candidate baseline must stay identical');
+ const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  publish:\n')[0];
+ assert(nativeQA.includes("fromJSON(needs.plan.outputs.mode == 'fast' && needs.plan.outputs.pre_native || '[\"platform\",\"mindfulness\"]')"),'Full route must run both native suites, Quick Release platform before publication');
+ const postNative=workflow.split('\n  post-native-qa:\n')[1].split('\n  post-release-result:\n')[0];
+ assert(postNative.includes('suite: ${{ fromJSON(needs.plan.outputs.post_native) }}')&&postNative.includes('needs: [plan, preview, fast-publish]')&&postNative.includes('steps: *native_qa_steps')&&postNative.includes("needs['fast-publish'].result == 'success'"),'Deferred mindfulness must actually follow publication and reuse native test steps');
+ assert.match(nativeQA,/api-level: 35\s+(?:#.*\n\s*)*target: default\b/,'Baseline native QA must use Android 15 AOSP without Pixel Launcher');
+ assert.match(nativeQA,/script: node scripts\/test-android-native\.cjs/,'Retain the complete native QA journey');
+ assert(workflow.includes('Validate migration and storage before build or browser QA'));
+ assert(workflow.includes('Matching candidate $ID did not pass'));
+ assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
+ assert(workflow.includes('CERT_OLD')&&workflow.includes('CERT_NEW'));
+ assert(workflow.includes('"$NEW" -gt "$OLD"'));
+ const fast=workflow.split('\n  fast-publish:\n')[1].split('\n  post-native-qa:\n')[0];
+ for(const condition of ["needs['browser-qa'].result == 'success'","needs.plan.result == 'success'","needs.plan.outputs.release == 'true'","needs.plan.outputs.mode == 'fast'","needs.plan.outputs.fast_allowed == 'true'","needs.preview.result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(fast.includes(condition),'Quick Release must not bypass: '+condition);
+ assert(fast.includes('steps: *publish_steps'),'Same source-bound signing and publication verification');
+ assert(workflow.includes('A matching candidate already exists'),'Quick Release may not bypass a matching candidate');
+ for(const source of [workflow,fs.readFileSync(path.join(__dirname,'..','.github/workflows/settings-bundle-qa.yml'),'utf8')]){
+  const plan=source.match(/^  plan:\n([\s\S]*?)(?=^  [\w-]+:\n|(?![\s\S]))/m)?.[1];
+  assert.ok(plan?.includes('run: node --test tests/quality-gates.test.cjs'),'Run source contracts in the plan before bundle/build or browser fan-out');
+ }
 });

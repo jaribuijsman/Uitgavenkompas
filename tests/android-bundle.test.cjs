@@ -259,41 +259,6 @@ test('wish cards and editor have one presentation owner',()=>{
  assert.doesNotMatch(layout,/'mlWish'|wish-properties/);
 });
 
-test('Android design review verifies the current evidence and publication contract',()=>{
- const gate=require('../scripts/android-design-acceptance.cjs');
- const actual=JSON.parse(fs.readFileSync(path.join(root,'..','docs/design-review/android-acceptance.json'),'utf8'));
- assert.equal(actual.version,3);
- assert(actual.required.length>0);
- const workflow=fs.readFileSync(path.join(root,'..','.github/workflows/android-build.yml'),'utf8');
- assert(workflow.includes('node scripts/android-design-acceptance.cjs --preflight'));
- assert(workflow.includes('node scripts/android-design-acceptance.cjs --compare test-results'));
- assert(workflow.indexOf('node scripts/android-design-acceptance.cjs --preflight')<workflow.indexOf('RUNS="$(gh api'));
- const id='life:groceries/shop',h='a'.repeat(64),b='b'.repeat(40),ctx={baseline:b,version:'1',paths:['assets/a.js']},q={id,prototypeSha256:h,source:'reference',approval:'approved'},r={...q,kind:'approved',fixture:'fictional',viewport:{width:393,height:852},capture:'shop.png',reference:{path:'docs/design-review/shop.png',sha256:h}};
- const m={version:3,required:[q],references:[r],active:{baseline:b,version:'1',coverage:{'assets/a.js':[id]}}},inspect=()=>({sha256:h,width:393,height:852});
- assert.equal(gate.validateManifest(m,ctx,inspect).length,1);
- assert.throws(()=>gate.validateManifest(m,ctx,()=>({...inspect(),sha256:'c'.repeat(64)})));
- assert.throws(()=>gate.validateManifest({...m,references:[]},ctx,inspect));
- assert.throws(()=>gate.assertRetained(m,{...m,required:[]}));
- assert.throws(()=>gate.assertRetained(m,{...m,references:[]}));
- assert(workflow.includes('steps.coverage.outputs.required_jobs')&&workflow.includes('node scripts/android-ci-reuse.cjs --check-candidate "$ID" "$SHA"'),'Candidate reuse requires the complete selected job set');
- assert(workflow.includes('candidate-base.txt')&&workflow.includes('Published baseline changed'),'Candidate baseline must stay identical');
- const nativeQA=workflow.split('\n  native-qa:\n')[1].split('\n  publish:\n')[0];
- assert(nativeQA.includes("fromJSON(needs.plan.outputs.mode == 'fast' && needs.plan.outputs.pre_native || '[\"platform\",\"mindfulness\"]')"),'Full route must run both native suites, Quick Release platform before publication');
- const postNative=workflow.split('\n  post-native-qa:\n')[1].split('\n  post-release-result:\n')[0];
- assert(postNative.includes('suite: ${{ fromJSON(needs.plan.outputs.post_native) }}')&&postNative.includes('needs: [plan, preview, fast-publish]')&&postNative.includes('steps: *native_qa_steps')&&postNative.includes("needs['fast-publish'].result == 'success'"),'Deferred mindfulness must actually follow publication and reuse native test steps');
- assert.match(nativeQA,/api-level: 35\s+(?:#.*\n\s*)*target: default\b/,'Baseline native QA must use Android 15 AOSP without Pixel Launcher');
- assert.match(nativeQA,/script: node scripts\/test-android-native\.cjs/,'Retain the complete native QA journey');
- assert(workflow.includes('Validate migration and storage before build or browser QA'));
- assert(workflow.includes('Matching candidate $ID did not pass'));
- assert(workflow.includes('sha256sum -c Memento-release.apk.sha256'));
- assert(workflow.includes('CERT_OLD')&&workflow.includes('CERT_NEW'));
- assert(workflow.includes('"$NEW" -gt "$OLD"'));
- const fast=workflow.split('\n  fast-publish:\n')[1].split('\n  post-native-qa:\n')[0];
- for(const condition of ["needs['browser-qa'].result == 'success'","needs.plan.result == 'success'","needs.plan.outputs.release == 'true'","needs.plan.outputs.mode == 'fast'","needs.plan.outputs.fast_allowed == 'true'","needs.preview.result == 'success'","needs['domain-qa'].result == 'success'","needs['native-qa'].result == 'success'"])assert(fast.includes(condition),'Quick Release must not bypass: '+condition);
- assert(fast.includes('steps: *publish_steps'),'Same source-bound signing and publication verification');
- assert(workflow.includes('A matching candidate already exists'),'Quick Release may not bypass a matching candidate');
-});
-
 test('retired day and task decorators cannot return after direct render migration',()=>{
  const life=fs.readFileSync(path.join(root,'assets/memento-life-app.js'),'utf8');
  const glass=fs.readFileSync(path.join(root,'assets/memento-glass.js'),'utf8');
