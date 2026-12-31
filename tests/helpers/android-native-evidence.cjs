@@ -71,4 +71,32 @@ function startupProbe(check,reconnect){
   }
  };
 }
-module.exports={startupProbe,selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery,nativeSuitePlan};
+// Welcome-only recovery: never retry a command against the same target.
+async function finishWelcome({observe,click,reconnect,targetId}){
+ let recovered=false;
+ async function recover(error){
+  if(recovered||!error.message.startsWith('CDP timeout:'))throw error;
+  recovered=true;
+  await reconnect();
+ }
+ async function read(){
+  try{return await observe()}catch(error){await recover(error);return observe();}
+ }
+ const state=await read();
+ if(state==='closed')return;
+ if(state!=='open')throw Error('Welcome screen state not verified');
+ const original=targetId();
+ if(!original)throw Error('Welcome WebView target not verified');
+ let clickError;
+ try{await click()}catch(error){clickError=error;await recover(error);}
+ const after=await read();
+ if(after==='closed')return;
+ // A new, uniquely selected WebView is not the previous command's target.
+ // Only its still-open welcome may receive a new conditional UI action.
+ if(after==='open'&&recovered&&targetId()&&targetId()!==original){
+  await click();
+  if(await read()==='closed')return;
+ }
+ throw clickError||Error('Welcome did not close in the verified foreground WebView');
+}
+module.exports={finishWelcome,startupProbe,selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery,nativeSuitePlan};

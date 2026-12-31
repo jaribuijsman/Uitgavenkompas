@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery}=require('./helpers/android-native-evidence.cjs');
+const {finishWelcome,selectEmulator,focusComponent,appFocused,pngSize,captureForeground,launcherAnrPackage,createLauncherAnrRecovery}=require('./helpers/android-native-evidence.cjs');
 const devices=rows=>'List of devices attached\n'+rows+'\n';
 const app='nl.memento.personal/nl.memento.personal.MainActivity',launcher='com.google.android.apps.nexuslauncher/.NexusLauncherActivity';
 const dump=c=>'  mCurrentFocus=Window{abc u0 '+c+'}\n';
@@ -95,4 +95,36 @@ test('version read recovers once after successful readiness, but cannot accept a
  const failed=startupProbe(async()=>{throw Error('CDP timeout: window.MementoAndroidVersion')},reconnect);
  await assert.rejects(failed(),/CDP timeout/);
  assert.equal(connections,2);
+});
+
+
+test('welcome recovery is bounded, verifies closure and only acts again on a replacement WebView', async function welcomeCases(){
+ const timeout=()=>Error('CDP timeout: welcome');
+ function fixture({states=['open','closed'],clickErrors=[],nextTarget='new'}={}){
+  let target='old',clicks=0,reconnects=0;
+  const options={observe:async()=>{const x=states.shift();if(x instanceof Error)throw x;return x;},click:async()=>{const error=clickErrors[clicks++];if(error)throw error;},reconnect:async()=>{reconnects++;target=nextTarget;},targetId:()=>target};
+  return {run:()=>finishWelcome(options),clicks:()=>clicks,reconnects:()=>reconnects};
+ }
+ for(const [input,n,r] of [
+  [{states:['closed']},0,0],
+  [{},1,0],
+  [{states:[timeout(),'open','closed']},1,1],
+  [{states:['open','open','closed'],clickErrors:[timeout()]},2,1],
+  [{states:['open','closed'],clickErrors:[timeout()],nextTarget:'old'},1,1],
+  [{states:['open',timeout(),'open','closed']},2,1]
+ ]){
+  const x=fixture(input);await x.run();assert.equal(x.clicks(),n);assert.equal(x.reconnects(),r);
+ }
+ for(const [input,pattern,n,r] of [
+  [{states:['open','open'],clickErrors:[timeout()],nextTarget:'old'},/CDP timeout/,1,1],
+  [{states:['open','open','open'],clickErrors:[timeout()]},/CDP timeout/,2,1],
+  [{states:['open','open'],clickErrors:[Error('Bridge failed')]},/Bridge failed/,1,0],
+  [{states:['locked']},/not verified/,0,0],
+  [{states:['open','open']},/did not close/,1,0],
+  [{states:['open','open'],clickErrors:[timeout(),timeout()]},/CDP timeout/,2,1],
+  [{states:[timeout(),timeout()]},/CDP timeout/,0,1],
+  [{states:['open','open'],clickErrors:[timeout()],nextTarget:null},/CDP timeout/,1,1]
+ ]){
+  const x=fixture(input);await assert.rejects(x.run,pattern);assert.equal(x.clicks(),n);assert.equal(x.reconnects(),r);
+ }
 });
