@@ -113,7 +113,13 @@ html body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]):has(.dl
  /* Background is owned by memento-glass.css; the day tokens remain local. */
 }
 html[data-memento-theme="superdark"] body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]):has(.dl-day-hero){--dl-day-bg:#111b17}
-html body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]):has(.dl-day-hero) .life-page-head{display:none!important}
+html body #lifeApp[data-life-view="today"]:has(.dl-day-hero) .life-page-head,
+html body #lifeApp[data-life-view="tasks"]:has(.dl-day-hero) .life-page-head>div{display:none!important}
+/* Keep the existing creation action reachable if Plus is unavailable. */
+html body #lifeApp[data-life-view="tasks"]:has(.dl-day-hero) .life-page-head{display:flex!important;justify-content:flex-end}
+@media(max-width:800px){
+ html[data-memento-plus-ready=true] body #lifeApp[data-life-view="tasks"]:has(.dl-day-hero) .life-page-head{display:none!important}
+}
 #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .dl-day-hero{
  position:relative;isolation:isolate;overflow:hidden;padding:10px 12px;margin:0 0 7px;
  background:transparent;border-bottom:1px solid var(--dl-day-line);
