@@ -14,7 +14,7 @@ Volg AGENTS.md §7. Controleer technisch vereist brongebonden bewijs, toepasseli
    - Normal promotion requires identical product/QA source, all required successful jobs, the same published baseline, matching version and an available valid signed APK. Only the active WORKPACKAGE narrative and TECHNISCHE_ROADMAP may differ.
    - An isolated domain-test repair can reuse proven independent jobs and the original APK under the verified repair contract below; the repaired candidate must bind the final test source. Shared/unknown changes follow the full route.
    - Do not ask for a second product approval when AGENTS.md §7 authorizes publication.
-4. Hand off to GitHub under AGENTS §7; inspect the trigger once and stop active AI status checks. Report transferred versus actually published, and open QA. At a later explicit status/failure check verify published version, signed APK, update channel, exact CI run and any post-publication QA. Distinguish publication from installation and untested device behavior.
+4. Hand off to GitHub under the hard stop in AGENTS §7. Trigger the authorized route once; use only the direct trigger response, report the handoff and link immediately, then end the turn. No separate run/status lookup, polling, logs, artifacts or repair after acceptance; an ambiguous response is reported as uncertain without retry. Jari monitors. Only on a new explicit status/failure/follow-up request verify the relevant evidence; distinguish publication from installation and untested device behavior.
 
 Report only verified results and material outstanding risks; no duplicate log, release form or approval round.
 
@@ -34,6 +34,6 @@ Gebruik de triggers uit [Android build](../../../.github/workflows/android-build
 
 ## Ondertekening en publicatie
 
-Use the existing signing configuration and signed candidate promotion until the separately authorized migration is completed. No key change or bypass of existing security checks. The deferred design is recorded in the roadmap. Verify the signed artifact, baseline, versionCode and previous signing certificate; re-download and compare the published APK. Reuse an existing release only when commit and APK bytes match.
+Use the existing signing configuration and signed candidate promotion until the separately authorized migration is completed. No key change or bypass of existing security checks. The deferred design is recorded in the roadmap. The workflow verifies the signed artifact, baseline, versionCode and previous signing certificate and re-downloads and compares the published APK as required by the existing release contract. AI reviews the applicable evidence before triggering when required for promotion, or on a new explicit follow-up request; never as a post-trigger status loop. Reuse an existing release only when commit and APK bytes match.
 
 Een gerepareerde kandidaat heeft een afzonderlijk automatisch `memento-repair-proof` artifact in de bestaande workflow. De releaseplanner herleidt de eerdere echte geslaagde jobs, werkelijk opnieuw uitgevoerde domeinjobs en de originele APK-provenance opnieuw uit GitHub. De publicatiejob controleert zowel de finale kandidaatbron als de beperkte afwijking van de APK-bron en de exacte APK-hash. Niet-geverifieerd bewijs blokkeert promotie.
