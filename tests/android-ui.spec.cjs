@@ -988,7 +988,7 @@ test('Kompas v03: shared entry, consent, linked task and explicit purchase accou
  await page.locator('#txDescription').fill('QA Kompas bestaande uitgave');await page.locator('#txAmount').fill('12.34');await save(page,'txForm');
  await expect.poll(async()=> (await readFinance(page)).transactions?.some(t=>t.description==='QA Kompas bestaande uitgave'&&t.type==='expense')).toBe(true);
  const transactions=(await readFinance(page)).transactions,tx=transactions.find(t=>t.description==='QA Kompas bestaande uitgave');
- await go(page,'finance','smartbuy');await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view','wishes');
+ await go(page,'finance','smartbuy');await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view','wishes');await expect(page.locator('#lifeApp')).toHaveCSS('background-color','rgb(13, 24, 18)');
  await page.locator('.kompas-top [data-kompas-action="new"]').click();
  await page.locator('#lifeWishTitle').fill('QA Kompas hoofdtelefoon');await page.locator('[data-wish-property="budget"]').click();await page.locator('#lifeWishBudget').fill('180');
  await page.locator('[data-wish-property="notes"]').click();await page.locator('#lifeWishNotes').fill('Comfort en levensduur');
@@ -1020,6 +1020,7 @@ test('Kompas v03: shared entry, consent, linked task and explicit purchase accou
  await expect(page.locator('#toastWrap .toast:not(.error)')).toHaveCount(0);
  await expect.poll(async()=> (await readFinance(page)).research?.find(r=>r.id===rid)?.result).toBe('QA gecontroleerde uitkomst');
  await page.screenshot({path:info.outputPath('kompas-research.png'),animations:'disabled'});
+ await page.locator('#lifeMessage [data-life-action="dismiss-notice"]').click();await expect(page.locator('#lifeMessage')).toBeHidden();
  await back();await row.click();await main.locator('[data-kompas-action="edit"]').click();await page.locator('[data-wish-property="budget"]').click();await page.locator('#lifeWishBudget').fill('200');await save(page,'lifeWishForm');
  await main.locator('[data-kompas-action="research"]').click();await expect(page.locator('#researchApproved')).not.toBeChecked();await expect(page.locator('#researchPhase2')).toBeDisabled();await expect(page.locator('#researchResult')).toHaveValue('QA gecontroleerde uitkomst');
  await page.locator('#researchSave').click();await expect.poll(async()=> (await readFinance(page)).research.filter(r=>r.wishId===id).length).toBe(1);
