@@ -17,8 +17,9 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    if(await switcher.getAttribute('aria-pressed')!=='true')await switcher.click();
    await page.locator('#mementoMenuPanel [data-memento-dest="'+area+':'+view+'"]').click();
    await expect(page.locator('#mementoMenuLayer')).toBeHidden();
-   await expect(page.locator('body')).toHaveAttribute('data-compass-area',area);
-   if(area==='life'){
+   const unifiedPurchase=area==='finance'&&view==='smartbuy';
+   await expect(page.locator('body')).toHaveAttribute('data-compass-area',unifiedPurchase?'life':area);
+   if(unifiedPurchase){await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view','wishes');await expect(page.locator('.kompas-top h1')).toHaveText('Slim Kopen');await expect(page.locator('#view-smartbuy')).toBeHidden();}else if(area==='life'){
     await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view',view);
     await expect(page.locator('#lifeMobileView')).toHaveValue(view);
     await expect(page.locator('#lifeNavigation [aria-current=page]')).toHaveAttribute('data-life-view',view);
@@ -31,7 +32,7 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
    await expect(page.locator('#mementoQuickNav [data-memento-menu=open]')).toHaveAttribute('data-current-section',String(!favorite));
    if(favorite)await expect(page.locator('#mementoQuickNav [aria-current=page]')).toHaveAttribute('data-memento-dest',area+':'+view);
    else await expect(page.locator('#mementoQuickNav [aria-current=page]')).toHaveCount(0);
-   if(area==='finance'){
+   if(area==='finance'&&!unifiedPurchase){
     await expect(page.locator('#globalPeriodMode option[value=salary]')).toHaveText('Loon');
     await expect(page.locator('#globalMonth')).toHaveAttribute('title',/.+/);
      await expect(page.locator('#globalMonth')).toBeHidden();
@@ -64,14 +65,13 @@ test('mobile navigation and visual smoke audit',async({page},info)=>{
     expect(await readFinance(page)).toEqual(before);
    }
    // Layout is the single interactive step owner; no legacy Glass step strip.
-   if(area==='finance'&&['smartbuy','receipts'].includes(view)){
-    const research=view==='smartbuy',key=research?'research':'receipts';
-    const ids=research?['question','requirements','compare','choice']:['input','check','link'];
+   if(area==='finance'&&view==='receipts'){
+    const key='receipts',ids=['input','check','link'];
     const host=page.locator('#view-'+view),tabs=host.locator('#ml-'+key);
     await expect(tabs).toHaveCount(1);
     await expect(tabs.locator('[data-ml-tab]')).toHaveCount(ids.length);
     await expect(host.locator('.mg-research-steps,.mg-receipt-steps')).toHaveCount(0);
-    const form=research?'#smartBuyForm':'#receiptForm';
+    const form='#receiptForm';
     await expect(host.locator(form)).toHaveCount(1);
     const initial=await tabs.locator('[aria-pressed=true]').getAttribute('data-ml-tab');
     const before=await page.evaluate(()=>localStorage.getItem('uitgavenkompas_v1'));
@@ -980,4 +980,54 @@ test('fixed bills register: retrofit, suggestions and duplicate protection',asyn
  if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();
  await expect(page.locator('#mementoQuickNav')).toBeVisible({timeout:15000});
  await go(page,'finance','goals');await expect(page.locator('#view-goals')).toBeVisible();
+});
+
+test('Kompas v03: shared entry, consent, linked task and explicit purchase accounting',async({page},info)=>{
+ await boot(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);
+ await go(page,'finance','transactions');await openPlus(page,'transaction');
+ await page.locator('#txDescription').fill('QA Kompas bestaande uitgave');await page.locator('#txAmount').fill('12.34');await save(page,'txForm');
+ await expect.poll(async()=> (await readFinance(page)).transactions?.some(t=>t.description==='QA Kompas bestaande uitgave'&&t.type==='expense')).toBe(true);
+ const transactions=(await readFinance(page)).transactions,tx=transactions.find(t=>t.description==='QA Kompas bestaande uitgave');
+ await go(page,'finance','smartbuy');await expect(page.locator('#lifeApp')).toHaveAttribute('data-life-view','wishes');
+ await page.locator('.kompas-top [data-kompas-action="new"]').click();
+ await page.locator('#lifeWishTitle').fill('QA Kompas hoofdtelefoon');await page.locator('[data-wish-property="budget"]').click();await page.locator('#lifeWishBudget').fill('180');
+ await page.locator('[data-wish-property="notes"]').click();await page.locator('#lifeWishNotes').fill('Comfort en levensduur');
+ await page.screenshot({path:info.outputPath('kompas-composer.png'),animations:'disabled'});await save(page,'lifeWishForm');
+ await expect.poll(async()=> (await readLife(page)).wishes?.some(w=>w.title==='QA Kompas hoofdtelefoon'&&w.budget===180)).toBe(true);
+ const id=(await readLife(page)).wishes.find(w=>w.title==='QA Kompas hoofdtelefoon').id;
+ const wish=async()=> (await readLife(page)).wishes.find(w=>w.id===id);
+ const row=page.locator('[data-kompas-action="open"][data-kompas-id="'+id+'"]');
+ const detail=page.locator('.kompas-detail-head h1'),main=page.locator('.kompas-main-actions');
+ const section=key=>page.locator('[data-kompas-section="'+key+'"]');
+ const expand=async key=>{const target=section(key);if(await target.getAttribute('open')===null)await target.locator(':scope>summary').click();};
+ const act=(key,action)=>section(key).locator('[data-kompas-action="'+action+'"]');
+ const back=async()=>{await page.locator('.kompas-detail-nav [data-kompas-action="back"]').click();await expect(row).toBeVisible()};
+ await page.screenshot({path:info.outputPath('kompas-overview.png'),animations:'disabled'});await row.click();await expect(detail).toHaveText('QA Kompas hoofdtelefoon');await page.screenshot({path:info.outputPath('kompas-detail.png'),animations:'disabled'});
+ await main.locator('[data-kompas-action="research"]').click();await expect(page.locator('#kompasResearchHost #smartBuyForm')).toBeVisible();
+ await expect(page.locator('#researchPhase2')).toBeDisabled();await page.locator('#smartBuyForm button[type=submit]').click();
+ await expect(page.locator('#smartBuyPrompt')).not.toHaveValue(/Ik keur bovenstaand eisenprofiel expliciet goed\./);
+ await expect.poll(async()=> (await readFinance(page)).research?.some(r=>r.wishId===id)).toBe(true);
+ const rid=(await readFinance(page)).research.find(r=>r.wishId===id).id;
+ await page.locator('#researchAnswers').fill('QA harde eis: vervangbare onderdelen.');await expect(page.locator('#researchPhase2')).toBeDisabled();
+ await page.locator('#researchApproved').check();await expect(page.locator('#researchPhase2')).toBeEnabled();
+ await page.locator('#researchPhase2').click();await expect(page.locator('#smartBuyPrompt')).toHaveValue(/Ik keur bovenstaand eisenprofiel expliciet goed/);
+ await page.locator('#researchResult').fill('QA gecontroleerde uitkomst');await page.locator('#researchSaveResult').click();
+ await expect.poll(async()=> (await readFinance(page)).research?.find(r=>r.id===rid)?.result).toBe('QA gecontroleerde uitkomst');
+ await page.screenshot({path:info.outputPath('kompas-research.png'),animations:'disabled'});
+ await back();await row.click();await main.locator('[data-kompas-action="edit"]').click();await page.locator('[data-wish-property="budget"]').click();await page.locator('#lifeWishBudget').fill('200');await save(page,'lifeWishForm');
+ await main.locator('[data-kompas-action="research"]').click();await expect(page.locator('#researchApproved')).not.toBeChecked();await expect(page.locator('#researchPhase2')).toBeDisabled();await expect(page.locator('#researchResult')).toHaveValue('QA gecontroleerde uitkomst');
+ await page.locator('#researchSave').click();await expect.poll(async()=> (await readFinance(page)).research.filter(r=>r.wishId===id).length).toBe(1);
+ await back();await row.click();
+ await main.locator('[data-kompas-action="plan"]').click();await page.locator('#kompasDate').fill('2027-01-03');await page.locator('#kompasPlanAction').selectOption('Uitzoeken');await save(page,'kompasForm');
+ await expect.poll(async()=> Boolean((await wish()).kompasTaskId)).toBe(true);const taskId=(await wish()).kompasTaskId;
+ await expect.poll(async()=> (await readLife(page)).tasks.find(t=>t.id===taskId)?.sourceWishId).toBe(id);
+ await expand('planning');await act('planning','plan-done').click();await expect.poll(async()=> (await readLife(page)).tasks.find(t=>t.id===taskId)?.done).toBe(true);expect((await wish()).status).not.toBe('bought');
+ await expand('alternatieven');await act('alternatieven','alt-new').click();await page.locator('#kompasAltTitle').fill('QA alternatief');await page.locator('#kompasAltPrice').fill('149.99');await save(page,'kompasForm');await expect.poll(async()=> (await wish()).kompasAlternatives?.[0]?.price).toBe(149.99);
+ await expand('aankoop');page.once('dialog',d=>d.accept());await act('aankoop','purchase').click();
+ await expect.poll(async()=> Boolean((await wish()).kompasPurchaseId)).toBe(true);expect((await readLife(page)).groceries.filter(g=>g.sourceWishId===id)).toHaveLength(1);
+ await act('aankoop','tx-link').click();await page.locator('#kompasTx').selectOption(tx.id);await save(page,'kompasForm');await expect.poll(async()=> (await wish()).kompasTransactionId).toBe(tx.id);
+ page.once('dialog',d=>d.accept());await act('aankoop','bought').click();await expect.poll(async()=> (await wish()).status).toBe('bought');expect((await readFinance(page)).transactions).toEqual(transactions);
+ await page.locator('.kompas-detail-nav [data-kompas-action="back"]').click();await page.locator('[data-life-wish-tab="bought"]').click();await expect(row).toBeVisible();await page.reload();await page.waitForFunction(()=>window.MementoStorageGuard?.writable&&window.MementoLife?.openKompas);
+ if(await page.locator('#ms-continue').isVisible())await page.locator('#ms-continue').click();
+ await go(page,'life','wishes');await page.locator('[data-life-wish-tab="bought"]').click();await row.click();await expand('aankoop');await expect(section('aankoop')).toContainText('QA Kompas bestaande uitgave');expect((await readFinance(page)).transactions).toEqual(transactions);
 });

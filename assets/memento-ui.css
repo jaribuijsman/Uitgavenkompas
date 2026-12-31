@@ -976,4 +976,4 @@ html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{fl
 
 #lifeApp .kompas-sort-note{display:flex;align-items:center;gap:8px;color:var(--m-muted);font-size:13px;margin:6px 0}
 #lifeApp .kompas-research-feedback{color:var(--m-sage);font-size:13px;overflow-wrap:anywhere} #lifeApp .kompas-research-feedback:empty{display:none} #lifeApp .kompas-research-feedback.error{color:var(--m-danger)}
-@media(max-width:720px){body[data-compass-area="life"]:has(#lifeApp[data-kompas-detail]) :is(#compassAreaBar,#mementoQuickNav,#mementoQuickAdd){display:none!important} #lifeApp[data-kompas-detail] .life-main{padding: max(8px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))!important}}
+@media(max-width:800px){body[data-compass-area="life"]:has(#lifeApp[data-kompas-detail]) :is(#compassAreaBar,#mementoQuickNav,#mementoPlus){display:none!important} #lifeApp[data-kompas-detail] .life-main{padding: max(8px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))!important}}
