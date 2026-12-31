@@ -946,3 +946,28 @@ html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{fl
 @keyframes kompas-disclosure{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#lifeApp .kompas-section-body{animation:none}}
 @media(max-width:375px){#lifeApp .kompas-top h1{font-size:24px}#lifeApp .kompas-row-button{gap:7px;padding-inline:8px}}
+
+/* The actual Finance-owned research editor moves into the dossier without
+   cloning inputs, state, prompt builder or event handlers. */
+#lifeApp .kompas-research-host>#view-smartbuy{display:block!important;min-width:0;padding:0;margin:0;color:var(--m-ink)}
+#lifeApp .kompas-research-host #view-smartbuy .page-head,#lifeApp .kompas-research-host #researchSavedList,#lifeApp .kompas-research-host #smartBuyReset{display:none!important}
+#lifeApp .kompas-research-host #view-smartbuy :is(.card,.memento-research-panel,.smartbuy-layout){padding:0!important;margin:0 0 12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#lifeApp .kompas-research-host .smartbuy-layout .card-head,#lifeApp .kompas-research-host .fin-advice-chips{display:none!important}
+#lifeApp .kompas-research-host #smartBuyGoal{display:block!important}
+#lifeApp .kompas-research-host #view-smartbuy[data-kompas-wish] .form-field:has(>#smartBuyProduct),#lifeApp .kompas-research-host #view-smartbuy[data-kompas-wish] .form-field:has(>#smartBuyBudget){display:none}
+#lifeApp .kompas-research-host .kompas-research-phase{padding:10px 0;color:var(--m-sage);font:700 14px/1.3 var(--m-font);border-bottom:1px solid var(--m-line);margin-bottom:12px}
+#lifeApp .kompas-research-host .form-grid{display:block!important}
+#lifeApp .kompas-research-host .form-field{margin:0 0 12px;min-width:0}
+#lifeApp .kompas-research-host .form-field label{font:400 13px/1.4 var(--m-font);color:var(--m-muted)}
+#lifeApp .kompas-research-host :is(input,textarea,select):not([type=checkbox]){width:100%;min-width:0;min-height:44px;font:400 16px/1.4 var(--m-font);border-radius:11px}
+#lifeApp .kompas-research-host textarea{min-height:88px;resize:vertical}
+#lifeApp .kompas-research-host .memento-note-check{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--m-ink);font:400 14px/1.4 var(--m-font)}
+#lifeApp .kompas-research-host .memento-note-check input{width:22px;height:22px;accent-color:var(--m-sage)}
+#lifeApp .kompas-research-host .smartbuy-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}
+#lifeApp .kompas-research-host .smartbuy-actions .btn{flex:none;min-height:48px;min-width:44px;padding:0 8px;border:0;background:transparent;box-shadow:none;color:var(--m-sage);font:700 14px/1.3 var(--m-font);white-space:normal}
+#lifeApp .kompas-research-host .smartbuy-actions .btn.primary{background:var(--m-sage);color:var(--m-on-sage);border-radius:12px;padding:0 14px}
+#lifeApp .kompas-research-host #smartBuyForm .smartbuy-actions .btn.primary{background:transparent;color:var(--m-sage);padding:0 8px}
+#lifeApp .kompas-research-host .smartbuy-actions .btn.danger{color:var(--m-danger)}
+#lifeApp .kompas-research-host .smartbuy-actions .btn:disabled{opacity:.5}
+#lifeApp .kompas-research-host .kompas-research-privacy{font-size:13px;color:var(--m-muted)}
+#lifeApp .kompas-research-host #smartBuyOutputCard[hidden],#lifeApp .kompas-research-host #researchDelete[hidden]{display:none!important}

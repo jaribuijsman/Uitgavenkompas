@@ -20,19 +20,7 @@
  function finance(){
   const analysis=$('#view-analysis');if(analysis){const d=fold([$('.analysis-controls',analysis)],'Filters','analysis-filters');summary(d,[$('#analysisPeriod'),$('#analysisAccountFilter'),$('#analysisPersonFilter')]);const nav=$('.analysis-tabs',analysis);if(nav&&d&&nav.nextElementSibling!==d)nav.after(d);}
   // Transacties v01: source-rendered by the finance owner.
-  const smart=$('#view-smartbuy');if(smart){
-   once(smart,'mlSmart',()=>{
-    const form=$('#smartBuyForm'),exclude=$('#smartBuyExclude')?.closest('.form-field');if(form&&exclude){const d=fold([exclude],'Uitsluitingen','smart-exclude');form.querySelector('.smartbuy-fields')?.append(d);}
-   });
-   const workspace=$('#researchWorkspace');if(workspace&&!$('#ml-research',smart)){
-    const question=$('#smartBuyForm')?.closest('.smartbuy-layout'),output=$('#smartBuyOutputCard');
-    const answers=$('#researchAnswers')?.closest('.form-field'),approval=$('#researchApproved')?.closest('label'),result=$('#researchResult')?.closest('.form-field');
-    // Keep saved dossiers and native save/new actions outside the steps.
-    tabs(smart,'research',[['question','Vraag',[question]],['requirements','Eisen',[answers,approval]],['compare','Vergelijk',[output]],['choice','Keuze',[result]]],question);
-    const actions=$('#researchSave')?.parentElement;if(actions)workspace.prepend(actions);
-   }
-   const compare=$('#ml-research-compare');if(compare&&!$('.ml-empty',compare)){const hint=document.createElement('p');hint.className='ml-empty';hint.textContent='Maak eerst een onderzoeksopdracht bij Vraag.';compare.prepend(hint);}const output=$('#smartBuyOutputCard');const hint=compare&&$('.ml-empty',compare);if(hint)hint.hidden=Boolean(output&&!output.hidden);if(output&&!output.hidden&&states.get('research')==='question')$('#ml-research')?.mlSelect?.('compare');
-  }
+  // Slim Kopen is mounted by its dossier owner; no parallel four-tab layout.
   const coach=$('#view-moneycoach');if(coach){once(coach,'mlCoach',()=>{
    // Stitch: original mode buttons stay visible, without a second selector.
    const fields=['moneyCoachPeriod','moneyCoachAccount','moneyCoachPerson'].map(id=>$('#'+id)?.closest('.form-field'));const d=fold(fields,'Periode, rekening en persoon','coach-context');if(d)$('#moneyCoachForm')?.append(d);
@@ -53,7 +41,6 @@
  function refresh(){finance();}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='receiptApplyJson')$('#ml-receipts')?.mlSelect?.('check');
-  if(b.id==='researchNew')$('#ml-research')?.mlSelect?.('question');
  });
  document.addEventListener('invalid',e=>{const panel=e.target.closest('.ml-panel');if(panel?.hidden){const nav=document.querySelector('[aria-controls="'+panel.id+'"]');nav?.click();}},true);
  window.MementoLayout={refresh};
