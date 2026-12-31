@@ -848,3 +848,43 @@ html body #lifeDialog .dl-appointment-editor .memento-appt-times .dl-field{gap:0
 }
 @keyframes memento-index-rise{from{transform:translateY(35px);opacity:.2}to{transform:translateY(0);opacity:1}}
 @media(max-width:375px){#mementoMenuPanel{padding-inline:12px}}
+
+/* Kompas: reuse the existing Life dialog; one optional property at a time. */
+#lifeDialog[data-life-dialog-variant="wish-capture"]{align-items:flex-end;padding:0;max-height:min(var(--m-viewport-height,100dvh),100dvh)}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-panel{width:min(100%,450px);max-height:100%;border-radius:24px 24px 0 0!important;overflow:hidden;padding:0;animation:wish-capture-enter var(--m-motion-sheet) var(--m-motion-ease)}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-panel::before{content:'';flex:none;width:32px;height:3px;margin:7px auto 0;border-radius:4px;background:var(--m-muted);opacity:.5}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-head{padding:4px 16px 0;align-items:center;border:0}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-head h2{font:600 20px/1.3 var(--m-font-display);letter-spacing:0}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-body{min-height:0;padding:4px 16px 0;overflow-y:auto;overflow-x:hidden}
+#lifeWishForm{margin:0;min-width:0}
+#lifeDialog .wish-capture-title{display:flex;align-items:center;flex-wrap:wrap;border-bottom:2px solid var(--m-sage);gap:0;min-height:52px}
+html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{flex:1;min-width:0;width:0;min-height:50px;border:0!important;background:transparent!important;box-shadow:none!important;padding:4px 0!important;font:22px/1.3 var(--m-font-display)!important}
+#lifeDialog .wish-capture-title .memento-dictate-btn{flex:none;min-width:44px;min-height:44px;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+#lifeDialog .wish-capture-title .memento-dictate-status:empty{display:none}
+#lifeDialog .wish-capture-title .memento-dictate-status:not(:empty){flex-basis:100%}
+#lifeDialog .wish-property-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 0;border-bottom:1px solid var(--m-line)}
+#lifeDialog .wish-property-actions button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:0;padding:0 2px;background:transparent;border:0;box-shadow:none;color:var(--m-muted);font:700 13px/1.2 var(--m-font)}
+#lifeDialog .wish-property-actions button svg{width:18px;height:18px;flex:none}
+#lifeDialog .wish-property-actions button[aria-expanded="true"]{color:var(--m-sage);background:var(--m-surface-raised);border-radius:8px}
+#lifeDialog .wish-property[hidden]{display:none}
+#lifeDialog .wish-property:not([hidden]){padding:12px 0;animation:wish-property-enter var(--m-motion-expand) var(--m-motion-ease)}
+#lifeDialog .wish-property label{font:400 14px/1.3 var(--m-font)}
+#lifeDialog .wish-capture-error{color:var(--m-danger);font:14px/1.4 var(--m-font);padding:4px 0}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer{padding:8px 16px max(8px,env(safe-area-inset-bottom));flex-wrap:nowrap;justify-content:space-between;gap:8px}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer button{min-height:48px;font:700 14px/1.2 var(--m-font)}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer .wish-cancel{border:0;background:transparent!important;box-shadow:none;color:var(--m-muted)!important;padding:0 4px;min-width:84px}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer .life-btn-primary{flex:0 0 auto;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:var(--m-sage)!important;color:var(--m-on-sage)!important}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer .life-btn-primary svg{width:18px;height:18px}
+@keyframes wish-capture-enter{from{transform:translateY(18px);opacity:.5}to{transform:translateY(0);opacity:1}}
+@keyframes wish-property-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-panel,#lifeDialog .wish-property:not([hidden]){animation:none}}
+
+#lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle:focus-visible{outline:none!important}
+#lifeDialog .wish-capture-title{border-bottom-width:1px;border-color:var(--m-line)}
+#lifeDialog .wish-capture-title:focus-within{border-bottom-width:2px;border-color:var(--m-sage)}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer .wish-cancel{border:0!important}
+#lifeDialog[data-life-dialog-variant="wish-capture"] .life-dialog-footer .life-btn-primary{border-color:var(--m-sage)!important}
+#lifeDialog .wish-property-actions button[data-filled]{color:var(--m-sage)}
+#lifeDialog .wish-property-actions button[data-filled]::after{content:'';flex:none;width:3px;height:3px;border-radius:50%;background:var(--mg-gold)}
+#lifeDialog .wish-capture-summary{font:400 12px/1.5 var(--m-font);color:var(--m-muted);padding:4px 0;overflow-wrap:anywhere}
+#lifeDialog .wish-capture-summary[hidden]{display:none}
