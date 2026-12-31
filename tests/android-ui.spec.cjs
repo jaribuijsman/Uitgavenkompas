@@ -380,6 +380,29 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  await page.locator('#shoppingBulkText').fill('QA melk\nQA eieren\nQA melk');
  await save(page,'shoppingBulkForm');
  await expect.poll(async()=> (await readLife(page)).groceries?.filter(g=>['QA melk','QA eieren'].includes(g.title)&&g.needed&&!g.deletedAt).length).toBe(2);
+ // Boodschappen v03: actual filled native-bundle rows, including the Android cascade.
+ const shoppingRow=page.locator('.shopping-row').filter({has:page.locator('.shopping-row-title',{hasText:'QA melk'})});
+ const shoppingTitle=shoppingRow.locator('.shopping-row-title');
+ await expect(shoppingRow).toBeVisible();
+ await expect(shoppingRow).toHaveCSS('min-height','50px');
+ await expect(shoppingRow).toHaveCSS('padding','2px 3px 2px 0px');
+ await expect(shoppingRow).toHaveCSS('gap','3px');
+ await expect(shoppingTitle).toHaveCSS('font-size','14px');
+ await expect(shoppingTitle).toHaveCSS('line-height','17.92px');
+ expect((await shoppingRow.boundingBox()).height).toBeCloseTo(50,1);
+ for(const target of [shoppingTitle,shoppingRow.locator('.shopping-check input'),shoppingRow.locator('.shopping-item-menu>summary')]){
+  const box=await target.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await target.evaluate(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===el||el.contains(hit)})).toBe(true);
+ }
+ await page.screenshot({path:info.outputPath('shopping-v03-filled.png'),animations:'disabled'});
+ await page.locator('[data-shopping-mode=shop]').click();
+ await expect(shoppingTitle).toHaveCSS('font-size','20px');
+ await expect(shoppingTitle).toHaveCSS('padding-top','16px');
+ await expect(shoppingTitle).toHaveCSS('padding-bottom','16px');
+ await page.screenshot({path:info.outputPath('shopping-v03-shop.png'),animations:'disabled'});
+ await page.locator('[data-shopping-mode=compact]').click();
+ await expect(shoppingTitle).toHaveCSS('font-size','14px');
+
  await page.locator('[data-shopping-bulk]').click();
  await page.locator('#shoppingBulkText').fill('QA melk\nQA eieren');
  await save(page,'shoppingBulkForm');

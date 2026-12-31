@@ -80,8 +80,6 @@ html body #lifeApp[data-life-view=agenda] .memento-cal-grid{gap:0!important}
 html body #lifeApp .shopping-primary-nav{gap:2px!important;padding:3px!important}
 html body #lifeApp .shopping-primary-nav button{font-size:12px!important;min-height:48px!important;padding:4px 5px!important}
 html body #lifeApp .shopping-modebar{margin-block:5px!important;gap:6px!important}
-html body #lifeApp .shopping-row{min-height:48px!important;padding:2px 6px!important;gap:5px!important}
-html body #lifeApp .shopping-row-title{font-size:14px!important;line-height:1.35!important}
 html body #lifeApp .shopping-add{margin-block:6px!important}
 html body #lifeApp[data-life-view=wishes] .life-toolbar{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 html body #lifeApp[data-life-view=wishes] .life-toolbar label{min-width:0!important}
