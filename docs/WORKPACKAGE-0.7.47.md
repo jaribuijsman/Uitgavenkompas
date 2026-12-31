@@ -9,7 +9,7 @@ Bewijs en beperkingen staan hieronder. De lokale Chromium-controle is geen fysie
   "schema": 2,
   "version": "0.7.47",
   "baseline": "2b558703561b5f28f9ec7bf2f94ff8dc51a4b733",
-  "sourceCommit": "461dde1558ec12ae3a00cb1605a73240b24690db",
+  "sourceCommit": "aaa697782d5b27cc33e2620dc320406877727ce7",
   "scope": "Boodschappen v03, correctie van kaartgeometrie en winkelmodus-typografie; bestaande acties, gegevens en navigatie behouden; gerichte regressietest, versie en cacheverwijzing.",
   "authorization": "Jari, 31 december 2026: Gebruik mijn eerder aangeleverde screenshot van Boodschappen. Rond het herstel en de noodzakelijke visuele controles af. Indien Quick Release niet is toegestaan, autoriseer ik voor deze specifieke correctie een Full Release.",
   "blockers": [],
@@ -22,7 +22,7 @@ Bewijs en beperkingen staan hieronder. De lokale Chromium-controle is geen fysie
     "evidence": [
       "Baseline android-v0.7.46 = 2b558703561b5f28f9ec7bf2f94ff8dc51a4b733, geslaagde release-run 52946791557; APK-checksum gecontroleerd, bundle bevat native CSS als laatste stylesheet en versie 0.7.46; serviceworker wordt uitgeschakeld. Nieuwe CSS Git-blobs ecd4957e6b8a516d4fd4fb69b941958129adebbe en e45f86b34a02c1e01d792bc802f0c0a46d6a9a28 zijn byte-identiek met lokaal geteste correcties.",
       "Gerichte Chromium-rendering op 360/393/411/480px met daadwerkelijke APK-markup, scripts en cascade en fictieve gevulde dataset; compacte rijen 50px; geen horizontale overloop in geteste rijen; minimaal 44px aanraakvlakken titel, checkbox, menu. Hit-testing 360/393px, openen/sluiten menu, winkelmodus heen/terug, Voorraad/Producten/Aankopen en terug naar Mijn lijst; geen JS-pageerrors. Browsernavigatie naar lokale appbestanden is geblokkeerd door omgeving, dus lokale assets inline en tijdelijke opslagshim, leesmodus. Geen echte opslag- of APK-installatietest.",
-      "Volledige diff gecontroleerd: alleen twee CSS-bestanden, versie, index/CORE-cacheversie, gerichte toevoeging bestaande browser-test en werkpakket; life-app.js ongewijzigd. Bestaande projectcontractwijzigingen op basisbranch behouden. Plannerregels sluiten native CSS en geometriewijzigingen uit van Quick. Design acceptance schema 2 bevat geen AFGEKEURD. Definitieve Android CI, opslag, native, build en signing blijven verplicht voorafgaand aan publicatie. Nieuwe CI-regressietest nog niet uitgevoerd door GitHub."
+      "Volledige diff gecontroleerd: alleen twee CSS-bestanden, versie, index/CORE-cacheversie, gerichte toevoeging bestaande browser-test en werkpakket; life-app.js ongewijzigd. Bestaande projectcontractwijzigingen op basisbranch behouden. Gelijktijdige, onafhankelijke MCP-conceptdocumentatie f1c8632f integraal en zonder runtimewijziging behouden via merge; CSS-bewijs blijft byte-identiek. Plannerregels sluiten native CSS en geometriewijzigingen uit van Quick. Design acceptance schema 2 bevat geen AFGEKEURD. Definitieve Android CI, opslag, native, build en signing blijven verplicht voorafgaand aan publicatie. Nieuwe CI-regressietest nog niet uitgevoerd door GitHub."
     ]
   },
   "visual": {
