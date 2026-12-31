@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Verify Quality Gate evidence contracts
         run: node --test tests/quality-gates.test.cjs
       - name: Determine coverage from the published Android baseline
@@ -189,7 +189,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Validate code and backup compatibility
         run: |
           for f in assets/memento-android-{updates,security,experience}.js assets/memento-{finance-app,life-app,backup,storage-guard,unified-nav}.js scripts/*.cjs tests/*.cjs; do node --check "$f" || exit 1; done
@@ -204,7 +204,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -346,7 +346,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Prepare local web bundle
         run: npm run build:web
       - uses: actions/cache@v4
@@ -398,7 +398,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.22.3'
       - name: Prepare local web bundle
         run: npm run build:web
       - uses: actions/cache@v4
@@ -447,7 +447,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Validate native evidence and disposable-device guard
         run: node --test tests/android-native-evidence.test.cjs
       - uses: actions/download-artifact@v4
@@ -631,3 +631,169 @@ jobs:
             echo "::error::APK is already published; post-release QA is not green. Investigate failed jobs; do not republish the same version."
             exit 1
           fi
+
+  # TEMPORARY: phase 1 lock/preview verification, remove after results are assessed.
+  # This is not a candidate, does not use permanent signing, and cannot publish.
+  maintenance-preview:
+    needs: [plan, quick]
+    if: ${{ needs.plan.outputs.mode == 'quick' && needs.plan.outputs.release == 'false' && github.ref == 'refs/heads/work/memento-maintenance' && github.event.head_commit.message == 'Validate Android tooling locked preview and audit' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify native encrypted Drive transfer contract
+        run: |
+          classes="$(mktemp -d)"
+          trap 'rm -rf "$classes"' EXIT
+          javac --release 11 -d "$classes" native/android/MementoDriveTransfer.java native/android/MementoCloudCipher.java native/android/MementoDriveQueue.java tests/MementoDriveTransferTest.java tests/MementoDriveQueueTest.java
+          java -cp "$classes" nl.memento.personal.MementoDriveTransferTest
+          java -cp "$classes" nl.memento.personal.MementoDriveQueueTest
+      - name: Validate migration code
+        run: |
+          node --check assets/memento-android-updates.js
+          node --check assets/memento-android-security.js
+          node --check assets/memento-finance-app.js
+          node --check scripts/configure-android-native.cjs
+          node --check scripts/prepare-android-web.cjs
+          node --check assets/memento-life-app.js
+          node --check assets/memento-backup.js
+          node --check assets/memento-storage-guard.js
+      - name: Install Android SDK using runner tools
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then
+            MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          fi
+          test -x "$MANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          if [[ ! -x "$SDK/platform-tools/adb" || ! -f "$SDK/platforms/android-35/android.jar" || ! -x "$SDK/build-tools/35.0.0/apksigner" ]]; then
+            "$MANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-memento-npm-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-memento-npm-
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Inspect exact Android lock and npm audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/maintenance-evidence"
+          node -e 'const p=require("./package.json"),l=require("./package-lock.json");if(p.version!==l.version||p.version!==l.packages[""].version)throw Error("Lock root version mismatch");for(const name of ["core","android","cli"])console.log(name,require("./node_modules/@capacitor/"+name+"/package.json").version)'
+          sha256sum package-lock.json
+          git diff --exit-code -- package.json package-lock.json
+          cat > "$RUNNER_TEMP/maintenance-audit.sh" <<'SH'
+          audit_locked() {
+            local dir="$1" output="$2" rc=0
+            shift 2
+            npm --prefix "$dir" audit --json "$@" > "$output" || rc=$?
+            node - "$output" "$rc" <<'NODE'
+          const fs=require('node:fs');
+          const report=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          const rc=Number(process.argv[3]), counts=report.metadata?.vulnerabilities;
+          if(report.error||!counts||!report.vulnerabilities||![0,1].includes(rc)||(rc===1&&!counts.total))throw Error('npm audit failed, not a valid advisory report');
+          console.log('MAINTENANCE_AUDIT',process.argv[2],JSON.stringify(counts),'exit',rc);
+          console.log(JSON.stringify(report.vulnerabilities,null,2));
+          NODE
+          }
+          SH
+          source "$RUNNER_TEMP/maintenance-audit.sh"
+          audit_locked "$PWD" "$RUNNER_TEMP/maintenance-evidence/android-audit.json"
+          audit_locked "$PWD" "$RUNNER_TEMP/maintenance-evidence/android-production-audit.json" --omit=dev
+      - name: Prepare local web bundle
+        run: npm run build:web
+      - name: Validate bundled Android assets
+        run: node --test tests/android-bundle.test.cjs
+      - name: Generate Android project
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          cp native/android/*.java android/app/src/main/java/nl/memento/personal/
+          node scripts/configure-android-native.cjs
+      - name: Set Android version
+        run: |
+          node -e 'const fs=require("fs"),p="android/app/build.gradle",s=fs.readFileSync(p,"utf8"),v=require("./package.json").version,c=Number(process.env.GITHUB_RUN_NUMBER)+1;if(!/versionCode\s+\d+/.test(s)||!/versionName\s+"[^"]+"/.test(s))throw Error("Missing Gradle version fields");fs.writeFileSync(p,s.replace(/versionCode\s+\d+/,"versionCode "+c).replace(/versionName\s+"[^"]+"/,"versionName "+JSON.stringify(v)))'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Compile the real Android debug preview without release credentials
+        working-directory: android
+        run: |
+          bash gradlew assembleDebug --no-daemon
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+      - name: Resolve and verify isolated primary browser lock candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/maintenance-primary-browser"
+          evidence="$RUNNER_TEMP/maintenance-evidence/primary-browser"
+          mkdir -p "$dir" "$evidence"
+          printf '%s\n' '{"name":"memento-primary-browser-tooling","version":"1.0.0","private":true,"dependencies":{"@playwright/test":"1.58.2","axe-core":"4.10.3","pngjs":"7.0.0","pixelmatch":"5.3.0"}}' > "$dir/package.json"
+          time npm --prefix "$dir" install --package-lock-only --ignore-scripts --no-audit --no-fund
+          cp "$dir/package.json" "$dir/package-lock.json" "$evidence/"
+          time npm --prefix "$dir" ci --no-audit --no-fund
+          source "$RUNNER_TEMP/maintenance-audit.sh"
+          audit_locked "$dir" "$evidence/audit.json"
+          "$dir/node_modules/.bin/playwright" --version
+          sha256sum "$dir/package-lock.json"
+      - name: Restore primary Chromium cache
+        uses: actions/cache/restore@v4
+        id: maintenance-chromium
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-memento-chromium-1.58.2
+      - name: Exercise actual bundled browser test with locked tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/maintenance-primary-browser"
+          if [ "${{ steps.maintenance-chromium.outputs.cache-hit }}" = "true" ]; then
+            "$dir/node_modules/.bin/playwright" install chromium
+          else
+            "$dir/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          export NODE_PATH="$dir/node_modules"
+          "$dir/node_modules/.bin/playwright" test --project=primary-393 --grep 'task, appointment and checklist survive reload$' --list
+          time "$dir/node_modules/.bin/playwright" test --project=primary-393 --grep 'task, appointment and checklist survive reload$'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify the current isolated compatibility browser lock candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/maintenance-compat-browser"
+          evidence="$RUNNER_TEMP/maintenance-evidence/compat-browser"
+          mkdir -p "$dir" "$evidence"
+          printf '%s\n' '{"name":"memento-compat-browser-tooling","version":"1.0.0","private":true,"dependencies":{"playwright":"1.62.1","@axe-core/playwright":"4.11.1"}}' > "$dir/package.json"
+          time npm --prefix "$dir" install --package-lock-only --ignore-scripts --no-audit --no-fund
+          cp "$dir/package.json" "$dir/package-lock.json" "$evidence/"
+          time npm --prefix "$dir" ci --no-audit --no-fund
+          source "$RUNNER_TEMP/maintenance-audit.sh"
+          audit_locked "$dir" "$evidence/audit.json"
+          "$dir/node_modules/.bin/playwright" --version
+          sha256sum "$dir/package-lock.json"
+          "$dir/node_modules/.bin/playwright" install --with-deps chromium
+          time NODE_PATH="$dir/node_modules" node tests/grocery-import-browser.cjs
+      - name: Retain only dependency and lock evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memento-maintenance-dependency-evidence
+          path: ${{ runner.temp }}/maintenance-evidence/
+          if-no-files-found: warn
+          retention-days: 7

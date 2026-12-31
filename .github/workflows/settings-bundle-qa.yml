@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Verify Quality Gate evidence contracts
         run: node --test tests/quality-gates.test.cjs
       - name: Determine coverage from the published Android baseline
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - name: Prepare local web bundle
         run: npm run build:web
       - uses: actions/cache@v4
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.22.3'
       - name: Prepare local web bundle
         run: npm run build:web
       - uses: actions/cache@v4
