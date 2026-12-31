@@ -58,6 +58,7 @@
  }
  function go(r){
    if(!r)return false;
+   if(r.kind==='research'){const accepted=window.MementoResearch?.openById?.(r.id)===true;if(accepted)close();return accepted;}
    if(r.area==='finance'){
      if(window.MementoNavigation?.setArea('finance')!==true)return false;
      const bridge=window.MementoFinanceBridgeV9;if(!bridge)return false;

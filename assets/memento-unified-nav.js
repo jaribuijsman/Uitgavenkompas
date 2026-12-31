@@ -36,7 +36,7 @@
  // The generated bundle identifies itself before navigation loads. Keep menu
  // configuration in this source instead of rewriting JavaScript during packaging.
  const androidBundle=typeof window.MementoAndroidVersion==='string';
- const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Wensen','wishes'],['backup','Instellingen',androidBundle?'settings':'backup']];
+ const life=[['fitness','Fitness','fitness'],['quality','Levenskwaliteit','heart'],['today','Mijn dag','day'],['tasks','Taken','tasks'],['agenda','Agenda','agenda'],['checklists','Checklisten','checklists'],['notes','Kennis','notes'],['groceries','Boodschappen','groceries'],['wishes','Slim Kopen','wishes'],['backup','Instellingen',androidBundle?'settings':'backup']];
  const finance=[['dashboard','Overzicht','dashboard'],['transactions','Transacties','transactions'],['analysis','Analyse','analysis'],['budgets','Budgetten','budgets'],['planning','Vaste lasten','planning'],['goals','Spaardoelen','star'],['smartbuy','Slim Kopen','smartbuy'],['moneycoach','Geldcoach','moneycoach'],['receipts','Bonnetjes','receipts'],['settings','Instellingen','settings']];
  const sets={life,finance};
  const fav={life:['today','tasks','agenda','quality'],finance:['dashboard','transactions','analysis','budgets']};
@@ -81,7 +81,7 @@
  function close(){if(layer.hidden)return;layer.hidden=true;document.body.classList.remove('memento-menu-open');const focus=lastFocus?.isConnected?lastFocus:quick.querySelector('[data-memento-menu="open"]');focus?.focus?.();lastFocus=null}
  function open(){if(!layer.hidden||document.body.classList.contains('pin-locked'))return;lastFocus=document.activeElement;paintMenu();writeMarkup(closeButton,'close',()=>icon('close'));layer.hidden=false;document.body.classList.add('memento-menu-open');closeButton.focus()}
  function goto(target){const [a,id]=target.split(':');if(!sets[a]?.some(x=>x[0]===id))return false;
-  close();if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return false;
+  close();if(id==='wishes'||id==='smartbuy'){const accepted=window.MementoLife?.openKompas?.()===true;sync();return accepted;}if(a!==area()&&window.MementoNavigation?.setArea(a)!==true)return false;
   if(a==='life'){if(window.MementoNavigation?.setView(id)!==true)return false;}
   else{const b=document.querySelector('#sideNav [data-view="'+id+'"]');if(!b)return false;b.click();}
   sync();return true;

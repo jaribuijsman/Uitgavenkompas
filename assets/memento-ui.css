@@ -888,3 +888,61 @@ html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{fl
 #lifeDialog .wish-property-actions button[data-filled]::after{content:'';flex:none;width:3px;height:3px;border-radius:50%;background:var(--mg-gold)}
 #lifeDialog .wish-capture-summary{font:400 12px/1.5 var(--m-font);color:var(--m-muted);padding:4px 0;overflow-wrap:anywhere}
 #lifeDialog .wish-capture-summary[hidden]{display:none}
+
+/* Kompas v03: the shared purchase register in the existing Life view. */
+#lifeApp[data-life-view="wishes"] .life-page-head{display:none!important}
+#lifeApp[data-life-view="wishes"] #lifeContent{min-width:0;font-family:var(--m-font)}
+#lifeApp .kompas-top{display:flex;align-items:center;gap:0;min-height:56px;margin:0 0 12px}
+#lifeApp .kompas-top h1{flex:1;min-width:0;margin:0;font:600 27px/1.2 var(--m-font-display);color:var(--m-ink)}
+#lifeApp .kompas-action,#lifeDialog .kompas-action{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;box-shadow:none;padding:0 5px;color:var(--m-sage);font:700 14px/1.25 var(--m-font);text-align:left}
+#lifeApp .kompas-action svg,#lifeDialog .kompas-action svg{width:20px;height:20px;flex:none}
+#lifeApp .kompas-action.icon{width:44px;min-width:44px;padding:0;color:var(--m-muted)}
+#lifeApp .kompas-action.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#lifeApp .kompas-action.gold{color:var(--mg-gold)}
+#lifeApp .kompas-tabs{display:flex;border-bottom:1px solid var(--m-line);margin:0 0 16px;flex-wrap:wrap}
+#lifeApp .kompas-tabs button{min-height:44px;min-width:44px;padding:0 11px;background:transparent;color:var(--m-muted);border:0;border-bottom:2px solid transparent;font:700 14px/1.2 var(--m-font)}
+#lifeApp .kompas-tabs button[aria-pressed=true]{color:var(--m-sage);border-bottom-color:var(--m-sage)}
+#lifeApp .kompas-tabs small{font-weight:400;font-size:11px}
+#lifeApp .kompas-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#lifeApp .kompas-toolbar[hidden]{display:none}
+#lifeApp .kompas-toolbar :is(input,select){min-width:0;flex:1;min-height:44px;font:400 16px/1.3 var(--m-font)}
+#lifeApp .kompas-group{margin-bottom:20px}
+#lifeApp .kompas-group-head{display:flex;justify-content:space-between;align-items:center;color:var(--m-muted);margin:0 2px 6px;font-size:11px}
+#lifeApp .kompas-group-head h2{margin:0;font:700 13px/1.4 var(--m-font);color:var(--m-muted)}
+#lifeApp .kompas-group-list{border:1px solid var(--m-line);border-radius:16px;background:var(--m-surface);overflow:hidden}
+#lifeApp .kompas-row{display:flex;align-items:center;border-bottom:1px solid var(--m-line);min-width:0}
+#lifeApp .kompas-row:last-child{border-bottom:0}
+#lifeApp .kompas-row-button{flex:1;min-width:0;min-height:60px;width:100%;display:flex;align-items:center;gap:10px;padding:8px 11px;text-align:left;background:transparent;border:0;color:var(--m-ink);box-shadow:none}
+#lifeApp .kompas-row-icon{width:32px;height:32px;flex:none;display:grid;place-items:center;background:var(--m-surface-raised);border-radius:11px;color:var(--m-sage)}
+#lifeApp .kompas-row-icon.planned{background:#463c28;color:var(--mg-gold)}
+#lifeApp .kompas-row-icon svg{width:20px;height:20px}
+#lifeApp .kompas-row-body{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+#lifeApp .kompas-row-body strong{font:700 15px/1.25 var(--m-font);color:var(--m-ink)}
+#lifeApp .kompas-row-body small{font:400 13px/1.25 var(--m-font);color:var(--m-muted)}
+#lifeApp .kompas-money{font:700 14px/1.3 var(--m-font);font-variant-numeric:tabular-nums;color:var(--m-sage);white-space:nowrap}
+#lifeApp .kompas-chevron{font-size:23px;font-weight:400;line-height:1;flex:none;color:var(--m-muted)}
+#lifeApp .kompas-empty{text-align:center;padding:24px 12px}
+#lifeApp .kompas-detail-nav>span{flex:1;color:var(--m-muted)}
+#lifeApp .kompas-detail-head{padding:0 2px 14px}
+#lifeApp .kompas-detail-head small{color:var(--m-muted)}
+#lifeApp .kompas-detail-head h1{margin:5px 0;font:600 30px/1.2 var(--m-font-display);overflow-wrap:anywhere;color:var(--m-ink)}
+#lifeApp .kompas-detail-head .kompas-money{font-size:18px}
+#lifeApp .kompas-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#lifeApp .kompas-main-actions{padding-bottom:12px}
+#lifeApp .kompas-section{background:var(--m-surface);border:1px solid var(--m-line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+#lifeApp .kompas-section summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:700;color:var(--m-ink);cursor:pointer}
+#lifeApp .kompas-section summary>span:first-child{flex:1;min-width:0}
+#lifeApp .kompas-section summary>small{font-size:12px;font-weight:400;color:var(--m-muted)}
+#lifeApp .kompas-section-body{padding:0 12px 12px;animation:kompas-disclosure var(--m-motion-expand) var(--m-motion-ease);overflow-wrap:anywhere}
+#lifeApp .kompas-section-body p{margin:6px 0;white-space:pre-wrap;color:var(--m-muted)}
+#lifeApp .kompas-meta{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--m-line);font:400 14px/1.4 var(--m-font)}
+#lifeApp .kompas-meta>span:first-child{color:var(--m-muted);flex:0 1 36%}
+#lifeApp .kompas-meta>span:last-child{flex:1;min-width:0;text-align:right;white-space:pre-wrap}
+#lifeApp .kompas-candidate{padding:8px 0;border-bottom:1px solid var(--m-line)}
+#lifeApp .kompas-candidate>.kompas-money{float:right}
+#lifeApp .kompas-muted{font-size:13px;color:var(--m-muted)}
+#lifeDialog .kompas-menu{display:grid}
+#lifeDialog .kompas-menu .kompas-action{justify-content:flex-start}
+@keyframes kompas-disclosure{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#lifeApp .kompas-section-body{animation:none}}
+@media(max-width:375px){#lifeApp .kompas-top h1{font-size:24px}#lifeApp .kompas-row-button{gap:7px;padding-inline:8px}}

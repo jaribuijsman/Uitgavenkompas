@@ -25,12 +25,13 @@ const safeLink=s=>{try{const u=new URL(s);return ['https:','http:'].includes(u.p
 const repeats={none:'Niet herhalen',daily:'Dagelijks',weekly:'Wekelijks',monthly:'Maandelijks',quarterly:'Iedere 3 maanden',yearly:'Jaarlijks',custom:'Zelf aantal dagen kiezen'};
 const categories=['Huishouden','Huis & klussen','Administratie','Persoonlijk','Samen','Gezondheid','Werk'];
 const rooms=['Keuken','Badkamer & toilet','Slaapkamer','Wasruimte','Hele huis'];
-const views=[['today','☀','Mijn dag'],['tasks','☑','Taken'],['checklists','✓','Checklisten'],['groceries','🛒','Boodschappen'],['wishes','✦','Aankoopwensen'],['notes','▤','Kennis'],['agenda','◷','Agenda'],['fitness','↗','Fitness'],['quality','✦','Levenskwaliteit'],['backup','⚙','Back-up & instellingen']];
+const views=[['today','☀','Mijn dag'],['tasks','☑','Taken'],['checklists','✓','Checklisten'],['groceries','🛒','Boodschappen'],['wishes','✦','Slim Kopen'],['notes','▤','Kennis'],['agenda','◷','Agenda'],['fitness','↗','Fitness'],['quality','✦','Levenskwaliteit'],['backup','⚙','Back-up & instellingen']];
 let daySlide=0,daySearchOpen=false,daySortOpen=false,dayDetailId='';
 const viewContexts={};
 const taskFilterSnapshot=()=>({search,taskScope,categoryFilter,roomFilter,repeatFilter,taskSort,taskTab});
 function restoreTaskFilter(f){search=String(f.search||'');taskScope=['all','household','recurring','oneoff'].includes(f.taskScope)?f.taskScope:'all';categoryFilter=['all',...categories].includes(f.categoryFilter)?f.categoryFilter:'all';roomFilter=['all',...rooms].includes(f.roomFilter)?f.roomFilter:'all';repeatFilter=['all',...Object.keys(repeats)].includes(f.repeatFilter)?f.repeatFilter:'all';taskSort=['priority','date','title','manual'].includes(f.taskSort)?f.taskSort:'priority';taskTab=['open','done','archived','saved','trash'].includes(f.taskTab)?f.taskTab:'open';}
 
+let kompasOpenId='',kompasScroll=0,kompasSort='manual',kompasSearchOpen=false,kompasFilterOpen=false,kompasSections=new Set(['gegevens']);
 let stockFilter='all';
 let groceryList='groceries',groceryDraft='',groceryGrouped=false,groceryBoughtOpen=false,groceryMode='compact',grocerySortOpen=false,groceryCategoryChoice='';
 let recipeImportDraft=null;
@@ -195,6 +196,7 @@ function validate(s){
  for(const t of s.templates){if(!['task','routine'].includes(t.kind)||!Object.hasOwn(repeats,t.repeat)||!Array.isArray(t.steps)||t.steps.some(x=>!x||typeof x.text!=='string'))throw Error('Ongeldig taaksjabloon.');if(t.deletedAt===undefined)t.deletedAt='';if(typeof t.deletedAt!=='string')throw Error('Ongeldige prullenbakstatus.');}
  for(const n of s.notes){if(n.deletedAt===undefined)n.deletedAt='';if(typeof n.deletedAt!=='string')throw Error('Ongeldige notitiestatus.');}
  for(const t of s.tasks){if(t.deletedAt===undefined)t.deletedAt='';if(typeof t.deletedAt!=='string')throw Error('Ongeldige prullenbakstatus van een taak.');if(!['task','routine'].includes(t.kind)||!Object.hasOwn(repeats,t.repeat)||!validDate(t.date||'')||!validDate(t.focusDate||'')||!validDate(t.lastDone||'')||!Array.isArray(t.steps)||!Array.isArray(t.history))throw Error('Controleer de taakdatums en herhalingen in deze back-up.');if(t.steps.some(x=>!x||typeof x.text!=='string'))throw Error('Ongeldige subtaken in de back-up.');if(t.history.some(h=>!h||typeof h.date!=='string'||!h.date||!validDate(h.date)))throw Error('Ongeldige uitvoeringsgeschiedenis in de back-up.')}
+ validateKompas(s);
  if(s.knowledge?.workspace){if(!window.MementoKnowledgeWorkspace)throw Error('Werkruimtecontrole ontbreekt');window.MementoKnowledgeWorkspace.validate(s);}
  return s;
 }
@@ -207,6 +209,7 @@ function save(token,extra={}){
  if(blocked){status('De opgeslagen gegevens konden niet worden gelezen. Herstel eerst een back-up; de bestaande opslag is behouden.',false,true);return false}
  try{
   if(!storageGuard)throw Error('Veilige opslag is niet geladen. Vernieuw Memento.');
+  validateKompas(state);
   for(const g of state.groceries)validateStock(g);
   for(const g of state.groceries)if(g.origin==='notion-recipe'||g.lifecycle==='one-off'){if(!groceryImport)throw Error('Receptimportcontrole ontbreekt.');groceryImport.validateItem(g);}
   for(const t of [...state.tasks,...state.templates])validateTaskPlanning(t,state.templates.includes(t));
@@ -248,6 +251,7 @@ function setView(next){
  if(view==='today'&&next!=='today'){daySearchOpen=false;daySortOpen=false;dayDetailId='';}
  if(view==='tasks')viewContexts.tasks={filters:taskFilterSnapshot(),scroll:window.scrollY};
  if(next==='tasks')expandedTaskCategories.clear();
+ if(next!==view||next==='wishes'){kompasOpenId='';kompasSections=new Set(['gegevens']);}
  view=next;search='';roomFilter='all';repeatFilter='all';categoryFilter='all';
  taskScope=old==='household'?'household':'all';taskTab=old==='library'?'saved':'open';
  if(next==='tasks'&&old==='tasks'&&viewContexts.tasks)restoreTaskFilter(viewContexts.tasks.filters);
@@ -646,7 +650,7 @@ function convertNote(id,kind,passage=""){
   return;
  }
  if(kind==='wish'){
-  editWish();$('lifeWishTitle').value=n.title;$('lifeWishNotes').value=n.body||'';modal.sourceNoteId=id;
+  editWish();$('lifeWishTitle').value=n.title;$('lifeWishNotes').value=n.body||'';$('lifeWishNotes').dispatchEvent(new Event('input',{bubbles:true}));modal.sourceNoteId=id;
  }
 }
 function openMementoNoteAI(id){
@@ -741,7 +745,7 @@ window.MementoKnowledgeBridge={
   if(!destination||!records.some(x=>x.id===id)||!openLifeView(destination))return false;
   if(kind==='note'){window.MementoKnowledge?.showNote?.(id);return true}
   if(kind==='task'){detail(id);return true}
-  if(kind==='wish'){editWish(id);return true}
+  if(kind==='wish'){return openKompasWish(id)}
   if(kind==='appointment'){editAppointment(id);return true}
  }
 };
@@ -765,8 +769,8 @@ window.MementoLife={
   if(w.deletedAt&&!confirm('Deze aankoopwens staat in de prullenbak. Herstellen en openen?'))return false;
   if(!openLifeView('wishes'))return false;
   if(w.deletedAt&&!mutate(()=>{w.deletedAt=''},'Aankoopwens hersteld.'))return false;
-  editWish(id);return true;
- },openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id);if(g)return mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)})},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,captureCloudArchive,restoreCloudArchive:async file=>{if(!cloudCaptureAllowed()||!await window.MementoCompleteBackup.isEncrypted(file))throw Error('Versleutelde back-up niet beschikbaar.');return importCompleteBackup(file,{cloud:true});},refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id);if(w)return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research'})}};
+  return openKompasWish(id);
+ },openKompas:()=>openLifeView('wishes'),openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id);if(g)return mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)})},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,captureCloudArchive,restoreCloudArchive:async file=>{if(!cloudCaptureAllowed()||!await window.MementoCompleteBackup.isEncrypted(file))throw Error('Versleutelde back-up niet beschikbaar.');return importCompleteBackup(file,{cloud:true});},refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id);if(w)return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research'})}};
 
 /* Search routes to existing editors without writing or changing storage. */
 window.MementoGlobalSearchLifeOpen=(kind,id,date)=>{
@@ -943,9 +947,8 @@ function activateLifeSortables(){
    });
   });
  }
- if(view==='wishes'&&wishTab==='active'&&wishFilter==='all'&&!search){
-  const records=state.wishes.filter(w=>!w.deletedAt);
-  add(root.querySelector('#lifeWishResults>.life-grid'),'.life-panel[data-order-id]',ids=>rank(records,ids));
+ if(view==='wishes'&&!kompasOpenId&&wishFilter==='all'&&!search&&kompasSort==='manual'){
+  root.querySelectorAll('#lifeWishResults .kompas-group-list').forEach(list=>{const ids=[...list.querySelectorAll(':scope>[data-order-id]')].map(e=>e.dataset.orderId);const records=state.wishes.filter(w=>ids.includes(w.id));if(records.length>1)add(list,'[data-order-id]',order=>rank(records,order));});
  }
  api.mountAll(content,specs);
 }
@@ -1558,19 +1561,174 @@ function saveShoppingProduct(id){
  if(mutate(()=>{if(old)state.groceries[state.groceries.indexOf(old)]=obj;else state.groceries.push(obj)},'Product opgeslagen.')){groceryList=list;groceryTab=obj.needed?'list':'saved';groceryDraft='';render();closeDialog();return true}return false;
 }
 
-function wishCards(){const arr=state.wishes.filter(w=>wishTab==='trash'?w.deletedAt:!w.deletedAt).filter(w=>wishFilter==='all'||w.status===wishFilter).filter(w=>!search||[w.title,w.notes].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>compareManual(a,b,()=>0));$('lifeWishResults').innerHTML=arr.length?'<div class="life-grid">'+arr.map(w=>{
- const pill='<span class="life-pill">'+esc({idea:'Idee',research:'Uitzoeken',bought:'Gekocht'}[w.status]||'Idee')+'</span>';
- const budget=w.budget?'<p>Budget: € '+esc(w.budget)+'</p>':'';
- // Preserve the former decorator's treatment of budget-prefixed notes.
- const budgetNote=w.notes?.startsWith('Budget:')?'<p>'+esc(w.notes)+'</p>':'';
- const note=w.notes&&!budgetNote?'<details class="mg-fold"><summary>Notitie</summary><div class="mg-fold-body"><p>'+esc(w.notes)+'</p></div></details>':'';
- const research=w.researchSummary?'<details><summary>Onderzoeksuitkomst</summary><div class="life-note-text">'+esc(w.researchSummary)+'</div></details>':'';
- const link=safeLink(w.url)?'<a class="life-source" href="'+esc(safeLink(w.url))+'" target="_blank" rel="noopener noreferrer">Productlink ↗</a>':'';
- const trash=wishTab==='trash';
- const content=note+research+link;
- const actions=trash?'<button class="life-btn" data-life-wish-restore="'+esc(w.id)+'">Terugzetten</button>':'<button class="life-btn life-btn-small" data-life-research="'+esc(w.id)+'">Naar Slim Kopen →</button><details class="mg-fold"><summary>Beheer</summary><div class="mg-fold-body"><button class="life-btn life-btn-small" data-life-wish-edit="'+esc(w.id)+'">Bewerken</button><button class="life-btn life-btn-small life-btn-danger" data-life-wish-delete="'+esc(w.id)+'">Verwijderen</button>'+content+'</div></details>';
- return '<article data-order-id="'+esc(w.id)+'" class="life-panel mg-wish-card ml-wish-row"><div class="life-card-head"><h2>'+esc(w.title)+'</h2></div><div class="ml-wish-meta">'+pill+(budget||budgetNote)+'</div>'+(budget?budgetNote:'')+(trash?content:'')+'<div class="life-card-actions">'+actions+'</div></article>';
-}).join('')+'</div>':'<div class="life-list">'+empty(wishTab==='trash'?'De prullenbak is leeg':'Geen aankoopwensen gevonden','Pas je filters aan of voeg een aankoopwens toe.')+'</div>';activateLifeSortables();}
+function kompasResearchRows(){return window.MementoResearch?.summaries?.()||[];}
+function kompasWishResearch(w,records=kompasResearchRows()){return records.find(r=>!r.deleted&&r.wishId===w.id)||null}
+function kompasPlanFor(w){return state.tasks.find(t=>t.id===w.kompasTaskId&&!t.deletedAt&&!t.archived)||null}
+function kompasGroupKey(w,r,plan){
+ if(w.deletedAt)return 'trash';
+ if(w.status==='bought')return 'bought';
+ if(w.kompasLater)return 'later';
+ if(plan&&!plan.done&&plan.date)return 'planned';
+ return r||w.status==='research'?'research':'idea';
+}
+function kompasListData(wishes,research,tasks,tab,filter,query,sort){
+ const q=String(query||'').trim().toLocaleLowerCase('nl');
+ const linked=new Set(),rows=[];
+ for(const w of wishes){
+  const r=research.find(x=>!x.deleted&&x.wishId===w.id)||null;if(r)linked.add(r.id);
+  const plan=tasks.find(t=>t.id===w.kompasTaskId&&!t.deletedAt&&!t.archived)||null;
+  const group=kompasGroupKey(w,r,plan);
+  rows.push({kind:'wish',id:w.id,title:w.title,budget:Number(w.budget)||0,group,status:w.status||'idea',order:w.manualOrder,plan,later:w.kompasLater||'',research:r,search:[w.title,w.notes,w.url,r?.result].join(' ')});
+ }
+ for(const r of research){
+  if(linked.has(r.id))continue;
+  // Do not hide standalone, purchase-linked or legacy additional dossiers.
+  // A deleted dossier remains recoverable through the central finance trash.
+  rows.push({kind:'research',id:r.id,title:r.product||'Onderzoeksdossier',budget:0,group:r.deleted?'trash':'research',status:'research',research:r,search:[r.product,r.result].join(' ')});
+ }
+ const counts={active:0,later:0,bought:0,trash:0};
+ for(const row of rows)counts[['planned','research','idea'].includes(row.group)?'active':row.group]++;
+ let visible=rows.filter(row=>(tab==='active'?['planned','research','idea'].includes(row.group):row.group===tab)&&(filter==='all'||row.status===filter)&&(!q||row.search.toLocaleLowerCase('nl').includes(q)));
+ if(sort==='name')visible.sort((a,b)=>a.title.localeCompare(b.title,'nl'));
+ else if(sort==='budget')visible.sort((a,b)=>b.budget-a.budget);
+ else visible.sort((a,b)=>(Number.isInteger(a.order)&&a.order>0?a.order:Number.MAX_SAFE_INTEGER)-(Number.isInteger(b.order)&&b.order>0?b.order:Number.MAX_SAFE_INTEGER));
+ return {counts,visible};
+}
+function kompasIcon(name){return window.MementoIllustratedIcons?.svg(name,{quiet:true})||dayIcon(name)}
+function kompasButton(action,label,icon,value='',extra=''){return '<button type="button" class="kompas-action '+extra+'" data-kompas-action="'+action+'"'+(value?' data-kompas-id="'+esc(value)+'"':'')+' aria-label="'+esc(label)+'">'+(icon?kompasIcon(icon):'')+'<span>'+esc(label)+'</span></button>'}
+function kompasMoney(amount){return Number(amount).toLocaleString('nl-NL',{style:'currency',currency:'EUR'})}
+function kompasSubtitle(row){
+ if(row.group==='trash')return 'Verwijderd';
+ if(row.group==='bought')return 'Gekocht';
+ if(row.group==='later')return 'Bedenktijd tot '+fmt(row.later);
+ if(row.group==='planned')return fmt(row.plan.date)+' · '+(row.plan.kompasAction||'Uitzoeken');
+ if(row.research)return row.research.result?'Uitkomst bewaard':row.research.approved?'Eisenprofiel goedgekeurd':'Eisenprofiel voorbereiden';
+ return row.status==='research'?'Uitzoeken':'Idee';
+}
+function wishCards(){
+ const host=$('lifeWishResults');if(!host)return;
+ const data=kompasListData(state.wishes,kompasResearchRows(),state.tasks,wishTab,wishFilter,search,kompasSort);
+ const labels={planned:'Gepland',research:'In onderzoek',idea:'Wensen',later:'Later bekijken',bought:'Aankoophistorie',trash:'Prullenbak'};
+ const groups=wishTab==='active'?['planned','research','idea']:[wishTab];
+ host.innerHTML=groups.map(key=>{
+  const rows=data.visible.filter(row=>row.group===key);if(!rows.length)return '';
+  return '<section class="kompas-group"><div class="kompas-group-head"><h2>'+labels[key]+'</h2><span>'+rows.length+'</span></div><div class="kompas-group-list">'+rows.map(row=>{
+   const icon=row.group==='planned'?'agenda':row.kind==='research'||row.group==='research'?'smartbuy':'wishes';
+   const action=row.kind==='wish'?'open':row.research.deleted?'restore-research':'research-id';
+   return '<article class="kompas-row"'+(row.kind==='wish'?' data-order-id="'+esc(row.id)+'"':'')+'><button type="button" class="kompas-row-button" data-kompas-action="'+action+'" data-kompas-id="'+esc(row.id)+'"><span class="kompas-row-icon'+(row.group==='planned'?' planned':'')+'">'+kompasIcon(icon)+'</span><span class="kompas-row-body"><strong>'+esc(row.title)+'</strong><small>'+esc(kompasSubtitle(row))+(row.kind==='research'&&row.research.purchaseId?' · Aankopen':'')+'</small></span>'+(row.budget>0?'<span class="kompas-money">'+esc(kompasMoney(row.budget))+'</span>':'')+'<span class="kompas-chevron" aria-hidden="true">›</span></button></article>';
+  }).join('')+'</div></section>';
+ }).join('')||'<div class="kompas-empty">'+empty(wishTab==='trash'?'Prullenbak is leeg':'Geen aankoopwensen',search||wishFilter!=='all'?'Pas je filters aan.':wishTab==='active'?'Bewaar iets dat je wilt overwegen.':'')+(wishTab==='active'&&!search&&wishFilter==='all'?kompasButton('new','Aankoopwens toevoegen','plus'):'')+'</div>';
+ for(const b of content.querySelectorAll('[data-kompas-tab-count]'))b.textContent=String(data.counts[b.dataset.kompasTabCount]||0);
+ activateLifeSortables();
+}
+function renderKompas(){
+ if(kompasOpenId){const w=state.wishes.find(x=>x.id===kompasOpenId);if(w){renderKompasDetail(w);return}kompasOpenId='';}
+ content.innerHTML='<div class="kompas-top"><h1>Slim Kopen</h1>'+kompasButton('search','Zoeken','search','','icon')+kompasButton('filter','Filters en sortering','sort','','icon')+kompasButton('menu','Meer opties','menu','','icon')+kompasButton('new','Nieuwe aankoopwens','plus','','icon gold')+'</div><nav class="kompas-tabs" aria-label="Aankoopwensen">'+[['active','Openstaand'],['later','Later'],['bought','Gekocht'],...(wishTab==='trash'?[['trash','Prullenbak']]:[])].map(([key,label])=>'<button type="button" data-life-wish-tab="'+key+'" aria-pressed="'+(wishTab===key)+'">'+label+' <small data-kompas-tab-count="'+key+'"></small></button>').join('')+'</nav>'+
+ '<div class="kompas-toolbar"'+(kompasSearchOpen?'':' hidden')+'><input id="lifeSearch" type="search" aria-label="Zoeken" placeholder="Zoek aankoopwensen…" value="'+esc(search)+'">'+kompasButton('search','Zoeken sluiten','close','','icon')+'</div>'+
+ '<div class="kompas-toolbar"'+(kompasFilterOpen?'':' hidden')+'><select id="lifeWishFilter" aria-label="Status">'+option([['all','Alle statussen'],['idea','Idee'],['research','Uitzoeken'],['bought','Gekocht']],wishFilter)+'</select><select id="lifeKompasSort" aria-label="Sortering">'+option([['manual','Eigen volgorde'],['name','Naam A–Z'],['budget','Budget hoog–laag']],kompasSort)+'</select></div><div id="lifeWishResults"></div>';
+ wishCards();
+}
+function openKompasWish(id){
+ const w=state.wishes.find(x=>x.id===id);if(!w)return false;
+ if(!kompasOpenId)kompasScroll=window.scrollY;
+ kompasOpenId=id;kompasSections=new Set(['gegevens']);render();window.scrollTo(0,0);return true;
+}
+function closeKompasWish(){const id=kompasOpenId;kompasOpenId='';render();window.scrollTo(0,kompasScroll);[...content.querySelectorAll('[data-kompas-action="open"]')].find(x=>x.dataset.kompasId===id)?.focus({preventScroll:true});}
+function kompasSection(key,label,body,summary=''){
+ return '<details class="kompas-section" data-kompas-section="'+key+'"'+(kompasSections.has(key)?' open':'')+'><summary><span>'+esc(label)+'</span>'+(summary?'<small>'+esc(summary)+'</small>':'')+'<span aria-hidden="true">⌄</span></summary><div class="kompas-section-body">'+body+'</div></details>';
+}
+function kompasMeta(label,value){return '<div class="kompas-meta"><span>'+esc(label)+'</span><span>'+value+'</span></div>'}
+function renderKompasDetail(w){
+ const r=kompasWishResearch(w),t=kompasPlanFor(w),trashed=Boolean(w.deletedAt),id=w.id;
+ const action=(a,l,i)=>kompasButton(a,l,i,id);
+ const link=safeLink(w.url)?'<a href="'+esc(safeLink(w.url))+'" target="_blank" rel="noopener noreferrer">Productlink ↗</a>':'Niet toegevoegd';
+ const props=kompasMeta('Budget',w.budget>0?esc(kompasMoney(w.budget)):'Niet opgegeven')+kompasMeta('Productlink',link)+kompasMeta('Notitie',esc(w.notes||'Geen notitie'))+(trashed?'':action('edit','Gegevens aanpassen','edit'));
+ const research=(r?'<p>'+esc(r.result|| (r.approved?'Eisenprofiel goedgekeurd':'Eisenprofiel voorbereiden'))+'</p>':'')+(!trashed?action('research',r?'Onderzoek openen':'Onderzoek starten','smartbuy'):'');
+ const planning=(t?kompasMeta(t.kompasAction||'Uitzoeken',esc(fmt(t.date))+' · '+(t.done?'Afgerond':'Gepland'))+'<div class="kompas-actions">'+action('day','Mijn dag','agenda')+action('plan','Wijzigen','edit')+action('plan-done',t.done?'Heropenen':'Afronden','check')+action('unplan','Planning wissen','trash')+'</div>':action('plan','In Mijn dag plannen','agenda'))+(w.kompasLater?kompasMeta('Bedenktijd',esc(fmt(w.kompasLater)))+action('unlater','Nu bekijken','restore'):action('later','Later bekijken','clock'));
+ const alternatives=(w.kompasAlternatives||[]).map(a=>'<div class="kompas-candidate"><strong>'+esc(a.title)+'</strong>'+(a.price!==null?'<span class="kompas-money">'+esc(kompasMoney(a.price))+'</span>':'')+(a.notes?'<p>'+esc(a.notes)+'</p>':'')+'<div class="kompas-actions">'+(safeLink(a.url)?'<a href="'+esc(safeLink(a.url))+'" target="_blank" rel="noopener noreferrer">Productlink ↗</a>':'')+kompasButton('alt-edit','Aanpassen','edit',a.id)+kompasButton('alt-delete','Verwijderen','trash',a.id)+'</div></div>').join('')+action('alt-new','Alternatief toevoegen','plus');
+ const product=state.groceries.find(g=>g.id===w.kompasPurchaseId&&!g.deletedAt&&shoppingListOf(g)==='purchases');
+ const tx=window.MementoResearch?.expenseSummary?.(w.kompasTransactionId);
+ const purchase=(product?kompasMeta('Op aankopenlijst',esc(product.title))+action('purchase-open','Naar Aankopen','groceries'):action('purchase','Naar Aankopen zetten','groceries'))+action(w.status==='bought'?'reopen':'bought',w.status==='bought'?'Aankoop heropenen':'Markeer als gekocht',w.status==='bought'?'restore':'check')+kompasMeta('Transactie',tx?esc(tx.description+' · '+kompasMoney(tx.amount)):w.kompasTransactionId?'Gekoppelde transactie niet beschikbaar':'Niet gekoppeld')+'<div class="kompas-actions">'+action('tx-link','Bestaande transactie koppelen','link')+action('tx-new','Uitgave registreren','receipts')+(w.kompasTransactionId?action('tx-unlink','Koppeling verwijderen','close'):'')+'</div><p class="kompas-muted">Een koopbeslissing boekt geen uitgave.</p>';
+ content.innerHTML='<div class="kompas-top kompas-detail-nav">'+kompasButton('back','Terug naar Slim Kopen','back','','icon')+'<span>Slim Kopen</span>'+kompasButton('item-menu','Meer opties','menu',id,'icon')+'</div><div class="kompas-detail-head"><small>'+esc(trashed?'Prullenbak':w.status==='bought'?'Gekocht':r?'In onderzoek':'Aankoopwens')+'</small><h1>'+esc(w.title)+'</h1>'+(w.budget>0?'<div class="kompas-money">'+esc(kompasMoney(w.budget))+'</div>':'')+'</div>'+
+ (trashed?action('restore','Terugzetten','restore')+kompasSection('gegevens','Gegevens',props)+(r?kompasSection('onderzoek','Onderzoeksuitkomst','<p>'+esc(r.result||'Nog geen uitkomst.')+'</p>'):''):
+ '<div class="kompas-actions kompas-main-actions">'+action(w.status==='bought'?'reopen':'research',w.status==='bought'?'Heropenen':r?'Onderzoek openen':'Onderzoek starten','smartbuy')+action('plan','Plannen','agenda')+action('edit','Bewerken','edit')+'</div>'+kompasSection('gegevens','Aankoopgegevens',props)+kompasSection('onderzoek','Slim onderzoek',research,r?(r.result?'Uitkomst bewaard':r.approved?'Eisenprofiel goedgekeurd':'Fase 1'):'Niet gestart')+kompasSection('alternatieven','Alternatieven',alternatives,String((w.kompasAlternatives||[]).length||''))+kompasSection('planning','Planning en bedenktijd',planning,t&&!t.done?fmt(t.date):w.kompasLater?fmt(w.kompasLater):'')+kompasSection('aankoop','Koopbeslissing',purchase,w.status==='bought'?'Gekocht':product?'Op aankopenlijst':''));
+ content.querySelectorAll('[data-kompas-section]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected)return;if(el.open)kompasSections.add(el.dataset.kompasSection);else kompasSections.delete(el.dataset.kompasSection)}));
+}
+function kompasDialog(mode,id,title,body,submit='Bewaren',extra={}){
+ modal={mode,id,...extra};showDialog(title,'','<form id="kompasForm">'+body+'</form>','<button type="button" class="life-btn" data-life-close>Annuleren</button><button type="submit" class="life-btn life-btn-primary" form="kompasForm">'+esc(submit)+'</button>');
+}
+function kompasDateDialog(w,later){
+ const t=kompasPlanFor(w);kompasDialog(later?'kompas-later':'kompas-plan',w.id,later?'Bedenktijd':'Plannen in Mijn dag','<label class="life-form-field">Datum<input type="date" id="kompasDate" required value="'+esc(later?w.kompasLater||today():t?.date||today())+'"></label>'+(later?'':'<label class="life-form-field">Actie<select id="kompasPlanAction">'+option([['Uitzoeken','Uitzoeken'],['Beoordelen','Opnieuw beoordelen'],['Kopen','Kopen']],t?.kompasAction||'Uitzoeken')+'</select></label>'),later?'Uitstellen':'Inplannen');
+}
+function kompasAlternativeDialog(w,altId){
+ const a=(w.kompasAlternatives||[]).find(x=>x.id===altId)||{};kompasDialog('kompas-alt',w.id,altId?'Alternatief aanpassen':'Alternatief toevoegen','<label class="life-form-field">Product *<input id="kompasAltTitle" maxlength="180" required value="'+esc(a.title)+'"></label><label class="life-form-field">Prijs (€)<input id="kompasAltPrice" type="number" min="0" step="0.01" value="'+esc(a.price??'')+'"></label><label class="life-form-field">Productlink<input id="kompasAltUrl" type="url" value="'+esc(a.url)+'"></label><label class="life-form-field">Aandachtspunten<textarea id="kompasAltNotes" maxlength="5000">'+esc(a.notes)+'</textarea></label>','Bewaren',{altId});
+}
+function kompasSavePlan(w,date,action){
+ if(!date||!validDate(date)||!['Uitzoeken','Beoordelen','Kopen'].includes(action))return false;
+ const existing=kompasPlanFor(w);if(existing&&(existing.timing?.session||existing.repeat!=='none'||existing.sourceWishId!==w.id)){status('Pas deze taak aan via de bestaande taakeditor.',false,true);return false}
+ if(existing?.daySlot&&existing.daySlot.date!==date&&taskSlotOverlaps(existing.id,date,existing.daySlot.time,existing.daySlot.minutes)){status('Dit tijdstip overlapt een afspraak of taak.',false,true);return false}
+ const task=existing||{id:uid(),kind:'task',category:'Persoonlijk',room:'Hele huis',repeat:'none',repeatDays:4,done:false,archived:false,deletedAt:'',lastDone:'',history:[],focusDate:'',sourceUrl:'',sourceLabel:'Slim Kopen',notes:'',steps:[],priority:false,sourceWishId:w.id};
+ const title=(w.title+' '+(action==='Beoordelen'?'opnieuw beoordelen':action.toLowerCase())).slice(0,180);
+ return mutate(()=>{task.title=title;task.date=date;task.kompasAction=action;if(task.daySlot)task.daySlot={...task.daySlot,date};task.done=false;if(!existing)state.tasks.push(task);w.kompasTaskId=task.id;delete w.kompasLater},'In Mijn dag gepland.',true);
+}
+function kompasAddPurchase(w){
+ const r=kompasWishResearch(w);
+ const existing=state.groceries.find(g=>g.id===w.kompasPurchaseId&&!g.deletedAt&&shoppingListOf(g)==='purchases');
+ if(existing)return true;
+ return mutate(()=>{const g={id:uid(),title:w.title,quantity:'',category:'Overig',notes:String(w.notes||'').slice(0,2000),list:'purchases',favorite:false,needed:true,bought:false,deletedAt:'',sourceUrl:w.url||'',budget:w.budget||'',sourceWishId:w.id};if(r){g.researchId=r.id;g.researchSummary=String(r.result||'').slice(0,30000)}state.groceries.push(g);w.kompasPurchaseId=g.id;},'Op aankopenlijst gezet.',true);
+}
+function handleKompas(action,id){
+ const w=state.wishes.find(x=>x.id===kompasOpenId),t=w&&kompasPlanFor(w);
+ if(action==='new'||action==='new-research'){closeDialog();editWish();if(action==='new-research'){modal.startResearch=true;$('lifeWishStatus').value='research';$('lifeWishStatus').dispatchEvent(new Event('change',{bubbles:true}));}return}
+ if(action==='open'){openKompasWish(id);return}
+ if(action==='back'){closeKompasWish();return}
+ if(action==='search'){kompasSearchOpen=!kompasSearchOpen;if(!kompasSearchOpen)search='';render();if(kompasSearchOpen)$('lifeSearch')?.focus();return}
+ if(action==='filter'){kompasFilterOpen=!kompasFilterOpen;render();return}
+ if(action==='menu'){modal={mode:'kompas-menu'};showDialog('Slim Kopen','','<div class="kompas-menu">'+kompasButton('new-research','Nieuw onderzoek','smartbuy')+kompasButton('trash','Prullenbak','trash')+kompasButton('purchases','Aankopen','groceries')+'</div>','<button class="life-btn" type="button" data-life-close>Sluiten</button>');return}
+ if(action==='trash'){closeDialog();wishTab='trash';kompasOpenId='';wishFilter='all';search='';render();return}
+ if(action==='purchases'){closeDialog();if(openLifeView('groceries')){groceryList='purchases';groceryTab='list';render();}return}
+ if(action==='research-id'){window.MementoResearch?.openById?.(id);return}
+ if(action==='restore-research'){if(window.MementoResearch?.restoreById?.(id))render();return}
+ if(!w)return;
+ if(action==='item-menu'){modal={mode:'kompas-menu'};showDialog(w.title,'','<div class="kompas-menu">'+(w.deletedAt?kompasButton('restore','Terugzetten','restore',w.id):kompasButton('edit','Bewerken','edit',w.id)+kompasButton('delete','Verwijderen','trash',w.id))+'</div>','<button type="button" class="life-btn" data-life-close>Sluiten</button>');return}
+ if(action==='restore'){closeDialog();if(mutate(()=>{w.deletedAt=''},'Aankoopwens hersteld.',true)){wishTab=w.status==='bought'?'bought':w.kompasLater?'later':'active';closeKompasWish()}return}
+ if(w.deletedAt)return;
+ if(action==='edit'){closeDialog();editWish(w.id);return}
+ if(action==='delete'){if(confirm('Aankoopwens naar de prullenbak? Het onderzoek blijft bewaard.')){closeDialog();if(mutate(()=>{w.deletedAt=new Date().toISOString()},'Naar prullenbak verplaatst.',true))closeKompasWish()}return}
+ if(action==='research'){window.MementoResearch?.openForWish?.(w.id,{product:w.title,budget:w.budget||'',preferences:w.notes||''});return}
+ if(action==='plan'||action==='later'){kompasDateDialog(w,action==='later');return}
+ if(action==='unlater'){mutate(()=>delete w.kompasLater,'Wens weer openstaand.',true);return}
+ if(action==='plan-done'&&t){completeTask(t.id);return}
+ if(action==='unplan'&&t){if(t.sourceWishId!==w.id||t.timing?.session){status('Beheer deze taak via Taken.',false,true);return}if(confirm('De gekoppelde aankooptaak naar de prullenbak verplaatsen?'))mutate(()=>{t.deletedAt=new Date().toISOString();delete w.kompasTaskId},'Planning verwijderd.',true);return}
+ if(action==='day'&&t){if(openLifeView('today'))detail(t.id);return}
+ if(action==='alt-new'||action==='alt-edit'){kompasAlternativeDialog(w,action==='alt-edit'?id:undefined);return}
+ if(action==='alt-delete'){mutate(()=>{w.kompasAlternatives=(w.kompasAlternatives||[]).filter(a=>a.id!==id)},'Alternatief verwijderd.',true);return}
+ if(action==='purchase'){if(confirm('Op Aankopen zetten? Er wordt geen uitgave geboekt.'))kompasAddPurchase(w);return}
+ if(action==='purchase-open'){if(openLifeView('groceries')){groceryList='purchases';groceryTab='list';render();}return}
+ if(action==='bought'){if(confirm('Markeren als gekocht? Er wordt geen uitgave geboekt.'))mutate(()=>{w.status='bought';delete w.kompasLater},'Wens gemarkeerd als gekocht.',true);return}
+ if(action==='reopen'){mutate(()=>{w.status=kompasWishResearch(w)?'research':'idea'},'Wens heropend.',true);return}
+ if(action==='tx-unlink'){mutate(()=>delete w.kompasTransactionId,'Koppeling verwijderd.',true);return}
+ if(action==='tx-new'){window.MementoResearch?.openExpenseForWish?.(w.title);return}
+ if(action==='tx-link'){const list=window.MementoResearch?.expenseSummaries?.()||[];kompasDialog('kompas-tx',w.id,'Transactie koppelen','<label class="life-form-field">Bestaande transactie<select id="kompasTx" required><option value="">Selecteer</option>'+option(list.map(x=>[x.id,x.date+' · '+x.description+' · '+kompasMoney(x.amount)]),w.kompasTransactionId||'')+'</select></label><p>De transactie en het bedrag worden niet aangepast.</p>','Koppelen');return}
+}
+function saveKompasDialog(){
+ const w=state.wishes.find(x=>x.id===modal.id&&!x.deletedAt);if(!w)return false;
+ const mode=modal.mode;
+ if(mode==='kompas-later'){const date=$('kompasDate').value;if(!date||!validDate(date))return false;if(!mutate(()=>{w.kompasLater=date},'Bedenktijd ingesteld.',true))return false}
+ else if(mode==='kompas-plan'){if(!kompasSavePlan(w,$('kompasDate').value,$('kompasPlanAction').value))return false}
+ else if(mode==='kompas-alt'){const title=$('kompasAltTitle').value.trim(),field=$('kompasAltPrice'),price=field.value===''?null:Number(field.value),url=$('kompasAltUrl').value.trim(),notes=$('kompasAltNotes').value.trim(),altId=modal.altId;if(!title||title.length>180||!field.validity.valid||price!==null&&(!Number.isFinite(price)||price<0)||url&&!safeLink(url)){status('Controleer naam, prijs en link.',false,true);return false}if(altId&&!(w.kompasAlternatives||[]).some(a=>a.id===altId))return false;const a={id:altId||uid(),title,price,url,notes};if(!mutate(()=>{w.kompasAlternatives=w.kompasAlternatives||[];if(altId)w.kompasAlternatives[w.kompasAlternatives.findIndex(x=>x.id===altId)]=a;else w.kompasAlternatives.push(a)},'Alternatief bewaard.',true))return false}
+ else if(mode==='kompas-tx'){const id=$('kompasTx').value;if(!id||!window.MementoResearch?.expenseSummary?.(id))return false;if(!mutate(()=>{w.kompasTransactionId=id},'Transactie gekoppeld.',true))return false}
+ else return false;
+ closeDialog();return true;
+}
+function validateKompas(s){
+ for(const w of s.wishes||[]){
+  for(const key of ['kompasTaskId','kompasPurchaseId','kompasTransactionId'])if(w[key]!==undefined&&(typeof w[key]!=='string'||!w[key]||w[key].length>200))throw Error('Ongeldige aankoopkoppeling.');
+  if(w.kompasLater!==undefined&&(typeof w.kompasLater!=='string'||!w.kompasLater||!validDate(w.kompasLater)))throw Error('Ongeldige bedenktijd.');
+  if(w.kompasAlternatives!==undefined){const ids=new Set();if(!Array.isArray(w.kompasAlternatives))throw Error('Ongeldige alternatieven.');for(const a of w.kompasAlternatives){if(!a||typeof a.id!=='string'||!a.id||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||a.title.length>180||a.price!==null&&(typeof a.price!=='number'||!Number.isFinite(a.price)||a.price<0||Math.abs(a.price*100-Math.round(a.price*100))>1e-6)||typeof a.url!=='string'||a.url&&!safeLink(a.url)||typeof a.notes!=='string'||a.notes.length>5000)throw Error('Ongeldig aankoopalternatief.');ids.add(a.id);}}
+ }
+ for(const item of [...(s.tasks||[]),...(s.groceries||[])])if(item.sourceWishId!==undefined&&(typeof item.sourceWishId!=='string'||!item.sourceWishId||item.sourceWishId.length>200))throw Error('Ongeldige aankoopbron.');
+}
 function noteCards(){
  const host=$('lifeNoteResults');if(!host)return;
  const available=state.notes.filter(n=>noteTab==='trash'?Boolean(n.deletedAt):!n.deletedAt);
@@ -1815,13 +1973,7 @@ function render(){
  '</select></label></div></div><div id="lifeNoteResults"></div>';
  noteCards();return;
  }
- if(view==='wishes'){
- content.innerHTML=segments([['active','Aankoopwensen'],['trash','Prullenbak']],wishTab,'data-life-wish-tab')+
- '<div class="life-toolbar"><label>Zoeken<input id="lifeSearch" type="search" value="'+esc(search)+'" placeholder="Zoek in je aankoopwensen…"></label><label>Status<select id="lifeWishFilter">'+
- option([['all','Alle statussen'],['idea','Idee'],['research','Uitzoeken'],['bought','Gekocht']],wishFilter)+
- '</select></label></div><div id="lifeWishResults"></div>';
- wishCards();return;
- }
+ if(view==='wishes'){renderKompas();return}
  if(view==='agenda')renderAgenda();if(view==='backup'){renderBackup();window.MementoAssistant?.mount(content,window.MementoAssistantBridge)}
 }
 // Shared Daglijn v08/v12 picker. The existing form control owns the draft;
@@ -1926,7 +2078,7 @@ function detail(id){
  '<label class="life-form-field">Checklistitem toevoegen<input id="lifeDetailStep" maxlength="300" placeholder="Eén haalbare stap"'+disabled+'></label>'+
  (t.deletedAt?'':'<button type="submit" class="life-btn life-btn-primary">Wijzigingen opslaan</button>')+'</form>'+
  (t.notes?'<div class="life-detail-summary">'+esc(t.notes)+'</div>':'')+
- (t.history.length?'<details><summary>Eerdere afrondingen ('+t.history.length+')</summary><div class="life-detail-summary">'+t.history.slice(-10).reverse().map(h=>fmt(h.date)).join('<br>')+'</div></details>':'')+sourceLink(t)+followupHistory('task',id,t)+(t.sourceNoteId?'<button type="button" class="life-btn" data-life-source-note="'+esc(t.sourceNoteId)+'">Bronnotitie openen</button>':''),
+ (t.history.length?'<details><summary>Eerdere afrondingen ('+t.history.length+')</summary><div class="life-detail-summary">'+t.history.slice(-10).reverse().map(h=>fmt(h.date)).join('<br>')+'</div></details>':'')+sourceLink(t)+followupHistory('task',id,t)+(t.sourceWishId?'<button type="button" class="life-btn" data-kompas-wish="'+esc(t.sourceWishId)+'">Aankoopwens openen</button>':'')+(t.sourceNoteId?'<button type="button" class="life-btn" data-life-source-note="'+esc(t.sourceNoteId)+'">Bronnotitie openen</button>':''),
  '<button type="button" class="life-btn" data-life-close>Sluiten</button>'+(t.deletedAt?'<button type="button" class="life-btn" data-life-task-restore="'+esc(id)+'">Terugzetten</button>':'<button type="button" class="life-btn" data-followup-start="task" data-followup-id="'+esc(id)+'">Slim opvolgen</button><button type="button" class="life-btn" data-life-detail-complete="'+esc(id)+'">'+(t.done?'Weer openen':'Afronden')+'</button><button type="button" class="life-btn" data-life-edit="'+esc(id)+'">Alle eigenschappen</button><button type="button" class="life-btn life-btn-danger" data-life-task-delete="'+esc(id)+'">Verwijderen</button>'));
 }
 
@@ -2011,7 +2163,7 @@ function duplicateTask(id){
   const copy={...clone(source),id:uid(),title:(source.title.slice(0,172)+' (kopie)').slice(0,180),
    done:false,archived:false,deletedAt:'',lastDone:'',date:'',focusDate:'',history:[],
    steps:(source.steps||[]).map(step=>({...step,done:false}))};
-  delete copy.templateId;delete copy.sourceTaskId;delete copy.timing;
+  delete copy.templateId;delete copy.sourceTaskId;delete copy.timing;delete copy.sourceWishId;delete copy.kompasAction;
   state.tasks.unshift(copy);
  },'Taak gedupliceerd. Plan de kopie wanneer je wilt.',true);
 }
@@ -2339,7 +2491,8 @@ root.addEventListener('click',e=>{
  if(d.mementoAgendaShift!==undefined){if(d.mementoAgendaShift==='0'){mementoAgendaOffset=0;window.MementoGoogleCalendar?.selectToday?.()}else mementoAgendaOffset+=Number(d.mementoAgendaShift);renderAgenda();return}
  if(d.lifeEditTask){editTask(d.lifeEditTask);return}if(d.lifeDuplicate){duplicateTask(d.lifeDuplicate);return}if(d.lifeTaskDelete){removeTask(d.lifeTaskDelete);return}if(d.lifeTaskRestore){restoreTask(d.lifeTaskRestore);return}
  if(d.lifeGroceryDelete){const item=state.groceries.find(g=>g.id===d.lifeGroceryDelete);if(oneOff(item)){mutate(()=>{state.groceries=state.groceries.filter(g=>g.id!==item.id)},'Receptingrediënt verwijderd.',true);return}}
- if(d.lifeWishTab){wishTab=d.lifeWishTab;render();return}if(d.lifeWishDelete||d.lifeWishRestore||d.lifeGroceryDelete||d.lifeGroceryRestore){const wish=Boolean(d.lifeWishDelete||d.lifeWishRestore),id=d.lifeWishDelete||d.lifeWishRestore||d.lifeGroceryDelete||d.lifeGroceryRestore,item=(wish?state.wishes:state.groceries).find(x=>x.id===id);if(item)mutate(()=>{item.deletedAt=(d.lifeWishDelete||d.lifeGroceryDelete)?new Date().toISOString():''},(d.lifeWishDelete||d.lifeGroceryDelete)?'Naar prullenbak verplaatst.':'Teruggezet.',true);return}if(d.mementoNoteAi){openMementoNoteAI(d.mementoNoteAi);return}
+ if(d.kompasAction){handleKompas(d.kompasAction,d.kompasId||'');return}
+ if(d.lifeWishTab){wishTab=d.lifeWishTab;kompasOpenId='';search='';wishFilter='all';render();return}if(d.lifeWishDelete||d.lifeWishRestore||d.lifeGroceryDelete||d.lifeGroceryRestore){const wish=Boolean(d.lifeWishDelete||d.lifeWishRestore),id=d.lifeWishDelete||d.lifeWishRestore||d.lifeGroceryDelete||d.lifeGroceryRestore,item=(wish?state.wishes:state.groceries).find(x=>x.id===id);if(item)mutate(()=>{item.deletedAt=(d.lifeWishDelete||d.lifeGroceryDelete)?new Date().toISOString():''},(d.lifeWishDelete||d.lifeGroceryDelete)?'Naar prullenbak verplaatst.':'Teruggezet.',true);return}if(d.mementoNoteAi){openMementoNoteAI(d.mementoNoteAi);return}
  if(d.mementoNoteToggle){noteOpenId=noteOpenId===d.mementoNoteToggle?'':d.mementoNoteToggle;noteCards();return}
  if(d.mementoNotePin){const n=state.notes.find(x=>x.id===d.mementoNotePin&&!x.deletedAt);if(n){noteOpenId=n.id;mutate(()=>{n.pinned=!n.pinned;n.updatedAt=new Date().toISOString()},n.pinned?'Notitie losgemaakt.':'Notitie vastgezet.',true)}return}
  if(d.lifeNoteTab){noteTab=d.lifeNoteTab;noteOpenId='';noteCategoryFilter='all';render();return}if(d.lifeTemplateTab){templateTab=d.lifeTemplateTab;render();return}
@@ -2373,7 +2526,7 @@ root.addEventListener('click',e=>{
  if(d.lifeTaskTab){taskTab=d.lifeTaskTab;render();return}if(d.lifeGroceryTab){groceryTab=d.lifeGroceryTab;groceryDraft='';groceryCategoryChoice='';grocerySortOpen=false;render();return}
  if(d.lifeNeeded){changeShoppingItem(d.lifeNeeded,'needed');return}
  if(d.lifeGroceryEdit){editGrocery(d.lifeGroceryEdit);return}if(d.lifeWishEdit){editWish(d.lifeWishEdit);return}if(d.lifeNoteEdit){editNote(d.lifeNoteEdit);return}
- if(d.lifeResearch){const w=state.wishes.find(x=>x.id===d.lifeResearch);if(!setArea('finance'))return false;document.querySelector('#sideNav [data-view="smartbuy"]').click();$('smartBuyProduct').value=w.title;$('smartBuyPreferences').value=w.notes||'';$('smartBuyBudget').value=w.budget||'';window.MementoResearch?.fromWish?.(w.id);$('smartBuyOutputCard').hidden=true;$('smartBuyPrompt').value='';status('Aankoopwens klaargezet bij Slim Kopen.');return}
+ if(d.lifeResearch){const w=state.wishes.find(x=>x.id===d.lifeResearch&&!x.deletedAt);if(w)window.MementoResearch?.openForWish?.(w.id,{product:w.title,budget:w.budget||'',preferences:w.notes||''});return}
  if(d.lifeAction==='undo'&&undo){const current=clone(state);state=undo;undo=null;if(save(undefined,nativeResetExtra())){render();status('Laatste wijziging hersteld.')}else state=current;return}
  if(b.id==='lifeAdd'){if(view==='groceries')editGrocery();else if(view==='wishes')editWish();else if(view==='notes')window.MementoKnowledge?.newNote?.()||editNote();else editTask();return}
  if(b.id==='lifeClearBought'){clearShoppingBought();return}
@@ -2403,13 +2556,13 @@ root.addEventListener('change',e=>{
   else input.checked=!input.checked;
   return;
  }
- const el=e.target;if(el.id==='shoppingCategoryChoice'){groceryCategoryChoice=el.value;$('shoppingCustomCategory').hidden=el.value!=='__new__';return}if(el.dataset.lifeNoteCheck){const n=state.notes.find(x=>x.id===el.dataset.lifeNoteCheck);if(n)mutate(()=>{n.checkedLines=(n.checkedLines||[]).filter(i=>i!==Number(el.dataset.line));if(el.checked)n.checkedLines.push(Number(el.dataset.line))});return}if(el.id==='lifeNoteCategoryFilter'){noteCategoryFilter=el.value;noteOpenId='';noteCards();return}if(el.id==='lifeWishFilter'){wishFilter=el.value;wishCards();return}if(el.id==='lifeTaskSort'){taskSort=el.value;renderTasks();return}if(el.id==='lifeMobileView'){if(!setView(el.value))el.value=view;return}if(el.id==='lifeTaskScopeFilter'){taskScope=el.value;renderTasks();return}if(el.id==='lifeRoomFilter'){roomFilter=el.value;renderTasks();return}if(el.id==='lifeRepeatFilter'){repeatFilter=el.value;renderTasks();return}if(el.id==='lifeCategoryFilter'){categoryFilter=el.value;renderTasks();return}
+ const el=e.target;if(el.id==='shoppingCategoryChoice'){groceryCategoryChoice=el.value;$('shoppingCustomCategory').hidden=el.value!=='__new__';return}if(el.dataset.lifeNoteCheck){const n=state.notes.find(x=>x.id===el.dataset.lifeNoteCheck);if(n)mutate(()=>{n.checkedLines=(n.checkedLines||[]).filter(i=>i!==Number(el.dataset.line));if(el.checked)n.checkedLines.push(Number(el.dataset.line))});return}if(el.id==='lifeNoteCategoryFilter'){noteCategoryFilter=el.value;noteOpenId='';noteCards();return}if(el.id==='lifeKompasSort'){kompasSort=el.value;wishCards();return}if(el.id==='lifeWishFilter'){wishFilter=el.value;wishCards();return}if(el.id==='lifeTaskSort'){taskSort=el.value;renderTasks();return}if(el.id==='lifeMobileView'){if(!setView(el.value))el.value=view;return}if(el.id==='lifeTaskScopeFilter'){taskScope=el.value;renderTasks();return}if(el.id==='lifeRoomFilter'){roomFilter=el.value;renderTasks();return}if(el.id==='lifeRepeatFilter'){repeatFilter=el.value;renderTasks();return}if(el.id==='lifeCategoryFilter'){categoryFilter=el.value;renderTasks();return}
  if(el.dataset.lifeBought){changeShoppingItem(el.dataset.lifeBought,'bought',el.checked);return}
  if(el.id==='lifeVerifyFile'&&el.files[0]){const file=el.files[0];el.value='';verifyCompleteBackup(file);return}
  if(el.id==='lifeImportFile'&&el.files[0]){const file=el.files[0],include=$('lifeRestoreFinance').checked;el.value='';if(/\.(zip|memento)$/i.test(file.name))importCompleteBackup(file);else importBackup(file,include)}
 });
 root.addEventListener('submit',e=>{if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.dataset.dlAddFocusStep){e.preventDefault();addDaglijnFocusStep(e.target)}});
-dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;
+dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;if(b.dataset.kompasAction){handleKompas(b.dataset.kompasAction,b.dataset.kompasId||'');return}if(b.dataset.kompasWish){window.MementoLife.openWish(b.dataset.kompasWish);return}
  if(b.hasAttribute('data-dl-clear')){const host=b.closest('[data-dl-duration]');if(host)changeDaglijnDuration(host,'');return;}
  if(modal?.mode==='checklist'&&(b.dataset.drStepAdd!==undefined||b.dataset.drStepMove||b.dataset.drStepRemove)){
   syncChecklistEditorSteps();
@@ -2521,6 +2674,7 @@ function saveTaskEditor(){
 dialog.addEventListener('submit',e=>{
  if(e.target.id==='recipeImportForm'){e.preventDefault();submitRecipeImport();return}
  e.preventDefault();if(!modal)return;const {mode,id}=modal;
+ if(e.target.id==='kompasForm'){saveKompasDialog();return}
  if(mode==='shopping-bulk'&&e.target.id==='shoppingBulkForm'){saveShoppingBulk();return}
  if(e.target.id==='drChecklistForm'){saveChecklist(id);return}
  if(e.target.id==='drPlanForm'){saveTaskSlot();return}
@@ -2533,7 +2687,7 @@ dialog.addEventListener('submit',e=>{
  if(mode==='stock'){saveStock(modal.productId,modal.stockId);return}
  if(mode==='stock-use'){saveStockUse(modal.productId,modal.stockId);return}
  if(mode==='grocery'){saveShoppingProduct(id);return}
- if(mode==='wish'){const title=$('lifeWishTitle').value.trim(),url=$('lifeWishUrl').value.trim(),budgetField=$('lifeWishBudget'),budget=Number(budgetField.value);if(!title||title.length>180){wishCaptureError('lifeWishTitle','Vul een naam van maximaal 180 tekens in.');return}if(url&&!safeLink(url)){wishCaptureError('lifeWishUrl','Gebruik een geldige http- of https-link.');return}if(!budgetField.validity.valid||!Number.isFinite(budget)||budget<0){wishCaptureError('lifeWishBudget','Vul een geldig budget in.');return}const old=state.wishes.find(x=>x.id===id&&!x.deletedAt);if(id&&!old)return;const obj={...(old||{id:uid(),sourceUrl:''}),title,url,notes:$('lifeWishNotes').value.trim(),budget,status:$('lifeWishStatus').value};if(mutate(()=>{if(old)state.wishes[state.wishes.findIndex(x=>x.id===id)]=obj;else {state.wishes.push(obj);trackConversion(obj,'wish')}},'Aankoopwens opgeslagen.'))closeDialog();return}
+ if(mode==='wish'){const title=$('lifeWishTitle').value.trim(),url=$('lifeWishUrl').value.trim(),budgetField=$('lifeWishBudget'),budget=Number(budgetField.value);if(!title||title.length>180){wishCaptureError('lifeWishTitle','Vul een naam van maximaal 180 tekens in.');return}if(url&&!safeLink(url)){wishCaptureError('lifeWishUrl','Gebruik een geldige http- of https-link.');return}if(!budgetField.validity.valid||!Number.isFinite(budget)||budget<0){wishCaptureError('lifeWishBudget','Vul een geldig budget in.');return}const old=state.wishes.find(x=>x.id===id&&!x.deletedAt);if(id&&!old)return;const obj={...(old||{id:uid(),sourceUrl:''}),title,url,notes:$('lifeWishNotes').value.trim(),budget,status:$('lifeWishStatus').value};const startResearch=modal.startResearch;if(mutate(()=>{if(old)state.wishes[state.wishes.findIndex(x=>x.id===id)]=obj;else {state.wishes.push(obj);trackConversion(obj,'wish')}},'Aankoopwens opgeslagen.')){closeDialog();if(!old&&view==='wishes'){wishTab=obj.status==='bought'?'bought':'active';wishFilter='all';search='';render();}if(startResearch){openKompasWish(obj.id);window.MementoResearch?.openForWish?.(obj.id,{product:obj.title,budget:obj.budget||'',preferences:obj.notes||''});}}return}
  if(mode==='note'){if(!id)noteTab='active';const title=$('lifeNoteTitle').value.trim();if(!title)return;const old=state.notes.find(x=>x.id===id),now=new Date().toISOString(),obj={...(old||{id:uid(),sourceUrl:'',createdAt:now}),title,category:$('lifeNoteCategory').value.trim()||'Notitie',body:$('lifeNoteBody').value.trim(),isChecklist:$('lifeNoteChecklist').checked,checkedLines:old?.body===$('lifeNoteBody').value.trim()?(old.checkedLines||[]):[],updatedAt:now};if(mutate(()=>{if(old)state.notes[state.notes.findIndex(x=>x.id===id)]=obj;else state.notes.push(obj)},'Notitie opgeslagen.')){noteOpenId=obj.id;noteTab='active';noteCategoryFilter='all';closeDialog();render()}}
 });
 document.addEventListener('keydown',e=>{if(!dialog.classList.contains('open')||daglijnPicker?.isOpen())return;if(e.key==='Escape'){closeDialog();return}if(e.key==='Tab'){const items=[...dialog.querySelectorAll('button,input,select,textarea,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
