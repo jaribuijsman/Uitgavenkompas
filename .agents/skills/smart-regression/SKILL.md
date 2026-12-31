@@ -31,6 +31,10 @@ Geen lokale clone, HTTP-browser of handmatige workflow-dispatch nodig om bestaan
 
 `Candidate Android <versie>` of workflow-dispatchmodus `candidate` start de toepasselijke kandidaatcontrole (volledig of geverifieerd hergebruik volgens hieronder). Gebruik `Validate integrated Android workpackage <versie>` voor de bestaande niet-release werkpakket-QA indien de actuele workflow dit ondersteunt. Geen extra CI-run voor administratieve documentatie.
 
+## Mindfulness
+
+Expliciet gebruikersbesluit: werkelijk starten, stoppen, laten aflopen en naar de achtergrond brengen van een meditatie horen niet in automatische workflows. Controleer het echte timerverloop bij relevante wijzigingen handmatig, met de app en het scherm zichtbaar; rapporteer dit als handmatig/niet geverifieerd wanneer niet uitgevoerd. Browser-QA behoudt gesimuleerde ontvangst en opslag; native QA behoudt rusttoestand, check-in, journal en reflectie op een duidelijk fictieve afgeronde sessie. Geen wijziging aan productfunctionaliteit, native timerservice of veiligheids-/publicatiepoorten.
+
 ## Geïsoleerde testcorrecties
 
 De gewone kandidaatworkflow probeert één eerdere werkelijk gebouwde kandidaat te hergebruiken bij uitsluitend wijzigingen aan expliciet aan één domein toegewezen zelfstandige browser-testbestanden. Herhaal alleen gewijzigde of niet-geslaagde domeinen; hergebruik de APK, browser- en native resultaten uitsluitend na GitHub-job-/bron-/baseline-/artifactverificatie. Shared helpers, workflow, planner, productcode, versie, onbekende bestanden, ontbrekend bewijs of ongeschikte kandidaat houden de volledige route. De lichte core- en bundelcontracten blijven draaien. Geen handmatige groenverklaring; geen recursief hergebruik van gedeeltelijke runs. Bij ongewijzigde SHA uitsluitend de falende job opnieuw starten.

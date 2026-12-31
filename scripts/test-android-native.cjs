@@ -87,21 +87,22 @@ async function dismiss(){
  await finishWelcome({observe,click,reconnect:reconnectForeground,targetId:()=>connectedTarget});
 }
 async function runMindfulness(){
- // Sound previews and Android notifications can temporarily steal Activity focus.
- // Reassert the foreground and wait for Android itself, not just DOM focus.
- launch();await ready();await dismiss();
- // Android 15 reports the focused window in its display dump.
+ // User decision: real timer start/stop and background completion are manual-only.
+ // Keep the native journal/reflection journey, using an explicitly synthetic completed session.
+ if(!appFocused(readFocus())){launch();await ready();await dismiss();}
  await until(()=>appFocused(readFocus()),'Android Activity window not focused',30000);
- await delay(500);
- await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality');window.MementoMindfulness.open()");
+ await until(()=>evaluate("window.MementoStorageGuard?.writable===true && !!window.MementoKnowledgeBridge && !!window.MementoQuality && !!window.MementoRitualCore && document.hasFocus() && !document.hidden"),'Mindfulness fixture storage/foreground not ready');
+ const idle=await evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()");
+ assert.equal(Boolean(idle.active),false,'Fresh emulator must not have an active timer');
+ assert.equal((idle.pending||[]).length,0,'Fresh emulator must not have an unprocessed native session');
+ await evaluate("window.MementoNavigation.setArea('life');window.MementoNavigation.setView('quality')");
+ await evaluate("window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('#mementoMindfulness[open] [data-mind-start]') && document.hasFocus() && !document.hidden"),'Mindfulness view not available or activity not focused');
- await evaluate("document.querySelector('[data-mind-duration]').value='1';document.querySelector('[data-mind-duration]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-mind-start]').click()");
- try{await until(()=>evaluate("window.Capacitor.Plugins.MementoIntegration.getMindfulnessState().then(x=>x.active?.remainingMs>0)"),'Native timer did not start');}catch(e){const diagnostic=await evaluate("(async()=>({message:document.querySelector('#mementoMindfulness .mind-error')?.textContent,focused:document.hasFocus(),hidden:document.hidden,locked:window.MementoAndroidIntegration.locked(),writable:window.MementoStorageGuard.writable,active:!!(await window.Capacitor.Plugins.MementoIntegration.getMindfulnessState()).active}))()");diagnosticScreenshot('native-mindfulness-start-failure');console.error('Mindfulness start diagnostic',diagnostic);try{const logs=adb('logcat','-d','-t','1500','MementoMindfulness:V','*:S');fs.writeFileSync(out+'/mindfulness-logcat.txt',logs);console.error(logs);}catch(logError){console.warn('Native log unavailable',logError.message);}throw e;}
  await screenshot('native-mindfulness');
- // Real elapsed minute in the native foreground service, while the WebView is backgrounded.
- adb('shell','input','keyevent','KEYCODE_HOME');await delay(65000);launch();await ready();await dismiss();
- await until(()=>evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')||'{}').quality?.mindfulness?.sessions?.length===1)"),'Background meditation was not committed',30000);
- assert.equal(await evaluate("window.MementoMindfulness.sync().then(()=>JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions.length)"),1);
+ await evaluate("document.querySelector('#mementoMindfulness[open] [data-mind-close]').click()");
+ await until(()=>evaluate("!document.querySelector('#mementoMindfulness[open]')"),'Mindfulness view did not close');
+ assert.equal(await evaluate("(()=>{ const bridge=window.MementoKnowledgeBridge,quality=window.MementoQuality,ritual=window.MementoRitualCore; if(!window.MementoStorageGuard?.writable||!bridge||!quality||!ritual)throw Error('Fixture storage not ready'); if(bridge.read().quality?.mindfulness?.sessions?.length)throw Error('Expected fresh mindfulness fixture storage'); const now=Date.now(),row={id:'qa-native-completed-session',startedAt:now-60000,finishedAt:now,durationSeconds:60,technique:'focus',audio:'silent'}; row.dailyCheckin=ritual.plan([],row); return bridge.write(life=>{life.quality??=quality.newData();life.quality.mindfulness??={version:1,sessions:[]};life.quality.mindfulness.sessions.push(row);quality.validate(life.quality);}); })()"),true,'Synthetic completed session fixture could not be saved');
+ assert.equal(await evaluate("JSON.parse(localStorage.getItem('compass_life_preview_v1')).quality.mindfulness.sessions[0].id"),'qa-native-completed-session');
  await evaluate("window.MementoMindfulness.open()");
  await until(()=>evaluate("!!document.querySelector('.mq-ritual[open] [data-ritual=guided]')"),'Post-meditation daily check-in did not open');
  await evaluate("document.querySelector('[data-ritual=guided]').click()");
@@ -121,7 +122,7 @@ async function runMindfulness(){
  await until(()=>evaluate("document.querySelector('[data-mind-report-text]')?.value.includes('QA moment')"),'Weekly report omitted journal note');
  await screenshot('native-week-reflection');
  await evaluate("document.querySelector('#mementoMindfulness[open]')?.close()");
- console.log('Native mindfulness QA: selected sound preview, one real background session and idempotent guarded receipt');
+ console.log('Native mindfulness QA: idle view, synthetic completed-session fixture, guarded journal and reflection; real timer lifecycle not tested');
 }
 async function main(){
  selectDisposableDevice();writeEvidence();

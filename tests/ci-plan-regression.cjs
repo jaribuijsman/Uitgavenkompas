@@ -9,6 +9,19 @@ function read(snapshot){return(p,when)=>snapshot[p]?.[when]??null}
 let count=0;
 function check(title,fn){fn();count++;console.log("PASS "+title)}
 
+check("Meditation timer lifecycle is manual-only; preserve automated downstream checks",()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const native=fs.readFileSync(path.join(__dirname,'../scripts/test-android-native.cjs'),'utf8');
+ const start=native.indexOf('async function runMindfulness(){'),end=native.indexOf('async function main(){',start);
+ assert(start>=0&&end>start,'Missing native mindfulness fixture journey');
+ const journey=native.slice(start,end);
+ assert(!/startMindfulness|stopMindfulness|KEYCODE_HOME|data-mind-(?:start|stop)[^\n]{0,80}\.click\s*\(/.test(journey),'Do not run a real meditation timer or background it in release QA');
+ assert(journey.includes('qa-native-completed-session')&&journey.includes('quality.validate(life.quality)'));
+ for(const marker of ['getMindfulnessState','native-daily-checkin','ritualDrafts','data-ritual=commit','native-week-reflection','data-mind-report-text'])assert(journey.includes(marker),'Missing preserved mindfulness check: '+marker);
+ const browser=fs.readFileSync(path.join(__dirname,'android-ui.spec.cjs'),'utf8');
+ for(const marker of ['healthFixture.pending','test-meditation-first','test-meditation-later','acknowledgeMindfulness'])assert(browser.includes(marker),'Missing simulated receipt integration: '+marker);
+});
+
 check("every workflow and package browser reference uses a current registered suite",()=>{
  const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
  const {workflowBrowserReferenceErrors}=require("./ci-suites.cjs");

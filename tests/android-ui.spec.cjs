@@ -736,10 +736,12 @@ test('Health Connect and first meditation preserve the existing journal',async({
 
  const complete=(id)=>page.evaluate(id=>{
   const now=Date.now();
-  window.healthFixture.pending.push({id,generation:window.MementoNativeLifeBridge.meta().generation,
-   startedAt:now-60000,finishedAt:now,durationSeconds:60,technique:'focus',audio:'silent'});
+  const row={id,generation:window.MementoNativeLifeBridge.meta().generation,
+   startedAt:now-60000,finishedAt:now,durationSeconds:60,technique:'focus',audio:'silent'};
+  window.healthFixture.pending.push(row);
+  return row;
  },id);
- await complete('test-meditation-first');
+ const firstReceipt=await complete('test-meditation-first');
  await tile('mindfulness').click();
  const dialog=page.locator('#mementoMindfulness');
  const ritual=page.locator('.mq-ritual[open]');
@@ -762,6 +764,11 @@ test('Health Connect and first meditation preserve the existing journal',async({
  await expect(dialog.getByText(/Stap 1 van 2/)).toBeVisible();
  await dialog.locator('[data-mind-close]').click();
  await expect(dialog).toHaveCount(0);
+ // Retry the same simulated completion receipt; never start a real meditation.
+ await expect.poll(()=>page.evaluate(()=>window.healthFixture.pending.length)).toBe(0);
+ await page.evaluate(row=>window.healthFixture.pending.push(row),firstReceipt);
+ await expect.poll(()=>page.evaluate(async()=>{await window.MementoMindfulness.sync();return window.healthFixture.pending.length;})).toBe(0);
+ expect((await readLife(page)).quality.mindfulness.sessions.map(row=>row.id)).toEqual(['test-meditation-first']);
  await complete('test-meditation-later');
  await tile('mindfulness').click();
  await expect.poll(async()=> (await readLife(page)).quality?.mindfulness?.sessions?.length).toBe(2);
