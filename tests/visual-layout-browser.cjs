@@ -22,7 +22,7 @@ async function nav(page,area,view){if(await page.locator('#ms-continue').isVisib
  const queries=await page.evaluate(async()=>{const probe=document.createElement('span');probe.hidden=true;document.getElementById('lifeContent').append(probe);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const a=window.__layoutQueries;for(let i=0;i<60;i++){probe.textContent=String(i);await new Promise(r=>requestAnimationFrame(r));}await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const n=window.__layoutQueries-a;probe.remove();return n;});assert(queries<100,'60 text updates caused '+queries+' global queries');
  await page.addStyleTag({content:'body #lifeApp .memento-task-tabs :is(button,summary){font-size:16.25px!important}'});const large=await bounds();assert(large.height<=150&&large.items.every(r=>r.height<=80&&r.width>=64),JSON.stringify(large));
  await page.screenshot({path:path.join(out,width+'-'+reducedMotion+'-tasks.jpg'),type:'jpeg',animations:'disabled'});
- await nav(page,'life','wishes');const heading=await page.locator('#lifeTitle').boundingBox();assert(heading&&heading.height<70,'Wish title broke into fragments');
+ await nav(page,'life','wishes');const heading=await page.locator('.kompas-top h1').boundingBox();assert(heading&&heading.height<70,'Wish title broke into fragments');
  await nav(page,'life','agenda');
  const agenda=page.locator('.memento-agenda-month-layout');assert(await agenda.isVisible(),'Month calendar is default');
  assert.equal(await agenda.locator('.mg-agenda-tools,.mg-roster-strip,[data-ml-fold=agenda-month]').count(),0,'Old mode/roster/fold removed');

@@ -929,9 +929,11 @@ html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{fl
 #lifeApp .kompas-detail-head .kompas-money{font-size:18px}
 #lifeApp .kompas-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #lifeApp .kompas-main-actions{padding-bottom:12px}
-#lifeApp .kompas-section{background:var(--m-surface);border:1px solid var(--m-line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+#lifeApp .kompas-section{background:transparent;border:0;border-bottom:1px solid var(--m-line);border-radius:0;margin:0;overflow:hidden}
 #lifeApp .kompas-section summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:700;color:var(--m-ink);cursor:pointer}
-#lifeApp .kompas-section summary>span:first-child{flex:1;min-width:0}
+#lifeApp .kompas-section summary>i{width:24px;height:24px;flex:none;color:var(--m-sage);display:grid;place-items:center}
+#lifeApp .kompas-section summary>i svg{width:22px;height:22px}
+#lifeApp .kompas-section summary>span:nth-child(2){flex:1;min-width:0}
 #lifeApp .kompas-section summary>small{font-size:12px;font-weight:400;color:var(--m-muted)}
 #lifeApp .kompas-section-body{padding:0 12px 12px;animation:kompas-disclosure var(--m-motion-expand) var(--m-motion-ease);overflow-wrap:anywhere}
 #lifeApp .kompas-section-body p{margin:6px 0;white-space:pre-wrap;color:var(--m-muted)}
@@ -971,3 +973,7 @@ html body #lifeDialog[data-life-dialog-variant="wish-capture"] #lifeWishTitle{fl
 #lifeApp .kompas-research-host .smartbuy-actions .btn:disabled{opacity:.5}
 #lifeApp .kompas-research-host .kompas-research-privacy{font-size:13px;color:var(--m-muted)}
 #lifeApp .kompas-research-host #smartBuyOutputCard[hidden],#lifeApp .kompas-research-host #researchDelete[hidden]{display:none!important}
+
+#lifeApp .kompas-sort-note{display:flex;align-items:center;gap:8px;color:var(--m-muted);font-size:13px;margin:6px 0}
+#lifeApp .kompas-research-feedback{color:var(--m-sage);font-size:13px;overflow-wrap:anywhere} #lifeApp .kompas-research-feedback:empty{display:none} #lifeApp .kompas-research-feedback.error{color:var(--m-danger)}
+@media(max-width:720px){body[data-compass-area="life"]:has(#lifeApp[data-kompas-detail]) :is(#compassAreaBar,#mementoQuickNav,#mementoQuickAdd){display:none!important} #lifeApp[data-kompas-detail] .life-main{padding: max(8px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))!important}}

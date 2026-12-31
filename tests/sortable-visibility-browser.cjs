@@ -102,8 +102,16 @@ async function touchDrag(page,selector){
   assert(await page.locator('#lifeGroceryResults .shopping-aisle').filter({hasText:'Huisdieren'}).filter({hasText:'Testartikel categorie'}).count()>=1,"Chosen category persists in Producten");
   checks.push("New products can be assigned a category in the quick-add flow");
   await nav(page,"wishes");
-  assert(await page.locator("#lifeWishResults>.life-grid>.life-panel>.memento-sort-handle").count()>=2,"Wish drag handles absent");
-  checks.push("Wishes have visible grip controls");
+  assert.equal(await page.locator("#lifeWishResults .memento-sort-handle").count(),0);
+  await page.locator('.kompas-top [data-kompas-action="new"]').click();
+  await page.locator('#lifeWishTitle').fill('Extra wens voor sortering');
+  await page.locator('[form="lifeWishForm"][type="submit"]').click();
+  await page.locator('.kompas-top [data-kompas-action="menu"]').click();
+  await page.locator('#lifeDialog [data-kompas-action="reorder"]').click();
+  assert(await page.locator("#lifeWishResults .kompas-group-list>.kompas-row>.memento-sort-handle").count()>=2,"Wish sort grips absent within group");
+  await page.locator('.kompas-sort-note [data-kompas-action="reorder"]').click();
+  assert.equal(await page.locator("#lifeWishResults .memento-sort-handle").count(),0);
+  checks.push("Wish group ordering is explicit and compact");
   await nav(page,"fitness");
   await page.locator('#mementoFitness .ft-tabs [data-id=plan]').click();
   assert.equal(await page.locator('#mementoFitness .ft-perf-program').count(),4,'Performance exposes four fixed programs');

@@ -84,6 +84,8 @@ async function navigationDrafts(page){
  assert.equal(await page.evaluate(()=>window.MementoLife.openWish('gs-deleted-wish')),false);
  assert.deepEqual(await location(),beforeCancelLocation);assert.deepEqual(await source(),beforeCancel);
  assert.equal(await page.evaluate(()=>window.MementoLife.openWish('headphones')),true);
+ assert.equal(await page.locator('.kompas-detail-head h1').innerText(),'Comfortabele koptelefoon voor onderweg');
+ await page.locator('.kompas-main-actions [data-kompas-action="edit"]').click();
  await page.locator('#lifeDialog').waitFor({state:'visible'});
  assert.equal(await page.locator('#lifeWishTitle').inputValue(),'Comfortabele koptelefoon voor onderweg');
  await page.locator('[data-life-close]').first().click();
