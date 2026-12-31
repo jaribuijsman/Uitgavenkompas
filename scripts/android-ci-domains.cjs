@@ -39,6 +39,8 @@ switch(domain){
   break;
  case 'storage':{
   // Preserve all unique storage/upgrade checks from the old integrated workflow.
+  run('grocery-import-storage');
+  run('grocery-import-browser');
   run('storage-lock-native');
   run('storage-safety');
   run('trash-regression');

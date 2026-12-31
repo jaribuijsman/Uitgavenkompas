@@ -376,7 +376,7 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  await expect.poll(async()=> (await readLife(page)).tasks?.some(t=>t.title==='QA sneltaak'&&t.date===tomorrow&&!t.done&&t.repeat==='none')).toBe(true);
  await go(page,'life','groceries');
  await page.locator('[data-shopping-section=list]').click();
- await page.locator('[data-shopping-bulk]').click();
+ await page.locator('[data-shopping-bulk]:visible').click();
  await page.locator('#shoppingBulkText').fill('QA melk\nQA eieren\nQA melk');
  await save(page,'shoppingBulkForm');
  await expect.poll(async()=> (await readLife(page)).groceries?.filter(g=>['QA melk','QA eieren'].includes(g.title)&&g.needed&&!g.deletedAt).length).toBe(2);
@@ -397,7 +397,7 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  // Approved v03: a separate immersive shopping journey, not enlarged rows.
  await expect(page.getByRole('button',{name:'Compact',exact:true})).toBeHidden();
  await page.screenshot({path:info.outputPath('shopping-v03-filled.png'),animations:'disabled'});
- await page.getByRole('button',{name:'Winkelmodus',exact:true}).click();
+ await page.getByRole('button',{name:'Winkelmodus',exact:true}).filter({visible:true}).click();
  await expect(page.locator('#mementoQuickNav')).toBeHidden();
  await expect(page.locator('#compassAreaBar')).toBeHidden();
  await expect(page.getByRole('button',{name:'Sluiten',exact:true})).toBeVisible();
@@ -409,7 +409,7 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
  await expect(page.locator('#mementoQuickNav')).toBeVisible();
  await expect(shoppingTitle).toHaveCSS('font-size','14px');
 
- await page.locator('[data-shopping-bulk]').click();
+ await page.locator('[data-shopping-bulk]:visible').click();
  await page.locator('#shoppingBulkText').fill('QA melk\nQA eieren');
  await save(page,'shoppingBulkForm');
  await expect(page.locator('#shoppingBulkError')).toContainText('al op je lijst');

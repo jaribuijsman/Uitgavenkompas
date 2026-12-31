@@ -51,5 +51,94 @@
     }
   ],
   "references": [],
-  "active": null
+  "active": {
+    "version": "0.7.48",
+    "baseline": "cab5b905d930bbcbe299bc15a938ae8f819303d4",
+    "coverage": {
+      "assets/memento-life-app.js": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "assets/memento-android-experience.js": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "assets/memento-glass.css": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "assets/memento-ui.css": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "assets/memento-android-experience.css": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "assets/memento-layout.css": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "index.html": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ]
+    },
+    "exception": {
+      "approval": "Jari, 31-12-2026: Ik keur hem goed. Forceer publicatie. / Doe alles wat nodig is om te publiceren stop pas als dit daadwerkelijk is gebeurd",
+      "ids": [
+        "life:groceries/compact",
+        "life:groceries/shop",
+        "life:groceries/stock",
+        "life:groceries/products",
+        "life:groceries/purchases",
+        "life:groceries/bulk",
+        "life:groceries/details",
+        "life:groceries/shop-finish"
+      ],
+      "reason": "Explicit acceptance of the incomplete Boodschappen v03 visual evidence for this release only; prototype references remain required for later releases. All functional, storage and signing checks remain mandatory."
+    }
+  }
 }

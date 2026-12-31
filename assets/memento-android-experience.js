@@ -26,6 +26,7 @@ function back(){
   const panel=find(selector);if(!panel)continue;if(dirty.has(panel)&&!confirm('Niet-opgeslagen invoer sluiten?'))return true;
   const close=find(closeSelector);if(close){close.click();if(!visible(panel))dirty.delete(panel)}return true;
  }
+ if(window.MementoLife?.shoppingBack?.())return true;
  if(window.MementoLife?.kompasBack?.())return true;
  const settings=find('.ms-page:not([hidden]) [data-ms-back]');if(settings){settings.click();return true}
  const checklist=find('.dr-focus [data-dr-back]');if(checklist){checklist.click();return true}

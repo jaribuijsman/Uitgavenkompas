@@ -16,9 +16,13 @@ function validateManifest(m,ctx,inspect){
  if(JSON.stringify(Object.keys(coverage).sort())!==JSON.stringify([...new Set(ctx.paths)].sort()))fail('changed path coverage mismatch');
  const wanted=new Set(required.keys()),captures=new Set(),files=new Set();
  for(const [p,ids] of Object.entries(coverage)){if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||ids.some(x=>!idPattern.test(x)))fail('invalid coverage for '+p);for(const id of ids)wanted.add(id)}
+ const missing=[...wanted].filter(id=>!refs.has(id)).sort(),exception=m.active.exception;
+ if(exception!==undefined){
+  if(!ctx.exceptionApproval||exception.approval!==ctx.exceptionApproval||!exception.reason?.trim()||!Array.isArray(exception.ids)||JSON.stringify([...exception.ids].sort())!==JSON.stringify(missing)||!missing.length||missing.some(id=>!required.has(id)))fail('invalid or out-of-scope visual exception');
+ }
  for(const id of wanted){
   const r=refs.get(id),q=required.get(id);
-  if(!r)fail('missing approved reference '+id);
+  if(!r){if(exception&&missing.includes(id))continue;fail('missing approved reference '+id);}
   if(r.kind!=='approved'||!sha.test(r.prototypeSha256)||!r.source?.trim()||!r.approval?.trim()||!r.fixture?.trim())fail('missing approval identity '+id);
   if(q&&(!sha.test(q.prototypeSha256)||q.prototypeSha256!==r.prototypeSha256||q.source!==r.source||q.approval!==r.approval))fail('required prototype changed '+id);
   if(r.viewport?.width!==393||r.viewport?.height!==852)fail('wrong viewport '+id);
@@ -28,7 +32,7 @@ function validateManifest(m,ctx,inspect){
   const actual=inspect(r.reference.path);
   if(actual.sha256!==r.reference.sha256||actual.width!==393||actual.height!==852)fail('reference bytes or dimensions mismatch '+id);
  }
- return [...wanted].map(id=>refs.get(id));
+ return [...wanted].filter(id=>refs.has(id)).map(id=>refs.get(id));
 }
 function assertRetained(previous,next){
  if(previous?.version!==3)return;
@@ -48,9 +52,17 @@ function main(){
  const mode=process.argv[2];if(!['--preflight','--compare'].includes(mode))fail('expected --preflight or --compare');
  const m=JSON.parse(fs.readFileSync(manifestPath)),ctx={version:JSON.parse(fs.readFileSync('package.json')).version,baseline:process.env.BASELINE,paths:JSON.parse(process.env.VISUAL_PATHS||'[]')};
  if(mode==='--preflight'){const previous=JSON.parse(cp.execFileSync('git',['show',ctx.baseline+':'+manifestPath],{encoding:'utf8'}));assertRetained(previous,m)}
+ if(m.active?.exception){
+  const gate=require('./quality-gates.cjs');
+  gate.checkWorkpackage(process.cwd(),ctx.baseline,'release');
+  const record=gate.readReceipt(fs.readFileSync('docs/WORKPACKAGE-'+ctx.version+'.md','utf8'));
+  const visual=record.schema===2?record.visual:record.gates?.visual;
+  if(visual?.status==='exception')ctx.exceptionApproval=visual.approval;
+ }
  const rows=validateManifest(m,ctx,inspect);
+ if(m.active?.exception)console.warn('EXPLICIT VISUAL EXCEPTION (not verified): '+m.active.exception.ids.join(', '));
  if(mode==='--compare'){const {PNG}=require('pngjs'),pixelmatch=require('pixelmatch');let failures=0;for(const r of rows){const a=PNG.sync.read(fs.readFileSync(r.reference.path)),b=PNG.sync.read(fs.readFileSync(find(process.argv[3],r.capture)));if(a.width!==b.width||a.height!==b.height)fail('actual screenshot dimensions '+r.id);const mask=new PNG({width:a.width,height:a.height});pixelmatch(a.data,b.data,mask.data,a.width,a.height,{threshold:.1,includeAA:false,diffMask:true});const stats=diffStats(mask.data,a.width,a.height);console.log(r.id,JSON.stringify(stats));if(!stats.pass){failures++;fs.writeFileSync(path.join(process.argv[3],'visual-diff-'+r.id.replace(/[:/]/g,'-')+'.png'),PNG.sync.write(mask))}}if(failures)fail(failures+' materially divergent states')}
- console.log('Visual '+mode+' passed for '+rows.length+' states');
+ console.log('Visual '+mode+': '+rows.length+' verified reference states'+(m.active?.exception?'; '+m.active.exception.ids.length+' explicitly excepted, NOT VERIFIED':' passed'));
 }
 if(require.main===module)main();
 module.exports={validateManifest,assertRetained,diffStats};

@@ -854,7 +854,7 @@ window.addEventListener('online',()=>{if(document.getElementById('pinLock')?.cla
 <link rel="stylesheet" href="./assets/memento-knowledge-portal.css?v=20261230-knowledge-041">
 <script src="./assets/memento-knowledge-portal.js?v=20261230-knowledge-041b"></script>
 <script src="./assets/memento-knowledge.js?v=20261230-stroom-043"></script>
-<script src="./assets/memento-life-presentation.js?v=20261228-task-v25"></script><link rel="stylesheet" href="./assets/memento-ai-hub.css?v=20261230-knowledge-040"><script src="./assets/memento-ai-hub-prompts.js?v=20261229-knowledge-3"></script><script src="./assets/memento-ai-hub.js?v=20261230-knowledge-040"></script><script src="./assets/memento-appointment-recurrence.js?v=20261108-agenda-plan-v1"></script><link rel="stylesheet" href="./assets/memento-quality.css?v=20261231-taken-045b"><script src="./assets/memento-quality.js?v=20261229-knowledge-3"></script><script id="compassLifeScript" src="./assets/memento-life-app.js?v=20261231-taken-045"></script>
+<script src="./assets/memento-life-presentation.js?v=20261228-task-v25"></script><link rel="stylesheet" href="./assets/memento-ai-hub.css?v=20261230-knowledge-040"><script src="./assets/memento-ai-hub-prompts.js?v=20261229-knowledge-3"></script><script src="./assets/memento-ai-hub.js?v=20261230-knowledge-040"></script><script src="./assets/memento-appointment-recurrence.js?v=20261108-agenda-plan-v1"></script><link rel="stylesheet" href="./assets/memento-quality.css?v=20261231-taken-045b"><script src="./assets/memento-quality.js?v=20261229-knowledge-3"></script><script id="compassLifeScript" src="./assets/memento-life-app.js?v=20261231-shopping-v03-trip"></script>
 <script src="./assets/memento-global-search-core.js?v=20261031-global-search-v1"></script>
 <script src="./assets/memento-global-search.js?v=20261231-kompas-hub"></script>
 
@@ -1376,46 +1376,68 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 <style id="memento-quiet-status-20261025">#saveStatus[hidden],#lifeApp #lifeSaveStatus[hidden],#lifeApp #lifeSubtitle[hidden]{display:none!important}#lifeApp .life-topline:not(:has(.life-save:not([hidden]))):has(#lifeCrumb){min-height:0}</style>
 <style id="memento-shopping-20261025">
 /* Compact lists with product actions kept in an accessible disclosure menu. */
-#lifeApp .shopping-app{max-width:760px;margin:0 auto;color:#edf5ef}
-#lifeApp .shopping-primary-head{display:flex;align-items:center;gap:7px;margin:0 0 10px}
-#lifeApp .shopping-primary-nav{display:flex;flex:1;min-width:0;gap:3px;padding:3px;border:1px solid #425e4b;border-radius:14px;background:#15271c}
-#lifeApp .shopping-primary-nav button{flex:1;min-width:0;min-height:44px;border:0;border-radius:10px;background:transparent;color:#bfd1c3;font-size:12px;font-weight:700;padding:7px 3px}
+#lifeApp[data-life-view=groceries] .life-page-head{display:none!important}
+#lifeApp[data-life-view=groceries] .life-topline:has(#lifeSaveStatus[hidden]){display:none!important}
+body #lifeApp[data-life-view=groceries] .life-main{padding:12px 16px 170px!important}
+#lifeApp .shopping-app{max-width:510px;margin:0 auto;color:#eff6ee;font-family:var(--m-font)}
+#lifeApp .shopping-title,#lifeApp .shopping-trip-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#lifeApp .shopping-title h1,#lifeApp .shopping-trip h1{font:700 24px/1.3 var(--m-font-display);margin:0;color:#eff6ee}
+#lifeApp .shopping-title .shopping-list-menu>summary{min-width:44px;min-height:44px;display:grid;place-items:center;background:none;border:0}
+body.memento-shopping-mode #compassAreaBar,body.memento-shopping-mode #mementoQuickNav,body.memento-shopping-mode #mementoPlus,body.memento-shopping-mode #lifeApp .life-side{display:none!important}
+body.memento-shopping-mode #lifeApp[data-life-view=groceries] .life-main{padding:12px 16px calc(100px + env(safe-area-inset-bottom))!important;margin:0!important;min-height:100dvh}
+body.memento-shopping-mode #lifeApp .life-topline:has(#lifeSaveStatus[hidden]){display:none!important}
+#lifeApp .shopping-trip progress{display:block;width:100%;height:8px;accent-color:var(--m-sage);margin:4px 0}
+#lifeApp .shopping-trip-footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(510px,100%);display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 16px max(7px,env(safe-area-inset-bottom));background:#0b130fee;border-top:1px solid #ffffff23;z-index:20}
+#lifeApp .shopping-trip-footer button,#lifeApp .shopping-trip-head button,#lifeApp .shopping-modebar button,#lifeApp .shopping-bulk-action{min-height:48px;min-width:44px;padding:0 6px;border:0;background:transparent;color:var(--m-sage);font:700 16px var(--m-font);box-shadow:none}
+#lifeApp .shopping-modebar svg{width:22px;height:22px;vertical-align:middle}
+#lifeApp .shopping-store-filters{display:flex;flex-wrap:wrap;gap:4px}
+#lifeApp .shopping-store-filters button{min-height:44px;min-width:44px;padding:0 6px;border:0;background:transparent;font:700 15px var(--m-font);color:var(--m-sage)}
+#lifeApp .shopping-store-filters button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px var(--m-sage)}
+#lifeApp .shopping-app h3{margin:18px 0 6px;font:700 15px var(--m-font);color:#e0efde}
+#lifeApp .shopping-trip h4{font:400 14px var(--m-font);color:#bbcfc0;margin:8px 0}
+#lifeApp .shopping-trip h2{font:700 21px var(--m-font-display);margin-top:24px}
+#lifeApp .shopping-empty{color:var(--m-muted);font:400 14px var(--m-font)}
+#lifeApp .shopping-store-tag{font:400 12px var(--m-font);color:#c1cdb7;max-width:95px;overflow-wrap:anywhere}
+#lifeApp .shopping-row:has(.shopping-store-tag){grid-template-columns:44px minmax(0,1fr) auto 44px}
+#lifeApp .shopping-row:has(.shopping-favorite){grid-template-columns:44px minmax(0,1fr) 44px 44px}
+#lifeApp .shopping-trip .shopping-row{grid-template-columns:44px minmax(0,1fr)}
+#lifeApp .shopping-trip .shopping-row-title{font-size:20px;padding-block:16px}
+#lifeApp .shopping-stock-stepper{display:flex;align-items:center;gap:0}
+#lifeApp .shopping-stock-stepper button{min-width:44px;min-height:44px;color:var(--m-sage);background:none;border:0;font:700 20px var(--m-font)}
+#lifeApp .shopping-stock-row:has(.shopping-stock-stepper){grid-template-columns:minmax(0,1fr) auto 44px}
+#lifeDialog .shopping-trip-stock-choice{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1px solid var(--m-line)}
+#lifeDialog .shopping-trip-stock-choice input{width:44px;height:44px;accent-color:var(--m-sage);flex:none}
+
+#lifeApp .shopping-primary-nav{display:flex;flex:1;min-width:0;gap:0;padding:3px;margin:6px 0 14px;border:1px solid #42584a;border-radius:16px;background:#16291f}
+#lifeApp .shopping-primary-nav button{flex:1;min-width:0;min-height:44px;border:0;border-radius:10px;background:transparent;color:#bfd1c3;font-size:14px;font-weight:700;padding:0 4px}
 #lifeApp .shopping-primary-nav button[aria-pressed=true]{background:#bdd3c2;color:#14261a}
-#lifeApp .shopping-primary-head .shopping-list-menu{flex:none}
-#lifeApp .shopping-primary-head .shopping-list-menu>summary{min-width:44px;min-height:44px;display:grid;place-items:center}
 #lifeApp .shopping-list-menu .life-task-actions{width:240px}
 #lifeApp .shopping-library-filters{display:flex;gap:16px;margin:0 0 10px}
 #lifeApp .shopping-library-filters button{min-height:44px;padding:8px 0;border:0;border-bottom:2px solid transparent;background:none;color:#bfd1c3;font-size:14px;font-weight:650}
 #lifeApp .shopping-library-filters button[aria-pressed=true]{color:#edf5ef;border-bottom-color:#bdd3c2}
 #lifeApp .shopping-category-picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;color:#bfd1c3;font-size:12px}
 #lifeApp .shopping-category-picker select,#lifeApp .shopping-category-picker input{flex:1;min-width:140px;min-height:44px;max-width:100%;padding:6px 8px;border:1px solid #647b6a;border-radius:9px;background:#15271c;color:#edf5ef;font-size:14px}
-#lifeApp .shopping-modebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0 10px}
-#lifeApp .shopping-mode-switch{display:flex;flex:none;gap:3px;padding:3px;border:1px solid #425e4b;border-radius:11px;background:#15271c}
-#lifeApp .shopping-mode-switch button{min-height:44px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#bfd1c3;font-size:12px;font-weight:700}
-#lifeApp .shopping-mode-switch button[aria-pressed=true]{background:#bdd3c2;color:#14261a}
-#lifeApp .shopping-route-note{margin:4px 0 10px;font-size:12px;color:#bfd1c3;line-height:1.45}
-#lifeApp .shopping-aisle h3{display:flex;align-items:center;gap:9px}
-#lifeApp .shopping-aisle h3 small{margin-left:auto;font-size:12px;font-weight:500}
-#lifeApp .shopping-aisle-number{display:inline-grid;place-items:center;flex:0 0 26px;height:26px;border-radius:8px;background:#bdd3c22a;color:#d5e9dc;font-size:12px}
-#lifeApp .shopping-add{display:flex;gap:6px;align-items:center;min-height:48px;border:1px solid #647b6a;border-radius:12px;background:#15271c;padding:3px}
-#lifeApp .shopping-add input{box-sizing:border-box;flex:1;min-width:0;width:100%;min-height:44px;border:0!important;box-shadow:none!important;border-radius:8px;background:transparent!important;color:#edf5ef!important;font-size:16px;padding:9px 10px;line-height:1.4}
+#lifeApp .shopping-modebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;min-height:48px}
+#lifeApp .shopping-add{display:flex;gap:9px;align-items:center;min-height:48px;border:1px solid #577565;border-radius:14px;background:#0c1a14;padding:0 0 0 13px}
+#lifeApp .shopping-add input{box-sizing:border-box;flex:1;min-width:0;width:100%;min-height:44px;border:0!important;box-shadow:none!important;border-radius:8px;background:transparent!important;color:#edf5ef!important;font-size:16px;padding:0;line-height:1.4}
+#lifeApp .shopping-add svg{width:22px;flex:none;color:var(--m-sage)}
 #lifeApp .shopping-add input::placeholder{color:#bfd1c3;opacity:1}
-#lifeApp .shopping-add>button{box-sizing:border-box;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:9px;background:#bdd3c2;color:#14261a;font-size:26px;line-height:1}
-#lifeApp .shopping-count{font-size:13px;color:#bfd1c3;margin:0;white-space:nowrap}
+#lifeApp .shopping-add>button{box-sizing:border-box;width:48px;height:48px;flex:0 0 48px;border:0;background:none;color:var(--m-sage);font-size:26px;line-height:1}
+#lifeApp .shopping-count{font-size:16px;font-weight:700;color:#eff6ee;margin:0;white-space:nowrap}
 #lifeApp .shopping-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px}
 #lifeApp .shopping-section-head h2{margin:0;color:#edf5ef;font-size:16px}
 #lifeApp .shopping-section-head span{color:#bfd1c3;font-size:12px}
 #lifeApp .shopping-rows{border:0;border-radius:0;background:#111b178c;overflow:visible}
-#lifeApp .shopping-row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:4px;align-items:center;padding:7px 6px;min-height:64px;border-bottom:1px solid #3b5142}
+#lifeApp .shopping-row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:3px;align-items:center;padding:2px 3px 2px 0;min-height:50px;border-bottom:1px solid #b4c7ae20}
 #lifeApp .shopping-row:last-child{border-bottom:0}
-#lifeApp .shopping-row:has(.shopping-ai){grid-template-columns:44px minmax(0,1fr) 40px 40px}
+#lifeApp .shopping-row:has(.shopping-ai){grid-template-columns:44px minmax(0,1fr) 44px 44px}
 #lifeApp .shopping-row-body{min-width:0}
-#lifeApp .shopping-row-title{display:block;max-width:100%;text-align:left;padding:3px 0;border:0;background:none;color:#f2ecda;font-size:16px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
-#lifeApp .shopping-row-body small{display:block;color:#c1cdb7;font-size:13px;line-height:1.4;margin:1px 0;overflow-wrap:anywhere}
+#lifeApp .shopping-row-title{display:block;max-width:100%;text-align:left;padding:3px 0;border:0;background:none;color:#f2ecda;font-size:14px;min-height:44px;line-height:1.28;font-weight:600;overflow-wrap:anywhere}
+#lifeApp .shopping-row-body small{display:block;color:#c1cdb7;font-size:12px;line-height:1.35;margin:1px 0;overflow-wrap:anywhere}
 #lifeApp .shopping-row-note{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #lifeApp .shopping-check{display:grid;position:relative;place-items:center;width:44px;height:44px;margin:0;cursor:pointer}
 #lifeApp .shopping-check input{position:absolute;inset:0;width:44px;height:44px;opacity:0;margin:0;cursor:pointer}
-#lifeApp .shopping-check>span{box-sizing:border-box;display:block;position:relative;width:20px;height:20px;border:1.5px solid #bfd1c3;border-radius:5px;pointer-events:none}
+#lifeApp .shopping-check>span{box-sizing:border-box;display:block;position:relative;width:20px;height:20px;border:1.5px solid #bfd1c3;border-radius:6px;pointer-events:none}
 #lifeApp .shopping-check input:checked+span{background:#bdd3c2;border-color:#bdd3c2}
 #lifeApp .shopping-check input:checked+span::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #14261a;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #lifeApp .shopping-check input:focus-visible+span{outline:2px solid #bdd3c2;outline-offset:4px}
@@ -1430,8 +1452,8 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 #lifeApp .shopping-clean{display:block;margin:10px 0 0 auto;padding:8px 10px;min-height:44px;background:transparent;border:1px solid #4a6652;border-radius:10px;color:#d5e9dc;font-size:12px}
 #lifeApp .shopping-category{margin-top:14px}
 #lifeApp .shopping-category h3{margin:0 0 7px;font-size:12px;font-weight:700;color:#bfd1c3}
-#lifeApp .shopping-quick-favorites{display:flex;gap:7px;overflow-x:auto;padding:10px 1px 2px;scrollbar-width:thin}
-#lifeApp .shopping-quick-favorites button{flex:none;max-width:220px;min-height:40px;padding:7px 11px;background:transparent;border:1px solid #587460;border-radius:20px;color:#dceee1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lifeApp .shopping-quick-favorites{display:flex;gap:4px;flex-wrap:wrap;padding:0 6px;background:#10241cee;border-radius:14px}
+#lifeApp .shopping-quick-favorites button{flex:none;max-width:220px;min-height:40px;padding:0 7px;background:transparent;border:0;color:#dceee1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lifeApp .shopping-suggestions{margin-top:6px;padding:4px;background:#20392a;border:1px solid #57725f;border-radius:12px}
 #lifeApp .shopping-suggestions button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 10px;text-align:left;background:transparent;border:0;border-radius:8px;color:#edf5ef;font-size:14px}
 #lifeApp .shopping-suggestions button>span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -1444,14 +1466,9 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 #lifeDialog .shopping-research-result summary{font-size:14px;cursor:pointer}
 #lifeDialog .shopping-research-result .life-note-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;color:#d7e9dc}
 /* Voorraad lives with the existing grocery layout: no global theme overrides. */
-#lifeApp .shopping-stock-tools{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
-#lifeApp .shopping-stock-new{min-height:48px;justify-self:start;padding:10px 14px;border:1px solid #587460;border-radius:11px;background:#21382b;color:#edf5ef;font-weight:650}
-#lifeApp .shopping-stock-search{display:grid;gap:6px;color:#bfd1c3;font-size:13px}
-#lifeApp .shopping-stock-search input{box-sizing:border-box;width:100%;min-height:48px;padding:10px 12px;border:1px solid #647b6a;border-radius:11px;background:#15271c;color:#edf5ef;font-size:16px}
-#lifeApp .shopping-stock-search input::placeholder{color:#b3cbb9}
-#lifeApp .shopping-stock-filters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
-#lifeApp .shopping-stock-filters button{min-height:44px;padding:8px 12px;border:1px solid #526d59;border-radius:22px;background:#15271c;color:#cbded0;font-size:13px;font-weight:600}
-#lifeApp .shopping-stock-filters button[aria-pressed=true]{background:#bdd3c2;border-color:#bdd3c2;color:#14261a}
+#lifeApp .shopping-stock-filters{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#lifeApp .shopping-stock-filters button{min-height:44px;padding:0 6px;border:0;background:none;color:#cbded0;font-size:15px;font-weight:600}
+#lifeApp .shopping-stock-filters button[aria-pressed=true]{color:#eff6ee;box-shadow:inset 0 -2px var(--m-sage)}
 #lifeApp .shopping-stock-products{display:grid;gap:0}
 #lifeApp .shopping-stock-product{border:0;border-bottom:1px solid #b4c7ae20;border-radius:0;background:#111b178c;padding:2px 3px 2px 0}
 #lifeApp .shopping-stock-product-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:4px}
@@ -1501,11 +1518,11 @@ body .toast.error{background:#45292d;color:#ffe0db;border-color:#c9948c}
 </script>
 
 <link rel="stylesheet" href="./assets/memento-tokens.css?v=20261230-protocol-039">
-<link rel="stylesheet" href="./assets/memento-ui.css?v=20261231-taken-045">
+<link rel="stylesheet" href="./assets/memento-ui.css?v=20261231-shopping-v03-trip">
 <script src="./assets/memento-ui.js?v=20261228-signature-v1"></script>
 <script src="./assets/memento-finance-dashboard-v9.js?v=20261229-fixed-register-v1"></script>
-<link rel="stylesheet" href="./assets/memento-glass.css?v=20261231-shopping-v03-repair">
-<link rel="stylesheet" href="./assets/memento-layout.css?v=20261231-shopping-v03">
+<link rel="stylesheet" href="./assets/memento-glass.css?v=20261231-shopping-v03-trip">
+<link rel="stylesheet" href="./assets/memento-layout.css?v=20261231-shopping-v03-trip">
 <script src="./assets/memento-disclosure.js?v=20261029-recovery-v2"></script>
 <script src="./assets/memento-layout.js?v=20261231-kompas-dossier"></script>
 <script src="./assets/memento-glass.js?v=20261228-signature-v1"></script>

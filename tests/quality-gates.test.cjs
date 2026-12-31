@@ -127,3 +127,14 @@ test('JS, native, CSS and unknown runtime paths require visual evidence',()=>{
  const paths=['assets/a.js','assets/a.css','android/app/src/main/A.java','unknown.bin','docs/a.md','tests/a.cjs','scripts/android-design-acceptance.cjs'];
  assert.deepEqual(visualRequiredPaths(paths,()=>''),paths.slice(0,4));
 });
+
+test('visual exception is bound to the exact release, missing states and authorized receipt; references still checked',()=>{
+ const id='life:groceries/shop',h='a'.repeat(64),b='b'.repeat(40),ctx={baseline:b,version:'1',paths:['assets/a.js'],exceptionApproval:'explicit acceptance'},q={id,prototypeSha256:h,source:'reference',approval:'approved'};
+ const m={version:3,required:[q],references:[],active:{baseline:b,version:'1',coverage:{'assets/a.js':[id]},exception:{approval:ctx.exceptionApproval,ids:[id],reason:'missing comparison'}}};
+ assert.deepEqual(validateManifest(m,ctx,()=>{throw Error('no reference')}),[]);
+ assert.throws(()=>validateManifest(m,{...ctx,exceptionApproval:undefined},()=>{}));
+ assert.throws(()=>validateManifest(m,{...ctx,version:'2'},()=>{}));
+ assert.throws(()=>validateManifest({...m,active:{...m.active,exception:{...m.active.exception,ids:['life:groceries/stock']}}},ctx,()=>{}));
+ const r={...q,kind:'approved',fixture:'fictional',viewport:{width:393,height:852},capture:'shop.png',reference:{path:'docs/design-review/shop.png',sha256:h}};
+ assert.throws(()=>validateManifest({...m,references:[r]},ctx,()=>({sha256:'c'.repeat(64),width:393,height:852})));
+});

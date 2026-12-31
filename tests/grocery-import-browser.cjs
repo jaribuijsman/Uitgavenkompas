@@ -35,11 +35,11 @@ async function geometry(page,width,state){
   // A real quota error must preserve the whole review without writing a subset.
   if(width===393){await page.evaluate(()=>{window.fixtureSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='compass_life_preview_v1')throw Error('Quota fixture');return window.fixtureSetItem.call(this,k,v)}});await page.locator('#recipeImportConfirm').click();assert.match(await page.locator('#recipeImportError').innerText(),/Niet opgeslagen/);assert.deepEqual((await stored()).groceries,[ordinary]);await geometry(page,width,'storage-error');await page.evaluate(()=>{Storage.prototype.setItem=window.fixtureSetItem});}
   await page.locator('#recipeImportConfirm').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});let state=await stored();assert.equal(state.groceries.length,4);assert.deepEqual(state.groceries.find(g=>g.id===ordinary.id),ordinary);const item=state.groceries.find(g=>g.origin==='notion-recipe'&&g.title==='Tomaat');assert(item);assert.equal(item.quantity,'4');
-  await page.locator('[data-shopping-mode=shop]').click();assert.equal(await page.locator('.shopping-row[data-order-id="'+item.id+'"]').count(),1);await page.locator('[data-life-grocery-edit="'+item.id+'"]').first().click();await page.locator('#lifeProductCategory').selectOption('Overig');await page.locator('[form=lifeGroceryForm]').click();state=await stored();assert.equal(state.groceries.find(g=>g.id===item.id).category,'Overig');assert.deepEqual(state.groceries.find(g=>g.id===ordinary.id),ordinary);
+  await page.locator('.shopping-modebar [data-shopping-mode=shop]').click();assert.equal(await page.locator('.shopping-row[data-order-id="'+item.id+'"]').count(),1);await page.locator('[data-life-grocery-edit="'+item.id+'"]').first().click();await page.locator('#lifeProductCategory').selectOption('Overig');await page.locator('[form=lifeGroceryForm]').click();state=await stored();assert.equal(state.groceries.find(g=>g.id===item.id).category,'Overig');assert.deepEqual(state.groceries.find(g=>g.id===ordinary.id),ordinary);
   await page.reload({waitUntil:'domcontentloaded'});await enter(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'groceries');assert((await stored()).groceries.some(g=>g.id===item.id));
-  // This action removes its own checkbox: assert removal, not Playwright's post-click checked state.
-  await page.locator('[data-life-bought="'+item.id+'"]').click();assert(!(await stored()).groceries.some(g=>g.id===item.id));assert.deepEqual((await stored()).groceries.find(g=>g.id===ordinary.id),ordinary);
-  await page.locator('[data-life-action=undo]').click();assert((await stored()).groceries.some(g=>g.id===item.id));await page.locator('[data-life-bought="'+item.id+'"]').click();assert(!(await stored()).groceries.some(g=>g.id===item.id));
+  const finish=async()=>{const before=await stored();await page.locator('[data-life-bought="'+item.id+'"]').click();assert.deepEqual(await stored(),before);await page.locator('[data-trip-finish]:visible').click();await page.locator('[form=shoppingTripFinishForm]').click();await page.locator('#lifeDialog').waitFor({state:'hidden'});assert(!(await stored()).groceries.some(g=>g.id===item.id));};
+  await finish();assert.deepEqual((await stored()).groceries.find(g=>g.id===ordinary.id),ordinary);
+  await page.locator('[data-life-action=undo]').click();assert((await stored()).groceries.some(g=>g.id===item.id));await finish();
   await page.locator('[data-shopping-section=saved]').click();const remainingImports=(await stored()).groceries.filter(g=>g.origin==='notion-recipe');for(const row of remainingImports)assert.equal(await page.locator('.shopping-row[data-order-id="'+row.id+'"]').count(),0);assert.equal(await page.locator('.shopping-row[data-order-id="'+ordinary.id+'"]').count(),1);
   await page.locator('[data-shopping-section=list]').click();await page.locator('#lifeShoppingInput').fill('Tomaat');assert.equal(await page.locator('#shoppingSuggestions button').count(),1);await page.locator('#lifeShoppingInput').fill('');
   await page.locator('.shopping-list-menu>summary').click();
@@ -47,7 +47,7 @@ async function geometry(page,width,state){
   // Stock is optional metadata on ordinary catalogue products; one-off recipe rows stay independent.
   await page.locator('[data-shopping-section=stock]').click();
   assert.match(await page.locator('#lifeGroceryResults').innerText(),/Je voorraad is nog leeg/);
-  await page.locator('[data-stock-new]').click();
+  await page.locator('#lifeShoppingForm [data-stock-new]').click();
   await page.locator('#lifeStockTitle').fill('Fictieve pesto');
   await page.locator('#lifeStockAmount').fill('2.5');
   await page.locator('#lifeStockUnit').selectOption('potten');

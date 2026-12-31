@@ -131,14 +131,6 @@ body #lifeApp[data-life-view=today] .life-page-head{display:none!important}
 body #lifeApp .mg-day-head{padding-top:4px}
 
 /* Real collection/shopping markup, retaining original illustrations and controls. */
-body #lifeApp .shopping-row{min-height:50px;padding:2px 3px 2px 0;border-bottom:1px solid #b4c7ae20;background:transparent!important}
-body #lifeApp .shopping-row-body{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;min-width:0}
-body #lifeApp .shopping-row-title{grid-column:1;min-width:0;text-align:left;font-size:14px;line-height:1.28}
-body #lifeApp .shopping-app:has(.shopping-modebar:not([hidden]) [data-shopping-mode=shop][aria-pressed=true]) .shopping-row-title{font-size:20px;padding-block:16px}
-body #lifeApp .shopping-row-quantity{grid-column:2;max-width:105px;text-align:right;font-size:12px;overflow-wrap:anywhere}
-body #lifeApp .shopping-row-note,body #lifeApp .shopping-row-body .ml-purchase-budget{grid-column:1/-1;color:#c1cdb7}
-body #lifeApp .shopping-check{width:44px;height:44px;align-self:start}
-body #lifeApp .shopping-category h3{font-size:12px;letter-spacing:.03em;margin:4px 0 9px;color:var(--mg-muted)!important}
 body #lifeApp .mg-wish-card h2{font-size:17px;margin:0}
 body #lifeApp #lifeWishResults .life-grid{grid-template-columns:1fr;gap:10px}
 body #lifeApp .mg-wish-card .life-card-actions{display:flex;align-items:start;gap:8px;flex-wrap:wrap}

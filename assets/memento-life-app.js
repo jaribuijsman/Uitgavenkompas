@@ -34,6 +34,7 @@ function restoreTaskFilter(f){search=String(f.search||'');taskScope=['all','hous
 let kompasOpenId='',kompasScroll=0,kompasSort='manual',kompasSearchOpen=false,kompasFilterOpen=false,kompasReorderOpen=false,kompasSections=new Set(['gegevens']),kompasResearchContext=null;
 let stockFilter='all';
 let groceryList='groceries',groceryDraft='',groceryGrouped=false,groceryBoughtOpen=false,groceryMode='compact',grocerySortOpen=false,groceryCategoryChoice='';
+const tripSelected=new Set(),tripUnselected=new Set();let tripStore='',tripScroll=0;
 let recipeImportDraft=null;
 const expandedTaskCategories=new Set();
 let blocked=false,state,view='today',area='life',taskTab='open',groceryTab='list',noteTab='active',noteOpenId='',noteCategoryFilter='all',templateTab='active',wishTab='active',wishFilter='all',taskSort='manual',search='',taskScope='all',roomFilter='all',repeatFilter='all',categoryFilter='all',undo=null,messageTimer=null,previousFocus=null,modal=null;
@@ -241,6 +242,7 @@ function setArea(next){
  if(fitnessPending){status('Je fitnessinvoer is nog niet opgeslagen. Open Fitness en probeer opnieuw.',false,true);return false}
  if(notePending){status('Sla eerst je conceptnotitie op in het Notities.',false,true);return false}
  if(next!==area&&kompasResearchContext){if(!leaveKompasResearch())return false;render();}
+ if(next!=='life'&&groceryMode==='shop'){groceryMode='compact';tripStore='';document.body.classList.remove('memento-shopping-mode');delete root.dataset.shoppingMode;renderShopping();}
  area=next;document.body.dataset.compassArea=area;document.querySelectorAll('[data-compass-area]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.compassArea===area))});closeDialog();try{sessionStorage.setItem('compass_preview_area',area)}catch{}window.MementoSyncNav?.();window.scrollTo(0,0);return true;
 }
 function setView(next){
@@ -252,6 +254,7 @@ function setView(next){
  if(notePending&&next!=='notes'){status('Sla eerst je conceptnotitie op.',false,true);return false}
  if(next===view&&(fitnessPending||notePending))return true;
  if(kompasResearchContext&&!leaveKompasResearch())return false;
+ if(view==='groceries'&&next!=='groceries'){groceryMode='compact';tripStore='';document.body.classList.remove('memento-shopping-mode');delete root.dataset.shoppingMode;}
  if(view==='today'&&next!=='today'){daySearchOpen=false;daySortOpen=false;dayDetailId='';}
  if(view==='tasks')viewContexts.tasks={filters:taskFilterSnapshot(),taskView:taskNow.view,scroll:window.scrollY};
  if(view==='tasks'&&next!=='tasks')dayDetailId='';
@@ -778,7 +781,7 @@ window.MementoLife={
   if(!openLifeView('wishes'))return false;
   if(w.deletedAt&&!mutate(()=>{w.deletedAt=''},'Aankoopwens hersteld.'))return false;
   return openKompasWish(id);
- },openKompas:()=>openLifeView('wishes'),notifyKompas:(message,error=false)=>{if(area!=='life'||view!=='wishes')return false;status(message,false,error);return true},openResearchWish:openKompasResearchWish,openResearchDossier:openKompasResearchDossier,openPurchaseResearch:openKompasPurchaseResearch,hasPendingResearch:()=>Boolean(kompasResearchContext&&window.MementoResearch?.dirty?.()),kompasBack:()=>{if(area!=='life'||view!=='wishes'||!kompasOpenId&&!kompasResearchContext)return false;closeKompasWish();return true},wishContext:id=>{const w=state.wishes.find(x=>x.id===id);return w?{id:w.id,title:w.title,budget:w.budget||'',notes:w.notes||'',url:w.url||'',revision:w.kompasRevision||0,researchId:w.researchId||'',deleted:Boolean(w.deletedAt)}:null},researchDeleted:()=>{kompasResearchContext=null;render();},openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},purchaseContext:id=>{const g=state.groceries.find(x=>x.id===id);return g?{id:g.id,deleted:Boolean(g.deletedAt),list:shoppingListOf(g)}:null},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id&&!x.deletedAt);return g?mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)}):false},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,captureCloudArchive,restoreCloudArchive:async file=>{if(!cloudCaptureAllowed()||!await window.MementoCompleteBackup.isEncrypted(file))throw Error('Versleutelde back-up niet beschikbaar.');return importCompleteBackup(file,{cloud:true});},refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id&&!x.deletedAt);if(!w)return false;return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research';const g=state.groceries.find(g=>g.id===w.kompasPurchaseId&&!g.deletedAt&&g.sourceWishId===w.id);if(g){g.researchId=researchId;g.researchSummary=w.researchSummary;}})}};
+ },openKompas:()=>openLifeView('wishes'),notifyKompas:(message,error=false)=>{if(area!=='life'||view!=='wishes')return false;status(message,false,error);return true},openResearchWish:openKompasResearchWish,openResearchDossier:openKompasResearchDossier,openPurchaseResearch:openKompasPurchaseResearch,hasPendingResearch:()=>Boolean(kompasResearchContext&&window.MementoResearch?.dirty?.()),shoppingBack:()=>view==='groceries'&&area==='life'&&exitShoppingMode(),kompasBack:()=>{if(area!=='life'||view!=='wishes'||!kompasOpenId&&!kompasResearchContext)return false;closeKompasWish();return true},wishContext:id=>{const w=state.wishes.find(x=>x.id===id);return w?{id:w.id,title:w.title,budget:w.budget||'',notes:w.notes||'',url:w.url||'',revision:w.kompasRevision||0,researchId:w.researchId||'',deleted:Boolean(w.deletedAt)}:null},researchDeleted:()=>{kompasResearchContext=null;render();},openTrash:()=>{if(!openLifeView('backup'))return false;openPermanentTrashDialog();return true;},purchaseContext:id=>{const g=state.groceries.find(x=>x.id===id);return g?{id:g.id,deleted:Boolean(g.deletedAt),list:shoppingListOf(g)}:null},linkPurchaseResearch:(id,researchId,result)=>{const g=state.groceries.find(x=>x.id===id&&!x.deletedAt);return g?mutate(()=>{g.researchId=researchId;g.researchSummary=String(result||'').slice(0,30000)}):false},getLocalAppointments:()=>localAppointments(),getLocalAppointmentsForDay:localAppointmentsForDay,getGoogleRefreshStart:googleRefreshStart,rememberGoogleAppointments,appointmentItemsForDay,appointmentCompletion,renderAppointmentItem:renderUnifiedAppointmentItem,paintTodayAppointments,exportBackup,captureCloudArchive,restoreCloudArchive:async file=>{if(!cloudCaptureAllowed()||!await window.MementoCompleteBackup.isEncrypted(file))throw Error('Versleutelde back-up niet beschikbaar.');return importCompleteBackup(file,{cloud:true});},refreshBackupStatus,openBackup:()=>openLifeView('backup'),linkResearch:(id,researchId,result)=>{const w=state.wishes.find(x=>x.id===id&&!x.deletedAt);if(!w)return false;return mutate(()=>{w.researchId=researchId;w.researchSummary=String(result||'').slice(0,30000);if(w.status!=='bought')w.status='research';const g=state.groceries.find(g=>g.id===w.kompasPurchaseId&&!g.deletedAt&&g.sourceWishId===w.id);if(g){g.researchId=researchId;g.researchSummary=w.researchSummary;}})}};
 
 /* Search routes to existing editors without writing or changing storage. */
 window.MementoGlobalSearchLifeOpen=(kind,id,date)=>{
@@ -1374,7 +1377,7 @@ const shoppingListOf=g=>g.list==='purchases'?'purchases':'groceries';
 const shoppingName=list=>list==='purchases'?'Aankopen':'Boodschappen';
 const shoppingKey=title=>String(title||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('nl-NL');
 const shoppingItems=()=>state.groceries.filter(g=>shoppingListOf(g)===groceryList&&(!oneOff(g)||groceryTab==='list'));
-const shoppingMatches=g=>!groceryDraft||[g.title,g.quantity,g.category,g.notes].join(' ').toLocaleLowerCase('nl-NL').includes(groceryDraft.toLocaleLowerCase('nl-NL'));
+const shoppingMatches=g=>!groceryDraft||[g.title,g.quantity,g.category,g.notes,g.store].join(' ').toLocaleLowerCase('nl-NL').includes(groceryDraft.toLocaleLowerCase('nl-NL'));
 // Display-only supermarket route: a product's stored category is never changed.
 const shoppingAisles=[
  ['Groente & fruit',/groente|fruit|aardappel|tomaat|komkommer|paprika|wortel|uien?\b|knoflook|sla\b|banaan|appel|peer\b|citroen|limoen|champignon|spinazie|courgette/],
@@ -1422,22 +1425,21 @@ function paintShoppingCategoryPicker(){
 }
 const shoppingIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 6.3L21 12l-6.3 2.7L12 21l-2.7-6.3L3 12l6.3-2.7L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg>';
 function shoppingItemRow(g,mode='list'){
- const trash=mode==='trash',active=Boolean(g.needed&&!g.bought),bought=mode==='bought';
- const title=esc(g.title),id=esc(g.id),target=shoppingListOf(g)==='purchases'?'groceries':'purchases',showNotes=mode==='shop'||shoppingListOf(g)==='purchases';
+ const trash=mode==='trash',active=Boolean(g.needed&&!g.bought),bought=mode==='bought'||mode==='trip-bought';
+ const title=esc(g.title),id=esc(g.id),target=shoppingListOf(g)==='purchases'?'groceries':'purchases',showNotes=mode==='shop'||mode==='trip-bought'||mode==='list'||shoppingListOf(g)==='purchases';
  const action=trash?'<button type="button" class="shopping-icon-button" data-life-grocery-restore="'+id+'" aria-label="'+esc('Terugzetten: '+g.title)+'" title="Terugzetten">↶</button>':mode==='list'||mode==='shop'||bought?'<label class="shopping-check" title="'+(bought?'Weer nodig':'Gekocht')+'"><input type="checkbox" data-life-bought="'+id+'" aria-label="'+esc((bought?'Weer nodig: ':'Gekocht: ')+g.title)+'"'+(bought?' checked':'')+'><span aria-hidden="true"></span></label>':'<button type="button" class="shopping-icon-button" data-shopping-add="'+id+'" aria-label="'+esc((active?'Staat op je lijst: ':'Op mijn lijst: ')+g.title)+'"'+(active?' disabled':'')+'>'+(active?'✓':'+')+'</button>';
- const menu=oneOff(g)?'<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+g.title)+'">⋮</summary><div class="life-task-actions"><button type="button" data-life-grocery-edit="'+id+'">Bewerken</button><button type="button" class="life-task-delete" data-life-grocery-delete="'+id+'">Verwijderen</button></div></details>':trash?'':'<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+g.title)+'">⋮</summary><div class="life-task-actions"><button type="button" data-life-grocery-edit="'+id+'">Bewerken</button><button type="button" data-shopping-favorite="'+id+'">'+(g.favorite?'Uit favorieten halen':'Favoriet maken')+'</button>'+(shoppingListOf(g)==='groceries'?'<button type="button" data-stock-add="'+id+'">In voorraad zetten</button>':'<button type="button" data-stock-from-purchase="'+id+'">In voorraad zetten</button>')+(g.needed?'<button type="button" data-life-needed="'+id+'">Van deze lijst halen</button>':'')+'<button type="button" data-shopping-move="'+id+'">Naar '+shoppingName(target)+'</button><button type="button" class="life-task-delete" data-life-grocery-delete="'+id+'">Verwijderen</button></div></details>';
- return '<article data-order-id="'+id+'" class="shopping-row'+(bought?' shopping-row-bought':'')+'">'+action+'<div class="shopping-row-body">'+(trash?'<span class="shopping-row-title">'+title+'</span>':'<button type="button" class="shopping-row-title" data-life-grocery-edit="'+id+'">'+title+'</button>')+(oneOff(g)?'<small class="shopping-recipe-origin">Recept'+(g.recipeImport.title?' · '+esc(g.recipeImport.title):'')+'</small>':'')+(g.quantity?'<small class="shopping-row-quantity">'+esc(g.quantity)+'</small>':'')+(shoppingListOf(g)==='purchases'&&g.budget?'<small class="ml-purchase-budget">Budget € '+esc(g.budget)+'</small>':'')+(shoppingListOf(g)==='purchases'?'<small class="shopping-row-note">'+(g.researchSummary?'Uitkomst bewaard':g.researchId?'Onderzoeksdossier':'Nog geen onderzoek')+'</small>':'')+(showNotes&&g.notes&&!shoppingNormal(g.notes).startsWith('bewaard product uit notion')?'<small class="shopping-row-note">'+esc(g.notes)+'</small>':'')+'</div>'+(!trash&&shoppingListOf(g)==='purchases'?'<button type="button" class="shopping-icon-button shopping-ai" data-shopping-research="'+id+'" aria-label="'+esc('Onderzoek '+g.title+' met Slim Kopen')+'" title="Slim Kopen">'+shoppingIcon+'</button>':'')+menu+'</article>';
+ const menu=mode==='shop'||mode==='trip-bought'?'':oneOff(g)?'<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+g.title)+'">⋮</summary><div class="life-task-actions"><button type="button" data-life-grocery-edit="'+id+'">Bewerken</button><button type="button" class="life-task-delete" data-life-grocery-delete="'+id+'">Verwijderen</button></div></details>':trash?'':'<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+g.title)+'">⋮</summary><div class="life-task-actions"><button type="button" data-life-grocery-edit="'+id+'">Bewerken</button><button type="button" data-shopping-favorite="'+id+'">'+(g.favorite?'Uit favorieten halen':'Favoriet maken')+'</button>'+(shoppingListOf(g)==='groceries'?'<button type="button" data-stock-add="'+id+'">In voorraad zetten</button>':'<button type="button" data-stock-from-purchase="'+id+'">In voorraad zetten</button>')+(g.needed?'<button type="button" data-life-needed="'+id+'">Van deze lijst halen</button>':'')+'<button type="button" data-shopping-move="'+id+'">Naar '+shoppingName(target)+'</button><button type="button" class="life-task-delete" data-life-grocery-delete="'+id+'">Verwijderen</button></div></details>';
+ return '<article data-order-id="'+id+'" class="shopping-row'+(bought?' shopping-row-bought':'')+'">'+(mode==='catalog'?'<button type="button" class="shopping-icon-button shopping-favorite" data-shopping-favorite="'+id+'" aria-label="'+esc((g.favorite?'Uit favorieten: ':'Favoriet maken: ')+g.title)+'" aria-pressed="'+Boolean(g.favorite)+'">'+(g.favorite?'★':'☆')+'</button>':action)+'<div class="shopping-row-body">'+(trash?'<span class="shopping-row-title">'+title+'</span>':'<button type="button" class="shopping-row-title" data-life-grocery-edit="'+id+'">'+title+'</button>')+(oneOff(g)?'<small class="shopping-recipe-origin">Recept'+(g.recipeImport.title?' · '+esc(g.recipeImport.title):'')+'</small>':'')+(g.quantity?'<small class="shopping-row-quantity">'+esc(g.quantity)+'</small>':'')+(shoppingListOf(g)==='purchases'&&g.budget?'<small class="ml-purchase-budget">Budget € '+esc(g.budget)+'</small>':'')+(shoppingListOf(g)==='purchases'?'<small class="shopping-row-note">'+(g.researchSummary?'Uitkomst bewaard':g.researchId?'Onderzoeksdossier':'Nog geen onderzoek')+'</small>':'')+(showNotes&&g.notes&&!shoppingNormal(g.notes).startsWith('bewaard product uit notion')?'<small class="shopping-row-note">'+esc(g.notes)+'</small>':'')+'</div>'+(!trash&&mode==='list'&&shoppingListOf(g)==='groceries'&&g.store?'<span class="shopping-store-tag">'+esc(g.store)+'</span>':'')+(mode==='catalog'?action:'')+(!trash&&shoppingListOf(g)==='purchases'?'<button type="button" class="shopping-icon-button shopping-ai" data-shopping-research="'+id+'" aria-label="'+esc('Onderzoek '+g.title+' met Slim Kopen')+'" title="Slim Kopen">'+shoppingIcon+'</button>':'')+menu+'</article>';
 }
 function shoppingRows(items,mode){
- if(mode==='shop'||mode==='catalog'){
+ if(mode==='shop'){
   const standard=shoppingAisles.map(([label])=>label);
   const custom=[...new Set(items.map(shoppingAisleOf))].filter(label=>!standard.includes(label)).sort((a,b)=>a.localeCompare(b,'nl-NL'));
   const names=[...standard.filter(x=>x!=='Overig'&&x!=='Diepvries'),...custom,'Overig','Diepvries'];
   const groups=names.map(label=>({label,items:items.filter(g=>shoppingAisleOf(g)===label)})).filter(x=>x.items.length);
-  return (mode==='shop'?'<p class="shopping-route-note">Gebruikelijke loopvolgorde; de indeling verschilt per winkel.</p>':'')+
-   groups.map((group,i)=>'<section class="shopping-category shopping-aisle"><h3><span class="shopping-aisle-number">'+(i+1)+'</span><span>'+esc(group.label)+'</span><small>'+group.items.length+'</small></h3><div class="shopping-rows">'+group.items.map(g=>shoppingItemRow(g,mode)).join('')+'</div></section>').join('');
+  return groups.map(group=>'<section class="shopping-category shopping-aisle"><h4>'+esc(group.label)+'</h4><div class="shopping-rows">'+group.items.map(g=>shoppingItemRow(g,mode)).join('')+'</div></section>').join('');
  }
- if(!groceryGrouped||mode==='bought'||mode==='trash'||mode==='list')return '<div class="shopping-rows">'+items.map(g=>shoppingItemRow(g,mode)).join('')+'</div>';
+ if(!groceryGrouped||mode==='bought'||mode==='trip-bought'||mode==='trash'||mode==='list')return '<div class="shopping-rows">'+items.map(g=>shoppingItemRow(g,mode)).join('')+'</div>';
  const groups=[...new Set(items.map(g=>g.category||'Overig'))];
  return groups.map(group=>'<section class="shopping-category"><h3>'+esc(group)+'</h3><div class="shopping-rows">'+items.filter(g=>(g.category||'Overig')===group).map(g=>shoppingItemRow(g,mode)).join('')+'</div></section>').join('');
 }
@@ -1467,11 +1469,23 @@ function renderStock(){
   const id=esc(product.id);
   return '<section class="shopping-stock-product"><div class="shopping-stock-product-head"><h3>'+esc(product.title)+'</h3><div class="shopping-stock-product-actions"><button type="button" class="shopping-stock-add" data-stock-to-list="'+id+'" aria-label="'+esc('Op boodschappenlijst zetten: '+product.title)+'">＋ Lijst</button><button type="button" class="shopping-stock-add" data-stock-add="'+id+'" aria-label="'+esc('Meer voorraad voor '+product.title)+'">＋ Voorraad</button></div></div>'+
   rows.map(row=>{
-   const rid=esc(row.id),hint=stockDateHint(row),details=[stockLocations[row.location],row.openedAt?'Geopend: '+fmt(row.openedAt):'',row.frozenAt?'Ingevroren: '+fmt(row.frozenAt):'',row.expiresAt?'Houdbaarheid: '+fmt(row.expiresAt):''].filter(Boolean);
+   const rid=esc(row.id),hint=stockDateHint(row),simple=row.unit==='stuks'&&Number.isInteger(row.amount),details=[stockLocations[row.location],row.openedAt?'Geopend: '+fmt(row.openedAt):'',row.frozenAt?'Ingevroren: '+fmt(row.frozenAt):'',row.expiresAt?'Houdbaarheid: '+fmt(row.expiresAt):''].filter(Boolean);
    return '<div class="shopping-stock-row" data-stock-id="'+rid+'"><div class="shopping-stock-details"><strong>'+esc(new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(row.amount)+' '+row.unit)+'</strong><small>'+esc(details.join(' · '))+'</small>'+(hint?'<small class="shopping-stock-warning">'+esc(hint)+'</small>':'')+(row.notes?'<small class="shopping-stock-note">'+esc(row.notes)+'</small>':'')+'</div>'+
-   '<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+product.title+', '+stockLocations[row.location])+'">⋮</summary><div class="life-task-actions"><button type="button" data-stock-use="'+id+'" data-stock-id="'+rid+'">Verbruiken</button><button type="button" data-stock-edit="'+id+'" data-stock-id="'+rid+'">Bewerken</button><button type="button" class="life-task-delete" data-stock-delete="'+id+'" data-stock-id="'+rid+'">Verwijderen</button></div></details></div>';
+   (simple?'<div class="shopping-stock-stepper"><button type="button" data-stock-delta="-1" data-stock-product="'+id+'" data-stock-id="'+rid+'" aria-label="'+esc('Een minder: '+product.title)+'">−</button><button type="button" data-stock-delta="1" data-stock-product="'+id+'" data-stock-id="'+rid+'" aria-label="'+esc('Een meer: '+product.title)+'"'+(row.amount>=1000000?' disabled':'')+'>＋</button></div>':'')+'<details class="life-task-menu shopping-item-menu"><summary aria-label="'+esc('Opties voor '+product.title+', '+stockLocations[row.location])+'">⋮</summary><div class="life-task-actions"><button type="button" data-stock-use="'+id+'" data-stock-id="'+rid+'">Verbruiken</button><button type="button" data-stock-edit="'+id+'" data-stock-id="'+rid+'">Bewerken</button><button type="button" class="life-task-delete" data-stock-delete="'+id+'" data-stock-id="'+rid+'">Verwijderen</button></div></details></div>';
   }).join('')+'</section>';
  }).join('')+'</div>':empty(groceryDraft||stockFilter!=='all'?'Geen voorraad gevonden':'Je voorraad is nog leeg',groceryDraft||stockFilter!=='all'?'Pas de zoekterm of bewaarlocatie aan.':'Voeg een product toe om bij te houden wat je in huis hebt.'));
+}
+function stepStock(productId,stockId,delta){
+ const g=stockProducts().find(p=>p.id===productId),row=g?.stock?.find(r=>r.id===stockId);
+ if(!row||row.unit!=='stuks'||!Number.isInteger(row.amount)||![-1,1].includes(delta)||row.amount+delta>1000000)return false;
+ if(row.amount===1&&delta===-1){modal={mode:'stock-last',productId,stockId};showDialog('Laatste gebruikt?',g.title,'<p>Wil je dit product weer op je lijst zetten?</p><p id="shoppingStockLastError" role="alert"></p>','<button type="button" class="life-btn" data-life-close>Terugzetten</button><button type="button" class="life-btn" data-stock-last="consume">Alleen verbruiken</button><button type="button" class="life-btn life-btn-primary" data-stock-last="list">Weer op mijn lijst</button>');return true;}
+ return mutate(()=>{row.amount+=delta;},'Voorraad bijgewerkt.',true);
+}
+function finishLastStock(add){
+ const g=stockProducts().find(p=>p.id===modal?.productId),row=g?.stock?.find(r=>r.id===modal?.stockId);
+ if(!row||row.unit!=='stuks'||row.amount!==1)return false;
+ const ok=mutate(()=>{g.stock=g.stock.filter(r=>r.id!==row.id);if(add){g.needed=true;g.bought=false;}},'Voorraad bijgewerkt.',true);
+ if(ok){if(add){tripSelected.delete(g.id);tripUnselected.delete(g.id)}closeDialog();renderShopping()}else $('shoppingStockLastError').textContent='Opslaan is mislukt.';return ok;
 }
 function editStock(productId='',stockId='',prefillTitle=''){
  const g=stockProducts().find(p=>p.id===productId),row=g?.stock?.find(r=>r.id===stockId);
@@ -1527,50 +1541,82 @@ function deleteStock(productId,stockId){
  mutate(()=>{g.stock=g.stock.filter(r=>r.id!==stockId)},'Voorraadregel verwijderd.',true);
 }
 
+function tripItems(){const rows=state.groceries.filter(g=>shoppingListOf(g)==='groceries'&&!g.deletedAt&&g.needed);const ids=new Set(rows.map(g=>g.id));for(const set of [tripSelected,tripUnselected])for(const id of set)if(!ids.has(id))set.delete(id);return rows.sort((a,b)=>compareManual(a,b,()=>0));}
+function tripChecked(g){return tripSelected.has(g.id)||(Boolean(g.bought)&&!tripUnselected.has(g.id));}
+function tripDone(){return tripItems().filter(tripChecked);}
+function shoppingIconFor(name){return window.MementoIllustratedIcons?.svg?.(name,{quiet:true})||'';}
+function enterShoppingMode(){
+ if(view!=='groceries'||groceryList!=='groceries'||groceryTab!=='list')return false;
+ tripScroll=window.scrollY;tripStore='';groceryMode='shop';grocerySortOpen=false;
+ window.MementoQuickAdd?.close();renderShopping();window.scrollTo(0,0);$('shoppingClose')?.focus({preventScroll:true});return true;
+}
+function exitShoppingMode(){
+ if(groceryMode!=='shop')return false;
+ groceryMode='compact';tripStore='';renderShopping();window.scrollTo(0,tripScroll);root.querySelector('[data-shopping-mode=shop]')?.focus({preventScroll:true});return true;
+}
+function toggleTripItem(id,checked){
+ if(!tripItems().some(g=>g.id===id))return false;
+ if(checked){tripSelected.add(id);tripUnselected.delete(id)}else{tripSelected.delete(id);tripUnselected.add(id)}
+ const scroll=window.scrollY;groceryMode==='shop'?renderShopping():renderGroceries();window.scrollTo(0,scroll);
+ root.querySelector('[data-life-bought="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});return true;
+}
+function renderShop(){
+ const all=tripItems(),done=all.filter(tripChecked),left=all.filter(g=>!tripChecked(g));
+ const store=g=>typeof g.store==='string'&&g.store.trim()||'Overig',stores=[...new Set(all.map(store))];
+ if(tripStore&&!stores.includes(tripStore))tripStore='';
+ const groups=stores.filter(x=>!tripStore||tripStore===x).map(x=>{const rows=left.filter(g=>store(g)===x);return rows.length?'<h3>'+esc(x)+'</h3>'+shoppingRows(rows,'shop'):''}).join('');
+ content.innerHTML='<section class="shopping-app shopping-trip" aria-label="Winkelmodus"><div class="shopping-trip-head"><h1>'+left.length+' nog te halen</h1><button type="button" id="shoppingClose" data-shopping-mode="compact">Sluiten</button></div><progress aria-label="Voortgang boodschappen" value="'+done.length+'" max="'+(all.length||1)+'"></progress><div class="shopping-store-filters" role="group" aria-label="Winkel filteren"><button type="button" data-trip-store="" aria-pressed="'+(!tripStore)+'">Alles</button>'+stores.map(x=>'<button type="button" data-trip-store="'+esc(x)+'" aria-pressed="'+(x===tripStore)+'">'+esc(x)+'</button>').join('')+'</div><div id="lifeGroceryResults">'+(groups||'<h2>'+(!left.length?'Alles in de mand':'Geen producten in deze winkel')+'</h2>')+(done.length?'<h3>In de mand · '+done.length+'</h3>'+shoppingRows(done,'trip-bought'):'')+'</div><div class="shopping-trip-footer"><button type="button" data-shopping-mode="compact">← Mijn lijst</button><button type="button" data-trip-finish>Afronden · '+done.length+'</button></div></section>';
+}
+function openTripFinish(){
+ const rows=tripDone();if(!rows.length){status('Vink eerst een product af.');return;}
+ modal={mode:'shopping-trip-finish',ids:rows.map(g=>g.id)};
+ showDialog('Boodschappen afronden','','<form id="shoppingTripFinishForm"><p>De afgevinkte producten gaan van je lijst. Wat wil je ook bij je voorraad tellen?</p>'+rows.map(g=>oneOff(g)?'<p>'+esc(g.title)+' · eenmalig ingrediënt</p>':'<label class="shopping-trip-stock-choice"><input type="checkbox" name="stock" value="'+esc(g.id)+'">'+esc(g.title)+' (+1)</label>').join('')+'<p id="shoppingTripError" role="alert"></p></form>','<button type="button" class="life-btn" data-life-close>Annuleren</button><button type="submit" form="shoppingTripFinishForm" class="life-btn life-btn-primary">Afronden</button>','shopping-trip');
+}
+function saveTripFinish(){
+ const ids=modal?.ids||[],rows=tripDone(),chosen=new Set([...$('shoppingTripFinishForm').querySelectorAll('input[name=stock]:checked')].map(e=>e.value));
+ if(ids.length!==rows.length||ids.some(id=>!rows.some(g=>g.id===id))||[...chosen].some(id=>!rows.some(g=>g.id===id&&!oneOff(g)))){$('shoppingTripError').textContent='De lijst is veranderd. Sluit en controleer je selectie.';return false;}
+ const ok=mutate(()=>{for(const g of rows){
+  if(oneOff(g)){state.groceries=state.groceries.filter(x=>x.id!==g.id);continue;}
+  if(chosen.has(g.id)){g.stock||=[];const simple=g.stock.find(r=>r.unit==='stuks'&&!r.openedAt&&!r.frozenAt&&!r.expiresAt&&!r.notes&&r.amount<=999999);if(simple)simple.amount=Math.round((simple.amount+1)*100)/100;else g.stock.push({id:uid(),location:'pantry',amount:1,unit:'stuks',openedAt:'',frozenAt:'',expiresAt:'',notes:''});}
+  g.needed=false;g.bought=false;
+ }},'Lijst bijgewerkt.',true);
+ if(!ok){$('shoppingTripError').textContent='Opslaan is mislukt. Je selectie is behouden.';return false;}
+ for(const id of ids){tripSelected.delete(id);tripUnselected.delete(id)}closeDialog();if(!exitShoppingMode())renderShopping();return true;
+}
 function renderGroceries(){
  if(groceryTab==='stock'){renderStock();return;}
+ if(groceryMode==='shop'){renderShop();return;}
  const all=shoppingItems(),visible=all.filter(g=>groceryTab==='trash'?g.deletedAt:!g.deletedAt).filter(shoppingMatches).sort((a,b)=>compareManual(a,b,()=>0));
- const list=visible.filter(g=>g.needed&&!g.bought),bought=groceryList==='purchases'?visible.filter(g=>g.needed&&g.bought):[];
+ if(groceryList==='groceries')tripItems();
+ const list=visible.filter(g=>g.needed&&(groceryList==='groceries'?!tripChecked(g):!g.bought)),bought=visible.filter(g=>g.needed&&(groceryList==='groceries'?tripChecked(g):g.bought));
  const favorites=all.filter(g=>!g.deletedAt&&g.favorite&&!g.needed).slice(0,4);
- const count=all.filter(g=>!g.deletedAt&&g.needed&&!g.bought).length;
- const counter=$('shoppingCount');if(counter){counter.textContent=count+' nog nodig';counter.hidden=groceryTab!=='list'}
- const shortcut=$('shoppingFavorites');if(shortcut)shortcut.innerHTML=groceryTab==='list'&&!groceryDraft&&favorites.length?'<div class="shopping-quick-favorites" aria-label="Snel toevoegen uit favorieten">'+favorites.map(g=>'<button type="button" data-shopping-add="'+esc(g.id)+'">＋ '+esc(g.title)+'</button>').join('')+'</div>':'';
- const guide=$('shoppingSortGuide');if(guide)guide.hidden=!grocerySortOpen||Boolean(groceryDraft)||groceryTab==='trash'||(groceryTab==='list'&&groceryMode==='shop');
+ const counter=$('shoppingCount');if(counter)counter.textContent=(groceryList==='groceries'?tripItems().filter(g=>!tripChecked(g)).length:all.filter(g=>!g.deletedAt&&g.needed&&!g.bought).length)+(groceryList==='groceries'?' nog nodig':' op het oog');
+ const shortcut=$('shoppingFavorites');if(shortcut)shortcut.innerHTML=groceryTab==='list'&&!groceryDraft&&groceryList==='groceries'&&favorites.length?'<h3>Vaak nodig</h3><div class="shopping-quick-favorites" aria-label="Snel toevoegen uit favorieten">'+favorites.map(g=>'<button type="button" data-shopping-add="'+esc(g.id)+'">＋ '+esc(g.title)+'</button>').join('')+'</div>':'';
+ const guide=$('shoppingSortGuide');if(guide)guide.hidden=!grocerySortOpen||Boolean(groceryDraft)||groceryTab==='trash';
  const results=$('lifeGroceryResults');if(!results)return;
  if(groceryTab==='list'){
-  results.innerHTML=(list.length?shoppingRows(list,groceryList==='groceries'&&groceryMode==='shop'?'shop':'list'):empty(groceryDraft?'Geen producten gevonden':bought.length?'Alles afgevinkt':'Je lijst is leeg',groceryDraft?'Probeer een andere zoekterm of voeg een nieuw product toe.':''))+(bought.length?'<details class="shopping-bought" id="shoppingBought"'+(groceryBoughtOpen?' open':'')+'><summary>Gekocht ('+bought.length+')</summary><div class="shopping-bought-content">'+shoppingRows(bought,'bought')+'<button type="button" class="shopping-clean" id="lifeClearBought">Gekochte producten opruimen</button></div></details>':'');
+  const groceries=groceryList==='groceries';results.innerHTML=(list.length?shoppingRows(list,'list'):'<p class="shopping-empty">'+(groceryDraft?'Geen producten gevonden':bought.length?'Alles afgevinkt':'Je lijst is leeg')+'</p>')+(groceries&&!groceryDraft?'<button type="button" class="shopping-bulk-action" data-shopping-bulk>＋ Meerdere producten</button>':'')+(bought.length?'<h3>'+(groceries?'In de mand':'Gekocht')+' · '+bought.length+'</h3>'+shoppingRows(bought,groceries?'trip-bought':'bought')+(groceries?'<button type="button" class="shopping-clean" data-trip-finish>Afronden · '+tripDone().length+'</button>':'<button type="button" class="shopping-clean" id="lifeClearBought">Gekochte producten opruimen</button>'):'');
  }else{
   const items=groceryTab==='favorites'?visible.filter(g=>g.favorite):visible;
-  results.innerHTML='<div class="shopping-section-head"><h2>'+({favorites:'Favorieten',saved:'Alle producten',trash:'Prullenbak'}[groceryTab])+'</h2><span>'+items.length+' '+(items.length===1?'product':'producten')+'</span></div>'+(items.length?shoppingRows(items,groceryList==='groceries'&&groceryTab!=='trash'?'catalog':groceryTab):empty(groceryTab==='favorites'?'Nog geen favorieten':groceryTab==='trash'?'De prullenbak is leeg':'Geen producten gevonden',groceryTab==='favorites'?'Maak een product favoriet via het menu ⋮.':''));
+  results.innerHTML='<h3>'+({favorites:'Producten',saved:groceryList==='groceries'?'Producten':'Bewaarde aankopen',trash:'Prullenbak'}[groceryTab])+'</h3>'+(items.length?shoppingRows(items,groceryList==='groceries'&&groceryTab!=='trash'?'catalog':groceryTab):'<p class="shopping-empty">Geen producten gevonden</p>');
  }
- paintShoppingSuggestions();
- paintShoppingCategoryPicker();
- activateLifeSortables();
+ paintShoppingSuggestions();paintShoppingCategoryPicker();activateLifeSortables();
 }
 function renderShopping(){
+ const immersive=view==='groceries'&&area==='life'&&groceryMode==='shop'&&groceryList==='groceries'&&groceryTab==='list';
+ document.body.classList.toggle('memento-shopping-mode',immersive);root.dataset.shoppingMode=immersive?'shop':'compact';
+ if(immersive){renderShop();return;}
  $('lifeTitle').textContent=shoppingName(groceryList);
  const section=groceryList==='purchases'?'purchases':groceryTab==='list'?'list':groceryTab==='stock'?'stock':'saved';
- const isList=groceryList==='groceries'&&groceryTab==='list';
- const isStock=groceryList==='groceries'&&groceryTab==='stock';
- const isLibrary=groceryList==='groceries'&&['saved','favorites'].includes(groceryTab);
+ const isList=groceryList==='groceries'&&groceryTab==='list',isStock=groceryList==='groceries'&&groceryTab==='stock',isLibrary=groceryList==='groceries'&&['saved','favorites'].includes(groceryTab),isPurchase=groceryList==='purchases'&&groceryTab==='list';
  const nav=(value,label)=>'<button type="button" data-shopping-section="'+value+'" aria-pressed="'+(section===value)+'">'+label+'</button>';
- content.innerHTML='<section class="shopping-app" aria-label="'+shoppingName(groceryList)+'">'+
- '<div class="shopping-primary-head"><div class="shopping-primary-nav" role="group" aria-label="Boodschappenonderdelen">'+nav('list','Mijn lijst')+nav('stock','Voorraad')+nav('saved','Producten')+nav('purchases','Aankopen')+'</div>'+
- '<details class="life-task-menu shopping-list-menu"><summary aria-label="Boodschappenopties">⋮</summary><div class="life-task-actions">'+
- (groceryList==='purchases'?'<button type="button" data-life-grocery-tab="saved">Bewaarde aankopen</button>':'')+
- '<button type="button" data-life-grocery-tab="trash">Prullenbak</button>'+
- (!isList&&!isStock&&groceryTab!=='trash'?'<button type="button" data-shopping-group="true">'+(groceryGrouped?'Zonder categorieën':'Groeperen op categorie')+'</button>':'')+
- (!isStock&&groceryTab!=='trash'&&!(isList&&groceryMode==='shop')?'<button type="button" data-shopping-sort="true" aria-pressed="'+grocerySortOpen+'">'+(grocerySortOpen?'Sorteren stoppen':'Handmatig sorteren')+'</button>':'')+
- (isList?'<button type="button" data-shopping-import>Ingrediënten uit Notion</button>':'')+
- '<button type="button" data-shopping-new="true">Product met details toevoegen</button></div></details></div>'+
- '<div class="shopping-library-filters"'+(isLibrary?'':' hidden')+' role="group" aria-label="Producten filteren"><button type="button" data-life-grocery-tab="saved" aria-pressed="'+(groceryTab==='saved')+'">Alle producten</button><button type="button" data-life-grocery-tab="favorites" aria-pressed="'+(groceryTab==='favorites')+'">Favorieten</button></div>'+
- (isList?'<button type="button" class="life-btn shopping-import-entry" data-shopping-bulk>＋ Meerdere producten</button>':'')+
- (isStock?'<div class="shopping-stock-tools"><button type="button" class="life-btn shopping-stock-new" data-stock-new>＋ Voorraad toevoegen</button><label class="shopping-stock-search">Zoeken in voorraad<input id="lifeStockSearch" type="search" maxlength="180" autocomplete="off" placeholder="Zoek producten…" value="'+esc(groceryDraft)+'"></label></div><div class="shopping-stock-filters" role="group" aria-label="Bewaarlocatie filteren">'+[['all','Alles'],...Object.entries(stockLocations)].map(([value,label])=>'<button type="button" data-stock-filter="'+value+'" aria-pressed="'+(stockFilter===value)+'">'+label+'</button>').join('')+'</div>':
- '<form id="lifeShoppingForm" class="shopping-add"><input id="lifeShoppingInput" type="text" maxlength="180" autocomplete="off" enterkeyhint="done" aria-label="Zoek of voeg een product toe" placeholder="Zoek of voeg toe…" value="'+esc(groceryDraft)+'"><button type="submit" aria-label="Product toevoegen" title="Product toevoegen">＋</button></form>'+
- '<div id="shoppingNewCategory" class="shopping-category-picker" hidden><label for="shoppingCategoryChoice">Categorie nieuw product</label><select id="shoppingCategoryChoice">'+option(shoppingCategoryChoices(),'Overig')+'</select><input id="shoppingCustomCategory" maxlength="80" placeholder="Naam eigen categorie" aria-label="Eigen categorie" hidden></div>'+
- '<div id="shoppingSuggestions" aria-live="polite"></div><div id="shoppingFavorites"></div>')+
- '<div class="shopping-modebar"'+(isList?'':' hidden')+'><p id="shoppingCount" class="shopping-count" aria-live="polite"></p><div class="shopping-mode-switch" role="group" aria-label="Boodschappenweergave"><button type="button" data-shopping-mode="compact" aria-pressed="'+(groceryMode==='compact')+'">Compact</button><button type="button" data-shopping-mode="shop" aria-pressed="'+(groceryMode==='shop')+'">Winkelmodus</button></div></div>'+
- '<p class="memento-sort-guide" id="shoppingSortGuide" hidden>Houd ⠿ vast om te sorteren; binnen categorieën blijft de volgorde gescheiden.</p><div id="lifeGroceryResults"></div></section>';
+ const menu='<details class="life-task-menu shopping-list-menu"><summary aria-label="Boodschappenopties">⋮</summary><div class="life-task-actions">'+(isList?'<button type="button" data-shopping-new="true">Product toevoegen</button><button type="button" data-shopping-bulk>Meerdere producten</button><button type="button" data-shopping-mode="shop">Winkelmodus</button><button type="button" data-shopping-import>Ingrediënten uit Notion</button>':isStock?'<button type="button" data-stock-new>Voorraad toevoegen</button>':'<button type="button" data-shopping-new="true">Product toevoegen</button>')+(groceryList==='purchases'?'<button type="button" data-life-grocery-tab="saved">Bewaarde aankopen</button>':'')+'<button type="button" data-life-grocery-tab="trash">Prullenbak</button>'+(!isList&&!isStock&&groceryTab!=='trash'?'<button type="button" data-shopping-group="true">'+(groceryGrouped?'Zonder categorieën':'Groeperen op categorie')+'</button>':'')+(!isStock&&groceryTab!=='trash'?'<button type="button" data-shopping-sort="true" aria-pressed="'+grocerySortOpen+'">'+(grocerySortOpen?'Sorteren stoppen':'Handmatig sorteren')+'</button>':'')+'</div></details>';
+ const search='<form id="lifeShoppingForm" class="shopping-add"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="'+(isStock?'lifeStockSearch':'lifeShoppingInput')+'" type="text" maxlength="180" autocomplete="off" enterkeyhint="done" aria-label="Zoek of voeg een product toe" placeholder="Zoek of voeg toe…" value="'+esc(groceryDraft)+'"><button type="'+(isStock?'button':'submit')+'" '+(isStock?'data-stock-new':'')+' aria-label="Product toevoegen">＋</button></form>';
+ content.innerHTML='<section class="shopping-app" aria-label="'+shoppingName(groceryList)+'"><div class="shopping-title"><h1>'+shoppingName(groceryList)+'</h1>'+menu+'</div><div class="shopping-primary-nav" role="group" aria-label="Boodschappenonderdelen">'+nav('list','Mijn lijst')+nav('stock','Voorraad')+nav('saved','Producten')+nav('purchases','Aankopen')+'</div>'+search+
+ (isStock?'<div class="shopping-stock-filters" role="group" aria-label="Bewaarlocatie filteren">'+[['all','Alles'],['pantry','Kast'],['fridge','Koelkast'],['freezer','Vriezer']].map(([value,label])=>'<button type="button" data-stock-filter="'+value+'" aria-pressed="'+(stockFilter===value)+'">'+label+'</button>').join('')+'</div>':'<div id="shoppingNewCategory" class="shopping-category-picker" hidden><label for="shoppingCategoryChoice">Categorie nieuw product</label><select id="shoppingCategoryChoice">'+option(shoppingCategoryChoices(),'Overig')+'</select><input id="shoppingCustomCategory" maxlength="80" placeholder="Naam eigen categorie" aria-label="Eigen categorie" hidden></div><div id="shoppingSuggestions" aria-live="polite"></div>')+
+ (isLibrary?'<div class="shopping-library-filters" role="group" aria-label="Producten filteren"><button type="button" data-life-grocery-tab="saved" aria-pressed="'+(groceryTab==='saved')+'">Alles</button><button type="button" data-life-grocery-tab="favorites" aria-pressed="'+(groceryTab==='favorites')+'">Favorieten</button></div>':'')+
+ (isList||isPurchase?'<div class="shopping-modebar"><p id="shoppingCount" class="shopping-count" aria-live="polite"></p>'+(isList?'<button type="button" data-shopping-mode="shop">'+shoppingIconFor('groceries')+' Winkelmodus</button>':'<button type="button" data-shopping-new="true">＋ Aankoop</button>')+'</div>':'')+
+ '<p class="memento-sort-guide" id="shoppingSortGuide" hidden>Houd ⠿ vast om te sorteren; binnen categorieën blijft de volgorde gescheiden.</p><div id="lifeGroceryResults"></div><div id="shoppingFavorites"></div></section>';
  renderGroceries();
 }
 function openRecipeImport(){
@@ -1653,7 +1699,7 @@ function addShoppingItem(id=null){
  const chosen=$('shoppingCategoryChoice')?.value||groceryCategoryChoice;
  const category=chosen==='__new__'?$('shoppingCustomCategory')?.value.trim():chosen||shoppingAisleOf({title:raw,category:''});
  if(!existing&&chosen==='__new__'&&!category){status('Vul een naam voor de categorie in.',false,true);return false}
- const draft=groceryDraft,tab=groceryTab,addToList=Boolean(id||existing||groceryTab==='list'||groceryList==='purchases');groceryDraft='';groceryTab=addToList?'list':'saved';
+ const draft=groceryDraft,tab=groceryTab,addToList=Boolean(id||existing||groceryTab==='list'||groceryList==='purchases');groceryDraft='';groceryTab=id&&['stock','saved','favorites'].includes(tab)?tab:addToList?'list':'saved';
  const ok=mutate(()=>{if(existing){existing.needed=true;existing.bought=false}
   else state.groceries.push({id:uid(),title:raw.slice(0,180),quantity:'',category:groceryList==='groceries'?category:'Overig',notes:'',list:groceryList,favorite:false,needed:addToList,bought:false,deletedAt:'',sourceUrl:''});
  },addToList?'Op je lijst gezet.':'Product bewaard.',true);
@@ -1662,10 +1708,11 @@ function addShoppingItem(id=null){
 }
 function changeShoppingItem(id,action,value){
  const g=state.groceries.find(x=>x.id===id&&!x.deletedAt);if(!g||!['bought','favorite','move','needed'].includes(action))return false;
- if(oneOff(g)){if(action!=='bought')return false;const ok=mutate(()=>{state.groceries=state.groceries.filter(x=>x.id!==id)},'Receptingrediënt afgevinkt.',true);if(!ok)renderShopping();return ok;}
+ if(action==='bought'&&shoppingListOf(g)==='groceries')return toggleTripItem(id,Boolean(value));
+ if(oneOff(g))return false;
  if(action==='bought'&&!g.needed)return false;
  if(action==='move'&&g.stock?.length){status('Verbruik of verwijder eerst je voorraad voordat je dit product naar Aankopen verplaatst.',false,true);return false;}
- return mutate(()=>{if(action==='bought'){if(shoppingListOf(g)==='groceries'){g.needed=!Boolean(value);g.bought=false}else g.bought=Boolean(value)}else if(action==='favorite')g.favorite=!g.favorite;else if(action==='move'){if(Array.isArray(g.stock)&&!g.stock.length)delete g.stock;g.list=shoppingListOf(g)==='purchases'?'groceries':'purchases';}else if(action==='needed'){g.needed=!g.needed;g.bought=false}},action==='move'?'Verplaatst naar '+shoppingName(shoppingListOf(g)==='purchases'?'groceries':'purchases')+'.':action==='bought'&&shoppingListOf(g)==='groceries'?'Bewaard bij Producten.':'',true);
+ return mutate(()=>{if(action==='bought'){g.bought=Boolean(value)}else if(action==='favorite')g.favorite=!g.favorite;else if(action==='move'){if(Array.isArray(g.stock)&&!g.stock.length)delete g.stock;g.list=shoppingListOf(g)==='purchases'?'groceries':'purchases';}else if(action==='needed'){g.needed=!g.needed;g.bought=false}},action==='move'?'Verplaatst naar '+shoppingName(shoppingListOf(g)==='purchases'?'groceries':'purchases')+'.':'',true);
 }
 function clearShoppingBought(){
  return mutate(()=>shoppingItems().filter(shoppingMatches).forEach(g=>{if(!g.deletedAt&&g.needed&&g.bought){g.needed=false;g.bought=false}}),'Gekochte producten opgeruimd.',true);
@@ -1685,10 +1732,11 @@ function saveShoppingProduct(id){
  const selected=$('lifeProductCategory').value,category=selected==='__new__'?$('lifeProductCustomCategory').value.trim():selected;
  if(!category){status('Kies of benoem een categorie.',false,true);return false}
  const obj={...(old||{id:uid(),bought:false,deletedAt:'',sourceUrl:''}),title,quantity:$('lifeProductQuantity').value.trim(),category,notes:$('lifeProductNotes').value.trim(),list,favorite:$('lifeProductFavorite').checked,needed:$('lifeProductNeeded').value==='yes',budget};
+ const store=$('lifeProductStore').value.trim();if(store||typeof old?.store==='string')obj.store=store;
  if(oneOff(old)){obj.favorite=false;obj.needed=true;obj.bought=false;}
  if(list==='purchases'&&Array.isArray(obj.stock)&&obj.stock.length===0)delete obj.stock;
  if(!obj.needed)obj.bought=false;
- if(mutate(()=>{if(old)state.groceries[state.groceries.indexOf(old)]=obj;else state.groceries.push(obj)},'Product opgeslagen.')){groceryList=list;groceryTab=obj.needed?'list':'saved';groceryDraft='';render();closeDialog();return true}return false;
+ if(mutate(()=>{if(old)state.groceries[state.groceries.indexOf(old)]=obj;else state.groceries.push(obj)},'Product opgeslagen.')){groceryList=list;if(groceryMode==='shop'&&list==='groceries'&&obj.needed){groceryTab='list';}else{groceryMode='compact';groceryTab=obj.needed?'list':'saved';}groceryDraft='';render();closeDialog();return true}return false;
 }
 
 function kompasResearchRows(){return window.MementoResearch?.summaries?.()||[];}
@@ -2109,6 +2157,7 @@ function render(){
  }
 
  if(view==='groceries'){renderShopping();return}
+ document.body.classList.remove('memento-shopping-mode');delete root.dataset.shoppingMode;
  if(view==='notes'&&window.MementoKnowledge){
   window.MementoKnowledge.mount(content,window.MementoKnowledgeBridge);return;
  }
@@ -2264,6 +2313,7 @@ function editGrocery(id=null){
  const g=state.groceries.find(x=>x.id===id)||{title:'',quantity:'',category:'Overig',notes:'',list:groceryList,favorite:false,needed:groceryTab==='list',budget:''};modal={mode:'grocery',id};
  showDialog(id?'Product bewerken':'Product toevoegen','','<form id="lifeGroceryForm"><div class="life-form-grid">'+
  '<div class="life-form-field wide"><label for="lifeProductTitle">Product *</label><input id="lifeProductTitle" value="'+esc(g.title)+'" maxlength="180" required></div>'+
+ '<div class="life-form-field wide"><label for="lifeProductStore">Winkel</label><input id="lifeProductStore" value="'+esc(g.store||'')+'" maxlength="120"></div>'+
  '<div class="life-form-field"><label for="lifeProductQuantity">Hoeveelheid</label><input id="lifeProductQuantity" value="'+esc(g.quantity||'')+'" maxlength="120" placeholder="Bijv. 2 pakken of 6 tot 8"></div>'+
  '<div class="life-form-field"><label for="lifeProductList">Lijst</label><select id="lifeProductList">'+option([['groceries','Boodschappen'],['purchases','Aankopen']],shoppingListOf(g))+'</select></div>'+
  '<div class="life-form-field"><label for="lifeProductCategory">Categorie</label><select id="lifeProductCategory">'+option(shoppingCategoryChoices(),g.category||'Overig')+'</select><input id="lifeProductCustomCategory" maxlength="80" placeholder="Naam nieuwe categorie" aria-label="Nieuwe categorie" hidden></div>'+
@@ -2608,8 +2658,9 @@ root.addEventListener('click',e=>{
  
  if(d.mementoDeleteDayEvent){const r=resolveAppointment(d.mementoDeleteDayEvent);if(r?.key)editAppointment(d.mementoDeleteDayEvent);else deleteAppointment(d.mementoDeleteDayEvent);return}
  if(d.lifeSourceNote){if(setView('notes'))window.MementoKnowledge?.showNote?.(d.lifeSourceNote);return}
- if(d.shoppingSection){groceryCategoryChoice='';groceryList=d.shoppingSection==='purchases'?'purchases':'groceries';groceryTab=d.shoppingSection==='stock'?'stock':d.shoppingSection==='saved'?'saved':'list';groceryDraft='';groceryBoughtOpen=false;grocerySortOpen=false;render();return}
- if(d.stockNew!==undefined){editStock();return}
+ if(d.shoppingSection){groceryMode='compact';tripStore='';groceryCategoryChoice='';groceryList=d.shoppingSection==='purchases'?'purchases':'groceries';groceryTab=d.shoppingSection==='stock'?'stock':d.shoppingSection==='saved'?'saved':'list';groceryDraft='';groceryBoughtOpen=false;grocerySortOpen=false;render();return}
+ if(d.stockDelta!==undefined){stepStock(d.stockProduct,d.stockId,Number(d.stockDelta));return}
+ if(d.stockNew!==undefined){editStock('','',groceryDraft.trim());return}
  if(d.stockToList){addShoppingItem(d.stockToList);return}
  if(d.stockAdd){editStock(d.stockAdd);return}
  if(d.stockFromPurchase){const g=state.groceries.find(x=>x.id===d.stockFromPurchase&&x.list==='purchases'&&!x.deletedAt);if(g)editStock('','',g.title);return}
@@ -2617,7 +2668,9 @@ root.addEventListener('click',e=>{
  if(d.stockUse){useStock(d.stockUse,d.stockId);return}
  if(d.stockDelete){deleteStock(d.stockDelete,d.stockId);return}
  if(d.stockFilter){stockFilter=d.stockFilter;renderStock();root.querySelectorAll('[data-stock-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stockFilter===stockFilter)));return}
- if(d.shoppingMode){if(groceryList==='groceries'&&groceryTab==='list'){groceryMode=d.shoppingMode==='shop'?'shop':'compact';grocerySortOpen=false;render()}return}
+ if(d.shoppingMode){d.shoppingMode==='shop'?enterShoppingMode():exitShoppingMode();return}
+ if(d.tripStore!==undefined){tripStore=d.tripStore;renderShop();return}
+ if(d.tripFinish!==undefined){openTripFinish();return}
  if(d.shoppingSort){grocerySortOpen=!grocerySortOpen;render();return}
  if(d.shoppingList){groceryList=d.shoppingList==='purchases'?'purchases':'groceries';groceryTab='list';groceryDraft='';groceryBoughtOpen=false;grocerySortOpen=false;render();return}
  if(d.shoppingBulk!==undefined){openShoppingBulk();return}
@@ -2676,7 +2729,7 @@ root.addEventListener('click',e=>{
  if(d.mgSaveTaskFilter!==undefined){modal={mode:'task-filter'};showDialog('Selectie bewaren','','<form id="mgSavedTaskFilterForm"><label>Naam<input id="mgTaskFilterName" maxlength="80" required></label></form>','<button class="life-btn" type="button" data-life-close>Annuleren</button><button class="life-btn life-btn-primary" type="submit" form="mgSavedTaskFilterForm">Bewaren</button>');return;}
  if(d.mgLoadTaskFilter){const f=state.uiPreferences?.taskFilters?.find(x=>x.id===d.mgLoadTaskFilter);if(f){restoreTaskFilter(f.filters);taskView(({done:'Afgerond',saved:'Bewaard',archived:'Archief',trash:'Prullenbak'})[taskTab]||'Lijsten');render();}return;}
  if(d.mgRemoveTaskFilter){mutate(()=>{state.uiPreferences.taskFilters=state.uiPreferences.taskFilters.filter(f=>f.id!==d.mgRemoveTaskFilter);},'Bewaarde selectie verwijderd.',true);return;}
- if(d.lifeGroceryTab){groceryTab=d.lifeGroceryTab;groceryDraft='';groceryCategoryChoice='';grocerySortOpen=false;render();return}
+ if(d.lifeGroceryTab){groceryMode='compact';tripStore='';groceryTab=d.lifeGroceryTab;groceryDraft='';groceryCategoryChoice='';grocerySortOpen=false;render();return}
  if(d.lifeNeeded){changeShoppingItem(d.lifeNeeded,'needed');return}
  if(d.lifeGroceryEdit){editGrocery(d.lifeGroceryEdit);return}if(d.lifeWishEdit){editWish(d.lifeWishEdit);return}if(d.lifeNoteEdit){editNote(d.lifeNoteEdit);return}
  if(d.lifeResearch){const w=state.wishes.find(x=>x.id===d.lifeResearch&&!x.deletedAt);if(w)window.MementoResearch?.openForWish?.(w.id,{product:w.title,budget:w.budget||'',preferences:w.notes||''});return}
@@ -2725,8 +2778,8 @@ root.addEventListener('submit',e=>{
   if(!mutate(()=>{t.place=place},'Plek bijgewerkt.',true))taskNow.editingPlace=t.id;
   return;
  }
- if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.dataset.dlAddFocusStep){e.preventDefault();addDaglijnFocusStep(e.target)}});
-dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;if(b.dataset.kompasAction){handleKompas(b.dataset.kompasAction,b.dataset.kompasId||'');return}if(b.dataset.kompasWish){window.MementoLife.openWish(b.dataset.kompasWish);return}
+ if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();if(groceryTab==='stock')editStock('','',groceryDraft.trim());else addShoppingItem();return}if(e.target.dataset.dlAddFocusStep){e.preventDefault();addDaglijnFocusStep(e.target)}});
+dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;if(modal?.mode==='stock-last'&&['consume','list'].includes(b.dataset.stockLast)){finishLastStock(b.dataset.stockLast==='list');return}if(b.dataset.kompasAction){handleKompas(b.dataset.kompasAction,b.dataset.kompasId||'');return}if(b.dataset.kompasWish){window.MementoLife.openWish(b.dataset.kompasWish);return}
  if(b.hasAttribute('data-dl-clear')){const host=b.closest('[data-dl-duration]');if(host)changeDaglijnDuration(host,'');return;}
  if(modal?.mode==='checklist'&&(b.dataset.drStepAdd!==undefined||b.dataset.drStepMove||b.dataset.drStepRemove)){
   syncChecklistEditorSteps();
@@ -2839,6 +2892,7 @@ dialog.addEventListener('submit',e=>{
  if(e.target.id==='recipeImportForm'){e.preventDefault();submitRecipeImport();return}
  e.preventDefault();if(!modal)return;const {mode,id}=modal;
  if(e.target.id==='kompasForm'){saveKompasDialog();return}
+ if(mode==='shopping-trip-finish'&&e.target.id==='shoppingTripFinishForm'){saveTripFinish();return}
  if(mode==='shopping-bulk'&&e.target.id==='shoppingBulkForm'){saveShoppingBulk();return}
  if(e.target.id==='drChecklistForm'){saveChecklist(id);return}
  if(e.target.id==='drPlanForm'){saveTaskSlot();return}
