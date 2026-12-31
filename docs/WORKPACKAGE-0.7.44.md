@@ -1,6 +1,6 @@
 # Werkpakket Kompas — 0.7.44 (beoogde volgende versie)
 
-**Status: onvolledig, niet vrijgeven.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Geen nieuwe versie of releasetrigger totdat het gehele werkpakket voltooid en brongebonden geverifieerd is.
+**Status: implementatie gereed voor kandidaatcontrole; nog niet vrijgeven.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
 
 - Productbasis: 7f3dbef7d09732acba46d65a470e24ae3c786a5d. Laatst gepubliceerde release bij start: android-v0.7.43, 9303a3f0ed359be3b2d20955d6de24cb93714b07.
 - Exacte goedgekeurde referentie: privé gesprekbestand Memento-Kompas-v03.html, SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; bijbehorende 8 schermafbeeldingen en report-v03.json. Bytes daadwerkelijk gelezen en prototype-check geslaagd. Niet herontwerpen. Geen privébeelden in publieke bron.
@@ -17,3 +17,40 @@
 - Vierde gedragssnede: bronreview en correcties voor oude dossier-ID's, dubbele aankoopoverdracht, expliciete groepssortering, focus bij her-rendering, veilige feedback en terugkeer. Detailcompositie en compacte secties aangescherpt naar v03. Bestaande browser- en bundeltests omgezet naar de nieuwe eigenaren, zonder goedkeurings- of datacontroles te verwijderen. Werkelijke CI/visuele acceptatie nog niet aangetoond.
 
 - Vijfde gedragssnede: finale versie 0.7.44, directe routeverwachting in Android-smoke, bestaande compatibilitytests aangepast aan gedeelde eigenaar en afzonderlijke voorbereiding; nieuwe daadwerkelijke browserjourney voor invoer, fase-2-consent, stabiel onderzoeks-ID, revisie, taak, alternatieven, aankoopoverdracht en transactiekoppeling zonder boekingen, herladen. Fase 2 blijft expliciete gebruikersactie. Productlink meegenomen in revisie en handmatige prompt. CI en beeldbeoordeling moeten nog plaatsvinden, niet gepubliceerd.
+
+## Kandidaatcontrole
+
+- Exacte productbron: `9ccf5452209365cfb762d65bec4490d92c6a81f3`. Releasebasis en gepubliceerde tag opnieuw gecontroleerd, niet gewijzigd. De vijf implementatiesneden staan op de werkbranch. Historische open punten hierboven zijn voortgangsnotities; de laatste snede is de te toetsen kandidaat.
+- Preflight op exact deze productbron: 16 JS/CJS-bestanden incl. buildscript en vijf inline scripts syntactisch gecompileerd; alle zeven gewijzigde gedeelde webassets hebben identieke index/CORE-versies; native-experience uitsluitend via bestaande Android-buildinvoeging. 17 geïsoleerde bronasserties geslaagd: voorkeursdossier-ID, revisie, legacy/losse dossiers, taakprojectie, groepen en zoeken; phase-2 expliciet akkoord en niet-leeg profiel, phase-1 zonder akkoord, actuele wenscontext; oude en additieve data, drie ongeldige bedragen; idempotente overdracht, herstel oorspronkelijke product-ID, verplaatste producten niet verdubbeld. Geïsoleerde test gebruikt gecontroleerde stubs voor UI/mutatie; geen runtimeclaim.
+- Zelfreview (geen onafhankelijk reviewer beschikbaar): aparte normencontrole (AGENTS, DESIGN, guarded opslag, geen nieuw promptmodel, geen automatische geldmutatie, bestaande routes, offline, geen dataverlies of signingwijziging), en specificatiecontrole (exact v03 en Jari's goedgekeurde wijzigingen, register, contextuele composer, dossier, onderzoek, planning, alternatieven, aankopen, historie en transactie). Concrete bevindingen gecorrigeerd in vorige twee commits. Bewijs blijft afhankelijk van echte runtime-uitkomst.
+- De volledige productieapp kan hier niet worden gestart door lokale browser-navigatiebeperking. Kandidatenworkflow is de bestaande route voor Android-bundel, core, opslag/upgrade, browser en native bewijs. Nieuwe Playwright-journey in `tests/android-ui.spec.cjs` voert werkelijke handlers uit en levert overzicht/composer/detail/onderzoeksbeelden. Visuele poort **pending / NIET GEVERIFIEERD**: vergelijk na kandidaat de daadwerkelijke beelden met de bevroren v03-referentie (393px, overige relevante breedtes). Geen uitzondering verleend. Kandidaat is geen publicatie; alle fouten corrigeren vóór release. Geen tweede gebruikersakkoord nodig na volledige acceptatie.
+
+```quality-gate
+{
+  "schema": 2,
+  "version": "0.7.44",
+  "baseline": "9303a3f0ed359be3b2d20955d6de24cb93714b07",
+  "sourceCommit": "9ccf5452209365cfb762d65bec4490d92c6a81f3",
+  "scope": "Kompas v03: één Slim Kopen register met bestaande Life/Finance eigenaren, contextuele composer, onderzoek met twee fasen, alternatieven, taakplanning, aankoopoverdracht, expliciete transactie-relaties en veilige upgrade.",
+  "authorization": "Jari: goedgekeurde Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release, cross-domain. Laatste instructie: Ga door.",
+  "blockers": [],
+  "review": {
+    "kind": "self",
+    "evidence": "Werkpakket Kandidaatcontrole: afzonderlijke normen- en specificatiecontrole op 9ccf5452209365cfb762d65bec4490d92c6a81f3; correcties in commit 609d11333d184dcdc2dfa212aa89ee6a22cb25b8 en finale bron."
+  },
+  "preflight": {
+    "status": "pass",
+    "evidence": [
+      "Brongebonden syntaxcontrole 16 JS/CJS + 5 inline scripts; index/CORE synchronisatie voor 7 gedeelde gewijzigde assets, native-only buildinvoeging geverifieerd.",
+      "17 geïsoleerde asserties op finale bron: legacy/dedup/revisie/projectie, phase-2 consent, geldvalidatie en idempotente aankoopoverdracht. UI/mutaties gecontroleerd gesimuleerd; daadwerkelijke browser/native QA staat open.",
+      "Volledige nieuwe en aangepaste browserjourneys opgenomen in bestaande kandidaatmatrix. Exacte v03 SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; eerder brongebonden prototypebewijs en componentharness."
+    ]
+  },
+  "visual": {
+    "status": "pending",
+    "evidence": [
+      "Kandidaat moet echte Android-bundelbeelden opleveren; v03 referentie bevroren. Geen visuele acceptatie geclaimd, geen release totdat geverifieerd."
+    ]
+  }
+}
+```
