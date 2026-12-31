@@ -196,88 +196,6 @@ jobs:
           npm run build:web
           node --test tests/android-bundle.test.cjs
 
-      # Temporary phase-1 evidence checkpoint; remove after review. Never runs for a release.
-      - name: Maintenance feedback — historical red and current green
-        if: github.event_name == 'push' && github.ref_name == 'work/memento-maintenance' && github.event.head_commit.message == 'Validate Android tooling maintenance feedback'
-        shell: bash
-        run: |
-          set -euo pipefail
-          OLD=cab5b905d930bbcbe299bc15a938ae8f819303d4
-          FAILED=b53fd09c61c7e3e41150bdd54ef5604d7639b034
-          old_tree="$RUNNER_TEMP/memento-feedback-old"
-          old_consumer="tests/maintenance-obsolete-gate.tmp.cjs"
-          trap 'rm -f "$old_consumer"; git worktree remove --force "$old_tree" 2>/dev/null || true' EXIT
-          git fetch --no-tags --depth=1 origin "$OLD" "$FAILED"
-          git worktree add --detach "$old_tree" "$OLD"
-          test "$(git -C "$old_tree" rev-parse HEAD)" = "$OLD"
-          cat > "$RUNNER_TEMP/selection-contract.cjs" <<'NODE'
-          const assert = require('node:assert/strict');
-          const path = require('node:path');
-          const root = path.resolve(process.argv[2]);
-          const {tab, emptyLife, locks} = require(path.join(root, 'tests/helpers/storage-fixture.cjs'));
-          const C = require(path.join(root, 'assets/memento-grocery-import.js'));
-          const KEY = 'compass_life_preview_v1';
-          (async () => {
-            const ordinary = {id:'ordinary-tomato',title:'Tomaat',quantity:'6',category:'Eigen categorie',list:'groceries',favorite:true,needed:true,bought:false,deletedAt:'',notes:'Fictieve fixture'};
-            const items = C.makeItems({id:'batch',title:'Fictieve maaltijd',sourceUrl:'',rows:C.parse('2 Tomaat').map(r=>({...r,category:'Groente & fruit'}))},()=> 'recipe-1');
-            const storage = new Map([[KEY,JSON.stringify({...emptyLife(),groceries:[ordinary,...items]})]]);
-            const s = await tab(storage, locks(), {shopping:true});
-            assert.equal(s.life.blocked, false);
-            assert.equal(s.life.save(), true);
-            s.life.groceryTab='list';
-            const before = storage.get(KEY);
-            assert.equal(s.life.changeShoppingItem(items[0].id,'bought',true), true);
-            assert.equal(storage.get(KEY), before, 'Selection must not write storage before Afronden');
-            console.log('PASS selection is transient until Afronden');
-          })().catch(error=>{console.error(error);process.exitCode=1;});
-          NODE
-          time node "$RUNNER_TEMP/selection-contract.cjs" "$PWD"
-          if node "$RUNNER_TEMP/selection-contract.cjs" "$old_tree" > "$RUNNER_TEMP/selection-red.log" 2>&1; then
-            echo 'Historical checkbox unexpectedly satisfied the new contract'; exit 1
-          fi
-          grep -F 'AssertionError [ERR_ASSERTION]: Selection must not write storage before Afronden' "$RUNNER_TEMP/selection-red.log"
-          echo 'EXPECTED RED: exact 0.7.47 source violates transient selection'
-          time node tests/grocery-import-storage.cjs
-          git show "$FAILED:tests/android-bundle.test.cjs" > "$old_consumer"
-          if node --test --test-name-pattern='Android design review verifies provenance and publication follows the simplified contract' "$old_consumer" > "$RUNNER_TEMP/gate-red.log" 2>&1; then
-            echo 'Obsolete gate consumer unexpectedly passed'; exit 1
-          fi
-          grep -F 'gate.template is not a function' "$RUNNER_TEMP/gate-red.log"
-          echo 'EXPECTED RED: actual obsolete gate consumer'
-          time node --test tests/quality-gates.test.cjs
-      - name: Maintenance feedback — real local-origin grocery browser journey
-        if: github.event_name == 'push' && github.ref_name == 'work/memento-maintenance' && github.event.head_commit.message == 'Validate Android tooling maintenance feedback'
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/memento-browser" --no-package-lock --no-save playwright@1.58.2
-          "$RUNNER_TEMP/memento-browser/node_modules/.bin/playwright" install --with-deps chromium
-          time env NODE_PATH="$RUNNER_TEMP/memento-browser/node_modules" node tests/grocery-import-browser.cjs
-      - name: Maintenance feedback — generate and verify dependency lockfile
-        if: github.event_name == 'push' && github.ref_name == 'work/memento-maintenance' && github.event.head_commit.message == 'Validate Android tooling maintenance feedback'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/memento-lockfile"
-          cp package.json "$RUNNER_TEMP/memento-lockfile/"
-          cd "$RUNNER_TEMP/memento-lockfile"
-          node --version
-          npm --version
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          time npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          npm ls --depth=0
-          sha256sum package-lock.json
-      - name: Retain verified lockfile and fictional browser evidence
-        if: github.event_name == 'push' && github.ref_name == 'work/memento-maintenance' && github.event.head_commit.message == 'Validate Android tooling maintenance feedback'
-        uses: actions/upload-artifact@v4
-        with:
-          name: memento-maintenance-feedback
-          path: |
-            ${{ runner.temp }}/memento-lockfile/package-lock.json
-            /tmp/memento-grocery-import/after/report.json
-          if-no-files-found: error
-          retention-days: 7
-
   preview:
     needs: plan
     if: (needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'fast') && needs.plan.outputs.repair_run == ''
@@ -330,7 +248,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-memento-npm-
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Prepare local web bundle
         run: npm run build:web
       - name: Validate bundled Android assets
