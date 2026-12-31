@@ -1010,8 +1010,14 @@ test('Kompas v03: shared entry, consent, linked task and explicit purchase accou
  const rid=(await readFinance(page)).research.find(r=>r.wishId===id).id;
  await page.locator('#researchAnswers').fill('QA harde eis: vervangbare onderdelen.');await expect(page.locator('#researchPhase2')).toBeDisabled();
  await page.locator('#researchApproved').check();await expect(page.locator('#researchPhase2')).toBeEnabled();
+ await expect(page.locator('#researchApproved+span')).toHaveCSS('text-decoration-line','none');
+ await expect(page.locator('#researchPhase2')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(page.locator('#researchDelete')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await page.locator('#researchPhase2').click();await expect(page.locator('#smartBuyPrompt')).toHaveValue(/Ik keur bovenstaand eisenprofiel expliciet goed/);
  await page.locator('#researchResult').fill('QA gecontroleerde uitkomst');await page.locator('#researchSaveResult').click();
+ await expect(page.locator('#smartBuyOutputCard')).toBeHidden();
+ await expect(page.locator('#lifeMessage')).toContainText('Onderzoeksdossier lokaal bewaard.');
+ await expect(page.locator('#toastWrap .toast:not(.error)')).toHaveCount(0);
  await expect.poll(async()=> (await readFinance(page)).research?.find(r=>r.id===rid)?.result).toBe('QA gecontroleerde uitkomst');
  await page.screenshot({path:info.outputPath('kompas-research.png'),animations:'disabled'});
  await back();await row.click();await main.locator('[data-kompas-action="edit"]').click();await page.locator('[data-wish-property="budget"]').click();await page.locator('#lifeWishBudget').fill('200');await save(page,'lifeWishForm');

@@ -1,6 +1,6 @@
 # Werkpakket Kompas — 0.7.44 (beoogde volgende versie)
 
-**Status: implementatie gereed voor kandidaatcontrole; nog niet vrijgeven.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
+**Status: functionele kandidaat geslaagd na geïsoleerd testherstel; visuele correcties in uitvoering.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
 
 - Productbasis: 7f3dbef7d09732acba46d65a470e24ae3c786a5d. Laatst gepubliceerde release bij start: android-v0.7.43, 9303a3f0ed359be3b2d20955d6de24cb93714b07.
 - Exacte goedgekeurde referentie: privé gesprekbestand Memento-Kompas-v03.html, SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; bijbehorende 8 schermafbeeldingen en report-v03.json. Bytes daadwerkelijk gelezen en prototype-check geslaagd. Niet herontwerpen. Geen privébeelden in publieke bron.
@@ -30,34 +30,9 @@
 
 De day-test wachtte op oude markup die door Kompas v03 is vervangen. De oude selector- en menujourney is gemigreerd naar het actuele register, dossier, composer en prullenbak. Unieke checks op status, budget, notitie, link, annuleren, verwijderen, herstel en ongewijzigde financiële data blijven behouden; extra read-only invariant bij dossier openen. Alleen het aan day toegewezen zelfstandige testbestand is gewijzigd. Geen product-, APK-, workflow- of veiligheidswijziging. Hergebruik van geslaagde jobs en originele APK uitsluitend na automatische bron-/artifactverificatie volgens android-ci-reuse. Visuele acceptatie blijft pending.
 
-```quality-gate
-{
-  "schema": 2,
-  "version": "0.7.44",
-  "baseline": "9303a3f0ed359be3b2d20955d6de24cb93714b07",
-  "sourceCommit": "3bb5ca583a3827fbcb211d74378f536d1689634f",
-  "scope": "Kompas v03: één Slim Kopen register met bestaande Life/Finance eigenaren, contextuele composer, onderzoek met twee fasen, alternatieven, taakplanning, aankoopoverdracht, expliciete transactie-relaties en veilige upgrade.",
-  "authorization": "Jari: goedgekeurde Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release, cross-domain. Laatste instructie: Ga door.",
-  "blockers": [],
-  "review": {
-    "kind": "self",
-    "evidence": "Werkpakket Kandidaatcontrole: afzonderlijke normen- en specificatiecontrole op 9ccf5452209365cfb762d65bec4490d92c6a81f3; correcties in commit 609d11333d184dcdc2dfa212aa89ee6a22cb25b8 en finale bron.; herstelreview day-regressie 3bb5ca583a3827fbcb211d74378f536d1689634f: oude markup vervangen, actuele gebruikersroute en alle oorspronkelijke data-invarianten behouden."
-  },
-  "preflight": {
-    "status": "pass",
-    "evidence": [
-      "Brongebonden syntaxcontrole 16 JS/CJS + 5 inline scripts; index/CORE synchronisatie voor 7 gedeelde gewijzigde assets, native-only buildinvoeging geverifieerd.",
-      "17 geïsoleerde asserties op finale bron: legacy/dedup/revisie/projectie, phase-2 consent, geldvalidatie en idempotente aankoopoverdracht. UI/mutaties gecontroleerd gesimuleerd; daadwerkelijke browser/native QA staat open.",
-      "Volledige nieuwe en aangepaste browserjourneys opgenomen in bestaande kandidaatmatrix. Exacte v03 SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; eerder brongebonden prototypebewijs en componentharness.",
-      "Kandidaat 52926921751: plan, preview, vier browserprojecten, storage, fitness, knowledge, settings en beide native jobs geslaagd. Day faalde op vervallen .ml-wish-meta-selector. Alleen tests/day-v3-browser.cjs gewijzigd; syntaxis geslaagd, geen oude wensselectors meer; echte hercontrole vereist."
-    ]
-  },
-  "visual": {
-    "status": "pending",
-    "evidence": [
-      "Kandidaat moet echte Android-bundelbeelden opleveren; v03 referentie bevroren. Geen visuele acceptatie geclaimd, geen release totdat geverifieerd."
-    ]
-  }
-}
-```
 
+
+
+## Visuele correctie op kandidaat 52926921751 / herstel 52928053248
+
+Werkelijke 393px Android-bundelbeelden opgehaald uit artifact 18313737639 en vergeleken met bevroren v03 (SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1). De testfixture verschilt; beoordeel overeenkomstige states, geen pixel-identiteit. Bevindingen: te prominente bosillustratie, te veel ruimte boven het detail, budget niet naast het type, consenttekst onjuist doorgestreept door generieke checklistklasse, secundaire onderzoeksacties gevuld door cascade, dubbele meldingen en promptuitvoer blijft open na resultaatbewaring. Correctie: bestaande scène-eigenaar, detailcompositie, eigen consentklasse, transparante secundaire acties, één bestaande Life-notice bij Kompas, sluiten van prompt na expliciet bewaren van uitkomst. Overige prompt-/opslag-/taak-/geldroutes onveranderd; bestaande APK niet meer promotiecompatibel na productwijziging. Gerichte browserverwachtingen toegevoegd aan bestaande kandidaatjourney; finale werkelijke Android-bundel en visuele acceptatie nog te verifiëren. Geen visuele uitzondering.

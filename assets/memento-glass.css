@@ -16,7 +16,9 @@ body #lifeApp,body[data-compass-area=finance]>.app{
   color:var(--mg-ink);
 }
 body #lifeApp[data-life-view=today]{--m-scene-art:url('./illustrations/memento-moonlit-path.webp');--m-scene-base:var(--dl-day-bg,var(--m-bg))}
-body #lifeApp:is([data-life-view=tasks],[data-life-view=checklists],[data-life-view=groceries],[data-life-view=wishes]){--m-scene-art:url('./illustrations/memento-lantern-trail.webp')}
+body #lifeApp:is([data-life-view=tasks],[data-life-view=checklists],[data-life-view=groceries]){--m-scene-art:url('./illustrations/memento-lantern-trail.webp')}
+/* Kompas: quiet register, original forest art visible only in the lower atmosphere. */
+body #lifeApp[data-life-view=wishes]{--m-scene-art:url('./illustrations/memento-lantern-trail.webp');--m-scene-base:var(--m-surface-deep);--m-scene-veil:linear-gradient(180deg,var(--m-surface-deep) 0%,var(--m-surface-deep) 56%,rgba(13,24,18,.90) 70%,rgba(13,24,18,.83) 86%,var(--m-surface-deep) 100%)}
 /* Search, date and subtitle labels sit directly over the brightest treetops. */
 body #lifeApp:is([data-life-view=tasks],[data-life-view=notes]),body[data-compass-area=finance]>.app{
   --m-scene-top:.82;
