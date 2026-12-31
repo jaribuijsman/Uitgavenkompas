@@ -1,6 +1,6 @@
 # Werkpakket Kompas — 0.7.44 (beoogde volgende versie)
 
-**Status: functionele kandidaat geslaagd na geïsoleerd testherstel; visuele correcties in uitvoering.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
+**Status: visuele correcties uitgevoerd; finale kandidaatcontrole vóór Full Release.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
 
 - Productbasis: 7f3dbef7d09732acba46d65a470e24ae3c786a5d. Laatst gepubliceerde release bij start: android-v0.7.43, 9303a3f0ed359be3b2d20955d6de24cb93714b07.
 - Exacte goedgekeurde referentie: privé gesprekbestand Memento-Kompas-v03.html, SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; bijbehorende 8 schermafbeeldingen en report-v03.json. Bytes daadwerkelijk gelezen en prototype-check geslaagd. Niet herontwerpen. Geen privébeelden in publieke bron.
@@ -38,3 +38,35 @@ De day-test wachtte op oude markup die door Kompas v03 is vervangen. De oude sel
 Werkelijke 393px Android-bundelbeelden opgehaald uit artifact 18313737639 en vergeleken met bevroren v03 (SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1). De testfixture verschilt; beoordeel overeenkomstige states, geen pixel-identiteit. Bevindingen: te prominente bosillustratie, te veel ruimte boven het detail, budget niet naast het type, consenttekst onjuist doorgestreept door generieke checklistklasse, secundaire onderzoeksacties gevuld door cascade, dubbele meldingen en promptuitvoer blijft open na resultaatbewaring. Correctie: bestaande scène-eigenaar, detailcompositie, eigen consentklasse, transparante secundaire acties, één bestaande Life-notice bij Kompas, sluiten van prompt na expliciet bewaren van uitkomst. Overige prompt-/opslag-/taak-/geldroutes onveranderd; bestaande APK niet meer promotiecompatibel na productwijziging. Gerichte browserverwachtingen toegevoegd aan bestaande kandidaatjourney; finale werkelijke Android-bundel en visuele acceptatie nog te verifiëren. Geen visuele uitzondering.
 
 - Lokaal cascadebewijs uit eerder getekende 0.7.44-bundel met nieuwe byte-gecontroleerde CSS en de echte geïsoleerde renderfuncties: 360/393/411/480px, secundaire knoppen transparant, consenttekst zonder doorhaling, hitbox ≥44, geen horizontale overloop, notice blokkeert geen content. Opslag in deze harness gesimuleerd; geen eind-CI. Beeldcontrole onthulde dat de SuperDark-thema-eigenaar de eerste scène-aanpassing overrode; verplaatst naar de werkelijke eigenaar, glass-bestand terug naar de eerdere ongewijzigde bytes. Aanvullend compacte dictatieknoppen en salielink/notice. Definitieve Android-beelden nog nodig.
+
+- Finale lokale cascadehertest: 360/393/411/480px geslaagd met exact gematchte UI CSS (`7b71dfd26233eeb10dbb5a8e0b9ebc7da08f995c`), SuperDark CSS (`3dde4f318537784ff4259ffdc409962715808a45`) en Life JS (`dd15c7bef4e65ae34a7a7cba62d9aa4a7f923dc3`) op de eerder gebouwde Android-bundel. Echte DOM/cascade/renderers, geïsoleerde opslag en lokale browser (geen volledige APK-runtime). 393px detail met dezelfde titel/budget/link/notitie als v03 visueel geïnspecteerd: donkere bovenruimte, subtiel bos onderaan, contextbalk, salielink en budget rechts; onderzoek toont transparante secundaire acties, afzonderlijke ongestreepte consenttekst, compacte dictatie en één saliemelding. Behoud functionele handlers; alle vijf relevante index/CORE versies en JS-syntaxis gecontroleerd op `344d6138cd9d772649dddca76b34b5e1089d5918`. Werkelijke finale Android-kandidaatbeelden en CI zijn de open eindpoort; geen nieuw gebruikersakkoord vereist.
+
+```quality-gate
+{
+  "schema": 2,
+  "version": "0.7.44",
+  "baseline": "9303a3f0ed359be3b2d20955d6de24cb93714b07",
+  "sourceCommit": "344d6138cd9d772649dddca76b34b5e1089d5918",
+  "scope": "Kompas v03: één Slim Kopen register, contextuele composer, onderzoek met twee fasen, alternatieven, taakplanning, aankoopoverdracht, expliciete transactie-relaties en veilige upgrade; visuele correctie op werkelijke Android-beelden.",
+  "authorization": "Jari: goedgekeurde Kompas v03, expliciet implementeren en publiceren; Full Release. 31-12-2026: 'Werk door tot publicatie stop niet boordatballesnqfnis'.",
+  "blockers": [],
+  "review": {
+    "kind": "self",
+    "evidence": "Werkpakket: kandidaat 52926921751 en geslaagd geïsoleerd herstel 52928053248; afzonderlijke functionele en visuele vergelijking, concrete correcties en hertest op bron 344d6138cd9d772649dddca76b34b5e1089d5918."
+  },
+  "preflight": {
+    "status": "pass",
+    "evidence": [
+      "Eerdere functionele kandidaat en herstelde day-job daadwerkelijk geslaagd; 17 bronasserties eerder geslaagd. Productwijziging na die kandidaat vereist nieuwe toepasselijke volledige CI.",
+      "Nieuwe JS/CJS syntaxis en index/CORE consistentie geverifieerd; echte renderer en Android-cascade componenthertest 360/393/411/480px met gecontroleerde UI/SuperDark CSS en Life bron. Consent niet doorgestreept, secundaire acties transparant, hitbox ≥44, geen horizontale overloop, notice pointer-events en achtergrond getoetst.",
+      "Exacte v03 SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; werkelijke eerdere CI-beelden en gecorrigeerde lokale compositie vergeleken. Nieuwe Playwright-asserties toetsen de daadwerkelijke productiejourney."
+    ]
+  },
+  "visual": {
+    "status": "pending",
+    "evidence": [
+      "Lokale visuele correctie en hertest geslaagd; finale gegenereerde Android-bundelbeelden en volledige QA nog te verifiëren. Geen visuele uitzondering of vroegtijdige publicatie."
+    ]
+  }
+}
+```
