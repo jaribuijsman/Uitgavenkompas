@@ -103,3 +103,27 @@ test('compact schema 2 retains source, preflight, explicit visual exceptions and
  r.visual={status:'exception',evidence:['unverified']};assert.throws(()=>validateReceipt(r,context));
  r.visual.approval='explicit fixture exception';assert(validateReceipt(r,context));
 });
+
+const {validateManifest,assertRetained,diffStats}=require('../scripts/android-design-acceptance.cjs');
+const {visualRequiredPaths}=require('./ci-plan.cjs');
+test('visual acceptance rejects missing, stale, mismatched and removed evidence',()=>{
+ const id='life:groceries/shop',h='a'.repeat(64),b='b'.repeat(40),ctx={baseline:b,version:'1',paths:['assets/a.js']};
+ const q={id,prototypeSha256:h,source:'reference',approval:'approved'},r={...q,kind:'approved',fixture:'fictional',viewport:{width:393,height:852},capture:'shop.png',reference:{path:'docs/design-review/shop.png',sha256:h}};
+ const m={version:3,required:[q],references:[r],active:{baseline:b,version:'1',coverage:{'assets/a.js':[id]}}},inspect=()=>({sha256:h,width:393,height:852});
+ assert.equal(validateManifest(m,ctx,inspect).length,1);
+ for(const bad of [{...m,references:[]},{...m,active:null},{...m,active:{...m.active,coverage:{}}},{...m,references:[{...r,prototypeSha256:'c'.repeat(64)}]}])assert.throws(()=>validateManifest(bad,ctx,inspect));
+ assert.throws(()=>validateManifest(m,ctx,()=>({...inspect(),sha256:'c'.repeat(64)})));
+ assert.throws(()=>assertRetained(m,{...m,required:[]}));
+ assert.throws(()=>assertRetained(m,{...m,references:[{...r,capture:'other.png'}]}));
+});
+test('visual gate detects local and global pixel drift',()=>{
+ const mask=new Uint8Array(64*64*4);assert.equal(diffStats(mask,64,64).pass,true);
+ mask[3]=255;assert.equal(diffStats(mask,64,64).pass,true);
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++)mask[(y*64+x)*4+3]=255;
+ const d=diffStats(mask,64,64);assert.ok(d.global<.05);assert.equal(d.pass,false);
+ mask.fill(255);assert.equal(diffStats(mask,64,64).pass,false);
+});
+test('JS, native, CSS and unknown runtime paths require visual evidence',()=>{
+ const paths=['assets/a.js','assets/a.css','android/app/src/main/A.java','unknown.bin','docs/a.md','tests/a.cjs','scripts/android-design-acceptance.cjs'];
+ assert.deepEqual(visualRequiredPaths(paths,()=>''),paths.slice(0,4));
+});

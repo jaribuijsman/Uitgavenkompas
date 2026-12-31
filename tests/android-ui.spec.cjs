@@ -394,13 +394,19 @@ test('functional shortcuts preserve existing records',async({page},info)=>{
   const box=await target.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
   expect(await target.evaluate(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===el||el.contains(hit)})).toBe(true);
  }
+ // Approved v03: a separate immersive shopping journey, not enlarged rows.
+ await expect(page.getByRole('button',{name:'Compact',exact:true})).toBeHidden();
  await page.screenshot({path:info.outputPath('shopping-v03-filled.png'),animations:'disabled'});
- await page.locator('[data-shopping-mode=shop]').click();
- await expect(shoppingTitle).toHaveCSS('font-size','20px');
- await expect(shoppingTitle).toHaveCSS('padding-top','16px');
- await expect(shoppingTitle).toHaveCSS('padding-bottom','16px');
+ await page.getByRole('button',{name:'Winkelmodus',exact:true}).click();
+ await expect(page.locator('#mementoQuickNav')).toBeHidden();
+ await expect(page.locator('#compassAreaBar')).toBeHidden();
+ await expect(page.getByRole('button',{name:'Sluiten',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Alles',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Afronden/})).toBeVisible();
+ await expect(page.locator('progress:visible,[role=progressbar]:visible')).toHaveCount(1);
  await page.screenshot({path:info.outputPath('shopping-v03-shop.png'),animations:'disabled'});
- await page.locator('[data-shopping-mode=compact]').click();
+ await page.getByRole('button',{name:'Sluiten',exact:true}).click();
+ await expect(page.locator('#mementoQuickNav')).toBeVisible();
  await expect(shoppingTitle).toHaveCSS('font-size','14px');
 
  await page.locator('[data-shopping-bulk]').click();

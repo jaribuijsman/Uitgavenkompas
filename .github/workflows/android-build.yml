@@ -54,6 +54,7 @@ jobs:
       repair_domains: ${{ steps.repair.outputs.repair_domains }}
       scope: ${{ steps.coverage.outputs.scope }}
       visual_required: ${{ steps.coverage.outputs.visual_required }}
+      visual_paths: ${{ steps.coverage.outputs.visual_paths }}
       projects: ${{ steps.coverage.outputs.projects }}
       domains: ${{ steps.coverage.outputs.domains }}
       fast_allowed: ${{ steps.coverage.outputs.fast_allowed }}
@@ -88,6 +89,7 @@ jobs:
           BASELINE_TAG: ${{ steps.coverage.outputs.baseline_tag }}
           BASELINE: ${{ steps.coverage.outputs.baseline }}
           VISUAL_REQUIRED: ${{ steps.coverage.outputs.visual_required }}
+          VISUAL_PATHS: ${{ steps.coverage.outputs.visual_paths }}
           FAST_ALLOWED: ${{ steps.coverage.outputs.fast_allowed }}
           RELEASE_STRATEGY: ${{ inputs.strategy }}
         shell: bash
@@ -118,7 +120,7 @@ jobs:
           else
             node scripts/quality-gates.cjs --check "$BASELINE" release
           fi
-          jq -e '.version == 2 and (.scopes|type=="object") and ([.scopes[][] | select(. != null and .status == "AFGEKEURD")] | length == 0)' docs/design-review/android-acceptance.json >/dev/null
+          if [ "$VISUAL_REQUIRED" = true ]; then node scripts/android-design-acceptance.cjs --preflight; fi
           # Compare the complete candidate source; only two narrative status files may differ.
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-build.yml/runs?per_page=100" --jq '.workflow_runs[] | select(.display_title | startswith("Android candidate")) | [.id,.head_sha,.head_branch,.head_repository.full_name] | @tsv')"
           while IFS=$'\t' read -r ID SHA BRANCH REPO; do
@@ -354,7 +356,7 @@ jobs:
           key: ${{ runner.os }}-memento-chromium-1.58.2
       - name: Install browser QA runner
         run: |
-          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3
+          npm install --no-save --package-lock=false @playwright/test@1.58.2 axe-core@4.10.3 pngjs@7.0.0 pixelmatch@5.3.0
           if [ "${{ steps.chromium-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright install chromium
           else
@@ -366,6 +368,12 @@ jobs:
           npx playwright test --project='${{ matrix.project }}'
       - name: Verify current screenshot coverage
         run: node scripts/compare-android-visuals.cjs --verify test-results --project '${{ matrix.project }}'
+      - name: Compare actual Android bundle with approved reference images
+        if: matrix.project == 'primary-393' && needs.plan.outputs.visual_required == 'true'
+        env:
+          BASELINE: ${{ needs.plan.outputs.baseline }}
+          VISUAL_PATHS: ${{ needs.plan.outputs.visual_paths }}
+        run: node scripts/android-design-acceptance.cjs --compare test-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -204,6 +204,9 @@ function fastReleaseAllowed(plan,rawDiff){
  }
  return seen.size===plan.files.length;
 }
+function visualRequiredPaths(paths,read){
+ return paths.filter(p=>! /^(docs\/|tests\/|\.agents\/|\.github\/)/.test(p)&&!['README.md','AGENTS.md','DESIGN.md','LEESMIJ.md','playwright.config.cjs'].includes(p)&&!ANDROID_QA_SCRIPTS.has(p)&&!(p==='index.html'&&versionOnlyHtml(read(p,'before'),read(p,'after')))&&!(p==='sw.js'&&workerCacheOnly(read(p,'before'),read(p,'after')))&&!(p==='package.json'&&versionOnlyPackage(read(p,'before'),read(p,'after'))));
+}
 function collectAndroid(){
  const releases=JSON.parse(cp.execFileSync('gh',['release','list','--limit','100','--json','tagName,isDraft,isPrerelease'],{encoding:'utf8'}));
  const tag=latestAndroidTag(releases);
@@ -215,7 +218,7 @@ function collectAndroid(){
  const plan=androidPlanFor(paths,read,true);
  const fastAllowed=fastReleaseAllowed(plan,git(['diff','--raw','--no-renames','-z',baseline,'HEAD','--']));
  const fast=releaseTiming(plan,fastAllowed);
- return {...plan,baseline,tag,requiredJobs:androidRequiredJobs(plan),fastAllowed,fast};
+ return {...plan,baseline,tag,visualPaths:visualRequiredPaths(paths,read),requiredJobs:androidRequiredJobs(plan),fastAllowed,fast};
 }
 
 // Promotion allows only the current workpackage's narrative and the roadmap.
@@ -254,11 +257,11 @@ if(require.main===module){
  }else{
  if(!process.argv.includes('--android'))throw Error('Use --android: the historical web planner is retired');
  const plan=collectAndroid();
- const outputs={visual_required:String(plan.scope!=='full'||plan.files.some(f=>/^assets\/.*\.css$/.test(f))),scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs),fast_allowed:String(plan.fastAllowed),fast_pre:JSON.stringify(plan.fast.pre),pre_native:JSON.stringify(plan.fast.pre.filter(j=>j.startsWith('native-qa (')).map(j=>j.slice(11,-1))),post_native:JSON.stringify(plan.fast.post.map(j=>j.slice(11,-1)))};
+ const outputs={visual_required:String(plan.visualPaths.length>0),visual_paths:JSON.stringify(plan.visualPaths),scope:plan.scope,projects:JSON.stringify(plan.projects),domains:JSON.stringify(plan.domains),upgrade:String(plan.upgrade),upgrade_reason:plan.upgradeReason,baseline:plan.baseline,baseline_tag:plan.tag,required_jobs:JSON.stringify(plan.requiredJobs),fast_allowed:String(plan.fastAllowed),fast_pre:JSON.stringify(plan.fast.pre),pre_native:JSON.stringify(plan.fast.pre.filter(j=>j.startsWith('native-qa (')).map(j=>j.slice(11,-1))),post_native:JSON.stringify(plan.fast.post.map(j=>j.slice(11,-1)))};
  console.log('MEMENTO_ANDROID_PLAN '+JSON.stringify(plan));
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(outputs).map(([k,v])=>k+'='+v).join('\n')+'\n');
 
  }
 }
-module.exports={releaseTiming,fastReleaseAllowed,visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
+module.exports={visualRequiredPaths,releaseTiming,fastReleaseAllowed,visualReviewPlan,promotionPathsCompatible,versionOnlyHtml,workerCacheOnly,androidPlanFor,androidRequiredJobs,latestAndroidTag,cosmeticCssOnly,identicalWebRuntime,ANDROID_PROJECTS,ANDROID_DOMAINS};
 

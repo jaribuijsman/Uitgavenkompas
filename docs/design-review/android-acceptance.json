@@ -1,147 +1,55 @@
 {
-  "version": 2,
-  "scopes": {
-    "start:welcome": {
-      "overview": null,
-      "actions": null
+  "version": 3,
+  "required": [
+    {
+      "id": "life:groceries/compact",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "start:pin": {
-      "locked": null,
-      "error": null
+    {
+      "id": "life:groceries/shop",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:today": {
-      "overview": null,
-      "empty": null,
-      "many": null,
-      "menu": null,
-      "note": null,
-      "capture": null,
-      "editor": null
+    {
+      "id": "life:groceries/stock",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:tasks": {
-      "overview": null,
-      "filter": null,
-      "menu": null,
-      "editor": null,
-      "checklist": null,
-      "timer": null
+    {
+      "id": "life:groceries/products",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:agenda": {
-      "overview": null,
-      "menu": null,
-      "editor": null,
-      "short-editor": null
+    {
+      "id": "life:groceries/purchases",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:groceries": {
-      "overview": null,
-      "purchases": null,
-      "editor": null
+    {
+      "id": "life:groceries/bulk",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:wishes": {
-      "overview": null,
-      "manage": null,
-      "editor": null,
-      "trash": null
+    {
+      "id": "life:groceries/details",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     },
-    "life:notes": {
-      "portal": null,
-      "sort": null,
-      "portal-editor": null,
-      "cover": null,
-      "note-editor": null,
-      "recipe": null,
-      "followup": null
-    },
-    "life:fitness": {
-      "overview": null,
-      "program": null,
-      "active": null,
-      "rest": null,
-      "insights": null,
-      "editor": null
-    },
-    "life:quality": {
-      "overview": null,
-      "sleep": null,
-      "mental": null,
-      "physical": null,
-      "meditation": null,
-      "selfcare": null,
-      "food": null,
-      "sport": null,
-      "journal": null,
-      "journal-options": null
-    },
-    "life:backup": {
-      "overview": null,
-      "personal": null,
-      "privacy": null,
-      "backup": null,
-      "restore": null,
-      "trash": null,
-      "assistant": null
-    },
-    "finance:dashboard": {
-      "overview": null,
-      "chart": null,
-      "detail": null
-    },
-    "finance:transactions": {
-      "overview": null,
-      "filters": null,
-      "empty": null,
-      "editor": null,
-      "details": null
-    },
-    "finance:analysis": {
-      "overview": null,
-      "filters": null,
-      "detail": null
-    },
-    "finance:budgets": {
-      "overview": null,
-      "controls": null,
-      "editor": null
-    },
-    "finance:planning": {
-      "payments": null,
-      "editor": null
-    },
-    "finance:smartbuy": {
-      "question": null,
-      "requirements": null,
-      "compare": null,
-      "choice": null
-    },
-    "finance:moneycoach": {
-      "overview": null,
-      "context": null,
-      "result": null,
-      "scenario": null
-    },
-    "finance:receipts": {
-      "input": null,
-      "check": null,
-      "link": null,
-      "import-error": null
-    },
-    "finance:settings": {
-      "overview": null,
-      "personal": null,
-      "categories": null,
-      "salary": null,
-      "salary-confirm": null,
-      "privacy": null,
-      "backup": null,
-      "account-management": null,
-      "account-detail": null,
-      "account-reconcile": null,
-      "account-history": null,
-      "month-closure": null
-    },
-    "finance:goals": {
-      "overview": null,
-      "editor": null
+    {
+      "id": "life:groceries/shop-finish",
+      "prototypeSha256": "127f22336b8a91a4cacf21341d52ea11934ea15554704441fcc046f55f5f6970",
+      "source": "ChatGPT Library: Memento-Boodschappen-v03.html",
+      "approval": "Boodschappen v03, approved design; Jari 31-12-2026 reports implementation divergence and requires durable repair."
     }
-  }
+  ],
+  "references": [],
+  "active": null
 }
