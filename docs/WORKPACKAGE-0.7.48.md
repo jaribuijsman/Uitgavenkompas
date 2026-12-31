@@ -7,7 +7,7 @@ Explicitly authorized full release of the corrected candidate. Functional, data,
   "schema": 2,
   "version": "0.7.48",
   "baseline": "cab5b905d930bbcbe299bc15a938ae8f819303d4",
-  "sourceCommit": "b57d2920d87b1834018c9a99f3cbf3e993277a63",
+  "sourceCommit": "24f0f87afa169ae3a8d24dba5463c94a3d93f6b5",
   "scope": "Boodschappen v03, full Android release of explicitly accepted candidate: separate shop screen, transient selection, guarded atomic completion, optional stock, stock counters, compact lists, legacy compatibility, updated tests and release-specific visual exception",
   "authorization": "Jari, 31-12-2026: Ik keur hem goed. Forceer publicatie. / Doe alles wat nodig is om te publiceren stop pas als dit daadwerkelijk is gebeurd",
   "blockers": [],
@@ -20,7 +20,7 @@ Explicitly authorized full release of the corrected candidate. Functional, data,
     "evidence": [
       "Prototype exact hash verified, thirteen Chromium reference states captured in prior work; existing signed baseline verified.",
       "Seven isolated behavior assertions and actual storage-fixture tests executed locally against candidate, including atomic finish, quota failure rollback, undo, legacy flags and stock IDs. Node syntax check passed; final life-app blob matches local tested bytes.",
-      "Five scoped visual exception assertions and ten JS parse checks against source commit passed. Live planner visual paths equal manifest coverage. Full browser, real Android, upgrade, signing and publication tests remain mandatory in CI; local secure browser origin blocked."
+      "Five scoped visual exception assertions and ten JS parse checks against source commit passed. Live planner visual paths equal manifest coverage. First release run 52965400691 passed plan and all five domain jobs including storage and upgrade. Preview identified obsolete schema-2 bundle contract; source repair replaces it with schema-3 provenance/coverage and retains signing, candidate reuse and native checks. Browser, native, build and signing still mandatory."
     ]
   },
   "visual": {
