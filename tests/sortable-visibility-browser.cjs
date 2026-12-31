@@ -54,7 +54,7 @@ async function touchDrag(page,selector){
   assert.equal(await page.evaluate(()=>typeof window.Sortable),"function");
   assert.equal(await page.evaluate(()=>typeof window.MementoSortableUI?.mountAll),"function");
   checks.push("Pinned local library and adapter loaded");
-  await nav(page,"tasks");
+  await nav(page,"tasks");await page.locator('[data-tk="Lijsten"]').click();
   assert.equal(await page.locator("#lifeTaskSort").inputValue(),"manual","Tasks must be immediately draggable by default");
   const taskSelector='#lifeTaskResults .life-list[data-task-category="Persoonlijk"]>.life-task[data-order-id]';
   assert(await page.locator(taskSelector+" > .memento-sort-handle").count()>=2,"Task drag grips are missing");

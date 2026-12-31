@@ -35,6 +35,7 @@ async function launchFixture(width,count=43,delayAutofocus=false){
  await page.goto(url+'/__seed__');await page.evaluate(({data,key})=>{localStorage.setItem(key,JSON.stringify(data.life));localStorage.setItem('uitgavenkompas_v1',JSON.stringify(data.finance));localStorage.setItem('uitgavenkompas_pin_config_v1',JSON.stringify(data.pin))},{data,key});
  await page.evaluate(async files=>{const db=await new Promise((ok,bad)=>{const r=indexedDB.open('memento_knowledge_files_v1',1);r.onupgradeneeded=()=>{const store=r.result.createObjectStore('files',{keyPath:'id'});store.createIndex('noteId','noteId',{unique:false})};r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});await new Promise((ok,bad)=>{const tx=db.transaction('files','readwrite');tx.oncomplete=ok;tx.onerror=()=>bad(tx.error);for(const {base64,...meta} of files)tx.objectStore('files').put({...meta,blob:new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type:meta.type})})});db.close()},data.files);
  await page.goto(url,{waitUntil:'domcontentloaded'});await enter(page);await page.waitForFunction(()=>window.MementoStorageGuard?.writable);await nav(page,'tasks');
+ if(!baseline)await page.locator('[data-tk="Lijsten"]').click();
  return {page,context};
 }
 async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)}
@@ -62,9 +63,9 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  assert.equal(await page.locator('.memento-task-category').count(),4,'Important creates a group above existing categories');
  assert.equal(await page.locator('.memento-task-category-priority [data-order-id="v4-routine"]').count(),1,'Important task appears once above categories');
  assert.equal(await page.locator('.memento-task-category:not(.memento-task-category-priority) [data-order-id="v4-routine"]').count(),0,'No duplicate original-category card');
- await page.locator('.memento-task-overview-menu>summary').click();
- assert.equal(await page.locator('.memento-task-overview-items [data-life-task-tab]').count(),3,'Existing secondary statuses remain');
- await page.locator('.memento-task-overview-menu>summary').click();
+ await page.locator('[data-tk="Meer"]').click();
+ assert.equal(await page.locator('[data-tk="Archief"],[data-tk="Bewaard"],[data-tk="Prullenbak"]').count(),3,'Existing secondary statuses remain');
+ await page.locator('[data-tk="Meer"]').click();
  await require('./helpers/expand-task-group.cjs')(page,'[data-order-id="v4-routine"]');await page.locator('[data-order-id="v4-routine"] .life-task-menu>summary').click();
  await page.locator('[data-life-star="v4-routine"]').click();
  assert.equal(await page.locator('.memento-task-category-priority').count(),0,'Removing priority returns to original category');
@@ -73,7 +74,7 @@ async function life(page){return page.evaluate(k=>JSON.parse(localStorage.getIte
  await page.locator('[data-life-star="v4-routine"]').click();
  assert.equal(await page.locator('.memento-task-category-priority [data-order-id="v4-routine"]').count(),1,'Existing menu re-adds priority');
  assert.equal(await page.locator('#lifeTaskResults [data-task-timer]').count(),0,'No card timers');
- await page.locator('#lifeSearch').fill('Kattenbak');assert.equal(await page.locator('#lifeTaskResults .life-task').count(),1);await page.locator('#lifeSearch').fill('');
+ await page.locator('[data-tk="Zoeken"]').click();await page.locator('#lifeSearch').fill('Kattenbak');assert.equal(await page.locator('#lifeTaskResults .life-task').count(),1);await page.locator('#lifeSearch').fill('');
  await openEditor(page);await page.locator('#lifeTaskEstimate').fill('12');
  assert(await page.locator('#lifeTaskForm .dl-duration-unit').isVisible());
  assert(await page.locator('#lifeTaskForm').evaluate(form=>{const panel=form.closest('.life-dialog-panel'),head=panel.querySelector('.life-dialog-head').getBoundingClientRect(),body=panel.querySelector('.life-dialog-body'),foot=panel.querySelector('.life-dialog-footer').getBoundingClientRect(),r=body.getBoundingClientRect();return head.bottom<=r.top+1&&r.bottom<=foot.top+1&&body.scrollWidth<=body.clientWidth+1;}),'Editor regions must not overlap or overflow');

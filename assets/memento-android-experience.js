@@ -29,7 +29,8 @@ function back(){
  if(window.MementoLife?.kompasBack?.())return true;
  const settings=find('.ms-page:not([hidden]) [data-ms-back]');if(settings){settings.click();return true}
  const checklist=find('.dr-focus [data-dr-back]');if(checklist){checklist.click();return true}
- const activeDetails=find('.life-task-menu[open],.memento-task-overview-menu[open]');if(activeDetails){activeDetails.open=false;return true}
+ const activeDetails=find('.life-task-menu[open]');if(activeDetails){activeDetails.open=false;return true}
+ if(route().area==='life'&&route().view==='tasks'&&window.MementoNavigation?.closeTaskLayer?.())return true;
  if(window.MementoFitness?.hasPending?.()||window.MementoKnowledge?.hasPending?.())return true;
  const previous=stack[stack.length-1];if(!previous)return false;
  replaying=true;try{

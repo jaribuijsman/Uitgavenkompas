@@ -48,6 +48,7 @@ Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond
 ## Besloten — Mijn dag, Taken, Agenda en navigatie
 
 - Mijn dag Quiet Task Design V7: compacte verwante taak-/afspraakrijen, gecentreerde inhoud, natuurlijke titelafbreking, 44/flexibel/56+44 raster, notitie-indicator en aparte leesdialoog, afspraakpreview behouden. Tijdactie plant uitvoeringsslot; oorspronkelijke deadline/achterstand, taakdetails, herhaling, sorteren, snelle invoer, zoek/disclosure, Slim opvolgen, undo en Fitness intact. Geen Focus-kaart. Oude afspraken onder Nog open. Houd latere specifieke compacte ontwerpen leidend.
+- Taken v02 — Jari kiest op 31 december 2026 het interactieve prototype `Memento-Taken-v02.html` (privé, SHA-256 `74ceff34990024040d43788564ee48b34767e00963e8c1cdecc07ab82cde4bcc`). Voor nu, Lijsten en Afgerond in de stijl van Mijn dag, eigen lantaarnpad. Toon maximaal drie suggesties, bestaande duur als optioneel filter, Rustig, Kies voor mij, lokale roosterkeuze en optioneel energie uit de check-in. Samen onderweg combineert zelf ingevulde plekken zonder GPS. Maak kleiner voegt omkeerbare stappen toe aan een lege checklist. Wachten op en Ooit blijven zichtbaar in Lijsten, zonder wijziging van de plandatum. Automatische duurschatting uitgesteld.
 - Taken: standaard gesloten categorieën bij navigatie, open keuzes tijdens interactie behouden; sorteren binnen categorie via bestaande greep, scroll vóór activering annuleert. Geen dubbele snelle invoer. Menu-/editoracties, timer, schatting, stappen en herhaling blijven beschikbaar.
 - Agenda: één gouden stip voor echte lokale/geladen Google-afspraken, niet taken/training/backlog; O/M/N en geen V in vrije dagcel. Reeks/voorkomen en hele dag behouden.
 - Index + Contour: enige appbrede menustijl/pictogramsysteem, 16 bestaande bestemmingen en opgeslagen icon-ID's behouden. Levenskwaliteit vierde vaste Leven-knop; Checklisten via Meer.
@@ -56,6 +57,8 @@ Ontwerpbesluit: schrijfcanvas als enige dominante oppervlakte, effen achtergrond
 - Voorraad is optionele productlifecycle, geen automatische afvinkboeking of voedselveiligheidsclaim; zie Masterplan.
 
 ## Concept / Open
+
+- **Automatische tijdschattingen voor Taken** — uitgesteld op verzoek van Jari. Eigen invoer gaat voor. Onderzoek lokale herkenning, bevestigde actieve tijd per uitvoering, vergelijkbare taken, checklistomvang, robuuste persoonlijke schattingen en onzekerheidsmarges. Wachttijd apart houden, bij onvoldoende bewijs onbekend laten. Geen verplichte timer, geen externe verwerking. Eventuele AI alleen via afzonderlijk goedgekeurde keuze met toestemming. Geen onderdeel van Taken v02.
 
 - **Concept 01 · Memento AI**: gekozen richting OpenAI API appbreed voor Leven en Financiën, nog geen implementatie-, API-verbruik- of uitgavenautorisatie. Eén gedeelde AI-laag, waarde per journey, alternatieven zonder AI, expliciete gegevensselectie/toestemming, preview en gecontroleerd terugschrijven, sleutelbeheer, budget, privacy, fout/herstel. Model, toepassingen, kosten, architectuur en datacontract open.
 - Open: vergelijkende evaluatie van gewijzigde AI-prompts; rechtstreekse Notion OAuth is aparte technische/privacykeuze.

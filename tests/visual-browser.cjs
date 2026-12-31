@@ -15,8 +15,8 @@ const server = http.createServer((req, res) => {
 async function navigate(page, area, view) {
  if(area==='life'&&view==='checklists'){
   await navigate(page,'life','tasks');
-  await page.locator('.memento-task-overview-menu>summary').click();
-  await page.locator('.memento-task-overview-items [data-life-view=checklists]').click();
+  await page.locator('[data-tk="Meer"]').click();
+  await page.locator('.tk-extra [data-life-view=checklists]').click();
   return;
  }
  if(area==='finance'&&view==='accounts'){await navigate(page,area,'settings');await page.evaluate(()=>window.MementoSettings.open('finance',null));await page.locator('#mementoSettingsFinance [data-ms-target=balance]').click();return;}

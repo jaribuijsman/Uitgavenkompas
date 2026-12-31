@@ -147,11 +147,11 @@ html[data-memento-theme="superdark"] #mementoStart .ms-continue {
 }
 
 /* Day V3 retains its geometry and overdue markers; night material is shared. */
-html[data-memento-theme="superdark"] body #lifeApp[data-life-view="today"] :is(.memento-unified-event.memento-v3-card,.life-day-column .life-list>.life-task.memento-v3-card,.life-overdue>.life-task.memento-v3-card) {
+html[data-memento-theme="superdark"] body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) :is(.memento-unified-event.memento-v3-card,.life-day-column .life-list>.life-task.memento-v3-card,.life-overdue>.life-task.memento-v3-card) {
   background:var(--mg-night-card)!important;
   border-color:var(--mg-night-border)!important;
 }
-html[data-memento-theme="superdark"] body #lifeApp[data-life-view="today"] .life-overdue>.life-task.memento-v3-card.life-task-late {
+html[data-memento-theme="superdark"] body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-overdue>.life-task.memento-v3-card.life-task-late {
   border-left-color:#e0a0a6!important;
 }
 /* Compact capture uses a separate hard-coded green material on Mijn Dag. */
@@ -170,7 +170,7 @@ html[data-memento-theme="superdark"] body #lifeApp .memento-capture-card .mement
 }
 
 /* Day-specific hard-coded surfaces; leave action sizes and selected sage intact. */
-html[data-memento-theme="superdark"] body #lifeApp[data-life-view="today"] .life-day-tabs {
+html[data-memento-theme="superdark"] body #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-day-tabs {
   background:#101d17;
   border-color:var(--mg-night-border);
 }
@@ -246,7 +246,7 @@ html[data-memento-theme="superdark"] body :is(#lifeDialogPanel,#modalContent,.ft
 html[data-memento-theme="superdark"] body :is(#lifeDialogPanel,#modalContent) :is(.life-dialog-footer,.modal-footer) {
   background:#0d1712!important;
 }
-html[data-memento-theme="superdark"] body :is(.memento-gcal-popover,.memento-task-overview-items,.memento-filter-drawer) {
+html[data-memento-theme="superdark"] body :is(.memento-gcal-popover,.memento-filter-drawer) {
   background:#121e17!important;
   color:#eff5ee!important;
   border-color:#425a46!important;

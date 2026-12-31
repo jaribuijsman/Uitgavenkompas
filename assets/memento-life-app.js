@@ -195,7 +195,9 @@ function validate(s){
  if(s.tasks.filter(t=>t.timing?.session).length>1)throw Error('Er mag maar één onbevestigde tijdmeting zijn.');
  for(const t of s.templates){if(!['task','routine'].includes(t.kind)||!Object.hasOwn(repeats,t.repeat)||!Array.isArray(t.steps)||t.steps.some(x=>!x||typeof x.text!=='string'))throw Error('Ongeldig taaksjabloon.');if(t.deletedAt===undefined)t.deletedAt='';if(typeof t.deletedAt!=='string')throw Error('Ongeldige prullenbakstatus.');}
  for(const n of s.notes){if(n.deletedAt===undefined)n.deletedAt='';if(typeof n.deletedAt!=='string')throw Error('Ongeldige notitiestatus.');}
- for(const t of s.tasks){if(t.deletedAt===undefined)t.deletedAt='';if(typeof t.deletedAt!=='string')throw Error('Ongeldige prullenbakstatus van een taak.');if(!['task','routine'].includes(t.kind)||!Object.hasOwn(repeats,t.repeat)||!validDate(t.date||'')||!validDate(t.focusDate||'')||!validDate(t.lastDone||'')||!Array.isArray(t.steps)||!Array.isArray(t.history))throw Error('Controleer de taakdatums en herhalingen in deze back-up.');if(t.steps.some(x=>!x||typeof x.text!=='string'))throw Error('Ongeldige subtaken in de back-up.');if(t.history.some(h=>!h||typeof h.date!=='string'||!h.date||!validDate(h.date)))throw Error('Ongeldige uitvoeringsgeschiedenis in de back-up.')}
+ for(const t of s.tasks){
+  if(t.park!==undefined&&!['','Ooit','Wachten op'].includes(t.park)||t.quiet!==undefined&&typeof t.quiet!=='boolean'||t.place!==undefined&&(typeof t.place!=='string'||t.place.length>60))throw Error('Ongeldige taakvoorkeur.');
+  if(t.deletedAt===undefined)t.deletedAt='';if(typeof t.deletedAt!=='string')throw Error('Ongeldige prullenbakstatus van een taak.');if(!['task','routine'].includes(t.kind)||!Object.hasOwn(repeats,t.repeat)||!validDate(t.date||'')||!validDate(t.focusDate||'')||!validDate(t.lastDone||'')||!Array.isArray(t.steps)||!Array.isArray(t.history))throw Error('Controleer de taakdatums en herhalingen in deze back-up.');if(t.steps.some(x=>!x||typeof x.text!=='string'))throw Error('Ongeldige subtaken in de back-up.');if(t.history.some(h=>!h||typeof h.date!=='string'||!h.date||!validDate(h.date)))throw Error('Ongeldige uitvoeringsgeschiedenis in de back-up.')}
  validateKompas(s);
  if(s.knowledge?.workspace){if(!window.MementoKnowledgeWorkspace)throw Error('Werkruimtecontrole ontbreekt');window.MementoKnowledgeWorkspace.validate(s);}
  return s;
@@ -251,8 +253,12 @@ function setView(next){
  if(next===view&&(fitnessPending||notePending))return true;
  if(kompasResearchContext&&!leaveKompasResearch())return false;
  if(view==='today'&&next!=='today'){daySearchOpen=false;daySortOpen=false;dayDetailId='';}
- if(view==='tasks')viewContexts.tasks={filters:taskFilterSnapshot(),scroll:window.scrollY};
- if(next==='tasks')expandedTaskCategories.clear();
+ if(view==='tasks')viewContexts.tasks={filters:taskFilterSnapshot(),taskView:taskNow.view,scroll:window.scrollY};
+ if(view==='tasks'&&next!=='tasks')dayDetailId='';
+ if(next==='tasks'){
+  expandedTaskCategories.clear();
+  taskView(old==='library'?'Bewaard':old==='household'?'Lijsten':viewContexts.tasks?.taskView||'Voor nu');
+ }
  if(next!==view||next==='wishes'){kompasOpenId='';kompasSections=new Set(['gegevens']);}
  view=next;search='';roomFilter='all';repeatFilter='all';categoryFilter='all';
  taskScope=old==='household'?'household':'all';taskTab=old==='library'?'saved':'open';
@@ -781,7 +787,7 @@ window.MementoGlobalSearchLifeOpen=(kind,id,date)=>{
  const records={groceries:state.groceries,templates:state.templates,tasks:state.tasks}[kind];
  if(records&&!records.some(x=>x.id===id&&!x.deletedAt)||!openLifeView(destination))return false;
  if(kind==='groceries')editGrocery(id);
- if(kind==='templates'){taskTab='saved';render();editTask(id,null,true);}
+ if(kind==='templates'){taskView('Bewaard');taskTab='saved';render();editTask(id,null,true);}
  if(kind==='tasks')detail(id);
  return true;
 };
@@ -857,7 +863,7 @@ function addDaglijnFocusStep(form){
  else field.value=text;
 }
 function taskRow(t){
- const late=lateLabel(t),finished=t.done,focus=t.focusDate===today(),inDay=view==='today';
+ const late=lateLabel(t),finished=t.done,focus=t.focusDate===today(),inDay=view==='today'||(view==='tasks'&&taskTab==='open');
  const meta=[esc(t.category||'Persoonlijk')];
  if(t.room&&t.room!=='Hele huis')meta.push(esc(t.room));
  if(t.kind==='routine'&&t.repeat!=='none')meta.push('↻ '+esc(repeatLabel(t)));
@@ -873,10 +879,11 @@ function taskRow(t){
   const placement=dayTaskPlacement(t),slot=taskTimelineSlot(t),timed=!finished&&placement.kind==='time';
   const dateLabel=!timed&&late&&t.date?new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}).format(parseDate(t.date)):finished?slot?.time:'';
   // Mijn dag is an execution view: organizational metadata stays in task details.
-  const dayMetaHTML=(dateLabel?'<span class="d5-date-label">'+esc(late?'Oorspr. '+dateLabel:dateLabel)+'</span>':'')+(timed&&late&&t.date?'<span class="d5-meta-part d5-deadline">Deadline '+esc(fmt(t.date))+'</span>':'')+(late?'<span class="life-late-text d5-meta-part">'+esc(late)+'</span>':'')+
+  const dayMetaHTML=view==='tasks'?taskSuggestionMeta(t,late):(dateLabel?'<span class="d5-date-label">'+esc(late?'Oorspr. '+dateLabel:dateLabel)+'</span>':'')+(timed&&late&&t.date?'<span class="d5-meta-part d5-deadline">Deadline '+esc(fmt(t.date))+'</span>':'')+(late?'<span class="life-late-text d5-meta-part">'+esc(late)+'</span>':'')+
    (!late&&t.steps?.length?'<span>Checklist</span>':'')+(!late&&t.planning?.estimateMinutes?'<span>'+t.planning.estimateMinutes+' min</span>':'');
   const note=Boolean(dayNoteControl(t,t.title));
   const menu='<details class="life-task-menu memento-v3-menu'+(note?' d7-note-available':'')+'"><summary title="'+(note?'Opties · notitie beschikbaar':'Opties')+'" aria-label="'+esc('Opties voor '+t.title+(note?' · notitie beschikbaar':''))+'">⋮</summary><div class="life-task-actions"><strong class="dl-menu-title">'+esc(t.title)+'</strong>'+
+   (view==='tasks'?actions+'<button type="button" data-life-duplicate="'+esc(t.id)+'">Dupliceren</button>':'')+
    (note?'<button type="button" data-d7-task-note="'+esc(t.id)+'">Notitie bekijken</button>':'')+
    '<button type="button" data-life-edit-task="'+esc(t.id)+'">Bewerken</button>'+
    (!finished?'<button type="button" data-dr-plan="'+esc(t.id)+'">'+(timed?'Tijd wijzigen · '+slot.time:'Tijd inplannen')+'</button>':'')+
@@ -888,7 +895,7 @@ function taskRow(t){
    (timed?planningButton:'')+
    '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
    '<div class="life-task-body memento-unified-info"><button type="button" class="life-task-title" data-life-detail="'+esc(t.id)+'" aria-expanded="'+expanded+'"><span>'+esc(t.title)+(t.priority?'<i class="dl-priority-dot" aria-label="Belangrijk"> ·</i>':'')+'</span>'+(dayMetaHTML?'<span class="life-task-meta d5-meta">'+dayMetaHTML+'</span>':'')+'</button></div>'+
-   '<div class="memento-event-actions">'+(timed?'':planningButton)+menu+'</div>'+(expanded?daglijnTaskFocus(t):'')+'</article>';
+   '<div class="memento-event-actions">'+(timed?'':planningButton)+menu+'</div>'+(expanded?daglijnTaskFocus(t)+(view==='tasks'?taskTools(t):''):'')+'</article>';
  }
  return '<article data-order-id="'+esc(t.id)+'" class="life-task'+(finished?' life-completed':'')+(late?' life-task-late':'')+'">'+
  '<button type="button" class="life-complete" data-life-complete="'+esc(t.id)+'"'+(t.deletedAt||t.archived?' disabled':'')+' aria-pressed="'+Boolean(finished)+'" aria-label="'+esc((finished?'Heropen: ':'Afronden: ')+t.title)+'">'+(finished?'✓':'')+'</button>'+
@@ -954,16 +961,138 @@ function activateLifeSortables(){
  }
  api.mountAll(content,specs);
 }
+// The existing taskTab owns stored views. These controls are session-only.
+const taskNow={view:'Voor nu',panel:'',minutes:0,quiet:false,shift:false,energy:false,solo:false,index:0,fold:'',editingPlace:''};
+function taskControl(key,label,pressed){
+ return '<button type="button" class="tk" data-tk="'+esc(key)+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+esc(label)+'</button>';
+}
+function taskView(name){
+ Object.assign(taskNow,{view:name,panel:'',solo:false,index:0,fold:'',editingPlace:''});
+ dayDetailId='';
+}
+function taskHeading(){
+ const n=state.tasks.filter(t=>!t.done&&!t.archived&&!t.deletedAt).length;
+ const duty=window.MementoFitnessCore.duty(today()),mode=taskNow.view;
+ return '<header class="dl-day-hero"><div class="d4-head"><div class="memento-day-v3-bar"><h1>Taken</h1><span id="mementoDaySelectedDate">'+n+' open · '+esc(duty.label)+'</span></div>'+
+ '<button type="button" class="d4-search" aria-label="Zoeken en filteren" aria-expanded="'+(taskNow.panel==='Zoeken')+'" data-tk="Zoeken">'+dayIcon('search')+'</button></div>'+
+ '<div class="d4-day-controls"><nav class="life-day-tabs" aria-label="Takenoverzicht">'+['Voor nu','Lijsten','Afgerond'].map(k=>'<button type="button" class="life-day-tab" data-tk="'+k+'" aria-pressed="'+(mode===k)+'">'+k+'</button>').join('')+
+ '</nav><button type="button" class="d4-sort" data-tk="Meer" aria-expanded="'+(taskNow.panel==='Meer')+'" aria-label="Meer overzichten">⋮</button></div></header>'+
+ (taskNow.panel==='Meer'?'<div class="tk-extra">'+['Wachten op','Ooit','Archief','Bewaard','Prullenbak'].map(k=>taskControl(k,k,mode===k)).join('')+((state.checklists||[]).length?'<button type="button" data-life-view="checklists">Oude checklists</button>':'')+'</div>':'')+
+ '<div '+(taskNow.panel==='Zoeken'?'':'hidden')+'>'+toolbar()+'</div><div id="taskTrack"><section class="life-day-column"><div id="lifeTaskResults"></div></section></div>';
+}
+function taskCheckin(){
+ const {energy,energyLevel}=window.MementoFitnessBridge.checkin(today());
+ return energyLevel!=null?energyLevel<=2:energy!=null?energy<=4:null;
+}
+function taskMinuteLimit(){
+ if(taskNow.minutes||!taskNow.shift)return taskNow.minutes;
+ const duty=window.MementoFitnessCore.duty(today());
+ return duty.carryUntil||duty.code==='N'?5:duty.code==='V'?30:15;
+}
+function taskSuggestionMeta(t,late){
+ return [late|| (t.date===today()?'Vandaag':t.date===nextDate(today(),'daily')?'Morgen':t.date?fmt(t.date):''),t.planning?.estimateMinutes?t.planning.estimateMinutes+' min':'',t.park,t.repeat!=='none'?repeatLabel(t):''].filter(Boolean).map(esc).join(' · ');
+}
+function taskSuggestions(list){
+ const {panel,solo,shift,energy}=taskNow,max=taskMinuteLimit(),low=taskNow.quiet||(energy&&taskCheckin()===true);
+ const now=today(),tomorrow=nextDate(now,'daily');
+ const all=list.filter(t=>!t.park&&!(t.lastDone===now&&t.date>now)&&!(t.daySlot?.date>now));
+ const weight=t=>(t.date&&t.date<=now?16:0)+(t.focusDate===now?8:0)+(t.priority?4:0)+(t.date===tomorrow?2:0);
+ const duration=t=>t.planning?.estimateMinutes;
+ const places=new Map();
+ for(const t of all)if(t.place){if(!places.has(t.place))places.set(t.place,[]);places.get(t.place).push(t)}
+ const visibleTask=t=>!t.place||taskNow.fold!=='place:'+t.place||!places.has(t.place)||places.get(t.place).length<2;
+ const pool=all.filter(t=>visibleTask(t)&&(!max||duration(t)&&duration(t)<=max)&&(!low||t.quiet))
+  .sort((a,b)=>weight(b)-weight(a)||(duration(a)||Infinity)-(duration(b)||Infinity));
+ const shown=solo&&pool.length?[pool[taskNow.index%pool.length]]:pool.slice(0,3),one=shown[0];
+ const due=list.filter(t=>visibleTask(t)&&t.date&&t.date<=now&&!shown.includes(t));
+ const dueSet=new Set(due),rest=pool.slice(3).filter(t=>!dueSet.has(t));
+ function fold(key,title,rows,description=''){
+  const opened=taskNow.fold===key;
+  return '<div class="tk-fold">'+taskControl(key,title,opened)+(opened?description+rows.map(taskRow).join(''):'')+'</div>';
+ }
+ const groups=[...places].filter(([,rows])=>rows.length>1).map(([name,rows])=>fold('place:'+name,name+' · '+rows.length+' taken'+(rows.every(duration)?' · '+rows.reduce((n,t)=>n+duration(t),0)+' min':''),rows,'<p>Alle taken op deze plek, exclusief reistijd.</p>')).join('');
+ const line=(heading,action='')=>'<div class="tk-line"><h2>'+esc(heading)+'</h2>'+action+'</div>';
+ return line('Wat past er nu?',taskControl('stem','Afstemmen',panel==='stem'||shift||energy))+
+ (panel==='stem'?'<div class="tk-settings">'+taskControl('shift','Rooster · '+window.MementoFitnessCore.duty(now).label,shift)+taskControl('energy','Check-in gebruiken',energy)+
+ '<p>Je eigen tijdkeuze gaat voor. Bij weinig energie toont Memento rustige taken.</p>'+(energy?'<p>'+({true:'Weinig energie',false:'Voldoende energie',null:'Vandaag geen energie ingevuld.'}[taskCheckin()])+'</p>':'')+'</div>':'')+
+ '<div class="tk-rail">'+[5,15,30].map(m=>taskControl(String(m),m+' min',max===m)).join('')+taskControl('rust','Rustig',low)+'</div>'+
+ line(solo?'Eén taak':'Voor jou',pool.length?taskControl('solo',solo?'Toon selectie':'Kies voor mij'):'')+
+ (shown.length?'<div class="life-list">'+shown.map(taskRow).join('')+'</div>':'<p>'+(list.length?'Geen passende taken.':'Geen open taken in deze selectie.')+'</p>'+(max||low?taskControl('reset','Wis voorkeuren'):''))+
+ (solo&&one?'<div class="tk-line"><span>'+[one.priority?'Belangrijk':'',one.quiet?'Rustig':'',esc(one.category)].filter(Boolean).join(' · ')+'</span>'+(pool.length>1?taskControl('next','Andere taak'):'')+'</div>':'')+
+ (due.length?fold('due','Ook vandaag of eerder · '+due.length,due):'')+
+ (!solo&&rest.length?fold('rest','Nog '+rest.length+' passende taken',rest):'')+
+ (groups?line('Samen onderweg')+groups:'')+
+ '<div class="tk-line">'+['Wachten op','Ooit'].map(k=>taskControl(k,k+' · '+list.filter(t=>t.park===k).length)).join('')+'</div>';
+}
+function taskTools(t){
+ const place=taskNow.editingPlace===t.id?'<form data-task-place="'+esc(t.id)+'"><label>Plek<input maxlength="60" name="place" placeholder="Bijv. Centrum" value="'+esc(t.place||'')+'"></label><button class="tk">Opslaan</button>'+taskControl('cancelPlace','Annuleren')+'</form>':taskControl('plek',t.place||'Plek kiezen',!!t.place);
+ return '<div class="tk-extra">'+(!t.steps.length?taskControl('klein','Maak kleiner'):'')+taskControl('stil','Rustig',!!t.quiet)+place+(t.park?taskControl('terug','Terug naar actief'):taskControl('Wachten op','Wachten op')+taskControl('Ooit','Ooit'))+'</div>';
+}
+function taskFirstSteps(t){
+ const name=t.title.toLowerCase().trim();
+ if(name==='pakket terugsturen')return ['Zoek de retourcode','Pak het pakket in','Lever het pakket in'];
+ if(name==='was ophangen')return ['Zet het droogrek klaar','Haal de was uit de machine','Hang de was op'];
+ if(name==='meterstanden doorgeven')return ['Fotografeer de meter','Vul de standen in','Controleer de bevestiging'];
+ return ['Leg klaar wat je nodig hebt','Begin met vijf minuten aan '+t.title,'Controleer wat nog openstaat'];
+}
+function taskToolAction(b){
+ const key=b.dataset.tk,t=state.tasks.find(t=>t.id===b.closest('article')?.dataset.orderId);
+ if(t){
+  if(key==='plek'||key==='cancelPlace'){
+   taskNow.editingPlace=key==='plek'?t.id:'';renderTasks();root.querySelector('[data-task-place] input')?.focus();return;
+  }
+  mutate(()=>{
+   if(key==='klein'&&!t.steps.length)t.steps=taskFirstSteps(t).map(text=>({id:uid(),text,done:false}));
+   if(key==='stil')t.quiet=!t.quiet;
+   if(['Wachten op','Ooit','terug'].includes(key))t.park=key==='terug'?'':key;
+  },'Taak bijgewerkt.',true);return;
+ }
+ if(['Meer','Zoeken','stem'].includes(key)){
+  if(key==='Zoeken'&&taskNow.view==='Voor nu')taskView('Lijsten');
+  taskNow.panel=taskNow.panel===key?'':key;
+ }else if(key==='rest'||key==='due'||key.startsWith('place:')){
+  taskNow.fold=taskNow.fold===key?'':key;dayDetailId='';
+ }else if(key==='next'){taskNow.index++;dayDetailId=''}
+ else if(key==='solo'){taskNow.solo=!taskNow.solo;taskNow.index=0;taskNow.fold='';dayDetailId=''}
+ else if(key==='rust'){taskNow.quiet=!(taskNow.quiet||taskNow.energy&&taskCheckin());taskNow.energy=false}
+ else if(key==='shift'){taskNow.shift=!taskNow.shift;if(taskNow.shift)taskNow.minutes=0}
+ else if(key==='energy'){taskNow.energy=!taskNow.energy;if(taskNow.energy)taskNow.quiet=false}
+ else if(key==='reset')Object.assign(taskNow,{minutes:0,energy:false,quiet:false,shift:false,solo:false});
+ else if(+key){const same=taskMinuteLimit()===+key;taskNow.minutes=same?0:+key;if(same)taskNow.shift=false;taskNow.index=0}
+ else{taskView(key);taskTab=({Afgerond:'done',Archief:'archived',Bewaard:'saved',Prullenbak:'trash'})[key]||'open'}
+ render();
+ if(key==='Zoeken'&&taskNow.panel==='Zoeken')$('lifeSearch')?.focus();
+ else content.querySelector('[data-tk="'+CSS.escape(key)+'"]')?.focus({preventScroll:true});
+}
+window.MementoNavigation.closeTaskLayer=()=>{
+ if(view!=='tasks')return false;
+ if(taskNow.editingPlace)taskNow.editingPlace='';
+ else if(dayDetailId)dayDetailId='';
+ else if(taskNow.fold)taskNow.fold='';
+ else if(taskNow.panel)taskNow.panel='';
+ else if(taskNow.solo)taskNow.solo=false;
+ else if(!['Voor nu','Lijsten','Afgerond'].includes(taskNow.view)){taskView('Lijsten');taskTab='open'}
+ else return false;
+ render();return true;
+};
+
 function renderTasks(){
  const host=$('lifeTaskResults');if(!host)return;
  paintTaskFilterChips();const filterSummary=root.querySelector('.memento-filter-drawer>summary');if(filterSummary){const n=[taskScope,categoryFilter,roomFilter,repeatFilter].filter(v=>v!=='all').length;filterSummary.textContent=n?'Filters · '+n+' actief':'Filters';}
  templateTab=taskTab==='trash'?'trash':'active';
  if(taskTab==='saved'){
-  host.innerHTML='<div class="memento-saved-intro">Hier staan je eerder bewaarde taken. Voor andere taken gebruik je <strong>Dupliceren</strong> in het taakmenu.</div><div id="lifeTemplateResults"></div>';
+  host.innerHTML='<div class="tk-line"><h2>Bewaard</h2></div>'+'<div class="memento-saved-intro">Hier staan je eerder bewaarde taken. Voor andere taken gebruik je <strong>Dupliceren</strong> in het taakmenu.</div><div id="lifeTemplateResults"></div>';
   renderLibrary();return;
  }
  let list=state.tasks.filter(taskMatches).filter(t=>taskTab==='trash'?t.deletedAt:!t.deletedAt&&(taskTab==='archived'?t.archived:!t.archived&&(taskTab==='done'?t.done||t.lastDone:t.done!==true)));
  list.sort((a,b)=>taskSort==='manual'?compareManual(a,b,(x,y)=>Number(y.priority)-Number(x.priority)||(x.date||'9999').localeCompare(y.date||'9999')||x.title.localeCompare(y.title,'nl')):taskSort==='title'?a.title.localeCompare(b.title,'nl'):taskSort==='date'?(a.date||'9999').localeCompare(b.date||'9999')||Number(b.priority)-Number(a.priority):Number(b.priority)-Number(a.priority)||(a.date||'9999').localeCompare(b.date||'9999')||a.title.localeCompare(b.title,'nl'));
+ if(taskTab==='open'){
+  if(taskNow.view==='Voor nu'){host.innerHTML=taskSuggestions(list);return}
+  if(['Wachten op','Ooit'].includes(taskNow.view)){
+   const parked=list.filter(t=>t.park===taskNow.view);
+   host.innerHTML='<div class="tk-line"><h2>'+esc(taskNow.view)+'</h2>'+taskControl('Lijsten','Alle lijsten')+'</div>'+(parked.map(taskRow).join('')||'<p>Geen taken.</p>');return;
+  }
+ }
  const head='<div class="life-list-head"><span>'+({open:'Open',done:'Afgerond',archived:'Archief',trash:'Prullenbak'}[taskTab])+'</span><small>'+list.length+' '+(list.length===1?'taak':'taken')+'</small></div>';
  // Virtual priority section: no data migration and no duplicate task cards.
  const priorityTasks=taskTab==='open'?list.filter(t=>Boolean(t.priority)):[];
@@ -972,7 +1101,7 @@ function renderTasks(){
  const groups=[...(priorityTasks.length?[['__important__','Belangrijk',priorityTasks]]:[]),
   ...groupNames.map(category=>[category,category,remaining.filter(t=>(t.category||'Persoonlijk')===category)])].filter(g=>g[2].length);
  const body=list.length?groups.map(([id,label,tasks])=>
-  '<details class="memento-task-category'+(id==='__important__'?' memento-task-category-priority':'')+'" data-task-group="'+esc(id)+'"'+(expandedTaskCategories.has(id)?' open':'')+'>'+
+  '<details class="memento-task-category'+(id==='__important__'?' memento-task-category-priority':'')+'" data-task-group="'+esc(id)+'"'+((search||expandedTaskCategories.has(id))?' open':'')+'>'+
   '<summary><span>'+(id==='__important__'?'★ ':'')+esc(label)+'</span><small>'+tasks.length+'</small><span class="memento-task-category-caret" aria-hidden="true">⌄</span></summary>'+
   '<div class="life-list" data-task-category="'+esc(id)+'">'+tasks.map(taskRow).join('')+'</div></details>'
  ).join(''):'<div class="life-list">'+empty(taskTab==='trash'?'Geen verwijderde taken':'Geen taken in deze selectie',taskTab==='trash'?'Verwijderde taken blijven hier herstelbaar.':'Pas de filters aan of voeg een taak toe.')+'</div>';
@@ -1975,16 +2104,7 @@ function render(){
  if(view==='today'){renderToday();window.MementoGlobalSearch?.mount();return}
  if(view==='checklists'){renderChecklists();return}
  if(view==='tasks'){
-  content.innerHTML=toolbar()+
-   '<div class="life-segments memento-task-tabs" role="group" aria-label="Takenoverzicht">'+
-   [['open','Open'],['done','Afgerond']].map(([id,label])=>'<button type="button" data-life-task-tab="'+id+'" aria-pressed="'+(taskTab===id)+'">'+label+'</button>').join('')+
-   '<details class="memento-task-overview-menu"><summary aria-label="Andere taakoverzichten">'+
-   ({archived:'Archief',saved:'Bewaard',trash:'Prullenbak'}[taskTab]||'Overzichten')+
-   ' <span aria-hidden="true">⌄</span></summary><div class="memento-task-overview-items" role="group" aria-label="Andere taakoverzichten">'+
-   [['archived','Archief'],['saved','Bewaarde taken'],['trash','Prullenbak']].map(([id,label])=>'<button type="button" data-life-task-tab="'+id+'" aria-pressed="'+(taskTab===id)+'">'+label+'</button>').join('')+
-   ((state.checklists||[]).length?'<button type="button" data-life-view="checklists">Oude checklists</button>':'')+
-   '</div></details>'+
-   '</div><div id="lifeTaskResults"></div>';
+  content.innerHTML=taskHeading();
   renderTasks();return;
  }
 
@@ -2189,7 +2309,7 @@ function wishCaptureError(field,message){const el=$(field),key=el.closest('[data
 function duplicateTask(id){
  const source=state.tasks.find(t=>t.id===id);
  if(!source||source.deletedAt)return false;
- view='tasks';taskTab='open';taskScope='all';roomFilter='all';repeatFilter='all';categoryFilter='all';search='';
+ view='tasks';taskView('Lijsten');taskTab='open';taskScope='all';roomFilter='all';repeatFilter='all';categoryFilter='all';search='';
  return mutate(()=>{
   const copy={...clone(source),id:uid(),title:(source.title.slice(0,172)+' (kopie)').slice(0,180),
    done:false,archived:false,deletedAt:'',lastDone:'',date:'',focusDate:'',history:[],
@@ -2459,9 +2579,10 @@ document.querySelectorAll('#compassAreaBar [data-compass-area]').forEach(b=>b.ad
 root.addEventListener('click',e=>{
  const summary=e.target.closest('.memento-task-category>summary');
  const section=summary?.parentElement;
- if(section?.matches?.('.memento-task-category')){const id=section.dataset.taskGroup;if(section.open)expandedTaskCategories.delete(id);else expandedTaskCategories.add(id);}
+ if(section?.matches?.('.memento-task-category')){const id=section.dataset.taskGroup;if(section.open){expandedTaskCategories.delete(id);if(section.querySelector('.dl-task-focus')){dayDetailId='';section.querySelector('.dl-task-focus')?.remove();section.querySelector('.tk-extra')?.remove();section.querySelector('[data-life-detail][aria-expanded=true]')?.setAttribute('aria-expanded','false');}}else expandedTaskCategories.add(id);}
  const card=e.target.closest('[data-dr-card]');
  const b=e.target.closest('button')||card?.querySelector('[data-dr-open]');if(!b)return;const d=b.dataset;
+ if(d.tk!==undefined){taskToolAction(b);return}
  if(d.d4Search!==undefined){daySearchOpen=!daySearchOpen;$('d4SearchPanel').hidden=!daySearchOpen;b.setAttribute('aria-expanded',String(daySearchOpen));if(daySearchOpen)$('mgsInput')?.focus();return;}
  if(d.d4Sort!==undefined){daySortOpen=!daySortOpen;b.setAttribute('aria-pressed',String(daySortOpen));activateLifeSortables();if(!daySortOpen)root.querySelectorAll('.life-day-column .memento-sort-handle').forEach(x=>x.remove());syncDayHeight();return;}
  if(d.d4PlanTime){planTask(d.d4PlanTime);return;}
@@ -2533,7 +2654,8 @@ root.addEventListener('click',e=>{
  if(d.lifeTemplateDelete||d.lifeTemplateRestore){const t=state.templates.find(x=>x.id===(d.lifeTemplateDelete||d.lifeTemplateRestore));mutate(()=>{t.deletedAt=d.lifeTemplateDelete?new Date().toISOString():''},d.lifeTemplateDelete?'Sjabloon naar de prullenbak verplaatst.':'Sjabloon teruggezet.',true);return}
  if(d.lifeView){setView(d.lifeView);return}if(d.d7TaskNote){const t=state.tasks.find(x=>x.id===d.d7TaskNote&&!x.deletedAt);if(!t)return;const linked=state.notes.find(n=>n.id===t.sourceNoteId&&!n.deletedAt);const body=String(t.notes||linked?.body||'').trim();modal={mode:'day-note',id:t.id};showDialog('Notitie',t.title,'<div class="d7-note-preview">'+(body?'<p>'+esc(body)+'</p>':'<p>Geen notitietekst.</p>')+(linked?'<button type="button" class="life-btn" data-life-source-note="'+esc(linked.id)+'">Open gekoppelde notitie</button>':'')+'</div>','<button type="button" class="life-btn" data-life-close>Sluiten</button>');return;}
  if(d.lifeDetail){
-  if(view!=='today'){detail(d.lifeDetail);return;}
+  taskNow.editingPlace='';
+  if(view!=='today'&&!(view==='tasks'&&taskTab==='open')){detail(d.lifeDetail);return;}
   dayDetailId=dayDetailId===d.lifeDetail?'':d.lifeDetail;
   render();
   const title=root.querySelector('[data-life-detail="'+CSS.escape(d.lifeDetail)+'"]');
@@ -2552,9 +2674,9 @@ root.addEventListener('click',e=>{
  if(d.lifeRestore){const t=state.tasks.find(x=>x.id===d.lifeRestore);mutate(()=>{t.archived=false},'Taak teruggezet.',true);return}
  if(d.mgClearTask){const k=d.mgClearTask;if(k==='search')search='';if(k==='taskScope')taskScope='all';if(k==='categoryFilter')categoryFilter='all';if(k==='roomFilter')roomFilter='all';if(k==='repeatFilter')repeatFilter='all';render();return;}
  if(d.mgSaveTaskFilter!==undefined){modal={mode:'task-filter'};showDialog('Selectie bewaren','','<form id="mgSavedTaskFilterForm"><label>Naam<input id="mgTaskFilterName" maxlength="80" required></label></form>','<button class="life-btn" type="button" data-life-close>Annuleren</button><button class="life-btn life-btn-primary" type="submit" form="mgSavedTaskFilterForm">Bewaren</button>');return;}
- if(d.mgLoadTaskFilter){const f=state.uiPreferences?.taskFilters?.find(x=>x.id===d.mgLoadTaskFilter);if(f){restoreTaskFilter(f.filters);render();}return;}
+ if(d.mgLoadTaskFilter){const f=state.uiPreferences?.taskFilters?.find(x=>x.id===d.mgLoadTaskFilter);if(f){restoreTaskFilter(f.filters);taskView(({done:'Afgerond',saved:'Bewaard',archived:'Archief',trash:'Prullenbak'})[taskTab]||'Lijsten');render();}return;}
  if(d.mgRemoveTaskFilter){mutate(()=>{state.uiPreferences.taskFilters=state.uiPreferences.taskFilters.filter(f=>f.id!==d.mgRemoveTaskFilter);},'Bewaarde selectie verwijderd.',true);return;}
- if(d.lifeTaskTab){taskTab=d.lifeTaskTab;render();return}if(d.lifeGroceryTab){groceryTab=d.lifeGroceryTab;groceryDraft='';groceryCategoryChoice='';grocerySortOpen=false;render();return}
+ if(d.lifeGroceryTab){groceryTab=d.lifeGroceryTab;groceryDraft='';groceryCategoryChoice='';grocerySortOpen=false;render();return}
  if(d.lifeNeeded){changeShoppingItem(d.lifeNeeded,'needed');return}
  if(d.lifeGroceryEdit){editGrocery(d.lifeGroceryEdit);return}if(d.lifeWishEdit){editWish(d.lifeWishEdit);return}if(d.lifeNoteEdit){editNote(d.lifeNoteEdit);return}
  if(d.lifeResearch){const w=state.wishes.find(x=>x.id===d.lifeResearch&&!x.deletedAt);if(w)window.MementoResearch?.openForWish?.(w.id,{product:w.title,budget:w.budget||'',preferences:w.notes||''});return}
@@ -2593,7 +2715,17 @@ root.addEventListener('change',e=>{
  if(el.id==='lifeVerifyFile'&&el.files[0]){const file=el.files[0];el.value='';verifyCompleteBackup(file);return}
  if(el.id==='lifeImportFile'&&el.files[0]){const file=el.files[0],include=$('lifeRestoreFinance').checked;el.value='';if(/\.(zip|memento)$/i.test(file.name))importCompleteBackup(file);else importBackup(file,include)}
 });
-root.addEventListener('submit',e=>{if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.dataset.dlAddFocusStep){e.preventDefault();addDaglijnFocusStep(e.target)}});
+root.addEventListener('submit',e=>{
+ if(e.target.matches('[data-task-place]')){
+  e.preventDefault();
+  const t=state.tasks.find(t=>t.id===e.target.dataset.taskPlace&&!t.deletedAt);
+  const place=e.target.elements.place.value.trim();
+  if(!t||place.length>60)return;
+  taskNow.editingPlace='';
+  if(!mutate(()=>{t.place=place},'Plek bijgewerkt.',true))taskNow.editingPlace=t.id;
+  return;
+ }
+ if(e.target.id==='lifeFastTaskForm'){e.preventDefault();submitFastTask();return}if(e.target.id==='lifeShoppingForm'){e.preventDefault();addShoppingItem();return}if(e.target.dataset.dlAddFocusStep){e.preventDefault();addDaglijnFocusStep(e.target)}});
 dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-life-close]')){closeDialog();return}const b=e.target.closest('button');if(!b)return;if(b.dataset.kompasAction){handleKompas(b.dataset.kompasAction,b.dataset.kompasId||'');return}if(b.dataset.kompasWish){window.MementoLife.openWish(b.dataset.kompasWish);return}
  if(b.hasAttribute('data-dl-clear')){const host=b.closest('[data-dl-duration]');if(host)changeDaglijnDuration(host,'');return;}
  if(modal?.mode==='checklist'&&(b.dataset.drStepAdd!==undefined||b.dataset.drStepMove||b.dataset.drStepRemove)){
@@ -2694,7 +2826,7 @@ function saveTaskEditor(){
    if(old.done)updated.done=false;
    if(old.lastDone&&(old.done||changed)&&date===(old.date||''))updated.date=nextDate(old.lastDone,repeat,updated.repeatDays);
   }
-  if(!old){taskTab='open';taskScope='all';roomFilter='all';repeatFilter='all';categoryFilter='all';search='';}
+  if(!old){if(view==='tasks'){taskView('Lijsten');expandedTaskCategories.clear()}taskTab='open';taskScope='all';roomFilter='all';repeatFilter='all';categoryFilter='all';search='';}
   if(template){updated.sourceUrl=template.sourceUrl||'';updated.sourceLabel='Takenbibliotheek';updated.templateId=template.id;}
   if(!mutate(()=>{
    if(old)state.tasks[state.tasks.findIndex(x=>x.id===id)]=updated;
@@ -2734,7 +2866,6 @@ window.addEventListener('focus',()=>{refreshDay();scheduleDayRefresh()});
 // never leave an open background menu or a released carousel behind.
 function closeLifePopovers(except=null){root.querySelectorAll('.life-task-menu[open],.memento-day-note[open]').forEach(m=>{if(m!==except)m.open=false;});}
 document.addEventListener('click',e=>{root.querySelectorAll('.life-task-menu[open],.memento-day-note[open]').forEach(m=>{if(!m.contains(e.target))m.open=false;});});
-document.addEventListener('click',e=>{const menu=root.querySelector('.memento-task-overview-menu[open]');if(menu&&!menu.contains(e.target))menu.open=false;});
 root.addEventListener('toggle',e=>{if(e.target.id==='shoppingBought'&&e.target.isConnected)groceryBoughtOpen=e.target.open;if(e.target.open&&e.target.matches('.life-task-menu,.memento-day-note'))closeLifePopovers(e.target);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLifePopovers();});
 // MEMENTO_STORAGE_FIXTURE_BOUNDARY: keep immediately before runtime bootstrap.

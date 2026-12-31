@@ -285,8 +285,7 @@ body #txForm:has(.memento-payment-details)>.form-grid :is(input,select) {min-hei
  }
  #mementoQuickNav [aria-current=page] svg{animation:memento-enter var(--m-motion-select) ease-out}
  #lifeDialog.open #lifeDialogPanel,
- #modalBackdrop.open #modalContent,#lifeApp .life-task-menu[open]>.life-task-actions,
- #lifeApp .memento-task-overview-menu[open]>.memento-task-overview-items{
+ #modalBackdrop.open #modalContent,#lifeApp .life-task-menu[open]>.life-task-actions{
    animation:memento-enter var(--m-motion-sheet) var(--m-motion-ease)
  }
  :where(#lifeApp,.app,#lifeDialog,#modalContent,#mementoQuickNav,#mementoMenuPanel) :where(button,summary):active{
@@ -324,7 +323,7 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 
 /* Mijn dag V3 — one compact four-zone row for local/Google appointments and tasks.
    All rules stay inside the day view. Storage, forms and other lists remain untouched. */
-#lifeApp[data-life-view="today"] .memento-day-v3-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;min-height:44px}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-day-v3-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;min-height:44px}
 #lifeApp[data-life-view="today"] #mementoDaySelectedDate{font-size:13px;color:#c4d6c7;font-weight:600}
 #lifeApp[data-life-view="today"] .life-day-carousel{margin:0 0 14px}
 #lifeApp[data-life-view="today"] .life-day-tabs{margin-bottom:10px}
@@ -337,51 +336,51 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 #lifeApp[data-life-view="today"] .life-day-empty{padding:9px 2px 12px;font-size:13px;line-height:1.4}
 #lifeApp[data-life-view="today"] .memento-unified-list,
 #lifeApp[data-life-view="today"] .life-day-column .life-list{gap:8px}
-#lifeApp[data-life-view="today"] .memento-unified-event.memento-v3-card,
-#lifeApp[data-life-view="today"] .life-day-column .life-list>.life-task.memento-v3-card,
-#lifeApp[data-life-view="today"] .life-overdue>.life-task.memento-v3-card{
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-unified-event.memento-v3-card,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-day-column .life-list>.life-task.memento-v3-card,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-overdue>.life-task.memento-v3-card{
  box-sizing:border-box;position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
  gap:4px;align-items:center;min-height:60px;padding:6px 8px 6px 6px;
  background:#233f30;border:1px solid #55725b;border-radius:15px;box-shadow:none;overflow:visible;
 }
-#lifeApp[data-life-view="today"] .memento-v3-card::before{top:13px;bottom:13px;left:0;width:3px}
-#lifeApp[data-life-view="today"] .life-overdue>.life-task.memento-v3-card.life-task-late{border-left:3px solid #e0a0a6}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:#cee4d2;font-weight:650}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info,
-#lifeApp[data-life-view="today"] .memento-v3-card .life-task-body{min-width:0;display:grid;gap:2px;grid-column:auto;grid-row:auto}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info strong,
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-v3-title,
-#lifeApp[data-life-view="today"] .memento-v3-card .life-task-title{
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card::before{top:13px;bottom:13px;left:0;width:3px}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-overdue>.life-task.memento-v3-card.life-task-late{border-left:3px solid #e0a0a6}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:#cee4d2;font-weight:650}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-body{min-width:0;display:grid;gap:2px;grid-column:auto;grid-row:auto}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info strong,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-v3-title,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-title{
  display:block;min-height:0;margin:0;padding:0;text-align:left;overflow-wrap:anywhere;white-space:normal;
  color:#f0f6f0;font:inherit;font-size:14px;line-height:1.36;font-weight:700;
  background:none;border:0;box-shadow:none;cursor:pointer;
 }
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info strong{cursor:default}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info strong{cursor:default}
 /* Full titles stay available in the existing detail/editor. Keep previews compact. */
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-v3-title,
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info>strong,
-#lifeApp[data-life-view="today"] .life-overdue .life-task.memento-v3-card .life-task-title,
-#lifeApp[data-life-view="today"] .life-day-column .life-list>.life-task.memento-v3-card .life-task-title{
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-v3-title,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info>strong,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-overdue .life-task.memento-v3-card .life-task-title,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-day-column .life-list>.life-task.memento-v3-card .life-task-title{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;max-height:calc(1.36em * 3);overflow:hidden;
 }
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info small,
-#lifeApp[data-life-view="today"] .memento-v3-card .life-task-meta{display:block;margin:0;font-size:12px;line-height:1.4;color:#bed2c2;overflow-wrap:anywhere}
-#lifeApp[data-life-view="today"] .memento-v3-card .life-task-meta>span{margin-right:6px}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-event-original{color:#e9cc9d!important}
-#lifeApp[data-life-view="today"] .memento-v3-card .life-complete,
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-event-complete{grid-column:auto;grid-row:auto;align-self:center;width:44px;min-width:44px;height:44px;min-height:44px}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-event-actions{display:flex;gap:0;align-items:center;justify-content:flex-end;grid-column:auto;grid-row:auto}
-#lifeApp[data-life-view="today"] .memento-v3-menu>summary,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info small,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-meta{display:block;margin:0;font-size:12px;line-height:1.4;color:#bed2c2;overflow-wrap:anywhere}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-meta>span{margin-right:6px}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-event-original{color:#e9cc9d!important}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-complete,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-event-complete{grid-column:auto;grid-row:auto;align-self:center;width:44px;min-width:44px;height:44px;min-height:44px}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-event-actions{display:flex;gap:0;align-items:center;justify-content:flex-end;grid-column:auto;grid-row:auto}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-menu>summary,
 #lifeApp[data-life-view="today"] .memento-day-note>summary{
  box-sizing:border-box;display:grid;place-items:center;min-width:44px;width:44px;min-height:44px;height:44px;
  padding:0;border:0;border-radius:10px;list-style:none;background:transparent;color:#d0dfd2;cursor:pointer;font-size:24px;line-height:1;
 }
-#lifeApp[data-life-view="today"] .memento-v3-menu .life-task-actions>a{
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-menu .life-task-actions>a{
  box-sizing:border-box;display:flex;align-items:center;min-height:44px;padding:8px 10px;border-radius:8px;color:#ebf7ee;font-size:12px;
 }
-#lifeApp[data-life-view="today"] .memento-v3-menu>summary::-webkit-details-marker,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-menu>summary::-webkit-details-marker,
 #lifeApp[data-life-view="today"] .memento-day-note>summary::-webkit-details-marker{display:none}
-#lifeApp[data-life-view="today"] .memento-v3-menu[open]>summary,#lifeApp[data-life-view="today"] .memento-day-note[open]>summary{background:#385744}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-menu[open]>summary,#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-day-note[open]>summary{background:#385744}
 #lifeApp[data-life-view="today"] .memento-day-note{position:relative;flex:none}
 #lifeApp[data-life-view="today"] .memento-day-note svg{display:block;width:20px;height:20px}
 #lifeApp[data-life-view="today"] .memento-day-note-content{position:absolute;right:-44px;top:calc(100% + 5px);z-index:30;box-sizing:border-box;width:min(280px,calc(100vw - 54px));max-height:55vh;overflow-y:auto;padding:13px;border:1px solid #64836d;border-radius:13px;background:#1c3729;color:#eef5ef;box-shadow:0 12px 30px #071b12b8}
@@ -395,15 +394,15 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 #lifeApp[data-life-view="today"] .memento-day-completed>summary span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid #57705d;border-radius:15px;background:#2c4b38;box-sizing:border-box}
 #lifeApp[data-life-view="today"] .memento-day-completed .life-list{margin-top:8px}
 #lifeApp[data-life-view="today"] .memento-day-completed .memento-unified-list{margin-top:8px}
-#lifeApp[data-life-view="today"] .memento-v3-card :is(button,summary):focus-visible{outline:2px solid #d3efd9;outline-offset:2px}
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-unified-info,
-#lifeApp[data-life-view="today"] .memento-v3-card .life-task-body,
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-event-actions,
-#lifeApp[data-life-view="today"] .memento-v3-card .life-complete,
-#lifeApp[data-life-view="today"] .memento-v3-card .memento-event-complete{grid-column:auto;grid-row:auto}
-#lifeApp[data-life-view="today"] .memento-v3-bottom{display:flex;align-items:center;gap:2px;min-width:0}
-#lifeApp[data-life-view="today"] .memento-v3-bottom:empty{display:none}
-#lifeApp[data-life-view="today"] .memento-v3-bottom>:first-child:not(.memento-day-note){flex:1;min-width:0}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card :is(button,summary):focus-visible{outline:2px solid #d3efd9;outline-offset:2px}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-unified-info,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-body,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-event-actions,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-complete,
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-event-complete{grid-column:auto;grid-row:auto}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-bottom{display:flex;align-items:center;gap:2px;min-width:0}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-bottom:empty{display:none}
+#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-bottom>:first-child:not(.memento-day-note){flex:1;min-width:0}
 #lifeApp[data-life-view="today"] .memento-day-note{margin-left:auto}
 #lifeApp[data-life-view="today"] .memento-day-note>summary{color:#e6cf9a}
 #lifeApp[data-life-view="today"] .memento-appointment-card.memento-event-carried::before{background:#e9bf78}
@@ -415,13 +414,13 @@ body[data-compass-area="finance"] .app #txActiveSelection.memento-finance-contex
 }
 #lifeApp[data-life-view="today"] .memento-appointment-group--carried>h3{border-color:#e9bf78;color:#e9bf78}
 @media(max-width:375px){
- #lifeApp[data-life-view="today"] .memento-unified-event.memento-v3-card,
- #lifeApp[data-life-view="today"] .life-day-column .life-list>.life-task.memento-v3-card,
- #lifeApp[data-life-view="today"] .life-overdue>.life-task.memento-v3-card{padding-right:6px}
- #lifeApp[data-life-view="today"] .memento-v3-card .memento-v3-title,
- #lifeApp[data-life-view="today"] .memento-v3-card .life-task-title{font-size:13.7px}
+ #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-unified-event.memento-v3-card,
+ #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-day-column .life-list>.life-task.memento-v3-card,
+ #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .life-overdue>.life-task.memento-v3-card{padding-right:6px}
+ #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .memento-v3-title,
+ #lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card .life-task-title{font-size:13.7px}
 }
-@media(prefers-reduced-motion:reduce){#lifeApp[data-life-view="today"] .memento-day-v3-bar *,#lifeApp[data-life-view="today"] .memento-v3-card *{scroll-behavior:auto;transition:none}}
+@media(prefers-reduced-motion:reduce){#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-day-v3-bar *,#lifeApp:is([data-life-view="today"],[data-life-view="tasks"]) .memento-v3-card *{scroll-behavior:auto;transition:none}}
 
 /* Checklisten A + C: compact list and focused execution. Shared theme tokens own colours. */
 #lifeApp[data-life-view="checklists"] #lifeContent{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}

@@ -435,8 +435,8 @@ const reports=[];
     await page.locator('#mementoQuickNav [data-memento-menu=open]').click();
     await page.locator('#mementoMenuPanel [data-memento-dest="life:tasks"]').click();
     await page.locator('#mementoMenuLayer').waitFor({state:'hidden'});
-    await page.locator('.memento-task-overview-menu>summary').click();
-    await page.locator('.memento-task-overview-items [data-life-view="checklists"]').click();
+    await page.locator('[data-tk="Meer"]').click();
+    await page.locator('.tk-extra [data-life-view="checklists"]').click();
     // Manual/daily legacy checklists are migrated at bootstrap; originals remain in legacy trash.
     const sourceChecklist=data.life.checklists.find(c=>c.id==='visual-checklist-routine');
     assert(sourceChecklist&&sourceChecklist.repeat==='manual','Fixture exercises supported legacy migration');
