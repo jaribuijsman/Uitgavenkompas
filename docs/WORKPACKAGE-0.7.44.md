@@ -25,25 +25,31 @@
 - Zelfreview (geen onafhankelijk reviewer beschikbaar): aparte normencontrole (AGENTS, DESIGN, guarded opslag, geen nieuw promptmodel, geen automatische geldmutatie, bestaande routes, offline, geen dataverlies of signingwijziging), en specificatiecontrole (exact v03 en Jari's goedgekeurde wijzigingen, register, contextuele composer, dossier, onderzoek, planning, alternatieven, aankopen, historie en transactie). Concrete bevindingen gecorrigeerd in vorige twee commits. Bewijs blijft afhankelijk van echte runtime-uitkomst.
 - De volledige productieapp kan hier niet worden gestart door lokale browser-navigatiebeperking. Kandidatenworkflow is de bestaande route voor Android-bundel, core, opslag/upgrade, browser en native bewijs. Nieuwe Playwright-journey in `tests/android-ui.spec.cjs` voert werkelijke handlers uit en levert overzicht/composer/detail/onderzoeksbeelden. Visuele poort **pending / NIET GEVERIFIEERD**: vergelijk na kandidaat de daadwerkelijke beelden met de bevroren v03-referentie (393px, overige relevante breedtes). Geen uitzondering verleend. Kandidaat is geen publicatie; alle fouten corrigeren vóór release. Geen tweede gebruikersakkoord nodig na volledige acceptatie.
 
+
+## Geïsoleerd herstel kandidaat 52926921751
+
+De day-test wachtte op oude markup die door Kompas v03 is vervangen. De oude selector- en menujourney is gemigreerd naar het actuele register, dossier, composer en prullenbak. Unieke checks op status, budget, notitie, link, annuleren, verwijderen, herstel en ongewijzigde financiële data blijven behouden; extra read-only invariant bij dossier openen. Alleen het aan day toegewezen zelfstandige testbestand is gewijzigd. Geen product-, APK-, workflow- of veiligheidswijziging. Hergebruik van geslaagde jobs en originele APK uitsluitend na automatische bron-/artifactverificatie volgens android-ci-reuse. Visuele acceptatie blijft pending.
+
 ```quality-gate
 {
   "schema": 2,
   "version": "0.7.44",
   "baseline": "9303a3f0ed359be3b2d20955d6de24cb93714b07",
-  "sourceCommit": "9ccf5452209365cfb762d65bec4490d92c6a81f3",
+  "sourceCommit": "3bb5ca583a3827fbcb211d74378f536d1689634f",
   "scope": "Kompas v03: één Slim Kopen register met bestaande Life/Finance eigenaren, contextuele composer, onderzoek met twee fasen, alternatieven, taakplanning, aankoopoverdracht, expliciete transactie-relaties en veilige upgrade.",
   "authorization": "Jari: goedgekeurde Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release, cross-domain. Laatste instructie: Ga door.",
   "blockers": [],
   "review": {
     "kind": "self",
-    "evidence": "Werkpakket Kandidaatcontrole: afzonderlijke normen- en specificatiecontrole op 9ccf5452209365cfb762d65bec4490d92c6a81f3; correcties in commit 609d11333d184dcdc2dfa212aa89ee6a22cb25b8 en finale bron."
+    "evidence": "Werkpakket Kandidaatcontrole: afzonderlijke normen- en specificatiecontrole op 9ccf5452209365cfb762d65bec4490d92c6a81f3; correcties in commit 609d11333d184dcdc2dfa212aa89ee6a22cb25b8 en finale bron.; herstelreview day-regressie 3bb5ca583a3827fbcb211d74378f536d1689634f: oude markup vervangen, actuele gebruikersroute en alle oorspronkelijke data-invarianten behouden."
   },
   "preflight": {
     "status": "pass",
     "evidence": [
       "Brongebonden syntaxcontrole 16 JS/CJS + 5 inline scripts; index/CORE synchronisatie voor 7 gedeelde gewijzigde assets, native-only buildinvoeging geverifieerd.",
       "17 geïsoleerde asserties op finale bron: legacy/dedup/revisie/projectie, phase-2 consent, geldvalidatie en idempotente aankoopoverdracht. UI/mutaties gecontroleerd gesimuleerd; daadwerkelijke browser/native QA staat open.",
-      "Volledige nieuwe en aangepaste browserjourneys opgenomen in bestaande kandidaatmatrix. Exacte v03 SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; eerder brongebonden prototypebewijs en componentharness."
+      "Volledige nieuwe en aangepaste browserjourneys opgenomen in bestaande kandidaatmatrix. Exacte v03 SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; eerder brongebonden prototypebewijs en componentharness.",
+      "Kandidaat 52926921751: plan, preview, vier browserprojecten, storage, fitness, knowledge, settings en beide native jobs geslaagd. Day faalde op vervallen .ml-wish-meta-selector. Alleen tests/day-v3-browser.cjs gewijzigd; syntaxis geslaagd, geen oude wensselectors meer; echte hercontrole vereist."
     ]
   },
   "visual": {
@@ -54,3 +60,4 @@
   }
 }
 ```
+
