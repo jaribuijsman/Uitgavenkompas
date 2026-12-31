@@ -1,6 +1,6 @@
 # Werkpakket Kompas — 0.7.44 (beoogde volgende versie)
 
-**Status: visuele correcties uitgevoerd; finale kandidaatcontrole vóór Full Release.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
+**Status: finale kandidaat en visuele acceptatie geslaagd; Full Release geautoriseerd en overgedragen.** Autorisatie: Jari, ChatGPT-gesprek Kompas v03, expliciet implementeren en publiceren; agent kiest releaseroute. Full Release gekozen wegens cross-domain gedrag/opslag. Versie 0.7.44; kandidaat voor Full Release, publicatie uitsluitend na geslaagde volledige brongebonden QA en visuele acceptatie.
 
 - Productbasis: 7f3dbef7d09732acba46d65a470e24ae3c786a5d. Laatst gepubliceerde release bij start: android-v0.7.43, 9303a3f0ed359be3b2d20955d6de24cb93714b07.
 - Exacte goedgekeurde referentie: privé gesprekbestand Memento-Kompas-v03.html, SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1; bijbehorende 8 schermafbeeldingen en report-v03.json. Bytes daadwerkelijk gelezen en prototype-check geslaagd. Niet herontwerpen. Geen privébeelden in publieke bron.
@@ -41,6 +41,15 @@ Werkelijke 393px Android-bundelbeelden opgehaald uit artifact 18313737639 en ver
 
 - Finale lokale cascadehertest: 360/393/411/480px geslaagd met exact gematchte UI CSS (`7b71dfd26233eeb10dbb5a8e0b9ebc7da08f995c`), SuperDark CSS (`3dde4f318537784ff4259ffdc409962715808a45`) en Life JS (`dd15c7bef4e65ae34a7a7cba62d9aa4a7f923dc3`) op de eerder gebouwde Android-bundel. Echte DOM/cascade/renderers, geïsoleerde opslag en lokale browser (geen volledige APK-runtime). 393px detail met dezelfde titel/budget/link/notitie als v03 visueel geïnspecteerd: donkere bovenruimte, subtiel bos onderaan, contextbalk, salielink en budget rechts; onderzoek toont transparante secundaire acties, afzonderlijke ongestreepte consenttekst, compacte dictatie en één saliemelding. Behoud functionele handlers; alle vijf relevante index/CORE versies en JS-syntaxis gecontroleerd op `344d6138cd9d772649dddca76b34b5e1089d5918`. Werkelijke finale Android-kandidaatbeelden en CI zijn de open eindpoort; geen nieuw gebruikersakkoord vereist.
 
+
+
+## Finale acceptatie en release
+
+- Exacte kandidaat `55a23805d21b27731073b88509ce552c1ffe249d`, run 52930318845 voltooid met success; plan/preview, vier browserprojecten, vijf domeingroepen, beide native jobs geslaagd. Publicatie was correct overgeslagen in kandidaatmodus. Geen nieuw akkoord vereist.
+- Getekende kandidaat-APK artifact 18314533451 daadwerkelijk opgehaald. Versie 0.7.44, Git-tree 14dec40119b8a757f9cf5aa08be07aadf4996209 exact gelijk aan kandidaat, baseline 9303a3f0ed359be3b2d20955d6de24cb93714b07. Lokale SHA-256-check geslaagd: 235c2fae663896041e53c571ec5f1a6d4d5bf291330f36c0b21283996fe42d5c. Signer SHA-256 uit echte previewlog: 3ed8becbc117849acbbd2b7ab08e244fe79f1be04592340955dc734f131fe857; v2/v3 signature verified. Werkelijke APK-bestanden UI/SuperDark CSS, Life JS en glass CSS blob-identiek aan bron.
+- Visuele eindacceptatie op werkelijke finale beelden van alle vier schermbreedtes. Materiële ontwerpcriteria geslaagd. De behouden globale Plus ligt soms over het midden van de tijdelijke overzichtsmelding; geen blokkade van kernroute of sluitactie, niet pixel-identiek aan prototype. Geen uitzondering op veiligheid of materiële acceptatie. Fysiek toestel niet geïnstalleerd of getest. Releaseprocedure controleert voorganger-certificaat, bewijs, APK en publicatie opnieuw.
+- Alleen deze narratieve workpackage-acceptatie wijzigt t.o.v. de geverifieerde kandidaat. Full Release via `feature/android-apk`, hergebruik exact getekende kandidaat volgens machinecontract. Publicatie zelf pas bewezen na succesvolle releasejob en controle van de actuele release.
+
 ```quality-gate
 {
   "schema": 2,
@@ -52,7 +61,7 @@ Werkelijke 393px Android-bundelbeelden opgehaald uit artifact 18313737639 en ver
   "blockers": [],
   "review": {
     "kind": "self",
-    "evidence": "Werkpakket: kandidaat 52926921751 en geslaagd geïsoleerd herstel 52928053248; afzonderlijke functionele en visuele vergelijking, concrete correcties en hertest op bron 344d6138cd9d772649dddca76b34b5e1089d5918."
+    "evidence": "Werkpakket: kandidaat 52926921751 en geslaagd geïsoleerd herstel 52928053248; afzonderlijke functionele en visuele vergelijking, concrete correcties en hertest op bron 344d6138cd9d772649dddca76b34b5e1089d5918. Definitieve kandidaat 52930318845: alle twaalf vereiste jobs geslaagd; werkelijke beelden op vier breedtes handmatig geïnspecteerd, akkoord op materiële v03-criteria."
   },
   "preflight": {
     "status": "pass",
@@ -63,9 +72,11 @@ Werkelijke 393px Android-bundelbeelden opgehaald uit artifact 18313737639 en ver
     ]
   },
   "visual": {
-    "status": "pending",
+    "status": "pass",
     "evidence": [
-      "Lokale visuele correctie en hertest geslaagd; finale gegenereerde Android-bundelbeelden en volledige QA nog te verifiëren. Geen visuele uitzondering of vroegtijdige publicatie."
+      "Kandidaat 52930318845, echte Android-bundelbeelden overview/detail/research/composer op 360/393/411/480px (artifacts 18315721156, 18315336715, 18314064507, 18314169352). 393px naast bevroren v03 (SHA-256 843446ab06efa4749bebcfec59709406549114f9adc90718b73eb8092371c9a1); fixture en daadwerkelijke Contour/font/chrome verschillen, niet pixel-identiek.",
+      "Materiële afwijkingen gecorrigeerd en zichtbaar gecontroleerd: rustige SuperDark achtergrond, compacte detailbalk, bedrag rechts, contextuele composer, transparante secundaire onderzoeksknoppen, ongestreepte expliciete goedkeuring, één saliemelding met sluitactie. Appbrede bestaande Plus blijft behouden en kan tijdelijk boven het midden van de overzichtsmelding liggen; dit belemmert geen sluitactie of kernroute. Geen verdere materiële ontwerpafwijking vastgesteld.",
+      "Vier browserprojecten geslaagd inclusief nieuwe CSS-, hitbox-, notice- en werkelijke Kompas-journeycontroles. Lokale vierbreedte-cascadetest en werkelijke finale CI-beelden ondersteunen elkaar."
     ]
   }
 }
